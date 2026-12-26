@@ -88,8 +88,9 @@ public sealed class PlaceWatcher : IDisposable
             _places.Look(place.Id);
         }
 
-        // One that is locked keeps its letter when it is unlocked, so it is asked again each time.
-        _mounted = isSettled ? mounted : null;
+        // One that is locked keeps its letter when it is unlocked, and so may one that Windows did not remove in the
+        // end, so it is asked again each time.
+        _mounted = isSettled && !_drives.IsWaiting ? mounted : null;
         DrivesChanged?.Invoke();
     }
 

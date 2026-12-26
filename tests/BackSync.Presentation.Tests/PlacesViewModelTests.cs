@@ -106,4 +106,81 @@ public class PlacesViewModelTests
         await broken.RefreshAsync();
         Assert.Equal((Texts.PlacesProblem, 0), (broken.Message, broken.Cards.Count));
     }
+
+    /// <summary>R-PLC-004.TC-1 (C3): the message follows the confirmation of Windows, and not the click.</summary>
+    [Fact]
+    public async Task ThatADriveCanBeUnpluggedIsSaidWhenWindowsHasConfirmedIt()
+    {
+        var card = Usb;
+        var answer = new TaskCompletionSource<UnplugResult>();
+        var asked = new List<Guid>();
+        var model = new PlacesViewModel(() => [card, Nas], _ => { }, new FakeTime(Now), id =>
+        {
+            asked.Add(id);
+            return answer.Task.Result;
+        });
+        var told = new List<Reminder>();
+        model.Released += (_, e) => told.Add(e);
+        await model.RefreshAsync();
+        Assert.Equal([true, false], model.Cards.Select(c => c.CanUnplug));
+
+        var unplugging = model.UnplugAsync(card.Drive!.Id);
+        Assert.Equal((Texts.PlaceConnected, Texts.PlaceReleasing, false), (model.Cards[0].StateText, model.Cards[0].Explanation, model.Cards[0].CanUnplug));
+        await model.RefreshAsync(); // it is still being released after another look
+        await model.UnplugAsync(card.Drive!.Id); // a second click does nothing
+        Assert.Equal(Texts.PlaceReleasing, model.Cards[0].Explanation);
+        Assert.Empty(told);
+
+        card = Usb with { State = PlaceState.Released, Room = null };
+        answer.SetResult(UnplugResult.Released);
+        await unplugging;
+
+        Assert.Equal([card.Drive!.Id], asked);
+        Assert.Equal(new Reminder("Home drive", Texts.UnplugDone), Assert.Single(told));
+        Assert.Equal((Texts.PlaceReleased, null, false, false),
+            (model.Cards[0].StateText, model.Cards[0].Explanation, model.Cards[0].IsConnected, model.Cards[0].CanUnplug));
+    }
+
+    /// <summary>R-PLC-004.TC-1 (C3): a refused drive is in use by another program, and that is no notification (UXR-GEN-004.C1).</summary>
+    [Fact]
+    public async Task ARefusedDriveIsUsedByAnotherProgram()
+    {
+        var card = Usb;
+        var result = UnplugResult.InUse;
+        var model = new PlacesViewModel(() => [card], _ => { }, new FakeTime(Now), _ => result);
+        var (told, refused) = (0, 0);
+        model.Released += (_, _) => told++;
+        model.Refused += (_, _) => refused++;
+        await model.RefreshAsync();
+
+        await model.UnplugAsync(card.Drive!.Id);
+        Assert.Equal((0, 1), (told, refused));
+        Assert.Equal((Texts.PlaceConnected, Texts.PlaceInUse, true), (model.Cards[0].StateText, model.Cards[0].Explanation, model.Cards[0].CanUnplug));
+
+        // It is not said any more when the drive has been away.
+        card = Usb with { State = PlaceState.Away };
+        await model.RefreshAsync();
+        card = Usb;
+        await model.RefreshAsync();
+        Assert.Null(model.Cards[0].Explanation);
+
+        // One that is away already needs no message.
+        result = UnplugResult.NotConnected;
+        await model.UnplugAsync(card.Drive!.Id);
+        Assert.Equal((0, 1), (told, refused));
+    }
+
+    /// <summary>An error is no confirmation.</summary>
+    [Fact]
+    public async Task AnErrorWhileUnpluggingIsNotTakenForARelease()
+    {
+        var model = new PlacesViewModel(() => [Usb], _ => { }, new FakeTime(Now), _ => throw new IOException());
+        var told = 0;
+        model.Released += (_, _) => told++;
+        await model.RefreshAsync();
+
+        await model.UnplugAsync(Usb.Drive!.Id);
+
+        Assert.Equal((0, Texts.PlaceInUse), (told, model.Cards[0].Explanation));
+    }
 }

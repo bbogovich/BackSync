@@ -55,7 +55,7 @@ public partial class App : Application
         _home = Remember(original, backup);
         _window = new MainWindow(_home, _places is null ? null : OpenPlaces);
         _windowHandle = new WindowInteropHelper(_window).EnsureHandle();
-        _icon = new TrayIcon(_home, _window.BringToFront, AskToStop);
+        _icon = new TrayIcon(_home, _places, _window.BringToFront, OpenPlaces, AskToStop);
         _instance.Listen(() => Dispatcher.BeginInvoke(_window.BringToFront));
         _window.BringToFront();
 
@@ -103,12 +103,16 @@ public partial class App : Application
                 var folders = new NetworkFolders(new PlaceFolders(), letters, probe, TimeProvider.System);
                 _drives = new DriveRegistry(_store, partitions, folders, mover, TimeProvider.System);
                 var places = new PlaceRegistry(_store, folders, mover, letters, _drives, TimeProvider.System);
+                var removal = new DriveRemoval();
+                var work = new DriveWork(_drives, removal, TimeProvider.System);
                 stored = new StoredBackup(
-                    _store, places, mover, mover.SetAside,
+                    _store, places, work, mover, mover.SetAside,
                     new SyncEngine(new FolderScanner(new WindowsFolderLister()), mover, room),
                     TimeProvider.System, Texts.TaskName, original, backup);
-                Watch(places, partitions, probe);
-                _places = new PlacesViewModel(new PlaceList(_store, _drives, places, room).Read, SignInAndLook, TimeProvider.System);
+                Watch(places, partitions, probe, removal);
+                _places = new PlacesViewModel(
+                    new PlaceList(_store, _drives, places, room).Read, SignInAndLook, TimeProvider.System, drive => Unplug(work, drive));
+                _places.Refused += (_, _) => OpenPlaces(); // the card says why; that is no notification (UXR-GEN-004.C1)
             }
             catch (Exception e)
             {
@@ -205,13 +209,16 @@ public partial class App : Application
     }
 
     /// <summary>Notices drives and network places that come and go, once it is started (R-PLC-003).</summary>
-    private void Watch(PlaceRegistry places, IPartitions partitions, INetworkProbe probe)
+    private void Watch(PlaceRegistry places, IPartitions partitions, INetworkProbe probe, DriveRemoval removal)
     {
         var notices = _notices = new DeviceNotices();
 
         // Windows tells about partitions only to windows at the top level. This one is never shown.
         _messages = new HwndSource(new HwndSourceParameters("BackSync") { Width = 0, Height = 0, WindowStyle = 0 });
         _messages.AddHook(OnMessage);
+        removal.Window = _messages.Handle;
+        removal.Reported += text => _log?.Write(text);
+        removal.Cancelled += _ => _watcher?.LookNow();
         _watcher = new PlaceWatcher(_store!, places, _drives!, partitions, notices, probe, TimeProvider.System);
         _watcher.Failed += e => _log?.Write($"Looking for drives and places failed. {e}");
         _watcher.DrivesChanged += () => Dispatcher.BeginInvoke(() =>
@@ -230,7 +237,9 @@ public partial class App : Application
         nint OnMessage(nint window, int message, nint wParam, nint lParam, ref bool handled)
         {
             notices.Take(message, wParam, lParam);
-            return 0;
+            var answer = removal.Take(message, wParam, lParam);
+            handled |= answer is not null;
+            return answer ?? 0;
         }
     }
 
@@ -238,7 +247,12 @@ public partial class App : Application
     {
         if (_placesWindow is null)
         {
-            _placesWindow = new PlacesWindow(_places!) { Owner = _window };
+            _placesWindow = new PlacesWindow(_places!);
+            if (_window is { IsVisible: true } && _window.WindowState != WindowState.Minimized)
+            {
+                _placesWindow.Owner = _window; // otherwise it would be hidden with it
+            }
+
             _placesWindow.Closed += (_, _) => _placesWindow = null;
             _placesWindow.Show();
             RefreshPlaces();
@@ -247,11 +261,24 @@ public partial class App : Application
         _placesWindow.Activate();
     }
 
-    private void RefreshPlaces()
+    /// <summary>Also while the window is closed, because the menu of the icon lists the connected drives.</summary>
+    private void RefreshPlaces() => _ = _places?.RefreshAsync();
+
+    /// <summary>Has a drive let go (R-PLC-004). It is called on another thread.</summary>
+    private UnplugResult Unplug(DriveWork work, Guid drive)
     {
-        if (_placesWindow is not null)
+        try
         {
-            _ = _places!.RefreshAsync();
+            return work.Unplug(drive);
+        }
+        catch (Exception e)
+        {
+            _log?.Write($"Letting go of a drive failed. {e}");
+            throw;
+        }
+        finally
+        {
+            _watcher?.LookNow();
         }
     }
 

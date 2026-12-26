@@ -28,8 +28,8 @@ public sealed class WindowsPartitions : IPartitions
     private static readonly int[] ExternalBuses = [4, 7, 12, 13];
 
     /// <inheritdoc/>
-    public IReadOnlyList<Partition> GetExternal() =>
-        [.. Inspect().Where(l => l.IsExternal).Select(l => l.Partition).OfType<Partition>()];
+    public IReadOnlyList<Partition> GetExternal(IReadOnlyCollection<string> except) =>
+        [.. Disks().Where(d => !except.Contains(d.Name, StringComparer.OrdinalIgnoreCase)).Select(Inspect).Where(l => l.IsExternal).Select(l => l.Partition).OfType<Partition>()];
 
     /// <inheritdoc/>
     /// <remarks>

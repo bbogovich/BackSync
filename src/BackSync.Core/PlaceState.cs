@@ -19,6 +19,9 @@ public enum PlaceState
 
     /// <summary>Only the user can tell whether its drive is the known one (R-PLC-002).</summary>
     Unsure,
+
+    /// <summary>Windows has let go of its drive, which can be unplugged (R-PLC-004.C3). It is away until it arrives again.</summary>
+    Released,
 }
 
 /// <summary>A folder that cannot be used now.</summary>

@@ -120,6 +120,13 @@
   <data name="PlaceSignIn" xml:space="preserve"><value>The NAS did not accept the user name or password.</value></data>
   <data name="PlaceBlocked" xml:space="preserve"><value>This NAS uses an older kind of connection that Windows blocks, because others could read or change what is sent. Look for an update of the NAS, and turn on the newer kind of connection (SMB 3) in its settings.</value></data>
   <data name="PlaceUnsure" xml:space="preserve"><value>BackSync is not sure whether the drive that is connected now is this one. Click Update now and BackSync asks you.</value></data>
+  <data name="PlaceReleasing" xml:space="preserve"><value>BackSync finishes the current file and lets go of the drive. Wait until it says that the drive can be unplugged.</value></data>
+  <data name="PlaceReleased" xml:space="preserve"><value>Can be unplugged</value></data>
+  <data name="PlaceInUse" xml:space="preserve"><value>Another program is using this drive, so do not unplug it yet. Close what is open on it, then click Unplug again.</value></data>
+  <data name="UnplugButton" xml:space="preserve"><value>Unplug</value></data>
+  <data name="UnplugDrive" xml:space="preserve"><value>Unplug {0}</value></data>
+  <data name="UnplugDone" xml:space="preserve"><value>The drive can be unplugged now.</value></data>
+  <data name="MessageReleased" xml:space="preserve"><value>BackSync has let go of the drive with “{0}”, so nothing is copied. Connect it again, then click Update now.</value></data>
   <data name="PlacePartition" xml:space="preserve"><value>Partition “{0}” · serial number {1}</value></data>
   <data name="PlaceRoom" xml:space="preserve"><value>{0} free of {1}</value></data>
   <data name="PlaceOffSite" xml:space="preserve"><value>kept somewhere else</value></data>

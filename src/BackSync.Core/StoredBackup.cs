@@ -9,6 +9,7 @@ public sealed class StoredBackup
 
     private readonly IStore _store;
     private readonly PlaceRegistry _places;
+    private readonly DriveWork _work;
     private readonly IFileMover _mover;
     private readonly SetAsideStore _setAside;
     private readonly Lock _expiring = new();
@@ -32,11 +33,12 @@ public sealed class StoredBackup
     /// and marked now. When that fails it is tried again with each run.
     /// </summary>
     public StoredBackup(
-        IStore store, PlaceRegistry places, IFileMover mover, SetAsideStore setAside, SyncEngine engine,
-        TimeProvider time, string name, string originalFolder, string backupFolder)
+        IStore store, PlaceRegistry places, DriveWork work, IFileMover mover, SetAsideStore setAside,
+        SyncEngine engine, TimeProvider time, string name, string originalFolder, string backupFolder)
     {
         _store = store;
         _places = places;
+        _work = work;
         _mover = mover;
         _setAside = setAside;
         _engine = engine;
@@ -114,7 +116,7 @@ public sealed class StoredBackup
 
     /// <summary>
     /// Runs the backup and records it. If BackSync is cut off, the run is remembered as stopped. While one of the
-    /// places is away no run is started (R-PLC-001.V1).
+    /// places is away no run is started (R-PLC-001.V1), nor on a drive that Windows lets go or has let go (R-PLC-004.C5).
     /// </summary>
     public RunResult Run(IProgress<RunProgress>? progress, CancellationToken cancellationToken)
     {
@@ -135,6 +137,12 @@ public sealed class StoredBackup
             return NotStarted(FindAway(foundOriginal, foundBackup));
         }
 
+        using var job = _work.Begin(original, backup);
+        if (job is null)
+        {
+            return NotStarted(Refused());
+        }
+
         var runId = Guid.NewGuid();
         var started = Now;
         lock (_recording)
@@ -145,13 +153,13 @@ public sealed class StoredBackup
         }
 
         RunResult result;
-        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, job.Now);
         _places.Changed += StopWhenAway;
         try
         {
             result = _engine.RunBackup(
                 original, backup, _store, link.Id, new SetAsideRule(task.Id, task.Name, started, task.KeepDays),
-                link.Matched ? null : new FirstMatch(_agreed, Matched), progress, stop.Token);
+                link.Matched ? null : new FirstMatch(_agreed, Matched), progress, stop.Token, job.NoNewFile);
             _store.FinishRun(runId, Now, result);
         }
         finally
@@ -165,10 +173,15 @@ public sealed class StoredBackup
 
         if (result.Outcome == RunOutcome.Stopped && !cancellationToken.IsCancellationRequested)
         {
-            return result with { Away = LookForAway(task) };
+            return result with { Away = job.NoNewFile.IsCancellationRequested ? Refused() : LookForAway(task) };
         }
 
         return result.MissingBytes > 0 ? result with { Offer = OldestFor(backup, result.MissingBytes) } : result;
+
+        // The drive is still there, but BackSync leaves it alone.
+        AwayFolder[] Refused() => FindAway(
+            _work.Refuses(original) ? foundOriginal with { State = PlaceState.Away } : foundOriginal,
+            _work.Refuses(backup) ? foundBackup with { State = PlaceState.Away } : foundBackup);
 
         // The run would find out by itself, but on a network only after a long time (R-PLC-003.C8).
         void StopWhenAway(Guid place)
@@ -216,15 +229,21 @@ public sealed class StoredBackup
                 return;
             }
 
+            using var job = _work.Begin(backup);
+            if (job is null)
+            {
+                return;
+            }
+
             var days = _store.GetTasks().ToDictionary(t => t.Id, t => t.KeepDays);
             try
             {
-                _setAside.Expire(backup, now, id => days.TryGetValue(id, out var keep) ? keep : null);
+                _setAside.Expire(backup, now, id => days.TryGetValue(id, out var keep) ? keep : null, job.NoNewFile);
                 _lastExpiredUtc = now;
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or OperationCanceledException)
             {
-                // The drive went away meanwhile; it is tried again with the next call.
+                // The drive went away or is let go meanwhile; it is tried again with the next call.
             }
         }
     }
@@ -232,9 +251,24 @@ public sealed class StoredBackup
     /// <summary>Deletes files set aside before their time, because the user has said so (R-CPY-002.C5).</summary>
     public void MakeRoom(IReadOnlyList<SetAsideFile> files)
     {
-        if (_task is { } task && _places.Resolve(task.Links[0].DestinationId) is { } backup)
+        if (_task is not { } task || _places.Resolve(task.Links[0].DestinationId) is not { } backup)
         {
-            _setAside.Delete(backup, files);
+            return;
+        }
+
+        using var job = _work.Begin(backup);
+        if (job is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _setAside.Delete(backup, files, job.NoNewFile);
+        }
+        catch (OperationCanceledException)
+        {
+            // The drive is let go; what was not deleted is offered again when there is still too little room.
         }
     }
 
@@ -278,6 +312,12 @@ public sealed class StoredBackup
     /// <summary>Makes the two folders places, and the task that uses them. Returns the folder with which that failed.</summary>
     private string? SetUp()
     {
+        using var job = _work.Begin(OriginalFolder, BackupFolder);
+        if (job is null)
+        {
+            return _work.Refuses(OriginalFolder) ? OriginalFolder : BackupFolder;
+        }
+
         if (Prepare(OriginalFolder, PlaceSide.Source) is not { } original)
         {
             return OriginalFolder;

@@ -361,11 +361,10 @@ public sealed class StoredBackupTests : TempFolder
     {
         using var store = Open();
         var (time, mover) = (TimeProvider.System, new FileMover());
-        var places = new PlaceRegistry(
-            store, new PlaceFolders(), mover, new NoLetters(),
-            new DriveRegistry(store, new Partitions(), new PlaceFolders(), mover, time), time);
+        var drives = new DriveRegistry(store, new Partitions(), new PlaceFolders(), mover, time);
+        var places = new PlaceRegistry(store, new PlaceFolders(), mover, new NoLetters(), drives, time);
         var backup = new StoredBackup(
-            store, places, mover, mover.SetAside, new SyncEngine(new FolderScanner(), mover, new Room(() => null)), time,
+            store, places, new DriveWork(drives, new Removal(), time), mover, mover.SetAside, new SyncEngine(new FolderScanner(), mover, new Room(() => null)), time,
             "First backup", Original, Backup);
         File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
         var place = store.GetTasks()[0].Links[0].DestinationId;
@@ -497,6 +496,61 @@ public sealed class StoredBackupTests : TempFolder
         Assert.Equal(before, store.GetDrives());
     }
 
+    /// <summary>
+    /// R-PLC-004.TC-1 (C1, C2, C5) with real files: the file that is being copied is finished, no other is started,
+    /// Windows is asked when the run is over, and nothing runs until the drive has arrived again. Then the rest is done.
+    /// </summary>
+    [Fact]
+    public async Task UnpluggingFinishesTheFileAndTheRestIsDoneWhenTheDriveIsBack()
+    {
+        var (partitions, home) = Drives();
+        var target = Path.Combine(home, "Docs");
+        using var store = Open();
+        var isRunning = true;
+        bool? ranAtEject = null;
+        var removal = new Removal { OnEject = () => { ranAtEject = isRunning; return true; } };
+        var (backup, work, drives) = CreateWithWork(store, Original, target, partitions: partitions, removal: removal);
+        foreach (var name in new[] { "a.txt", "b.txt", "c.txt" })
+        {
+            File.WriteAllText(Path.Combine(Original, name), name);
+        }
+
+        Task<UnplugResult>? unplugging = null;
+        var result = backup.Run(
+            new Watch(() =>
+            {
+                if (unplugging is null && File.Exists(Path.Combine(target, "a.txt")))
+                {
+                    unplugging = Task.Run(() => work.Unplug(store.GetDrives()[0].Id));
+                    Assert.True(SpinWait.SpinUntil(() => IsRefused(work, target), TimeSpan.FromSeconds(30)));
+                }
+            }),
+            CancellationToken.None);
+        isRunning = false;
+
+        Assert.Equal((RunOutcome.Stopped, 1), Outcome(result));
+        Assert.Equal(UnplugResult.Released, await unplugging!);
+        Assert.NotNull(ranAtEject);
+        Assert.Equal(["a.txt"], Directory.GetFiles(target).Select(Path.GetFileName));
+
+        var before = Directory.GetFileSystemEntries(home, "*", SearchOption.AllDirectories);
+        result = backup.Run(null, CancellationToken.None);
+        Assert.Equal((RunOutcome.NotStarted, target), (result.Outcome, Assert.Single(result.Away).Folder));
+        Assert.Equal(before, Directory.GetFileSystemEntries(home, "*", SearchOption.AllDirectories));
+
+        var usb = partitions.Connected[0];
+        partitions.Connected.Clear();
+        Assert.Empty(drives.Questions());
+        partitions.Connected.Add(usb);
+        Assert.Equal((RunOutcome.Complete, 2), Outcome(backup.Run(null, CancellationToken.None)));
+    }
+
+    private static bool IsRefused(DriveWork work, string folder)
+    {
+        using var job = work.Begin(folder);
+        return job is null;
+    }
+
     private (Partitions Partitions, string Root) Drives()
     {
         var root = Path.Combine(Folder, "Home") + Path.DirectorySeparatorChar;
@@ -512,15 +566,44 @@ public sealed class StoredBackupTests : TempFolder
 
     private static StoredBackup Create(
         IStore store, string original, string backup, TimeProvider? time = null, FileMover? mover = null, IDriveRoom? room = null,
-        IPartitions? partitions = null)
+        IPartitions? partitions = null, IDriveRemoval? removal = null) =>
+        CreateWithWork(store, original, backup, time, mover, room, partitions, removal).Backup;
+
+    private static (StoredBackup Backup, DriveWork Work, DriveRegistry Drives) CreateWithWork(
+        IStore store, string original, string backup, TimeProvider? time = null, FileMover? mover = null, IDriveRoom? room = null,
+        IPartitions? partitions = null, IDriveRemoval? removal = null)
     {
         time ??= TimeProvider.System;
         mover ??= new FileMover();
         var drives = new DriveRegistry(store, partitions ?? new Partitions(), new PlaceFolders(), mover, time);
         var places = new PlaceRegistry(store, new PlaceFolders(), mover, new NoLetters(), drives, time);
-        return new(
-            store, places, mover, mover.SetAside, new SyncEngine(new FolderScanner(), mover, room ?? new Room(() => null)), time,
-            "First backup", original, backup);
+        var work = new DriveWork(drives, removal ?? new Removal(), time);
+        return (new(
+            store, places, work, mover, mover.SetAside, new SyncEngine(new FolderScanner(), mover, room ?? new Room(() => null)),
+            time, "First backup", original, backup), work, drives);
+    }
+
+    private sealed class Removal : IDriveRemoval
+    {
+        public event Action<string>? Announced
+        {
+            add { }
+            remove { }
+        }
+
+        public event Action<string>? Cancelled
+        {
+            add { }
+            remove { }
+        }
+
+        public Func<bool> OnEject { get; set; } = () => true;
+
+        public IReadOnlyList<string> PartitionsWith(string root) => [root];
+
+        public bool Eject(string root) => OnEject();
+
+        public IDisposable? Watch(string root) => null;
     }
 
     private sealed class Watch(Action act) : IProgress<RunProgress>
@@ -550,7 +633,8 @@ public sealed class StoredBackupTests : TempFolder
     {
         public List<Partition> Connected { get; } = [];
 
-        public IReadOnlyList<Partition> GetExternal() => Connected;
+        public IReadOnlyList<Partition> GetExternal(IReadOnlyCollection<string> except) =>
+            [.. Connected.Where(p => !except.Contains(p.Root))];
 
         public IReadOnlyList<string> GetMounted() => [.. Connected.Select(p => p.Root)];
     }

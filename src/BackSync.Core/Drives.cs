@@ -14,9 +14,11 @@ public sealed record Partition(
     public bool IsLocked { get; init; }
 
     /// <summary>The path of the folder below the root, or null when the folder is not on this partition.</summary>
-    internal string? PathBelow(string folder)
+    internal string? PathBelow(string folder) => Below(Root, folder);
+
+    internal static string? Below(string root, string folder)
     {
-        var root = Trim(Root);
+        root = Trim(root);
         folder = Trim(folder);
         return !folder.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? null
             : folder.Length == root.Length ? ""
@@ -31,11 +33,13 @@ public sealed record Partition(
 public interface IPartitions
 {
     /// <summary>The partitions of external drives that have a letter and can be read now, or are locked.</summary>
-    IReadOnlyList<Partition> GetExternal();
+    /// <param name="except">Roots of which nothing is asked, because even that would open the drive.</param>
+    IReadOnlyList<Partition> GetExternal(IReadOnlyCollection<string> except);
 
     /// <summary>
     /// What stands behind each letter of a disk now, in a form that is only good for comparing. No disk is asked for
-    /// it, so that one that sleeps goes on sleeping.
+    /// it, so that one that sleeps goes on sleeping. Each starts with the root, and is another one when the drive has
+    /// been connected again.
     /// </summary>
     IReadOnlyList<string> GetMounted();
 }

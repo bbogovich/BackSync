@@ -285,7 +285,7 @@ public class HomeViewModelTests
     public void EachReasonHasItsOwnMessage()
     {
         PlaceState[] reasons =
-            [PlaceState.Away, PlaceState.Locked, PlaceState.SignInNeeded, PlaceState.Blocked, PlaceState.Unsure];
+            [PlaceState.Away, PlaceState.Locked, PlaceState.SignInNeeded, PlaceState.Blocked, PlaceState.Unsure, PlaceState.Released];
         var messages = reasons.Select(reason =>
         {
             var backup = Succeeded();

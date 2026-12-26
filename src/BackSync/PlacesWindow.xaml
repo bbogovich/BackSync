@@ -50,7 +50,7 @@
                                                VerticalAlignment="Center" />
                                 </DockPanel>
 
-                                <!-- why it cannot be used (S2 to S4) -->
+                                <!-- why it cannot be used (S2 to S4), or not be unplugged (S8, S10) -->
                                 <TextBlock Text="{Binding Explanation}" Style="{StaticResource WhenThere}" />
                                 <Button Content="{x:Static p:Texts.SignInButton}" Command="{Binding SignInCommand}"
                                         Visibility="{Binding CanSignIn, Converter={StaticResource WhenTrue}}"
@@ -59,6 +59,10 @@
                                 <TextBlock Text="{Binding Details}" Style="{StaticResource WhenThere}"
                                            AutomationProperties.Name="{Binding SpokenDetails}" />
                                 <TextBlock Text="{Binding UsedBy}" Style="{StaticResource WhenThere}" />
+                                <Button Content="{x:Static p:Texts.UnplugButton}" Command="{Binding UnplugCommand}"
+                                        AutomationProperties.Name="{Binding UnplugText}"
+                                        Visibility="{Binding HasUnplug, Converter={StaticResource WhenTrue}}"
+                                        Margin="0,8,0,0" Padding="16,6" HorizontalAlignment="Left" />
                             </StackPanel>
                         </GroupBox>
                     </DataTemplate>

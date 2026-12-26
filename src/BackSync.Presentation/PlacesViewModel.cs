@@ -8,12 +8,24 @@ namespace BackSync.Presentation;
 /// <summary>The state behind "Drives and places" (SCR-PLACE-01).</summary>
 /// <param name="read">Reads what there is to show, on another thread.</param>
 /// <param name="signIn">Opens the sign-in of Windows for an address, on another thread.</param>
-public sealed class PlacesViewModel(Func<IReadOnlyList<PlaceCard>> read, Action<string> signIn, TimeProvider time)
+/// <param name="unplug">Has Windows let go of a drive, on another thread. Without it, no drive can be unplugged here.</param>
+public sealed class PlacesViewModel(
+    Func<IReadOnlyList<PlaceCard>> read, Action<string> signIn, TimeProvider time, Func<Guid, UnplugResult>? unplug = null)
     : INotifyPropertyChanged
 {
+    // Drives that are being let go, and those that Windows has refused to let go since they were connected.
+    private readonly HashSet<Guid> _releasing = [];
+    private readonly HashSet<Guid> _inUse = [];
+    private IReadOnlyList<PlaceCard> _read = [];
     private int _reads;
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>Windows has confirmed that a drive can be unplugged (R-PLC-004.C3): what to tell the user.</summary>
+    public event EventHandler<Reminder>? Released;
+
+    /// <summary>A drive could not be let go; its card says so.</summary>
+    public event EventHandler? Refused;
 
     public IReadOnlyList<PlaceCardViewModel> Cards { get; private set; } = [];
 
@@ -36,21 +48,83 @@ public sealed class PlacesViewModel(Func<IReadOnlyList<PlaceCard>> read, Action<
 
         if (number == _reads)
         {
-            Cards = [.. (cards ?? []).Select(c => new PlaceCardViewModel(c, signIn, time))];
+            _read = cards ?? [];
+            _inUse.IntersectWith(_read.Where(c => c.State == PlaceState.Present).Select(c => c.Drive?.Id).OfType<Guid>());
             Message = cards is null ? Texts.PlacesProblem : cards.Count == 0 ? Texts.PlacesNone : null;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // every property
+            Show();
         }
+    }
+
+    /// <summary>Has a drive let go, and tells what came of it. Call it on the thread that shows it.</summary>
+    public async Task UnplugAsync(Guid driveId)
+    {
+        if (unplug is null || !_releasing.Add(driveId))
+        {
+            return;
+        }
+
+        _inUse.Remove(driveId);
+        Show();
+        UnplugResult result;
+        try
+        {
+            result = await Task.Run(() => unplug(driveId));
+        }
+        catch (Exception)
+        {
+            result = UnplugResult.InUse; // without a confirmation it must not be unplugged
+        }
+
+        _releasing.Remove(driveId);
+        if (result == UnplugResult.InUse)
+        {
+            _inUse.Add(driveId);
+        }
+
+        await RefreshAsync();
+        if (result == UnplugResult.Released)
+        {
+            var name = _read.FirstOrDefault(c => c.Drive?.Id == driveId)?.Name ?? Texts.AppName;
+            Released?.Invoke(this, new Reminder(name, Texts.UnplugDone));
+        }
+        else if (result == UnplugResult.InUse)
+        {
+            Refused?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private void Show()
+    {
+        Cards = [.. _read.Select(Describe)];
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // every property
+    }
+
+    private PlaceCardViewModel Describe(PlaceCard card)
+    {
+        if (unplug is null || card is not { Drive.Id: var id, State: PlaceState.Present })
+        {
+            return new PlaceCardViewModel(card, signIn, time);
+        }
+
+        var isReleasing = _releasing.Contains(id);
+        return new PlaceCardViewModel(card, signIn, time, isReleasing ? null : () => _ = UnplugAsync(id))
+        {
+            HasUnplug = true,
+            Explanation = isReleasing ? Texts.PlaceReleasing : _inUse.Contains(id) ? Texts.PlaceInUse : null,
+        };
     }
 }
 
 /// <summary>What one card says.</summary>
 public sealed class PlaceCardViewModel
 {
-    internal PlaceCardViewModel(PlaceCard card, Action<string> signIn, TimeProvider time)
+    internal PlaceCardViewModel(PlaceCard card, Action<string> signIn, TimeProvider time, Action? unplug = null)
     {
         Name = card.Name;
         IsConnected = card.State == PlaceState.Present;
-        StateText = IsConnected ? Texts.PlaceConnected : AwayText(card.LastSeenUtc, time);
+        StateText = IsConnected ? Texts.PlaceConnected
+            : card.State == PlaceState.Released ? Texts.PlaceReleased
+            : AwayText(card.LastSeenUtc, time);
         Explanation = card.State switch
         {
             PlaceState.Locked => Texts.PlaceLocked,
@@ -64,6 +138,9 @@ public sealed class PlaceCardViewModel
         UsedBy = card.UsedBy.Count == 0 ? Texts.PlaceUnused : Format(Texts.PlaceUsedBy, string.Join(", ", card.UsedBy));
         CanSignIn = card is { State: PlaceState.SignInNeeded, Address: not null };
         SignInCommand = new RelayCommand(() => _ = Task.Run(() => signIn(card.Address!)), () => CanSignIn);
+        CanUnplug = unplug is not null;
+        UnplugCommand = new RelayCommand(() => unplug?.Invoke(), () => CanUnplug);
+        UnplugText = Format(Texts.UnplugDrive, card.Name);
     }
 
     public string Name { get; }
@@ -73,7 +150,7 @@ public sealed class PlaceCardViewModel
     public string StateText { get; }
 
     /// <summary>Why it cannot be used although it may be connected, and what to do; otherwise null.</summary>
-    public string? Explanation { get; }
+    public string? Explanation { get; internal init; }
 
     public string Details { get; }
 
@@ -85,6 +162,16 @@ public sealed class PlaceCardViewModel
     public bool CanSignIn { get; }
 
     public ICommand SignInCommand { get; }
+
+    /// <summary>It is a connected drive, so it has the button "Unplug" (E3), also while that cannot be clicked.</summary>
+    public bool HasUnplug { get; internal init; }
+
+    public bool CanUnplug { get; }
+
+    public ICommand UnplugCommand { get; }
+
+    /// <summary>The button with the name of the drive, for the menu and for screen readers.</summary>
+    public string UnplugText { get; }
 
     /// <summary>The card as one sentence, for screen readers.</summary>
     public string Announcement => $"{Name}, {StateText}";

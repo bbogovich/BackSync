@@ -115,6 +115,13 @@ public static class Texts
     public static string PlaceSignIn => Get();
     public static string PlaceBlocked => Get();
     public static string PlaceUnsure => Get();
+    public static string PlaceReleasing => Get();
+    public static string PlaceReleased => Get();
+    public static string PlaceInUse => Get();
+    public static string UnplugButton => Get();
+    public static string UnplugDrive => Get();
+    public static string UnplugDone => Get();
+    public static string MessageReleased => Get();
     public static string PlacePartition => Get();
     public static string PlaceRoom => Get();
     public static string PlaceOffSite => Get();

@@ -78,17 +78,19 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
     /// <summary>Makes the backup equal to the original, which is only read (R-BAK-001).</summary>
     /// <param name="rule">How files that are replaced or removed are set aside.</param>
     /// <param name="first">For the first run between the two folders; null once they have been matched.</param>
+    /// <param name="noNewFile">Ends the run as well, but the current file is finished first (R-PLC-004.C1).</param>
     /// <remarks>What cannot be done is part of the result; an error of the store ends the run. Stopping discards an unfinished copy.</remarks>
     public RunResult RunBackup(
         string originalRoot, string backupRoot, IStore store, Guid linkId, SetAsideRule rule, FirstMatch? first,
-        IProgress<RunProgress>? progress, CancellationToken cancellationToken)
+        IProgress<RunProgress>? progress, CancellationToken cancellationToken, CancellationToken noNewFile = default)
     {
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, noNewFile);
         int copied = 0, replaced = 0, removed = 0;
         List<SkippedPath> skipped = [];
         try
         {
-            var original = scanner.Scan(originalRoot, cancellationToken);
-            var backup = original.IsPresent ? scanner.Scan(backupRoot, cancellationToken) : ScanResult.Absent;
+            var original = scanner.Scan(originalRoot, stopping.Token);
+            var backup = original.IsPresent ? scanner.Scan(backupRoot, stopping.Token) : ScanResult.Absent;
             if (!backup.IsPresent)
             {
                 return new RunResult(RunOutcome.Failed, 0, 0, []);
@@ -144,7 +146,7 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
             // Last, because every change in a folder changes its time.
             foreach (var folder in plan.FolderTimes.Where(f => WhyUndone(f.Path) is null))
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                stopping.Token.ThrowIfCancellationRequested();
                 try
                 {
                     mover.SetModified(backupRoot, folder.Path, true, folder.ModifiedUtc);
@@ -161,7 +163,7 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
             {
                 foreach (var action in actions)
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
+                    stopping.Token.ThrowIfCancellationRequested();
                     if (Try(action) is { } reason && undone.TryAdd(action.Path, reason))
                     {
                         skipped.Add(new SkippedPath(action.Path, reason));
@@ -232,8 +234,8 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                 string? hash = null;
                 try
                 {
-                    hash = mover.Hash(originalRoot, inA.Path, cancellationToken);
-                    hash = hash == mover.Hash(backupRoot, inB.Path, cancellationToken) ? hash : null;
+                    hash = mover.Hash(originalRoot, inA.Path, stopping.Token);
+                    hash = hash == mover.Hash(backupRoot, inB.Path, stopping.Token) ? hash : null;
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
@@ -314,21 +316,23 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
 
     /// <summary>Brings both sides to the same state, compared with the one they last agreed on (R-SYN-001, R-SYN-003).</summary>
     /// <param name="rule">How files that are replaced or removed are set aside, on either side.</param>
+    /// <param name="noNewFile">Ends the run as well, but the current file is finished first (R-PLC-004.C1).</param>
     /// <remarks>
     /// It can end after any step: the baseline follows each step, and the next run plans from what it finds. What
     /// cannot be done is part of the result; an error of the store ends the run.
     /// </remarks>
     public RunResult RunSync(
         string rootA, string rootB, IStore store, Guid linkId, SetAsideRule rule,
-        IProgress<RunProgress>? progress, CancellationToken cancellationToken)
+        IProgress<RunProgress>? progress, CancellationToken cancellationToken, CancellationToken noNewFile = default)
     {
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, noNewFile);
         int copied = 0, replaced = 0, removed = 0;
         List<SkippedPath> skipped = [];
         List<SyncQuestion> questions = [];
         try
         {
-            var a = scanner.Scan(rootA, cancellationToken);
-            var b = a.IsPresent ? scanner.Scan(rootB, cancellationToken) : ScanResult.Absent;
+            var a = scanner.Scan(rootA, stopping.Token);
+            var b = a.IsPresent ? scanner.Scan(rootB, stopping.Token) : ScanResult.Absent;
             if (!b.IsPresent)
             {
                 return new RunResult(RunOutcome.Failed, 0, 0, []);
@@ -374,7 +378,7 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
 
             foreach (var step in plan.Steps)
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                stopping.Token.ThrowIfCancellationRequested();
                 if (step.Kind == StepKind.RemoveFolder && skipped.Any(s => IsBelow(s.Path, step.Path)))
                 {
                     continue; // what is left in it has been reported

@@ -32,10 +32,14 @@ public sealed class PlaceList(IStore store, DriveRegistry drives, PlaceRegistry 
         PlaceCard OfDrive(Drive drive)
         {
             var folders = known.Where(p => p.DriveId == drive.Id).ToList();
-            var (state, root) = drives.Last(drive.Id);
+            var (state, free) = drives.Read(() =>
+            {
+                var (found, root) = drives.Last(drive.Id);
+                return (found, root is null ? null : room.RoomOn(root));
+            });
             return new PlaceCard(drive.Name, state, folders.Max(p => p.LastSeenUtc), UsersOf(folders))
             {
-                Drive = drive, Room = root is null ? null : room.RoomOn(root),
+                Drive = drive, Room = free,
             };
         }
 

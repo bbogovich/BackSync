@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 namespace BackSync.Core;
 
 /// <summary>Knows the external drives, and says where each one is now (A-PLACE-1). It may be called from any thread.</summary>
@@ -7,7 +9,13 @@ public sealed class DriveRegistry(
     // Only for a drive that has neither a name nor a model; the user can give it a better one.
     private const string NoName = "USB drive";
 
+    // Whether Windows still wants to remove an announced drive may never be told, for example when another program refuses.
+    private static readonly TimeSpan HoldAnnounced = TimeSpan.FromSeconds(30);
+
+    // Whoever reads an external drive does so with this lock, so that nothing is open on it while Windows lets go of it.
     private readonly Lock _lock = new();
+    private readonly ConcurrentDictionary<string, HeldDrive> _held = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<Guid, bool> _released = [];
     private volatile IReadOnlyList<DriveMatch> _last = [];
 
     /// <summary>What only the user can tell about the drives that are connected now.</summary>
@@ -108,8 +116,9 @@ public sealed class DriveRegistry(
     {
         lock (_lock)
         {
+            ForgetHeld();
             var matches = DriveRecognition.Recognise(
-                [.. partitions.GetExternal().Select(p => (p, p.IsLocked ? new DriveMarkerLook(false) : folders.LookAtDrive(p.Root)))],
+                [.. partitions.GetExternal([.. _held.Keys]).Select(p => (p, p.IsLocked ? new DriveMarkerLook(false) : folders.LookAtDrive(p.Root)))],
                 store.GetDrives(), store.GetLeftAlone());
             foreach (var match in matches)
             {
@@ -130,9 +139,110 @@ public sealed class DriveRegistry(
                 }
             }
 
-            return _last = matches;
+            _last = matches;
+            foreach (var id in _released.Keys.Where(id => LocateIn(matches, id).State != PlaceState.Released))
+            {
+                _released.TryRemove(id, out _);
+            }
+
+            return matches;
         }
     }
+
+    /// <summary>Reads something of an external drive, never while Windows lets go of one.</summary>
+    internal T Read<T>(Func<T> read)
+    {
+        lock (_lock)
+        {
+            return read();
+        }
+    }
+
+    /// <summary>
+    /// Has Windows let go of these partitions while nobody reads them. When it has, they are left alone until they
+    /// arrive again (R-PLC-004.C5); otherwise they are used as before.
+    /// </summary>
+    internal bool LetGo(IReadOnlyList<string> roots, Func<bool> release)
+    {
+        lock (_lock)
+        {
+            foreach (var root in roots)
+            {
+                _held[root] = new HeldDrive(EntryOf(root), null);
+            }
+
+            var isReleased = false;
+            try
+            {
+                isReleased = release();
+            }
+            finally
+            {
+                if (!isReleased)
+                {
+                    foreach (var root in roots)
+                    {
+                        _held.TryRemove(root, out _);
+                    }
+                }
+            }
+
+            foreach (var match in _last.Where(m => isReleased && m.Drive is not null && _held.ContainsKey(m.Partition.Root)))
+            {
+                _released[match.Drive!.Id] = true;
+            }
+
+            return isReleased;
+        }
+    }
+
+    /// <summary>Windows is about to remove the drive: it is not touched until it is gone, or for 30 seconds.</summary>
+    internal void Hold(string root) => _held[root] = new HeldDrive(EntryOf(root), time.GetUtcNow() + HoldAnnounced);
+
+    /// <summary>Windows does not remove the drive after all.</summary>
+    internal void UseAgain(string root)
+    {
+        if (_held.TryGetValue(root, out var held) && held.Until is not null)
+        {
+            _held.TryRemove(root, out _);
+        }
+    }
+
+    /// <summary>Whether the folder is on a drive that must not be touched now.</summary>
+    internal bool IsHeld(string folder) => _held.Keys.Any(root => Partition.Below(root, folder) is not null);
+
+    /// <summary>Whether it is still open what becomes of a drive that Windows wanted to remove.</summary>
+    internal bool IsWaiting => _held.Values.Any(h => h.Until is not null);
+
+    /// <summary>Waits until a look that is under way is over, but not longer than this.</summary>
+    internal void WaitForLook(TimeSpan limit)
+    {
+        if (_lock.TryEnter(limit > TimeSpan.Zero ? limit : TimeSpan.Zero))
+        {
+            _lock.Exit();
+        }
+    }
+
+    /// <summary>A drive that is gone, or was connected again, is not held any more, even when it got the same letter.</summary>
+    private void ForgetHeld()
+    {
+        if (_held.IsEmpty)
+        {
+            return;
+        }
+
+        var mounted = partitions.GetMounted();
+        foreach (var (root, held) in _held)
+        {
+            if (held.Entry is null || !mounted.Contains(held.Entry) || held.Until <= time.GetUtcNow())
+            {
+                _held.TryRemove(root, out _);
+            }
+        }
+    }
+
+    private string? EntryOf(string root) =>
+        partitions.GetMounted().FirstOrDefault(m => m.StartsWith(root, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// A locked drive shows nothing but the serial number of the device. That is enough to say that it is locked, and
@@ -140,7 +250,7 @@ public sealed class DriveRegistry(
     /// </summary>
     private (PlaceState State, string? Root) LocateIn(IReadOnlyList<DriveMatch> connected, Guid driveId)
     {
-        if (connected.FirstOrDefault(m => m.Drive?.Id == driveId) is { } match)
+        if (connected.FirstOrDefault(m => m.Drive?.Id == driveId && !_held.ContainsKey(m.Partition.Root)) is { } match)
         {
             return (PlaceState.Present, match.Partition.Root);
         }
@@ -153,7 +263,7 @@ public sealed class DriveRegistry(
         var serial = store.GetDrives().FirstOrDefault(d => d.Id == driveId)?.HardwareSerial;
         var isLocked = !string.IsNullOrEmpty(serial)
             && connected.Any(m => m.State == DriveState.Locked && m.Partition.HardwareSerial == serial);
-        return (isLocked ? PlaceState.Locked : PlaceState.Away, null);
+        return (isLocked ? PlaceState.Locked : _released.ContainsKey(driveId) ? PlaceState.Released : PlaceState.Away, null);
     }
 
     /// <summary>
@@ -211,4 +321,8 @@ public sealed class DriveRegistry(
             return false;
         }
     }
+
+    /// <param name="Entry">What <see cref="IPartitions.GetMounted"/> said of it; when it says something else, it has gone.</param>
+    /// <param name="Until">For a removal that was only announced.</param>
+    private sealed record HeldDrive(string? Entry, DateTimeOffset? Until);
 }

@@ -410,6 +410,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
                 PlaceState.SignInNeeded => Texts.MessageSignIn,
                 PlaceState.Blocked => Texts.MessageBlocked,
                 PlaceState.Unsure => Texts.MessageUnsure,
+                PlaceState.Released => Texts.MessageReleased,
                 _ => Texts.MessageAwayPart,
             },
             a.Folder)));
@@ -422,7 +423,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     {
         var days = LinkHealth.DaysWithoutSuccess(facts, Now);
         var next = facts.IsRunning ? Texts.LateNextStepRunning
-            : facts.Away.Any(a => a.State != PlaceState.Away) ? Texts.LateNextStep // the message of the task says more
+            : facts.Away.Any(a => a.State is not (PlaceState.Away or PlaceState.Released)) ? Texts.LateNextStep // the message of the task says more
             : facts.Away.Count > 1 ? Texts.LateNextStepBoth
             : facts.Away.Any(a => a.Folder == OriginalFolder) ? Texts.LateNextStepOriginal
             : facts.Away.Count > 0 ? Texts.LateNextStepBackup

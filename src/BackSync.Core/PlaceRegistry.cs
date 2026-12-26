@@ -58,12 +58,31 @@ public sealed class PlaceRegistry(
     public PlaceChoice Choose(string folder, TaskPurpose purpose, PlaceSide side)
     {
         // The folder is opened first, as it was given: that connects a letter Windows had only remembered.
-        if (!folders.Look(folder).CanBeRead)
+        // On a drive that Windows has let go, nothing is opened.
+        if (drives.IsHeld(folder) || !folders.Look(folder).CanBeRead)
         {
             return new PlaceChoice(null, PlaceRefusal.CannotOpen);
         }
 
         var (path, kind) = Locate(folder);
+        var choice = kind == PlaceKind.Network ? Decide() : drives.Read(Decide);
+        if (choice.Place is { } chosen)
+        {
+            Remember(chosen.Id, new PlaceFound(PlaceState.Present, path, chosen.LastSeenUtc));
+        }
+
+        return choice;
+
+        PlaceChoice Decide() => ChooseAt(path, kind, purpose, side);
+    }
+
+    private PlaceChoice ChooseAt(string path, PlaceKind kind, TaskPurpose purpose, PlaceSide side)
+    {
+        if (drives.IsHeld(path))
+        {
+            return new PlaceChoice(null, PlaceRefusal.CannotOpen);
+        }
+
         var on = kind == PlaceKind.Network ? null : On(path, drives.Look());
         if (on?.State == DriveState.Unsure)
         {
@@ -117,7 +136,6 @@ public sealed class PlaceRegistry(
             store.SavePlace(place);
         }
 
-        Remember(id, new PlaceFound(PlaceState.Present, path, place.LastSeenUtc));
         return new PlaceChoice(place);
     }
 
@@ -138,8 +156,7 @@ public sealed class PlaceRegistry(
             return new PlaceFound(PlaceState.Away);
         }
 
-        var place = GiveDrive(stored);
-        var (state, path) = place is null ? (PlaceState.Away, null) : Find(place);
+        var (place, (state, path)) = stored.Kind == PlaceKind.Network ? Search() : drives.Read(Search);
         var lastSeen = stored.LastSeenUtc;
 
         // Also when it has just gone away: it was there until now, though nobody had a reason to look at it.
@@ -152,6 +169,9 @@ public sealed class PlaceRegistry(
         var found = new PlaceFound(state, path, lastSeen);
         Remember(placeId, found);
         return found;
+
+        (Place? Place, (PlaceState State, string? Path) Found) Search() =>
+            GiveDrive(stored) is { } on ? (on, Find(on)) : (null, (PlaceState.Away, null));
     }
 
     /// <summary>What to call the folder of the place: its path, with the name of the drive in place of a letter.</summary>
@@ -223,6 +243,11 @@ public sealed class PlaceRegistry(
         }
 
         var connected = drives.Look();
+        if (drives.IsHeld(place.Location))
+        {
+            return null;
+        }
+
         if (connected.Count == 0
             || (On(place.Location, connected) is null && folders.Look(place.Location[..3]).CanBeRead))
         {

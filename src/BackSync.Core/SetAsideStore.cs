@@ -98,7 +98,8 @@ public sealed class SetAsideStore
     /// Deletes the files that are older than their task keeps them now. When the task is gone or keeps nothing now,
     /// the days that counted when they were set aside do. A file that cannot be deleted is left for the next time.
     /// </summary>
-    public void Expire(string root, DateTime nowUtc, Func<Guid, int?> keepDaysOfTask)
+    /// <param name="cancellationToken">Stops it before the next file; the rest is still set aside then.</param>
+    public void Expire(string root, DateTime nowUtc, Func<Guid, int?> keepDaysOfTask, CancellationToken cancellationToken = default)
     {
         lock (_lock)
         {
@@ -108,13 +109,14 @@ public sealed class SetAsideStore
                     ? now
                     : file.KeepDays;
                 return nowUtc - file.TimeUtc > TimeSpan.FromDays(days);
-            }));
+            }), cancellationToken);
 
             // What a run that was cut off may have left behind.
             if (Directory.Exists(RemovedIn(root)))
             {
                 foreach (var records in Directory.GetFiles(RemovedIn(root), "*" + RecordsSuffix))
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     Tidy(root, Path.GetFileNameWithoutExtension(records));
                 }
             }
@@ -122,13 +124,15 @@ public sealed class SetAsideStore
     }
 
     /// <summary>Deletes files for good before their time. Only the user can decide that.</summary>
-    public void Delete(string root, IEnumerable<SetAsideFile> files)
+    /// <param name="cancellationToken">Stops it before the next file; the rest is still set aside then.</param>
+    public void Delete(string root, IEnumerable<SetAsideFile> files, CancellationToken cancellationToken = default)
     {
         lock (_lock)
         {
             var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var file in files)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 if (Locate(root, file.Folder, file.Path) is { } kept)
                 {
                     Quietly(() => _files.Delete(kept));
