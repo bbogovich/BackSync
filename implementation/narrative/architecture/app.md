@@ -12,7 +12,8 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 | `StopDialog` | asks before the app ends (DLG-HOME-01) |
 | `DriveDialog`, `DriveDialogViewModel` | "What is this drive?" (DLG-PLACE-01), in its three states |
 | `PlacesWindow`, `PlacesViewModel` | "Drives and places" (SCR-PLACE-01), opened with a button on Home; Esc closes it. "Unplug" is described in [Unplugging](unplugging.md) |
-| `HomeViewModel` | the status, its words, the attention bar, the hourly look and the reminder, the progress and the command "Update now" for both the window and the icon; the tries again for files in use, and the one button that answers: make room, go on with the first run, or sign in to the NAS |
+| `HomeViewModel` | the status of the task, which is the most serious one of its destinations, the attention bar, the hourly look and the reminder, the progress and the command "Update now" for both the window and the icon; the tries again for files in use |
+| `BackupLine` | one [destination](#several-destinations-r-bak-002) on Home: its status, the words, the sentence, and the one button that answers: make room, go on with the first run, or sign in to the NAS |
 | `Texts` | every visible text, from `Texts.resx`; a test looks for the words that UXR-GEN-001 forbids |
 | `SingleInstance` | a named event of the Windows session. A second start sets it and ends; the first then shows its window (C4) |
 
@@ -57,6 +58,21 @@ because timers stand still during sleep (C5).
 
 After a restart the store knows how the last run ended and how many items it skipped, but not which; the sentence then
 says that "Update now" shows the rest.
+
+## Several destinations (R-BAK-002)
+
+`HomeViewModel.Backups` has one `BackupLine` for each destination. With one, Home shows a single status. With several, each
+line has its own icon and words, and the status of the task and the icon beside the clock are the most serious of them; of
+equal ones, that with the oldest last success is worded.
+
+- **The sentence and the button are in the line** of the drive they concern, and the button answers for it alone. Its
+  folder is the help text of the button for Narrator.
+- **During a run** each line gets its result as soon as its drive is done. A line that waits for its turn shows no sentence.
+- **Late:** the attention bar names each late destination, and each has a notification and a time of its own.
+- **A line stays the same object** until a destination is added, so that the keyboard focus is not lost.
+- **An answer that cannot be carried out**, such as making room, is logged, and the run starts all the same.
+
+The app has one destination until tasks can be set up; two were only seen in tests.
 
 ## Away (SCR-HOME-01.S8)
 
@@ -112,4 +128,4 @@ The backup runs on a thread of the pool (A-UI-1.K2). Progress returns to the win
 The timer of the tries again posts to the window's thread too, which then starts a run like "Update now" does.
 
 A second timer in `App` asks `StoredBackup` every hour, first after a minute, to delete set-aside files whose days are
-over. It does so once a day, when the backup is present; each run asks as well. An error goes to the log.
+over. It does so once a day for each destination, when it is present; each run asks as well. An error goes to the log.

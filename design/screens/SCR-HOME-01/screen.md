@@ -2,8 +2,8 @@
 id: SCR-HOME-01
 title: Home
 status: active
-version: 0.3.10
-rev: 7
+version: 0.3.11
+rev: 8
 maturity: draft
 area: HOME
 order: 270
@@ -12,14 +12,14 @@ serves: [F-HLT-1, F-RUN-1, F-RUN-3, F-SAF-1 (E1 S4), F-SAF-3 (S9 I3)]
 satisfies: [F-HLT-1.AC1, F-HLT-1.AC4, F-RUN-3.AC4, F-SAF-1.AC4]
 w: 1034
 h: 636
-hash: e49f053c7332
+hash: 1eee98635304
 pins: [definition@0.4.1]
 refs: [DLG-SAFE-01, DLG-SAFE-02, DLG-SETUP-01, SCR-PLACE-01, SCR-TASK-01]
 ---
 
-E1: Attention bar | the most serious thing that needs the user | one sentence with what to do; a click opens it; further items are counted, "and 2 more"; what S6 says and a late backup (S12) are both shown, one under the other
-E2: Task card | one per task | name, purpose in words, and one line per folder or drive; a click opens SCR-TASK-01
-E3: Task status | ST-1 | icon and word; for "Up to date" and "Up to date except …" also when the last check ended, "checked at 18:38" or, when that was not today, with the date; for every other status when the task was last up to date, if it ever was; it is the same after a restart
+E1: Attention bar | the most serious thing that needs the user | one sentence with what to do; a click opens it; further items are counted, "and 2 more"; what S6 says and each late backup (S12) are all shown, one under the other
+E2: Task card | one per task | name, purpose in words, and one line per folder or drive; a click opens SCR-TASK-01; with several destinations each has its own status in its line, and the sentence and the button of S8 to S11, S13 and S14 are in the line they concern; a button answers for that destination alone
+E3: Task status | ST-1; with several destinations the most serious of theirs, and of equal ones that with the oldest last success | icon and word; for "Up to date" and "Up to date except …" also when the last check ended, "checked at 18:38" or, when that was not today, with the date; for every other status when the task was last up to date, if it ever was; it is the same after a restart
 E4: Progress | the running task | files done of files to do, and the time left once it can be estimated; when the status stays more serious than "Copying" during a run (ST-1.V2), they are on a line of their own under it
 E5: Add a task | — | opens DLG-SETUP-01
 E6: Pause everything | — | stops automatic work until it is clicked again, "Continue"; after 24 hours a notification reminds the user

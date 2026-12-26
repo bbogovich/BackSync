@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Live backup"
-spec_version: 0.4.8
+spec_version: 0.4.13
 status: draft
 updated: 2026-12-26
 page_id: REQ.BAK
@@ -47,7 +47,11 @@ Restoring with "Put them back" (R-SAF-002) is a separate action that the user st
 
 **Rationale.** Usually only one drive is connected. With a shared memory, the second drive would be believed to have what only the first received.
 
-**Verification.** Core tests with two fake drives.
+One after the other (C6), because all read the same original. The cost is that a slow drive makes the next one wait.
+
+What happens in one drive happens in each of them. While nothing holds back large removals (R-SAF-002), an original that was emptied empties every drive that was matched, each into its own set-aside files: the present ones in this run, an absent one in the first run after it is back.
+
+**Verification.** Tests with the real store and engine, where folders stand for the drives, and tests of the state of Home with two drives. Real drives are not part of them.
 
 | | Statement |
 |---|---|
@@ -56,12 +60,17 @@ Restoring with "Put them back" (R-SAF-002) is a separate action that the user st
 | C3 | A destination that returns MUST be brought to the present state of the original, whatever was missed. |
 | C4 | Adding a destination MUST NOT change the state of the others. |
 | C5 | remindDays MUST start at 7, and at 45 when the drive is marked as kept somewhere else. |
+| C6 | The present destinations of a task MUST be updated one after the other, and none further once the user stops the run. |
+| C7 | Each destination MUST have its own first run (R-BAK-001.C9); the answer for one MUST NOT count for another. |
+| C8 | A folder that the task already has, as its original or as a destination, MUST be refused as a new destination. |
 | V1 | Two destinations updated on alternate days each end equal to the original. |
 
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.13 | 2026-12-26 | as built (#13): destinations run one after the other, and each has its own first run, status, sentence and button |
 | 0.4.8 | 2026-12-26 | as built (#8): the first-run answer, conflicts, what stays, folder times, and the state on Home |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.8 | 2026-12-26 | as built (#8): the first-run answer, conflicts, what stays, folder times, and the state on Home |
 | 0.2.0 | 2026-12-25 | Page created |

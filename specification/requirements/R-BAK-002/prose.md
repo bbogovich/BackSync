@@ -2,4 +2,8 @@
 
 **Rationale.** Usually only one drive is connected. With a shared memory, the second drive would be believed to have what only the first received.
 
-**Verification.** Core tests with two fake drives.
+One after the other (C6), because all read the same original. The cost is that a slow drive makes the next one wait.
+
+What happens in one drive happens in each of them. While nothing holds back large removals (R-SAF-002), an original that was emptied empties every drive that was matched, each into its own set-aside files: the present ones in this run, an absent one in the first run after it is back.
+
+**Verification.** Tests with the real store and engine, where folders stand for the drives, and tests of the state of Home with two drives. Real drives are not part of them.

@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.4.13 | 2026-12-26 | `REQ.BAK` | Back up to several drives, each with its own memory, date, reminder and first run (#13) |
 | 0.4.12 | 2026-12-26 | `REQ.PLC` | As built (#12): unplugging a drive from the window, the menu and Windows |
 | 0.4.11 | 2026-12-26 | `ARCH.1`, `REQ.PLC` | as built (#11): arrivals and departures of drives and the NAS, and the window Drives and places |
 | 0.4.10 | 2026-12-26 | `ARCH.1`, `ARCH.2`, `REQ.PLC` | As built (#10): how an external drive is recognised, set up, replaced and asked about |

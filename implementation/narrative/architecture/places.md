@@ -31,7 +31,7 @@ flowchart LR
 | on an external drive | the drive is recognised, and the row below or above holds for the folder on it |
 | without one (an original that cannot be written to) | the folder can be read and is not empty |
 
-`StoredBackup` resolves both places before each run. If one is away no run starts, none is recorded, and Home shows
+`StoredBackup` resolves the original and each destination before a run. If one of the two is away that run does not start, none is recorded, and Home shows
 "Away" with the name of the folder (V1), or the reason when the drive is locked or the NAS refuses.
 
 ## Decisions in the code

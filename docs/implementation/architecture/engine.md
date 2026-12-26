@@ -1,7 +1,7 @@
 # Engine
 
 Realizes A-CORE-1, A-SCAN-1 and A-COPY-1 in `src/BackSync.Core`; implements R-SCN-001, R-CPY-001,
-R-CPY-002 except its warning (C4), R-SYN-001, R-SYN-003 and R-BAK-001. The app only starts backups so
+R-CPY-002 except its warning (C4), R-SYN-001, R-SYN-003, R-BAK-001 and R-BAK-002. The app only starts backups so
 far: nothing in it calls the two-way sync yet.
 
 ```mermaid
@@ -25,7 +25,7 @@ flowchart LR
 | `SyncEngine.RunBackup` | scans, plans, deletes leftovers, checks the room and carries the plan out; it reports progress, goes on after a file that fails, and stops when asked, after the current file when [a drive is to be unplugged](unplugging.md), or when [a place is gone](watching.md#losing-a-place-during-a-run-c8) |
 | `SyncPlanner.Plan` | a pure function of two scans and the baseline. Its steps name the side they change. See [two-way sync](#two-way-sync-r-syn-001-r-syn-003) |
 | `SyncEngine.RunSync` | scans both sides, plans, and carries the steps out one by one; the baseline follows each |
-| `StoredBackup` | the fixed task until tasks can be set up: keeps it in [the store](store.md), makes its two folders and has them marked, and at each run asks for [the places](places.md), runs the engine and records the start, each copy and the result. Once a day it has old set-aside files deleted, and it works out which to offer when the drive is full |
+| `StoredBackup` | the fixed task until tasks can be set up: keeps it in [the store](store.md), makes its two folders and has them marked, and at each run asks for [the places](places.md), runs the engine for [each destination](#several-destinations-r-bak-002) and records the start, each copy and the result. Once a day it has old set-aside files deleted, and it works out which to offer when a drive is full |
 | `FileMover` | the only code that changes a user's files or reads their contents. See [copying](#copying-r-cpy-001). It also writes the markers |
 | `SetAsideStore` | the files that were replaced or removed: keep, list, bring back, delete. See [setting aside](#setting-aside-r-cpy-002) |
 | `DestinationFiles` | the changes that the two above make: create a file, set its time, move it, delete it, delete an empty folder. The tests replace it with one that fails after any number of bytes |
@@ -115,7 +115,8 @@ differing only in case. The folders above it stay too. So a `Thumbs.db` keeps it
 original no longer has that folder.
 
 **No limit on removals yet.** When the original is emptied but still has its marker, a backup that was matched before
-has all its files moved to the set-aside files by the next run, without a question (R-SAF-002 is not built).
+has all its files moved to the set-aside files by the next run, without a question (R-SAF-002 is not built). With several
+destinations this happens in each one, see [below](#several-destinations-r-bak-002).
 
 ### The first run (C7, C9)
 
@@ -139,6 +140,38 @@ flowchart LR
 - `StoredBackup.Agree` keeps the answer in memory only. After a restart the next run asks again.
 - Earlier versions never marked a link as matched, so the first run of this version asks once if it has something to
   replace or remove.
+
+## Several destinations (R-BAK-002)
+
+```mermaid
+flowchart LR
+  O{Original there?} -->|no| N[Nothing starts]
+  O -->|yes| A[First link] -->|copied, failed, held or away| B[Next link] --> E[End]
+  A -->|the user stops| E
+```
+
+Each destination is a link with its own baseline, last run, last success, reminder time and first match.
+`StoredBackup.Run` goes through them in the order of the task, one after the other (C6), and gives one `DestinationRun` for
+each: a `RunResult`, or the error that ended it. So an error stays with its destination (C2). A drive that is unplugged
+ends only its own run.
+
+- **A drive that returns** needs nothing special: a backup is planned from two scans, not from what the other drive
+  received (C3).
+- **`StoredBackup.AddDestination`** adds a link and leaves the others alone (C4). It refuses a folder that the task has
+  already (`PlaceRefusal.AlreadyUsed`, C8). It does not yet notice a folder inside another one (R-SAF-003). **Nothing in
+  the app calls it yet.**
+- **The reminder time** starts at 7 days, or 45 when the drive is known as kept somewhere else (`Drive.OffSite`, C5).
+- **A link is changed alone.** What a run writes to its link is put into the task as it is stored at that moment, so a
+  destination added during the run is not lost.
+- **The first run** asks for each destination, and the answer counts for that one only (C7).
+
+**An original that was emptied but keeps its marker** (tested, because nothing holds it back yet):
+
+| Drive | What happens |
+|---|---|
+| present, matched before | all its files are moved to its own `.backsync/removed` in this run, without a question |
+| away, matched before | it keeps its files until the first run after it is back; then the same |
+| present, never matched, with files in it | nothing; the question of the first run |
 
 ## Two-way sync (R-SYN-001, R-SYN-003)
 
@@ -208,7 +241,7 @@ that runs.
 | `LinkHealth.StatusOf` | the first status that applies (C1, C3) |
 | `LinkHealth.Overall` | the most serious one of the links that are not paused (C4) |
 | `LinkHealth.ShouldRemind` | whether the user is told now that the link is late (C6) |
-| `StoredBackup.Facts` | reads the facts from the store; with `look` it also looks for both folders |
+| `StoredBackup.Facts` | reads the facts of each link from the store; with `look` it also looks for the folders |
 
 A run is stored as stopped until it ends (M-RUN-1.I1). While one is going on, `Facts` therefore gives the run before it.
 A run that left files as they are has finished, so the link is not "No backup yet", but it is no success: the link still

@@ -11,7 +11,7 @@ code is behind them.
 | "Update now" is on the card of Home | the task has its own screen (SCR-TASK-01) |
 | The fixed task is in the store like any other | tasks can be set up; it can then be removed |
 | The attention bar of Home is only a text, about the store and a late backup; a click does nothing, and nothing is counted | other things need the user (SCR-HOME-01.E1) |
-| The fixed task reminds after 30 days | the reminder time can be chosen (M-LNK-1.F2) |
+| The fixed task reminds after 7 days; one made by an earlier version keeps its 30 | the reminder time can be chosen (M-LNK-1.F2) |
 | "Drives and places" is a window of its own, opened with a button on Home | the app has its navigation |
 | The app always opens its window when it starts | it starts with Windows (R-RUN-001.C1) |
 
@@ -20,7 +20,8 @@ code is behind them.
 - R-RUN-001: C1 (start with Windows), C5 (measured with scheduling) and C6 (battery).
 - **Nothing holds back unusually large removals** (R-SAF-002). When the original is emptied but still has its marker, the
   next run of a matched backup moves all its files to the hidden folder `.backsync\removed`, without a question. They stay
-  there for 30 days; no screen brings them back yet.
+  there for 30 days; no screen brings them back yet. With several destinations this happens in each: in the present ones
+  at once, in one that is away at the first run after it is back.
 - The answer to the first run (R-BAK-001.C9) is not stored, and the files it concerns are only counted, not listed.
 - The history does not store how many files a run removed (M-RUN-1.F7), for a backup and for a two-way sync.
 - R-CPY-002: replaced files are set aside, and the code can bring them back, but **no screen lists them or brings them back
@@ -45,7 +46,7 @@ code is behind them.
 - R-PLC-002 is written and tested, but **the app cannot reach it yet**: its only task uses two folders of the user profile,
   and nothing lets the user choose a folder on a drive or name a new one (DLG-PLACE-01.S1, SCR-PLACE-01).
 - What Windows reports about the developer's real drives has not been seen yet (point 42 below).
-- The names of folders and drives on Home stay as they were at the start until BackSync is restarted.
+- The name of the original on Home stays as it was at the start until BackSync is restarted.
 - The hourly look may wake an external drive that sleeps.
 - A place stored with a letter that a disk in the computer has taken since is away until it is chosen again.
 - **A folder whose marker was deleted stays away**, and the app has no way yet to choose it again.
@@ -65,7 +66,12 @@ code is behind them.
 - Pausing: the status "Paused" has its rule, word and icon, but nothing can pause a task yet, and a run does not ask.
 - **A last success in the future**, after the computer's clock was wrong, delays "Late" until that time has passed.
 - A backup whose folders could never be set up is not stored, so its age counts from the start of BackSync.
-- R-HLT-001 has been built for one link. The screen of a task with its list of skipped files (SCR-TASK-01.E5) is missing.
+- **Several destinations (R-BAK-002) are written and tested, but the app cannot reach them yet**: nothing adds a second
+  destination (DLG-SETUP-02.E3), and nothing marks a drive as kept somewhere else (DLG-SETUP-03.E3). Their limits:
+  - A destination cannot be removed from a task, and the order of the task cannot be changed.
+  - A destination inside another one, or inside the original, is not refused yet (R-SAF-003).
+  - A slow drive makes the next one wait.
+- The screen of a task with its list of skipped files (SCR-TASK-01.E5) is missing.
 - Files to leave out: the common patterns always apply. The switch and the list of own names (SCR-SET-01.E3,
   M-TSK-1.F7) are not built, and the scanner does not use a task's own patterns yet.
 - The number of online-only files before a task is made (DLG-SETUP-02.S4), and the list of skipped files with the reason
@@ -188,4 +194,14 @@ R-PLC-002.TC-M1 and R-PLC-004.TC-M1 have not been run. To check:
 61. The button "Unplug" is named with its drive by Narrator, and the keyboard focus stays in the window when the cards
     change (SCR-PLACE-01.E3).
 
-Points 14 to 16, 28 to 30 and 43 to 61 need a small test program, or the dialog in which a folder is chosen.
+62. With one backup, Home looks as before: the original, the backup, one status, the sentence and its button. With two, each
+    line has its own icon and words, and long names and sentences fit at 150% (SCR-HOME-01.E2).
+63. With two drives that both ask, Narrator names the folder of each button, the keyboard reaches both, and the focus stays
+    when a run ends. A change of the status in a line may not be read aloud; only that of the task is announced.
+64. Two backups that turn late together give two notifications. It is not confirmed that Windows shows both one after
+    the other.
+65. Two real drives connected in turn for some days each equal the original, and the one that is away shows its last date
+    (R-BAK-002.V1, F-BAK-2.AC1).
+66. Unplugging the drive that is being updated ends its run, and the other drive is still updated (R-BAK-002.C2).
+
+Points 14 to 16, 28 to 30 and 43 to 66 need a small test program, or the dialog in which a folder is chosen.
