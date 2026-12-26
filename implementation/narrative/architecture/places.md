@@ -1,6 +1,7 @@
 # Places
 
-Realizes A-PLACE-1 in `src/BackSync.Core`, with one part of A-WIN-1 in `src/BackSync.Windows`; implements R-PLC-001.
+Realizes A-PLACE-1 in `src/BackSync.Core`, with one part of A-WIN-1 in `src/BackSync.Windows`; implements R-PLC-001 and
+R-PLC-002.C17. External drives have [a page of their own](drives.md).
 
 ```mermaid
 flowchart LR
@@ -8,6 +9,7 @@ flowchart LR
   R -->|Look| F[PlaceFolders]
   R -->|CanWrite, WriteMarker| M[FileMover]
   R -->|NetworkAddress, IsNetwork| L[DriveLetters]
+  R -->|Look, SetUp, Find| D[DriveRegistry]
   R -->|IStore| S[(Store)]
 ```
 
@@ -25,6 +27,7 @@ flowchart LR
 | Place | Present when |
 |---|---|
 | with a marker | the folder can be read and the marker holds this place's id |
+| on an external drive | the drive is recognised, and the row below or above holds for the folder on it |
 | without one (an original that cannot be written to) | the folder can be read and is not empty |
 
 `StoredBackup` resolves both places before each run. If one is away no run starts, none is recorded, and Home shows
@@ -39,5 +42,10 @@ flowchart LR
   Otherwise a short fault of the network would give a known folder a new identity.
 - **A place whose marker was deleted is not marked again by itself.** It stays away until the folder is chosen again.
 - **A place without a marker is known by its path**, and keeps its id when it can be marked later.
-- **An external drive counts as part of the computer, with its letter,** until drives are recognised (R-PLC-002).
+- **A place on an external drive is stored with the drive and the path below its root,** never with the letter.
+- **A place stored with a letter** by an earlier version is given its drive at the first look at which an external drive is
+  connected: every external drive is searched for the place's own marker at the same path. With exactly one, the drive is
+  set up if it is not known yet, and the place is stored with it. With none or two the place is away and stays as it was.
+  When the letter is that of a disk in the computer, nothing is searched. A place without a marker is away until it is
+  chosen again (R-PLC-002.C17).
 - **If the folder cannot be hidden, the marker is written all the same.**

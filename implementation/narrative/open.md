@@ -36,11 +36,18 @@ code is behind them.
 - Reading a copy back from the drive to check it (R-HLT-003). What is compared now is what was read and what was handed to
   the drive.
 - R-DAT-001: C4, C5 and C6 (the copy of the settings on drives, and loading it); they follow once drives are known.
-  TC-2 is therefore not tested. The questions, the history and the drives have no tables yet.
+  TC-2 is therefore not tested. The questions and the history have no tables yet.
 - The store can keep the state of the last run (the baseline), and the two-way sync plans from it, but
   **a backup only writes it**.
 - R-PLC-001: the dialog in which a folder is chosen (DLG-SETUP-02), so nobody can yet choose a folder or see why one is
-  refused. An external drive is accepted, but known by its letter until drives are recognised (R-PLC-002).
+  refused.
+- R-PLC-002 is written and tested, but **the app cannot reach it yet**: its only task uses two folders of the user profile,
+  and nothing lets the user choose a folder on a drive or name a new one (DLG-PLACE-01.S1, SCR-PLACE-01).
+- What Windows reports about the developer's real drives has not been seen yet (point 42 below).
+- While a question about a drive is open, Home shows "Away" and not "Needs you".
+- The names of folders and drives on Home stay as they were at the start until BackSync is restarted.
+- The hourly look may wake an external drive that sleeps.
+- A place stored with a letter that a disk in the computer has taken since is away until it is chosen again.
 - **A folder whose marker was deleted stays away**, and the app has no way yet to choose it again.
 - Nothing notices at once that a folder left or came back (R-PLC-003); it is looked for at the start, every hour, after
   sleep and when "Update now" is clicked.
@@ -59,10 +66,10 @@ code is behind them.
 ## Not yet checked on Windows
 
 The code was written and compiled on macOS. The engine and the states of the window have automated tests; the window,
-the icon, the notification, the refresh after sleep, the dialog, the single instance, the button that makes room or answers the first run, the question for the address behind a drive
-letter, the one whether an item is a link and the one for the free room have only been compiled. That Windows refuses to
-open a file in use is known from its documentation; the tests ran against the locks of macOS. R-RUN-001.TC-M1, R-DAT-001.TC-M1 (a day of recording the network) and R-SCN-001.TC-M1
-have not been run. To check:
+the icon, the notification, the refresh after sleep, the dialog, the single instance, the button that makes room or answers the first run, the dialog about a drive, the list of
+external drives with `tools/BackSync.Drives`, the question for the address behind a drive letter, the one whether an item is a link and the one for the free room have only been compiled. That Windows refuses to
+open a file in use is known from its documentation; the tests ran against the locks of macOS. R-RUN-001.TC-M1, R-DAT-001.TC-M1 (a day of recording the network), R-SCN-001.TC-M1
+and R-PLC-002.TC-M1 have not been run. To check:
 
 1. Closing and minimising the window leave the icon, and a click on it opens the window (C2).
 2. "Stop BackSync" asks, and during a large copy leaves no `.backsync-part` file (C3).
@@ -127,5 +134,15 @@ have not been run. To check:
 40. While a late backup is updated, the progress is on a line of its own and the status stays "Late" until the end
     (R-HLT-001.C8); the attention bar shows two texts one under the other when the store was also damaged.
 41. A database of the version before opens, and Home shows the right last success (R-DAT-001.C8).
+42. `dotnet run --project tools/BackSync.Drives`, with each real drive connected in turn and then all together, names every
+    drive as "External for BackSync: yes" and the disks in the computer as "no". Note whether each USB case reports a
+    hardware serial number, whether two cases report the same one, and whether it stays the same on another port.
+43. Two drives set up in BackSync are recognised in both orders and on other ports, also after the marker of one was
+    deleted (R-PLC-002.TC-M1), and three exFAT drives in all six orders (R-PLC-002.TC-2).
+44. `.backsync-drive` is hidden in Explorer on NTFS and exFAT, and is written without administrator rights.
+45. The dialog about a drive shows the right reason and serial numbers, hides the empty lines, can be used with the
+    keyboard and Narrator, and "Check again" goes on once one of two copies is unplugged (DLG-PLACE-01).
+46. A backup folder stored with a letter by the version before is found on its drive under another letter
+    (R-PLC-002.C17).
 
-Points 14 to 16 and 28 to 30 need a small test program, or the dialog in which a folder is chosen.
+Points 14 to 16, 28 to 30 and 43 to 46 need a small test program, or the dialog in which a folder is chosen.

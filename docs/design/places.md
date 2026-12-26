@@ -241,7 +241,14 @@ Shell(page: "Drives") {
 
 **Kind:** dialog · **Use cases:** [UC-SETUP-02](setup.md#uc-setup-02), [UC-PLACE-01](#uc-place-01) · **Status:** draft
 
-**Purpose.** Asked once for each new drive, and again only when something does not add up.
+**Purpose.**
+
+Asked once for each new drive, and again only when something does not add up.
+
+The reason in E4 differs by case: the mark agrees but the serial number does not; the serial number agrees but the mark
+is missing; it is the same device with another serial number; it carries the mark of a drive that BackSync does not
+know; or the known drive is connected too. The mockup shows the
+first case, after the first answer was chosen.
 
 <div class="mock" style="--w:682;--h:636" markdown="1">
 
@@ -263,9 +270,9 @@ VStack(alignment: .leading, spacing: 14) {
   }
   .id("E1")
   VStack(alignment: .leading, spacing: 8) {
-    RadioButton("It is Home drive after a repair or a copy")
+    RadioButton("It is Home drive after a repair or a copy", checked: true)
     RadioButton("It is a new drive that replaces Home drive")
-    RadioButton("Something else, leave it alone", checked: true)
+    RadioButton("Something else, leave it alone")
   }
   .id("E4")
   TextBox("Name in BackSync", text: "Home drive").frame(width: 600).id("E2")
@@ -280,8 +287,8 @@ VStack(alignment: .leading, spacing: 14) {
 **States.**
 
 - state new drive: → E2 and E3 are shown, E4 is hidden
-- state unsure: the drive resembles a known one → E4 is shown and says what matches and what does not; nothing is copied until it is answered
-- state two alike: two connected drives carry the same marker → asks for one to be unplugged
+- state unsure: the drive resembles a known one → E4 is shown and says what matches and what does not; nothing is copied until it is answered; E2 and E3 are shown with the first two answers only
+- state two alike: two connected drives carry the same marker → asks for one to be unplugged; E2, E3 and E4 are hidden, and the button is "Check again"
 
 **Elements.**
 
@@ -290,9 +297,13 @@ VStack(alignment: .leading, spacing: 14) {
 | What Windows says | the drive | partition name, serial number, size, format and present letter |
 | Name | the partition name | the name used in BackSync |
 | This drive is kept somewhere else | — | sets a longer reminder time |
-| Question | why BackSync is unsure | "Home drive after a repair or a copy", "A new drive that replaces Home drive", "Something else, leave it alone" |
+| Question | why BackSync is unsure | "Home drive after a repair or a copy", "A new drive that replaces Home drive", "Something else, leave it alone"; the first two cannot be chosen while the known drive itself is connected |
+| Problem | hidden | says that an answer could not be carried out, and what to check |
 
 **Entry and exit.**
 
 - entry: choosing an unknown drive during setup, "Add a drive" on SCR-PLACE-01, or an unsure match
 - "Something else, leave it alone" is the default for S2
+- "Check again" → looks at the connected drives again; the dialog returns while the question is still open
+- an answer that cannot be carried out → the dialog returns with E5
+- "Cancel" → the question stays open; it is asked again after the next run or the next start

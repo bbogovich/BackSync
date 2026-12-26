@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.4.10 | 2026-12-26 | `ARCH.1`, `ARCH.2`, `REQ.PLC` | As built (#10): how an external drive is recognised, set up, replaced and asked about |
 | 0.4.9 | 2026-12-26 | `ARCH.2`, `REQ.HLT` | As built (#9): status worked out from stored facts and the clock; late backups named and notified |
 | 0.4.8 | 2026-12-26 | `REQ.BAK` | As built (#8): the first-run answer, conflicts, what stays and folder times of a backup |
 | 0.4.7 | 2026-12-26 | `REQ.SYN` | Two-way sync as built (#7): what keeps a folder, names that differ only in case, and files missing after a run was cut off |

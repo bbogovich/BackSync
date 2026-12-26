@@ -1,6 +1,6 @@
 ---
 title: "Architecture elements"
-spec_version: 0.4.4
+spec_version: 0.4.10
 status: draft
 updated: 2026-12-26
 page_id: ARCH.1
@@ -121,6 +121,7 @@ Drive letters end here.
 |---|---|
 | P1 | provides: resolve — from a place to its present path, or "away" |
 | P2 | provides: events — arrived, left, unsure, locked, sign-in needed |
+| P3 | provides: drives — set a drive up, the open questions about connected drives, and the answers to them |
 | U1 | uses A-WIN-1 — connected partitions, device notices and network probes |
 | U2 | uses A-STORE-1 — known places and drives |
 | U3 | uses A-COPY-1 — writing the marker, and trying whether a folder can be written to |
@@ -181,7 +182,7 @@ All calls to Windows are in one place, behind interfaces.
 
 | | Statement |
 |---|---|
-| P1 | provides: partitions with name, serial numbers, format, size and present path |
+| P1 | provides: partitions with name, serial numbers, format, size and present path, for external drives only: those on USB, FireWire or a card reader, and those that Windows says can be unplugged while running |
 | P2 | provides: device arrival and removal, release and eject, power and sign-in state |
 | P3 | provides: change notices, file attributes, free space and a network probe |
 | P4 | provides: one running BackSync for each signed-in user, and a call to it when BackSync is started again |
@@ -211,10 +212,12 @@ WPF, with view models that can be tested without a window.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.4.2 | 2026-12-26 | The Windows layer also provides the single running instance (#2) |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.4.2 | 2026-12-26 | The Windows layer also provides the single running instance (#2) |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |

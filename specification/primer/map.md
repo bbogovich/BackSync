@@ -6,12 +6,12 @@ A-CHK-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Checkpoints and restore
 A-COPY-1 | architecture | active | 0.3.0 r1 | ARCH.1 | File mover
 A-CORE-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Sync engine
 A-HLT-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Status and history
-A-PLACE-1 | architecture | active | 0.4.4 r1 | ARCH.1 | Place registry
+A-PLACE-1 | architecture | active | 0.4.10 r2 | ARCH.1 | Place registry
 A-RUN-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Scheduler
 A-SCAN-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Scanner and watcher
 A-STORE-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Local store
 A-UI-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Tray app and window
-A-WIN-1 | architecture | active | 0.4.2 r2 | ARCH.1 | Windows layer
+A-WIN-1 | architecture | active | 0.4.10 r3 | ARCH.1 | Windows layer
 ADR-1 | decisions | active | 0.2.0 r0 | ARCH.3 | WPF on .NET 10
 ADR-2 | decisions | active | 0.2.0 r0 | ARCH.3 | An own engine instead of wrapping Robocopy
 ADR-3 | decisions | active | 0.2.0 r0 | ARCH.3 | Remember the last agreed state
@@ -21,11 +21,11 @@ ADR-6 | decisions | active | 0.4.3 r1 | ARCH.3 | SQLite for the local store
 ADR-7 | decisions | active | 0.2.0 r0 | ARCH.3 | A per-user app, not a Windows service
 ADR-8 | decisions | active | 0.2.0 r0 | ARCH.3 | Hold large changes
 M-CHK-1 | model | active | 0.3.0 r1 | ARCH.2 | Checkpoint
-M-DRV-1 | model | active | 0.2.0 r0 | ARCH.2 | Drive
+M-DRV-1 | model | active | 0.4.10 r1 | ARCH.2 | Drive
 M-FIL-1 | model | active | 0.2.0 r0 | ARCH.2 | Baseline entry
 M-LNK-1 | model | active | 0.4.9 r1 | ARCH.2 | Link
 M-PLC-1 | model | active | 0.4.4 r1 | ARCH.2 | Place
-M-QUE-1 | model | active | 0.2.0 r0 | ARCH.2 | Question
+M-QUE-1 | model | active | 0.4.10 r1 | ARCH.2 | Question
 M-RIT-1 | model | active | 0.2.0 r0 | ARCH.2 | Run item
 M-RUN-1 | model | active | 0.4.9 r1 | ARCH.2 | Run
 M-TSK-1 | model | active | 0.2.0 r0 | ARCH.2 | Task
@@ -41,7 +41,7 @@ R-HLT-001 | requirements | active | 0.4.9 r1 | REQ.HLT | Status and lateness
 R-HLT-002 | requirements | active | 0.2.0 r0 | REQ.HLT | History
 R-HLT-003 | requirements | active | 0.3.0 r1 | REQ.HLT | Checking a drive
 R-PLC-001 | requirements | active | 0.4.4 r1 | REQ.PLC | Places and their markers
-R-PLC-002 | requirements | active | 0.4.0 r1 | REQ.PLC | Recognising a drive
+R-PLC-002 | requirements | active | 0.4.10 r2 | REQ.PLC | Recognising a drive
 R-PLC-003 | requirements | active | 0.2.0 r0 | REQ.PLC | Noticing arrivals and departures
 R-PLC-004 | requirements | active | 0.2.0 r0 | REQ.PLC | Unplugging safely
 R-RST-001 | requirements | active | 0.2.0 r0 | REQ.RST | Showing what changed since a checkpoint

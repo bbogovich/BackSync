@@ -4,7 +4,7 @@ id | kind | status | version r# | page | title
 ---|---|---|---|---|---
 APP-1 | app | active | 0.1.0 r0 | - | One window beside the clock
 DLG-HOME-01 | screens | active | 0.3.2 r0 | - | Stop BackSync?
-DLG-PLACE-01 | screens | active | 0.1.0 r0 | - | What is this drive?
+DLG-PLACE-01 | screens | active | 0.3.8 r1 | - | What is this drive?
 DLG-SAFE-01 | screens | active | 0.1.0 r0 | - | Two versions of a file
 DLG-SAFE-02 | screens | active | 0.1.0 r0 | - | An unusually large change
 DLG-SETUP-01 | screens | active | 0.1.0 r0 | - | Add a task: what do you want to do?

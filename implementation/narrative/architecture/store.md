@@ -14,7 +14,7 @@ flowchart LR
 
 | Symbol | What it does |
 |---|---|
-| `IStore` | places, tasks with their links, baselines and runs (M-PLC-1, M-TSK-1, M-LNK-1, M-FIL-1, M-RUN-1). When a method returns, what it wrote is on the disk |
+| `IStore` | places, drives, tasks with their links, baselines and runs (M-PLC-1, M-DRV-1, M-TSK-1, M-LNK-1, M-FIL-1, M-RUN-1). When a method returns, what it wrote is on the disk |
 | `SqliteStore.Open` | opens or makes the database and says what it found; it never throws for a bad file or a full disk |
 | `Layout.Steps` | the versions of the layout, one script for each step |
 | `LogFile` | one line for each problem. At 1 MB the file becomes `backsync.log.old`, replacing the one before |
@@ -52,6 +52,7 @@ never changed; the next version is a new step at the end of the list.
 | 1 | places, tasks, links, baselines and runs |
 | 2 | whether a place has a marker (M-PLC-1.F6). Places from version 1 have none; the fixed task marks its two folders at the next start |
 | 3 | when a link was made and when the user was last told that it is late (M-LNK-1.F6, F7), and how many items a run skipped (M-RUN-1.F8). An older link counts from its first run, or from the upgrade when it had none; the number of an older run stays unknown |
+| 4 | the known drives, what was left alone (M-DRV-1), and the drive of a place. Places of an older version have none; they are given one as [Places](places.md#decisions-in-the-code) says |
 
 ## Decisions in the code
 

@@ -2,14 +2,14 @@
 id: M-DRV-1
 title: Drive
 status: active
-version: 0.2.0
-rev: 0
+version: 0.4.10
+rev: 1
 page: ARCH.2
 slot: entities
 order: 20
 level: entity
 realizes: [F-PLC-2]
-hash: 08b0a35e88c8
+hash: 073b55227f66
 ---
 
 F1: driveId: guid · key — also stored in the drive's marker
@@ -22,4 +22,5 @@ F7: format: string — NTFS, exFAT or FAT32
 F8: size: integer — bytes
 F9: offSite: boolean — kept somewhere else
 F10: lastLetter: string · optional — shown as a hint only
+F11: leftAlone: list — marker and serial numbers of connected drives that the user said are not this one
 I1: partitionName and lastLetter MUST NOT take part in recognition

@@ -13,9 +13,9 @@ VStack(alignment: .leading, spacing: 14) {
   }
   .id("E1")
   VStack(alignment: .leading, spacing: 8) {
-    RadioButton("It is Home drive after a repair or a copy")
+    RadioButton("It is Home drive after a repair or a copy", checked: true)
     RadioButton("It is a new drive that replaces Home drive")
-    RadioButton("Something else, leave it alone", checked: true)
+    RadioButton("Something else, leave it alone")
   }
   .id("E4")
   TextBox("Name in BackSync", text: "Home drive").frame(width: 600).id("E2")

@@ -1,6 +1,6 @@
 ---
 title: "Data model"
-spec_version: 0.4.9
+spec_version: 0.4.10
 status: draft
 updated: 2026-12-26
 page_id: ARCH.2
@@ -33,6 +33,7 @@ erDiagram
     integer size
     boolean offSite
     string lastLetter
+    list leftAlone
   }
   Baselineentry {
     string path PK
@@ -130,6 +131,8 @@ A folder with an identity. The marker is the file `.backsync/place.json` in the 
 
 The marker is the file `.backsync-drive/drive.json` in the drive's root.
 
+What was left alone is remembered with the known drive that it resembled, so that the question is not asked again.
+
 **Level.** entity · **Realizes.** F-PLC-2
 
 | | Statement |
@@ -144,6 +147,7 @@ The marker is the file `.backsync-drive/drive.json` in the drive's root.
 | F8 | size: integer — bytes |
 | F9 | offSite: boolean — kept somewhere else |
 | F10 | lastLetter: string · optional — shown as a hint only |
+| F11 | leftAlone: list — marker and serial numbers of connected drives that the user said are not this one |
 | I1 | partitionName and lastLetter MUST NOT take part in recognition |
 
 ---
@@ -216,6 +220,9 @@ Sizes and times are kept for each side separately, so that times are only ever c
 
 Something that waits for the user.
 
+A question about a drive has no meaning once the drive is unplugged, so it is worked out at each look. Two connected
+drives with the same marker are one question of this kind; unplugging one of them answers it.
+
 **Level.** entity · **Realizes.** F-SAF-1, F-SAF-2
 
 | | Statement |
@@ -229,6 +236,7 @@ Something that waits for the user.
 | F7 | answer: enum · optional — first, second, both, delete, proceed or putBack |
 | R1 | link: → M-LNK-1 (0..1) |
 | I1 | There MUST be at most one open question for each link and path |
+| I2 | A question of kind unsureDrive MUST be worked out from the drives that are connected, and not stored |
 
 ---
 
@@ -291,10 +299,12 @@ Stored as `checkpoint.json` beside the checkpoint's folder of files.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |
 | 0.4.9 | 2026-12-26 | as built (#9): the status is worked out from stored facts and the clock, also during a run and after a restart; a late backup is named and notified |
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.9 | 2026-12-26 | as built (#9): the status is worked out from stored facts and the clock, also during a run and after a restart; a late backup is named and notified |
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
