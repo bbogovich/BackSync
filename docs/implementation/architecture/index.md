@@ -5,7 +5,7 @@
 | `src/BackSync.Core` | `net10.0` | A-CORE-1, A-SCAN-1, A-COPY-1, A-PLACE-1 | [the engine](engine.md): scan, plan, copy; [the places](places.md); what is remembered, and the interface `IStore` |
 | `src/BackSync.Store` | `net10.0` | A-STORE-1 | [the store](store.md): the database, its layouts and the log |
 | `src/BackSync.Presentation` | `net10.0` | A-UI-1 | [the state and the texts](app.md) of the interface, without any reference to it |
-| `src/BackSync.Windows` | `net10.0-windows` | A-WIN-1 | calls to Windows; so far the single running instance and the address behind a drive letter |
+| `src/BackSync.Windows` | `net10.0-windows` | A-WIN-1 | calls to Windows; so far the single running instance, the address behind a drive letter, and which items of a folder are links |
 | `src/BackSync` | `net10.0-windows`, WPF | A-UI-1 | [the window, the dialog and the icon](app.md) |
 | `tests/BackSync.Core.Tests` | `net10.0` | | the engine and the places, on places in memory and on temporary folders |
 | `tests/BackSync.Store.Tests` | `net10.0` | | the store, on real files; it ends `tests/BackSync.Store.Writer` by force 200 times |

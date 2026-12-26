@@ -28,14 +28,19 @@ code is behind them.
   refused. An external drive is accepted, but known by its letter until drives are recognised (R-PLC-002).
 - **A folder whose marker was deleted stays away**, and the app has no way yet to choose it again.
 - Nothing notices that a folder left or came back; it is looked for when "Update now" is clicked.
-- Files to leave out, except for the marker folder.
+- Files to leave out: the common patterns always apply. The switch and the list of own names (SCR-SET-01.E3,
+  M-TSK-1.F7) are not built, and the scanner does not use a task's own patterns yet.
+- The number of online-only files before a task is made (DLG-SETUP-02.S4), and the list of skipped files with the reason
+  of each. Home names the first one and all possible reasons.
+- A file that becomes online only between the listing and its copy is still read, and so downloaded.
 - The navigation, "Pause everything", "Unplug", notifications, settings and the assistant for a new task.
 
 ## Not yet checked on Windows
 
 The code was written and compiled on macOS. The engine and the states of the window have automated tests; the window,
-the icon, the dialog, the single instance and the question for the address behind a drive letter have only been compiled. R-RUN-001.TC-M1 and
-R-DAT-001.TC-M1 (a day of recording the network) have not been run. To check:
+the icon, the dialog, the single instance, the question for the address behind a drive letter and the one whether an item is
+a link have only been compiled. R-RUN-001.TC-M1, R-DAT-001.TC-M1 (a day of recording the network) and R-SCN-001.TC-M1
+have not been run. To check:
 
 1. Closing and minimising the window leave the icon, and a click on it opens the window (C2).
 2. "Stop BackSync" asks, and during a large copy leaves no `.backsync-part` file (C3).
@@ -57,5 +62,11 @@ R-DAT-001.TC-M1 (a day of recording the network) have not been run. To check:
     and names none for a local disk or a letter that another program made without an address (R-PLC-001.C3).
 15. A folder on the real NAS is marked, found again, and away when the NAS is off (R-PLC-001.C2, C4).
 16. A read-only share is refused as a destination and accepted as an original (R-PLC-001.C5, C6).
+17. In OneDrive, a file that is always kept on this device is copied; one that is online only is named as not copied and
+    is still online only afterwards (R-SCN-001.C5, C9).
+18. A symbolic link, a junction and a disk mounted in a folder are skipped (R-SCN-001.C4).
+19. A path longer than 260 characters is copied, also from the NAS, with long paths switched off in Windows
+    (R-SCN-001.C6).
+20. A folder whose read permission is removed in Explorer is skipped, and its copy stays (R-SCN-001.V1).
 
 Points 14 to 16 need a small test program, or the dialog in which a folder is chosen.

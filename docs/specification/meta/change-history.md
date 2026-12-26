@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.4.5 | 2026-12-26 | `REQ.SCN` | Listing a folder as built (#5): case, folders that match a pattern, and reparse points that are no links |
 | 0.4.4 | 2026-12-26 | `ARCH.1`, `ARCH.2`, `REQ.PLC` | Places as built: copied and damaged markers, places without a marker (#4) |
 | 0.4.3 | 2026-12-26 | `ARCH.3` | As built (#3): the licences of the SQLite packages are confirmed |
 | 0.4.2 | 2026-12-26 | `ARCH.1` | The Windows layer provides the single running instance |

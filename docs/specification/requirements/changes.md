@@ -1,8 +1,8 @@
 ---
 title: "Requirements: Finding changes"
-spec_version: 0.2.0
+spec_version: 0.4.5
 status: draft
-updated: 2026-12-25
+updated: 2026-12-26
 page_id: REQ.SCN
 ---
 
@@ -16,7 +16,9 @@ page_id: REQ.SCN
 
 **Rationale.** The most dangerous bug in a sync tool is to confuse "I could not look" with "it is gone". OneDrive placeholders look like files, but reading one downloads it.
 
-**Verification.** Core tests on temporary folders and with a fake file system.
+A link and a file of OneDrive look alike in a listing: both are reparse points. Only the kind of the reparse point tells them apart, and Windows gives it without opening the file. Without that difference every file of a OneDrive folder would be skipped as a link.
+
+**Verification.** Core tests on temporary folders, with listings that are changed on the way to stand for OneDrive and for a folder that cannot be read. What Windows itself reports is checked by hand (TC-M1).
 
 | | Statement |
 |---|---|
@@ -27,6 +29,8 @@ page_id: REQ.SCN
 | C5 | A-SCAN-1 MUST list a file whose contents are online only as skipped, MUST NOT read it, and A-CORE-1 MUST NOT treat it as deleted. |
 | C6 | A-SCAN-1 MUST handle paths longer than 260 characters. |
 | C7 | A file that is left out or skipped on one side MUST NOT be removed or replaced on the other. |
+| C8 | A-SCAN-1 MUST compare names with the patterns of C3 without regard to upper and lower case, for files and folders at every level, and MUST leave out a matching folder with everything in it. |
+| C9 | A-SCAN-1 MUST list as ordinary a file or folder that Windows marks as a reparse point but that stands for no other one, as OneDrive's do, and MUST treat one as a link when Windows cannot tell. |
 | V1 | Removing the read permission from a subfolder leads to no removals on the other side. |
 
 ---
@@ -55,4 +59,6 @@ page_id: REQ.SCN
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.5 | 2026-12-26 | as built (#5): patterns match in any case and at every level, and reparse points that are no links are listed |
+| 0.2.0 | 2026-12-25 | Page created |
 | 0.2.0 | 2026-12-25 | Page created |

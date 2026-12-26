@@ -30,6 +30,12 @@ The error itself is never shown; it goes to the log, as does an unexpected error
 When "Update now" finds a folder away, the status is "Away", grey with a moon as in ST-1, and the sentence under it
 names the folder. The status changes only with the next "Update now"; nothing watches the folders yet.
 
+## Skipped files
+
+When a run skipped something, the sentence under the status names the first item and gives the possible reasons: open in
+another program, a link, online only, or not allowed to be read. It says what to do, but not yet which reason applies to
+which file. Names left out by a pattern are not mentioned (R-HLT-001.C7).
+
 ## Stopping (R-RUN-001.C3)
 
 "Stop BackSync" asks first. Then the run is cancelled and the app waits, for at most 10 seconds, until the unfinished
