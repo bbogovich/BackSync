@@ -1,0 +1,37 @@
+namespace BackSync.Core;
+
+/// <summary>A file or folder below a place. The path is relative, with "/" between folders.</summary>
+public sealed record FileEntry(string Path, bool IsFolder, long Size, DateTime ModifiedUtc);
+
+/// <summary>Why a path was left as it is.</summary>
+public enum SkipReason
+{
+    /// <summary>A folder that could not be listed; what is in it is not known.</summary>
+    Unreadable,
+
+    /// <summary>A link to another file or folder; links are not followed.</summary>
+    Link,
+
+    /// <summary>A file on one side and a folder on the other.</summary>
+    FileAndFolder,
+
+    /// <summary>The copy could not be made.</summary>
+    CopyFailed,
+}
+
+/// <summary>A path that was left as it is, and why.</summary>
+public sealed record SkippedPath(string Path, SkipReason Reason);
+
+/// <summary>What a place holds. A place that is missing or cannot be opened is not present, which is not the same as empty.</summary>
+public sealed record ScanResult(bool IsPresent, IReadOnlyList<FileEntry> Entries, IReadOnlyList<SkippedPath> Skipped)
+{
+    /// <summary>The scan of a place that is missing or cannot be opened.</summary>
+    public static ScanResult Absent { get; } = new(false, [], []);
+}
+
+/// <summary>Lists what a place holds (A-SCAN-1).</summary>
+public interface IScanner
+{
+    /// <summary>Lists every file and folder below <paramref name="root"/>, without opening files.</summary>
+    ScanResult Scan(string root, CancellationToken cancellationToken);
+}

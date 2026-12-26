@@ -1,13 +1,84 @@
-﻿using System.Configuration;
-using System.Data;
+using System.Diagnostics.CodeAnalysis;
+using System.IO;
 using System.Windows;
+using BackSync.Core;
+using BackSync.Presentation;
+using BackSync.Windows;
 
 namespace BackSync;
 
-/// <summary>
-/// Interaction logic for App.xaml
-/// </summary>
+/// <summary>Puts the parts together. The app lives with its icon, not with its window (R-RUN-001.C2, C3).</summary>
+[SuppressMessage("Design", "CA1001", Justification = "OnExit disposes what must be; the rest ends with the process.")]
 public partial class App : Application
 {
-}
+    // Windows gives an app about 5 seconds when the session ends.
+    private static readonly TimeSpan SessionEndLimit = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan StopLimit = TimeSpan.FromSeconds(10);
 
+    private SingleInstance? _instance;
+    private HomeViewModel? _home;
+    private MainWindow? _window;
+    private TrayIcon? _icon;
+    private StopDialog? _stopDialog;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        _instance = SingleInstance.TryStart("BackSync");
+        if (_instance is null)
+        {
+            Shutdown();
+            return;
+        }
+
+        // Two fixed folders until tasks can be set up. They are BackSync's own, so no other file can be replaced.
+        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "BackSync");
+        var original = Path.Combine(folder, "Original");
+        var backup = Path.Combine(folder, "Backup");
+        var engine = new SyncEngine(new FolderScanner(), new FileMover());
+
+        _home = new HomeViewModel(
+            (progress, cancel) => engine.RunBackup(original, backup, progress, cancel), original, backup);
+        _window = new MainWindow(_home);
+        _icon = new TrayIcon(_home, _window.BringToFront, AskToStop);
+        _instance.Listen(() => Dispatcher.BeginInvoke(_window.BringToFront));
+        _window.BringToFront();
+    }
+
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        _home?.StopAndWait(SessionEndLimit);
+        base.OnSessionEnding(e);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _icon?.Dispose();
+        _instance?.Dispose();
+        base.OnExit(e);
+    }
+
+    private void AskToStop()
+    {
+        if (_stopDialog is not null)
+        {
+            _stopDialog.Activate(); // the menu can be opened while the question is
+            return;
+        }
+
+        _stopDialog = new StopDialog();
+        if (_window is { IsVisible: true } && _window.WindowState != WindowState.Minimized)
+        {
+            _stopDialog.Owner = _window;
+            _stopDialog.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        }
+
+        var stop = _stopDialog.ShowDialog() == true;
+        _stopDialog = null;
+        if (stop)
+        {
+            _home?.StopAndWait(StopLimit);
+            Shutdown();
+        }
+    }
+}

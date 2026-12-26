@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>BackSync</value></data>
+  <data name="HomeTitle" xml:space="preserve"><value>Your folders</value></data>
+  <data name="HomeTitleAllWell" xml:space="preserve"><value>All your folders are up to date</value></data>
+  <data name="TaskName" xml:space="preserve"><value>First backup</value></data>
+  <data name="TaskPurpose" xml:space="preserve"><value>Keep a backup up to date</value></data>
+  <data name="TaskReplaces" xml:space="preserve"><value>New and changed files are copied from the original. A file you change in the backup is replaced by the original's. Files you delete from the original stay in the backup for now.</value></data>
+  <data name="OriginalLabel" xml:space="preserve"><value>Original</value></data>
+  <data name="BackupLabel" xml:space="preserve"><value>Backup</value></data>
+  <data name="UpdateNow" xml:space="preserve"><value>Update now</value></data>
+  <data name="StatusNotChecked" xml:space="preserve"><value>Not checked since BackSync started</value></data>
+  <data name="StatusChecking" xml:space="preserve"><value>Checking</value></data>
+  <data name="StatusCopying" xml:space="preserve"><value>Copying, {0} of {1} files done</value></data>
+  <data name="StatusUpToDate" xml:space="preserve"><value>Up to date</value></data>
+  <data name="StatusCheckedAt" xml:space="preserve"><value>{0} · checked at {1:t}</value></data>
+  <data name="StatusExceptOne" xml:space="preserve"><value>Up to date except 1 item</value></data>
+  <data name="StatusExceptMany" xml:space="preserve"><value>Up to date except {0} items</value></data>
+  <data name="StatusProblem" xml:space="preserve"><value>Problem</value></data>
+  <data name="StatusStopped" xml:space="preserve"><value>Stopped before it was finished</value></data>
+  <data name="MessageSkippedOne" xml:space="preserve"><value>“{0}” was not copied. It may be open in another program, be a link, or not be allowed to be read. Close programs that use it, then click Update now.</value></data>
+  <data name="MessageSkippedMany" xml:space="preserve"><value>{0} items were not copied, among them “{1}”. They may be open in another program, be links, or not be allowed to be read. Close programs that use them, then click Update now.</value></data>
+  <data name="MessageFolderMissing" xml:space="preserve"><value>Nothing was copied, because a folder could not be opened. Check that the folder “{0}” exists and that “{1}” can be written to, then click Update now.</value></data>
+  <data name="MessageUnexpected" xml:space="preserve"><value>The backup to “{0}” could not be finished because of an unexpected error. Click Update now to try again; files already copied are kept.</value></data>
+  <data name="MenuOpen" xml:space="preserve"><value>Open BackSync</value></data>
+  <data name="MenuUpdateAll" xml:space="preserve"><value>Update everything now</value></data>
+  <data name="MenuStop" xml:space="preserve"><value>Stop BackSync</value></data>
+  <data name="StopQuestion" xml:space="preserve"><value>Stop BackSync?</value></data>
+  <data name="StopExplanation" xml:space="preserve"><value>Nothing is copied until BackSync is started again. A file that is being copied now is left out and copied next time.</value></data>
+  <data name="StopConfirm" xml:space="preserve"><value>Stop BackSync</value></data>
+  <data name="StopCancel" xml:space="preserve"><value>Keep it running</value></data>
+  <data name="ProgressName" xml:space="preserve"><value>Files copied</value></data>
+</root>

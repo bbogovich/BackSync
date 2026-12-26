@@ -1,0 +1,186 @@
+using System.ComponentModel;
+using System.Globalization;
+using System.Windows.Input;
+using BackSync.Core;
+
+namespace BackSync.Presentation;
+
+/// <summary>The status of the task (ST-1), as far as it can be known without stored results.</summary>
+public enum StatusKind
+{
+    NotChecked,
+    Working,
+    UpToDate,
+    UpToDateExcept,
+    Problem,
+}
+
+/// <summary>Runs the backup, on a thread of its own.</summary>
+public delegate RunResult BackupRun(IProgress<RunProgress> progress, CancellationToken cancellationToken);
+
+/// <summary>The state behind the Home window and the icon beside the clock.</summary>
+public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
+{
+    private readonly BackupRun _run;
+    private readonly TimeProvider _time;
+    private readonly RelayCommand _update;
+    private readonly CancellationTokenSource _stop = new();
+    private Task<RunResult>? _running;
+
+    public HomeViewModel(BackupRun run, string originalFolder, string backupFolder, TimeProvider? time = null)
+    {
+        _run = run;
+        _time = time ?? TimeProvider.System;
+        OriginalFolder = originalFolder;
+        BackupFolder = backupFolder;
+        _update = new RelayCommand(() => _ = UpdateAsync(), () => !IsRunning && !_stop.IsCancellationRequested);
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public string OriginalFolder { get; }
+
+    public string BackupFolder { get; }
+
+    public StatusKind Status { get; private set; } = StatusKind.NotChecked;
+
+    /// <summary>The status in words.</summary>
+    public string StatusText { get; private set; } = Texts.StatusNotChecked;
+
+    /// <summary>What happened, to what, and what to do; null when nothing needs the user.</summary>
+    public string? Message { get; private set; }
+
+    public bool IsRunning { get; private set; }
+
+    public int ProgressPercent { get; private set; }
+
+    public string Title => Status == StatusKind.UpToDate ? Texts.HomeTitleAllWell : Texts.HomeTitle;
+
+    /// <summary>The task as one sentence, for screen readers.</summary>
+    public string Announcement => $"{Texts.TaskName}, {Texts.TaskPurpose}, {StatusText}";
+
+    public ICommand UpdateCommand => _update;
+
+    /// <summary>Runs the backup, unless it is running or the app is ending.</summary>
+    public async Task UpdateAsync()
+    {
+        if (!_update.CanExecute(null))
+        {
+            return;
+        }
+
+        IsRunning = true;
+        ProgressPercent = 0;
+        Show(StatusKind.Working, Texts.StatusChecking);
+        var progress = new ContextProgress(ShowProgress);
+        _running = Task.Run(() => _run(progress, _stop.Token));
+        RunResult? result = null;
+        try
+        {
+            result = await _running;
+        }
+        catch (Exception)
+        {
+            // Shown below as a problem with a next step.
+        }
+
+        IsRunning = false;
+        ShowResult(result);
+    }
+
+    /// <summary>
+    /// Stops the run, allows no other, and waits until an unfinished copy is discarded.
+    /// It may be called on the user-interface thread: the run never waits for that thread.
+    /// </summary>
+    /// <returns>Whether the run has ended.</returns>
+    public bool StopAndWait(TimeSpan limit)
+    {
+        _stop.Cancel();
+        _update.RaiseCanExecuteChanged();
+        return _running is null || Task.WaitAny([_running], limit) == 0;
+    }
+
+    public void Dispose() => _stop.Dispose();
+
+    private void ShowProgress(RunProgress progress)
+    {
+        if (!IsRunning || progress.Total == 0)
+        {
+            return;
+        }
+
+        ProgressPercent = (int)(100L * progress.Done / progress.Total);
+        Show(StatusKind.Working, Format(Texts.StatusCopying, progress.Done, progress.Total));
+    }
+
+    private void ShowResult(RunResult? result)
+    {
+        switch (result?.Outcome)
+        {
+            case RunOutcome.Complete:
+                Show(StatusKind.UpToDate, WithTime(Texts.StatusUpToDate));
+                break;
+            case RunOutcome.CompleteWithSkips when result.Skipped.Count == 1:
+                Show(StatusKind.UpToDateExcept, WithTime(Texts.StatusExceptOne), Format(Texts.MessageSkippedOne, result.Skipped[0].Path));
+                break;
+            case RunOutcome.CompleteWithSkips:
+                Show(
+                    StatusKind.UpToDateExcept,
+                    WithTime(Format(Texts.StatusExceptMany, result.Skipped.Count)),
+                    Format(Texts.MessageSkippedMany, result.Skipped.Count, result.Skipped[0].Path));
+                break;
+            case RunOutcome.Stopped:
+                Show(StatusKind.NotChecked, Texts.StatusStopped);
+                break;
+            case RunOutcome.Failed:
+                Show(StatusKind.Problem, Texts.StatusProblem, Format(Texts.MessageFolderMissing, OriginalFolder, BackupFolder));
+                break;
+            default:
+                Show(StatusKind.Problem, Texts.StatusProblem, Format(Texts.MessageUnexpected, BackupFolder));
+                break;
+        }
+    }
+
+    private void Show(StatusKind status, string text, string? message = null)
+    {
+        Status = status;
+        StatusText = text;
+        Message = message;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // every property
+        _update.RaiseCanExecuteChanged();
+    }
+
+    private string WithTime(string status) => Format(Texts.StatusCheckedAt, status, _time.GetLocalNow());
+
+    private static string Format(string text, params object[] values) =>
+        string.Format(CultureInfo.CurrentCulture, text, values);
+
+    /// <summary>
+    /// Reports on the thread the run was started from. Unlike <see cref="Progress{T}"/> it reports at once
+    /// when there is no such thread, and only when a whole percent more is done.
+    /// </summary>
+    private sealed class ContextProgress(Action<RunProgress> show) : IProgress<RunProgress>
+    {
+        private readonly SynchronizationContext? _context = SynchronizationContext.Current;
+        private long _percent = -1;
+
+        public void Report(RunProgress value)
+        {
+            var percent = value.Total == 0 ? 0 : 100L * value.Done / value.Total;
+            if (percent == _percent)
+            {
+                return;
+            }
+
+            _percent = percent;
+            if (_context is null)
+            {
+                show(value);
+            }
+            else
+            {
+                _context.Post(_ => show(value), null);
+            }
+        }
+    }
+}

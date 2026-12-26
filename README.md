@@ -4,8 +4,9 @@ A Windows 11 tray app that keeps folders in step and backed up, in plain languag
 and external drives. It recognises a USB drive by what it is, not by its drive letter, catches up after time away, and
 says so when a backup is getting old.
 
-Status: prototype. The definition, design (with mockups and tutorials) and specification are written; the app is not
-built yet.
+Status: prototype. The definition, design (with mockups and tutorials) and specification are written. The app is a
+walking skeleton: the icon beside the clock, a window, and one backup by hand from `%USERPROFILE%\BackSync\Original`
+to `%USERPROFILE%\BackSync\Backup`.
 
 | | |
 |---|---|

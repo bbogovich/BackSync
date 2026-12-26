@@ -1,15 +1,26 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <ItemGroup>
-    <ProjectReference Include="..\BackSync.Core\BackSync.Core.csproj" />
-  </ItemGroup>
-
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <!-- for the icon beside the clock only (ADR-1) -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>Assets\busy.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WPF and Windows Forms share many type names; Windows Forms is named in full where it is used -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Resource Include="Assets\*.ico;Assets\*.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BackSync.Core\BackSync.Core.csproj" />
+    <ProjectReference Include="..\BackSync.Presentation\BackSync.Presentation.csproj" />
+    <ProjectReference Include="..\BackSync.Windows\BackSync.Windows.csproj" />
+  </ItemGroup>
 
 </Project>
