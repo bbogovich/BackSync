@@ -6,15 +6,31 @@ public enum ActionKind
     CreateFolder,
     Copy,
     Replace,
+
+    /// <summary>The contents are equal; the file only gets the original's time.</summary>
+    SetTime,
+    RemoveFile,
+    RemoveFolder,
 }
 
-/// <summary>One change to the backup. There is no way to express a change to the original.</summary>
-/// <param name="Size">The size of the file to copy.</param>
-/// <param name="OldSize">The size of the file it replaces.</param>
-public sealed record PlanAction(ActionKind Kind, string Path, long Size = 0, long OldSize = 0);
+/// <summary>One change to the backup, and what each side held when it was planned. There is no way to express a change to the original.</summary>
+/// <param name="Original">What the scan of the original found; null when there was nothing.</param>
+/// <param name="Backup">What the backup holds when the action's turn comes; null when that is nothing.</param>
+public sealed record PlanAction(ActionKind Kind, string Path, FileEntry? Original, FileEntry? Backup)
+{
+    /// <summary>The size of the file to copy.</summary>
+    public long Size => Original?.Size ?? 0;
 
-/// <summary>The changes to the backup, folders first, and the paths of the original that are left out.</summary>
-public sealed record BackupPlan(IReadOnlyList<PlanAction> Actions, IReadOnlyList<SkippedPath> Skipped);
+    /// <summary>The size of the file it replaces.</summary>
+    public long OldSize => Backup?.Size ?? 0;
+}
+
+/// <summary>What makes the backup equal to the original.</summary>
+/// <param name="Actions">In the order in which they are carried out.</param>
+/// <param name="FolderTimes">Folders of the original whose time the backup's get at the end, the deepest first.</param>
+/// <param name="Skipped">Paths that are left as they are.</param>
+public sealed record BackupPlan(
+    IReadOnlyList<PlanAction> Actions, IReadOnlyList<FileEntry> FolderTimes, IReadOnlyList<SkippedPath> Skipped);
 
 /// <summary>Plans a live backup from two scans, with no access to files or the clock (A-CORE-1).</summary>
 public static class BackupPlanner
@@ -22,63 +38,161 @@ public static class BackupPlanner
     // FAT and exFAT store times less exactly than NTFS does.
     internal static readonly TimeSpan TimeTolerance = TimeSpan.FromSeconds(2);
 
-    /// <summary>Plans what makes the backup hold every file of the original. Files only the backup has are left alone.</summary>
-    public static BackupPlan Plan(ScanResult original, ScanResult backup)
+    /// <summary>
+    /// Plans what makes the backup equal to the original. Nothing at or below a path that either scan skipped is
+    /// touched: what is there may exist in the original. Paths that differ only in upper and lower case are one path.
+    /// </summary>
+    /// <param name="equal">Files of the original whose contents are known to be those of the backup.</param>
+    public static BackupPlan Plan(ScanResult original, ScanResult backup, IReadOnlySet<string>? equal = null)
     {
-        var present = new Dictionary<string, FileEntry>(StringComparer.OrdinalIgnoreCase);
-        foreach (var entry in backup.Entries)
+        var names = StringComparer.OrdinalIgnoreCase;
+        var skipped = new List<SkippedPath>();
+        var blocked = new Dictionary<string, SkipReason>(names);
+        foreach (var skip in original.Skipped.Concat(backup.Skipped))
         {
-            present[entry.Path] = entry;
+            if (blocked.TryAdd(skip.Path, skip.Reason))
+            {
+                skipped.Add(skip);
+            }
         }
 
-        var actions = new List<PlanAction>();
-        var skipped = new List<SkippedPath>(original.Skipped);
-        var blocked = new Dictionary<string, SkipReason>(StringComparer.OrdinalIgnoreCase);
-        foreach (var skip in backup.Skipped)
+        var wanted = Index(original);
+        var present = Index(backup);
+
+        // The folders that hold something that stays.
+        var held = blocked.Keys.Concat(backup.LeftOut).SelectMany(Paths.Above).ToHashSet(names);
+
+        // What is in the way of a file or folder of the original goes first, with all that is in it.
+        var inTheWay = new HashSet<string>(names);
+        foreach (var (path, entry) in wanted)
         {
-            blocked[skip.Path] = skip.Reason;
+            if (present.TryGetValue(path, out var known) && known.IsFolder != entry.IsFolder && WhyBlocked(path) is null)
+            {
+                if (held.Contains(path))
+                {
+                    blocked.Add(path, SkipReason.FileAndFolder);
+                }
+                else
+                {
+                    inTheWay.Add(path);
+                }
+            }
         }
+
+        var reported = skipped.Select(s => s.Path).ToHashSet();
+        List<PlanAction> clearFiles = [], clearFolders = [], creates = [], files = [], removals = [], folderRemovals = [];
 
         // A folder's path is a prefix of the paths in it, so it sorts before them.
-        foreach (var entry in original.Entries.OrderBy(e => !e.IsFolder).ThenBy(e => e.Path, StringComparer.Ordinal))
+        foreach (var entry in original.Entries.OrderBy(e => e.Path, StringComparer.Ordinal))
         {
-            var known = present.GetValueOrDefault(entry.Path);
-            if (known is not null && known.IsFolder != entry.IsFolder)
+            var known = inTheWay.Contains(entry.Path) ? null : present.GetValueOrDefault(entry.Path);
+            if (WhyBlocked(entry.Path) is { } reason)
             {
-                blocked[entry.Path] = SkipReason.FileAndFolder;
-            }
-
-            if (FindBlock(blocked, entry.Path) is { } reason)
-            {
-                skipped.Add(new SkippedPath(entry.Path, reason));
+                if (reported.Add(entry.Path))
+                {
+                    skipped.Add(new SkippedPath(entry.Path, reason));
+                }
             }
             else if (known is null)
             {
-                actions.Add(new PlanAction(entry.IsFolder ? ActionKind.CreateFolder : ActionKind.Copy, entry.Path, entry.Size));
+                (entry.IsFolder ? creates : files).Add(
+                    new PlanAction(entry.IsFolder ? ActionKind.CreateFolder : ActionKind.Copy, entry.Path, entry, null));
             }
             else if (!entry.IsFolder && Differs(entry, known))
             {
-                actions.Add(new PlanAction(ActionKind.Replace, entry.Path, entry.Size, known.Size));
+                var isEqual = equal?.Contains(entry.Path) == true;
+                files.Add(new PlanAction(isEqual ? ActionKind.SetTime : ActionKind.Replace, entry.Path, entry, known));
             }
         }
 
-        return new BackupPlan(actions, skipped);
-    }
-
-    private static bool Differs(FileEntry a, FileEntry b) =>
-        a.Size != b.Size || (a.ModifiedUtc - b.ModifiedUtc).Duration() > TimeTolerance;
-
-    /// <summary>Finds the reason that the path, or a folder above it, must be left alone.</summary>
-    private static SkipReason? FindBlock(Dictionary<string, SkipReason> blocked, string path)
-    {
-        for (var end = path.Length; blocked.Count > 0 && end > 0; end = path.LastIndexOf('/', end - 1))
+        foreach (var entry in backup.Entries.OrderBy(e => e.Path, StringComparer.Ordinal))
         {
-            if (blocked.TryGetValue(path[..end], out var reason))
+            var isInTheWay = inTheWay.Count > 0 && Paths.Above(entry.Path).Prepend(entry.Path).Any(inTheWay.Contains);
+            if ((wanted.ContainsKey(entry.Path) && !isInTheWay) || WhyBlocked(entry.Path) is not null)
             {
-                return reason;
+                continue;
+            }
+
+            if (!entry.IsFolder)
+            {
+                (isInTheWay ? clearFiles : removals).Add(Remove(ActionKind.RemoveFile, entry));
+            }
+            else if (!held.Contains(entry.Path))
+            {
+                (isInTheWay ? clearFolders : folderRemovals).Add(Remove(ActionKind.RemoveFolder, entry));
             }
         }
 
-        return null;
+        clearFolders.Reverse();
+        folderRemovals.Reverse();
+        PlanAction[] actions = [.. clearFiles, .. clearFolders, .. creates, .. files, .. removals, .. folderRemovals];
+
+        // Changing what is in a folder changes its time.
+        var touched = creates.Select(a => a.Path)
+            .Concat(actions.Where(a => a.Kind != ActionKind.SetTime).Select(a => a.Path).Concat(backup.Leftovers)
+                .SelectMany(p => Paths.Above(p).Take(1)))
+            .ToHashSet(names);
+        var folderTimes = original.Entries
+            .Where(e => e.IsFolder && WhyBlocked(e.Path) is null
+                && (touched.Contains(e.Path) || !present.TryGetValue(e.Path, out var known) || TimeDiffers(e, known)))
+            .OrderByDescending(e => e.Path, StringComparer.Ordinal);
+        return new BackupPlan(actions, [.. folderTimes], skipped);
+
+        PlanAction Remove(ActionKind kind, FileEntry entry) => new(kind, entry.Path, wanted.GetValueOrDefault(entry.Path), entry);
+
+        Dictionary<string, FileEntry> Index(ScanResult side)
+        {
+            var index = new Dictionary<string, FileEntry>(names);
+            foreach (var entry in side.Entries)
+            {
+                if (!index.TryAdd(entry.Path, entry))
+                {
+                    blocked.TryAdd(entry.Path, SkipReason.SameName);
+                }
+            }
+
+            return index;
+        }
+
+        // The reason that the path, or a folder above it, must be left alone.
+        SkipReason? WhyBlocked(string path)
+        {
+            if (blocked.Count > 0)
+            {
+                foreach (var each in Paths.Above(path).Prepend(path))
+                {
+                    if (blocked.TryGetValue(each, out var reason))
+                    {
+                        return reason;
+                    }
+                }
+            }
+
+            return null;
+        }
     }
+
+    /// <summary>The files whose contents have to be compared on the first run: of the same size, but not the same time.</summary>
+    public static IEnumerable<(FileEntry Original, FileEntry Backup)> ToCompare(ScanResult original, ScanResult backup) =>
+        Files(original, backup).Where(f => f.Original.Size == f.Backup.Size && Differs(f.Original, f.Backup));
+
+    /// <summary>What both sides hold already, to be remembered after the first run's match.</summary>
+    internal static IEnumerable<BaselineEntry> Kept(ScanResult original, ScanResult backup, BackupPlan plan)
+    {
+        var left = plan.Skipped.Select(s => s.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return Files(original, backup)
+            .Where(f => !Differs(f.Original, f.Backup) && !left.Contains(f.Original.Path))
+            .Select(f => new BaselineEntry(
+                f.Original.Path, false, f.Original.Size, f.Original.ModifiedUtc, f.Backup.Size, f.Backup.ModifiedUtc));
+    }
+
+    private static IEnumerable<(FileEntry Original, FileEntry Backup)> Files(ScanResult original, ScanResult backup)
+    {
+        var present = backup.Entries.Where(e => !e.IsFolder).ToLookup(e => e.Path, StringComparer.OrdinalIgnoreCase);
+        return original.Entries.Where(e => !e.IsFolder && present.Contains(e.Path)).Select(e => (e, present[e.Path].First()));
+    }
+
+    private static bool Differs(FileEntry a, FileEntry b) => a.Size != b.Size || TimeDiffers(a, b);
+
+    private static bool TimeDiffers(FileEntry a, FileEntry b) => (a.ModifiedUtc - b.ModifiedUtc).Duration() > TimeTolerance;
 }

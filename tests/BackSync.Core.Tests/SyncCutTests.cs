@@ -217,6 +217,9 @@ public sealed class SyncCutTests : IDisposable
             _mover.RemoveFolder(root, path);
         }
 
+        public DateTime SetModified(string root, string path, bool isFolder, DateTime modifiedUtc) =>
+            _mover.SetModified(root, path, isFolder, modifiedUtc);
+
         public string Hash(string root, string path, CancellationToken cancellationToken) => _mover.Hash(root, path, cancellationToken);
 
         public void DeleteLeftover(string root, string path) => _mover.DeleteLeftover(root, path);

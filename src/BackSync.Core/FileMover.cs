@@ -20,6 +20,9 @@ public interface IFileMover
     /// <summary>Removes a folder that is empty; it fails when the folder holds anything.</summary>
     void RemoveFolder(string root, string path);
 
+    /// <summary>Gives a file or folder the time at which it was changed, and returns the time as the place reports it.</summary>
+    DateTime SetModified(string root, string path, bool isFolder, DateTime modifiedUtc);
+
     /// <summary>Reads a file and returns the SHA-256 of its contents, in hexadecimal digits.</summary>
     /// <exception cref="FileInUseException">Another program has the file open for writing.</exception>
     string Hash(string root, string path, CancellationToken cancellationToken);
@@ -119,6 +122,29 @@ public sealed class FileMover : IFileMover
 
     /// <inheritdoc/>
     public void RemoveFolder(string root, string path) => _files.DeleteFolder(Paths.Full(root, path));
+
+    /// <inheritdoc/>
+    public DateTime SetModified(string root, string path, bool isFolder, DateTime modifiedUtc)
+    {
+        var full = Paths.Full(root, path);
+        try
+        {
+            if (isFolder)
+            {
+                _files.SetFolderModified(full, modifiedUtc);
+            }
+            else
+            {
+                _files.SetModified(full, modifiedUtc);
+            }
+
+            return File.GetLastWriteTimeUtc(full);
+        }
+        catch (IOException e) when (IsInUse(e))
+        {
+            throw new FileInUseException(e);
+        }
+    }
 
     /// <inheritdoc/>
     public string Hash(string root, string path, CancellationToken cancellationToken)

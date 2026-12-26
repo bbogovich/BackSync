@@ -81,13 +81,13 @@ public static class SyncPlanner
             if (blocked.Add(skip.Path))
             {
                 skipped.Add(skip);
-                held.UnionWith(Above(skip.Path));
+                held.UnionWith(Paths.Above(skip.Path));
             }
         }
 
         foreach (var path in a.LeftOut.Concat(b.LeftOut))
         {
-            held.UnionWith(Above(path));
+            held.UnionWith(Paths.Above(path));
         }
 
         var onA = Index(a);
@@ -175,14 +175,14 @@ public static class SyncPlanner
             void Copy(Side target)
             {
                 copies.Add(new SyncStep(StepKind.Copy, (target == Side.A ? inB : inA)!.Path, target, inA, inB));
-                needed.UnionWith(Above(path));
+                needed.UnionWith(Paths.Above(path));
             }
 
             void Ask(QuestionKind kind)
             {
                 questions.Add(new SyncQuestion(kind, any.Path, inA, inB));
                 blocked.Add(path);
-                held.UnionWith(Above(path));
+                held.UnionWith(Paths.Above(path));
             }
         }
 
@@ -200,7 +200,7 @@ public static class SyncPlanner
             else if (!isKnown || needed.Contains(path))
             {
                 creates.Add(new SyncStep(StepKind.CreateFolder, path, inA is null ? Side.A : Side.B, inA, inB));
-                needed.UnionWith(Above(path));
+                needed.UnionWith(Paths.Above(path));
             }
             else if (!held.Contains(path))
             {
@@ -222,7 +222,7 @@ public static class SyncPlanner
                 if (same.Count() > 1 && !IsBlocked(same.Key))
                 {
                     blocked.Add(same.Key);
-                    held.UnionWith(Above(same.Key));
+                    held.UnionWith(Paths.Above(same.Key));
                     skipped.AddRange(same.Select(e => new SkippedPath(e.Path, SkipReason.SameName)));
                 }
             }
@@ -230,7 +230,7 @@ public static class SyncPlanner
             return index;
         }
 
-        bool IsBlocked(string path) => blocked.Count > 0 && (blocked.Contains(path) || Above(path).Any(blocked.Contains));
+        bool IsBlocked(string path) => blocked.Count > 0 && (blocked.Contains(path) || Paths.Above(path).Any(blocked.Contains));
     }
 
     /// <summary>What the baseline holds of a folder: only that it is one.</summary>
@@ -238,13 +238,4 @@ public static class SyncPlanner
 
     private static bool IsSame(FileEntry now, long size, DateTime timeUtc) =>
         now.Size == size && (now.ModifiedUtc - timeUtc).Duration() <= BackupPlanner.TimeTolerance;
-
-    /// <summary>The folders above the path, within the place.</summary>
-    private static IEnumerable<string> Above(string path)
-    {
-        for (var end = path.LastIndexOf('/'); end > 0; end = path.LastIndexOf('/', end - 1))
-        {
-            yield return path[..end];
-        }
-    }
 }

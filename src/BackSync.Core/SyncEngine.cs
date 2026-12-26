@@ -14,12 +14,15 @@ public enum RunOutcome
 
     /// <summary>A place is away, so no run was started and none is recorded (R-PLC-001.V1).</summary>
     NotStarted,
+
+    /// <summary>The first run into a folder that holds files waits for the user; nothing was changed (R-BAK-001.C7).</summary>
+    Held,
 }
 
 /// <summary>What a run did.</summary>
 public sealed record RunResult(RunOutcome Outcome, int Copied, int Replaced, IReadOnlyList<SkippedPath> Skipped)
 {
-    /// <summary>How many files were removed; only a two-way sync removes any.</summary>
+    /// <summary>How many files were removed from the backup, or from either side of a two-way sync.</summary>
     public int Removed { get; init; }
 
     /// <summary>The files that the user must decide about; they were left as they are on both sides.</summary>
@@ -33,7 +36,36 @@ public sealed record RunResult(RunOutcome Outcome, int Copied, int Replaced, IRe
 
     /// <summary>The files set aside that would make up for it, for the user to decide; empty when they would not.</summary>
     public IReadOnlyList<SetAsideFile> Offer { get; init; } = [];
+
+    /// <summary>What the user is asked about; only when the run is held.</summary>
+    public HeldChanges? Held { get; init; }
 }
+
+/// <summary>What the first run would do to files that the backup folder holds already.</summary>
+/// <param name="Replaced">Files of the backup that differ from the original's.</param>
+/// <param name="Removed">Files that only the backup has.</param>
+/// <param name="Compared">Files that were read, so that they are not read again after the answer.</param>
+public sealed record HeldChanges(
+    IReadOnlyList<FileEntry> Replaced, IReadOnlyList<FileEntry> Removed, IReadOnlyList<ComparedFile> Compared)
+{
+    public int Count => Replaced.Count + Removed.Count;
+
+    /// <summary>Whether the answer to <paramref name="asked"/> is about each of these files, as it is now.</summary>
+    internal bool IsCoveredBy(HeldChanges? asked)
+    {
+        var known = (asked is null ? [] : asked.Replaced.Concat(asked.Removed)).ToDictionary(f => f.Path);
+        return Replaced.Concat(Removed).All(f => known.GetValueOrDefault(f.Path)?.IsSameFile(f) == true);
+    }
+}
+
+/// <summary>Two files of the same path and size but not the same time.</summary>
+/// <param name="Hash">The SHA-256 of both; null when the contents differ or could not be read.</param>
+public sealed record ComparedFile(FileEntry Original, FileEntry Backup, string? Hash);
+
+/// <summary>The first run of a link.</summary>
+/// <param name="Agreed">The changes that the user has agreed to, if any.</param>
+/// <param name="Matched">Called when no later run has to ask again.</param>
+public sealed record FirstMatch(HeldChanges? Agreed, Action Matched);
 
 /// <summary>Files done of the files to do.</summary>
 public readonly record struct RunProgress(int Done, int Total);
@@ -41,28 +73,38 @@ public readonly record struct RunProgress(int Done, int Total);
 /// <summary>Scans, plans and copies (A-CORE-1).</summary>
 public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom room)
 {
-    /// <summary>Brings the backup up to date with the original, which is only read.</summary>
-    /// <param name="rule">How files that are replaced are set aside.</param>
-    /// <param name="agreed">Called after each copy with what both sides hold now.</param>
-    /// <remarks>Files that cannot be copied are part of the result. Stopping discards an unfinished copy.</remarks>
+    /// <summary>Makes the backup equal to the original, which is only read (R-BAK-001).</summary>
+    /// <param name="rule">How files that are replaced or removed are set aside.</param>
+    /// <param name="first">For the first run between the two folders; null once they have been matched.</param>
+    /// <remarks>What cannot be done is part of the result; an error of the store ends the run. Stopping discards an unfinished copy.</remarks>
     public RunResult RunBackup(
-        string originalRoot, string backupRoot, SetAsideRule rule, Action<BaselineEntry>? agreed,
+        string originalRoot, string backupRoot, IStore store, Guid linkId, SetAsideRule rule, FirstMatch? first,
         IProgress<RunProgress>? progress, CancellationToken cancellationToken)
     {
-        int copied = 0, replaced = 0;
+        int copied = 0, replaced = 0, removed = 0;
         List<SkippedPath> skipped = [];
         try
         {
             var original = scanner.Scan(originalRoot, cancellationToken);
-            if (!original.IsPresent)
+            var backup = original.IsPresent ? scanner.Scan(backupRoot, cancellationToken) : ScanResult.Absent;
+            if (!backup.IsPresent)
             {
                 return new RunResult(RunOutcome.Failed, 0, 0, []);
             }
 
-            var backup = scanner.Scan(backupRoot, cancellationToken);
-            if (!backup.IsPresent)
+            var compared = first is null ? [] : CompareContents(original, backup, first.Agreed);
+            var equal = compared.Where(c => c.Hash is not null).ToDictionary(c => c.Original.Path, c => c.Hash);
+            var plan = BackupPlanner.Plan(original, backup, equal.Keys.ToHashSet());
+            if (first is not null)
             {
-                return new RunResult(RunOutcome.Failed, 0, 0, []);
+                var changes = new HeldChanges(
+                    [.. plan.Actions.Where(a => a.Kind == ActionKind.Replace).Select(a => a.Backup!)],
+                    [.. plan.Actions.Where(a => a.Kind == ActionKind.RemoveFile).Select(a => a.Backup!)],
+                    compared);
+                if (!changes.IsCoveredBy(first.Agreed))
+                {
+                    return new RunResult(RunOutcome.Held, 0, 0, []) { Held = changes };
+                }
             }
 
             foreach (var leftover in backup.Leftovers)
@@ -70,66 +112,162 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                 mover.DeleteLeftover(backupRoot, leftover);
             }
 
-            var plan = BackupPlanner.Plan(original, backup);
-            if (room.RoomOn(backupRoot)?.MissingFor(RoomFor(plan.Actions.Select(a => (a.Size, a.OldSize)), rule)) is > 0 and var missing)
+            var copies = plan.Actions.Where(a => a.Kind is ActionKind.Copy or ActionKind.Replace);
+            if (room.RoomOn(backupRoot)?.MissingFor(RoomFor(copies.Select(a => (a.Size, a.OldSize)), rule)) is > 0 and var missing)
             {
                 return new RunResult(RunOutcome.Failed, 0, 0, []) { MissingBytes = missing };
             }
 
             skipped.AddRange(plan.Skipped);
-            var total = plan.Actions.Count(a => a.Kind != ActionKind.CreateFolder);
+            var total = plan.Actions.Count(IsOnFile);
             var done = 0;
             progress?.Report(new RunProgress(0, total));
 
-            foreach (var action in plan.Actions)
+            // What was not done, and the folders that therefore still hold something.
+            var undone = new Dictionary<string, SkipReason>(StringComparer.OrdinalIgnoreCase);
+            var kept = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            // An interrupted first run asks again until the files that are kept have their times. After that every
+            // difference is BackSync's own doing, or newer than the answer.
+            CarryOut(plan.Actions.Where(a => a.Kind == ActionKind.SetTime));
+            if (first is not null)
+            {
+                store.SaveBaseline(linkId, BackupPlanner.Kept(original, backup, plan));
+                first.Matched();
+            }
+
+            CarryOut(plan.Actions.Where(a => a.Kind != ActionKind.SetTime));
+
+            // Last, because every change in a folder changes its time.
+            foreach (var folder in plan.FolderTimes.Where(f => WhyUndone(f.Path) is null))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (Do(action) is { } reason)
+                try
                 {
-                    skipped.Add(new SkippedPath(action.Path, reason));
+                    mover.SetModified(backupRoot, folder.Path, true, folder.ModifiedUtc);
                 }
-                else if (action.Kind == ActionKind.Replace)
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
-                    replaced++;
-                }
-                else if (action.Kind == ActionKind.Copy)
-                {
-                    copied++;
-                }
-
-                if (action.Kind != ActionKind.CreateFolder)
-                {
-                    progress?.Report(new RunProgress(++done, total));
+                    // Nothing is lost, and the next run tries again.
                 }
             }
+
+            void CarryOut(IEnumerable<PlanAction> actions)
+            {
+                foreach (var action in actions)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (Try(action) is { } reason && undone.TryAdd(action.Path, reason))
+                    {
+                        skipped.Add(new SkippedPath(action.Path, reason));
+                        kept.UnionWith(Paths.Above(action.Path));
+                    }
+
+                    if (IsOnFile(action))
+                    {
+                        progress?.Report(new RunProgress(++done, total));
+                    }
+                }
+            }
+
+            SkipReason? Try(PlanAction action)
+            {
+                if (action.Kind == ActionKind.RemoveFolder && kept.Contains(action.Path))
+                {
+                    // What is left in it has been reported; a file of the original that needs its name has not.
+                    return action.Original is null ? null : SkipReason.FileAndFolder;
+                }
+
+                return WhyUndone(action.Path) ?? Do(action);
+            }
+
+            // Nothing can be done below a folder that is not there.
+            SkipReason? WhyUndone(string path) => undone.Count == 0
+                ? null
+                : Paths.Above(path).Prepend(path).Where(undone.ContainsKey).Select(p => (SkipReason?)undone[p]).FirstOrDefault();
         }
         catch (OperationCanceledException)
         {
-            return new RunResult(RunOutcome.Stopped, copied, replaced, skipped);
+            return Result(RunOutcome.Stopped);
         }
 
-        return new RunResult(
-            skipped.Count == 0 ? RunOutcome.Complete : RunOutcome.CompleteWithSkips, copied, replaced, skipped);
+        return Result(skipped.Count == 0 ? RunOutcome.Complete : RunOutcome.CompleteWithSkips);
+
+        RunResult Result(RunOutcome outcome) => new(outcome, copied, replaced, skipped) { Removed = removed };
+
+        // Contents are read only when the sizes are equal and the times are not (R-SYN-002.C3).
+        List<ComparedFile> CompareContents(ScanResult a, ScanResult b, HeldChanges? known)
+        {
+            var before = (known?.Compared ?? []).ToDictionary(c => c.Original.Path);
+            List<ComparedFile> result = [];
+            foreach (var (inA, inB) in BackupPlanner.ToCompare(a, b))
+            {
+                if (before.GetValueOrDefault(inA.Path) is { } last && last.Original.IsSameFile(inA) && last.Backup.IsSameFile(inB))
+                {
+                    result.Add(last);
+                    continue;
+                }
+
+                string? hash = null;
+                try
+                {
+                    hash = mover.Hash(originalRoot, inA.Path, cancellationToken);
+                    hash = hash == mover.Hash(backupRoot, inB.Path, cancellationToken) ? hash : null;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    hash = null; // counted as different, so that the user is asked
+                }
+
+                result.Add(new ComparedFile(inA, inB, hash));
+            }
+
+            return result;
+        }
 
         SkipReason? Do(PlanAction action)
         {
-            CopiedFile copy;
+            BaselineEntry? agreed = null;
             try
             {
-                if (action.Kind == ActionKind.CreateFolder)
+                if (!IsAsScanned(originalRoot, action.Original, action.Path) || !IsAsScanned(backupRoot, action.Backup, action.Path))
                 {
-                    mover.CreateFolder(backupRoot, action.Path);
-                    return null;
+                    return SkipReason.ChangedSince;
                 }
 
-                // Asked again for each file: others use the drive too, and files grow after they are listed.
-                if (room.RoomOn(backupRoot)?.MissingFor(action.Size) > 0)
+                switch (action.Kind)
                 {
-                    return SkipReason.NoRoom;
-                }
+                    case ActionKind.CreateFolder:
+                        mover.CreateFolder(backupRoot, action.Path);
+                        return null;
 
-                copy = mover.CopyFile(
-                    originalRoot, backupRoot, action.Path, action.Kind == ActionKind.Replace ? rule : null, cancellationToken);
+                    case ActionKind.RemoveFolder:
+                        mover.RemoveFolder(backupRoot, action.Backup!.Path);
+                        return null;
+
+                    case ActionKind.RemoveFile:
+                        mover.RemoveFile(backupRoot, action.Backup!.Path, rule);
+                        removed++;
+                        break;
+
+                    case ActionKind.SetTime:
+                        var (size, time) = (action.Size, action.Original!.ModifiedUtc);
+                        agreed = new(action.Path, false, size, time, size, mover.SetModified(backupRoot, action.Backup!.Path, false, time));
+                        break;
+
+                    default:
+                        // Asked again for each file: others use the drive too, and files grow after they are listed.
+                        if (room.RoomOn(backupRoot)?.MissingFor(action.Size) > 0)
+                        {
+                            return SkipReason.NoRoom;
+                        }
+
+                        var copy = mover.CopyFile(
+                            originalRoot, backupRoot, action.Path, action.Kind == ActionKind.Replace ? rule : null, cancellationToken);
+                        agreed = new(action.Path, false, copy.Size, copy.OriginalModifiedUtc, copy.Size, copy.CopyModifiedUtc, copy.Hash);
+                        _ = action.Kind == ActionKind.Replace ? replaced++ : copied++;
+                        break;
+                }
             }
             catch (FileInUseException)
             {
@@ -137,11 +275,18 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                return SkipReason.CopyFailed;
+                return action.Kind is ActionKind.RemoveFile or ActionKind.RemoveFolder ? SkipReason.RemoveFailed : SkipReason.CopyFailed;
             }
 
-            agreed?.Invoke(new BaselineEntry(
-                action.Path, false, copy.Size, copy.OriginalModifiedUtc, copy.Size, copy.CopyModifiedUtc, copy.Hash));
+            if (agreed is null)
+            {
+                store.RemoveFromBaseline(linkId, [action.Path]);
+            }
+            else
+            {
+                store.SaveBaseline(linkId, [agreed]);
+            }
+
             return null;
         }
     }
@@ -312,6 +457,8 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
             return null;
         }
     }
+
+    private static bool IsOnFile(PlanAction action) => action.Kind is not (ActionKind.CreateFolder or ActionKind.RemoveFolder);
 
     private static bool IsOnFile(SyncStep step) => step.Kind is not (StepKind.CreateFolder or StepKind.RemoveFolder);
 

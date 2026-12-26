@@ -27,7 +27,7 @@ public sealed class FolderScannerTests : IDisposable
 
     private RunResult Run(IFolderLister? lister = null) =>
         new SyncEngine(new FolderScanner(lister ?? new FolderLister()), new FileMover(), new FakeRoom())
-            .RunBackup(_original, _backup, new(Guid.NewGuid(), "Photos", DateTime.UtcNow, 30), null, null, default);
+            .RunBackup(_original, _backup, new MemoryStore(), Guid.Empty, new(Guid.NewGuid(), "Photos", DateTime.UtcNow, 30), null, null, default);
 
     /// <summary>TC-1: nested, empty and long-named folders, with sizes, times and attributes (C1, C6).</summary>
     [Fact]

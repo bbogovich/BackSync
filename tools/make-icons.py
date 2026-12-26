@@ -63,10 +63,17 @@ def exclamation(x, y):
     return segment(x, y, .5, .36, .5, .60) <= .055 or math.hypot(x - .5, y - .76) <= .06
 
 
+def question(x, y):
+    dx, dy = x - .5, y - .38
+    bow = abs(math.hypot(dx, dy) - .15) <= .05 and not (dx < 0 and dy > 0)
+    return bow or segment(x, y, .5, .53, .5, .60) <= .05 or math.hypot(x - .5, y - .76) <= .06
+
+
 ICONS = {
     "ok": ((0x0F, 0x7B, 0x0F), disc, tick),
     "busy": ((0x00, 0x5F, 0xB8), disc, arrows),
     "attention": ((0x9D, 0x5D, 0x00), warning_shape, exclamation),
+    "question": ((0x00, 0x5F, 0xB8), disc, question),
     "away": ((0x5C, 0x5C, 0x5C), disc, moon),
     "problem": ((0xC4, 0x2B, 0x1C), disc, cross),
 }

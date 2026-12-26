@@ -100,7 +100,7 @@ public partial class App : Application
         _cleaning = TimeProvider.System.CreateTimer(_ => DeleteExpired(), null, TimeSpan.FromMinutes(1), TimeSpan.FromHours(1));
         return new HomeViewModel(
             Run, stored.OriginalFolder, stored.BackupFolder, notice: notice, lastSuccessUtc: stored.LastSuccessUtc,
-            makeRoom: stored.MakeRoom);
+            makeRoom: stored.MakeRoom, agree: stored.Agree);
 
         void DeleteExpired()
         {

@@ -1,12 +1,14 @@
 namespace BackSync.Core;
 
-/// <summary>Every change to a file of a place, and every removal of a folder, goes through here, so that tests can let any of them fail.</summary>
+/// <summary>Every change to a file of a place, and every change to a folder but making it, goes through here, so that tests can let any of them fail.</summary>
 internal class DestinationFiles
 {
     /// <summary>Opens a new file for writing, in place of one with this name.</summary>
     public virtual FileStream Create(string path) => new(path, FileMode.Create, FileAccess.Write, FileShare.None, 1);
 
     public virtual void SetModified(string path, DateTime modifiedUtc) => File.SetLastWriteTimeUtc(path, modifiedUtc);
+
+    public virtual void SetFolderModified(string path, DateTime modifiedUtc) => Directory.SetLastWriteTimeUtc(path, modifiedUtc);
 
     public virtual void Move(string from, string to, bool overwrite)
     {

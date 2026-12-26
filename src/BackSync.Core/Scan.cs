@@ -2,7 +2,12 @@ namespace BackSync.Core;
 
 /// <summary>A file or folder below a place. The path is relative, with "/" between folders.</summary>
 public sealed record FileEntry(
-    string Path, bool IsFolder, long Size, DateTime ModifiedUtc, FileAttributes Attributes = default);
+    string Path, bool IsFolder, long Size, DateTime ModifiedUtc, FileAttributes Attributes = default)
+{
+    /// <summary>Whether both are the same file with, as far as a listing tells, the same contents.</summary>
+    internal bool IsSameFile(FileEntry other) =>
+        (Path, IsFolder, Size, ModifiedUtc) == (other.Path, other.IsFolder, other.Size, other.ModifiedUtc);
+}
 
 /// <summary>Why a path was left as it is.</summary>
 public enum SkipReason

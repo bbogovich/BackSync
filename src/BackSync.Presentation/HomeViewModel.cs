@@ -14,6 +14,9 @@ public enum StatusKind
     UpToDateExcept,
     Away,
     Problem,
+
+    /// <summary>A question is waiting.</summary>
+    NeedsYou,
 }
 
 /// <summary>Runs the backup, on a thread of its own.</summary>
@@ -25,18 +28,20 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     private readonly BackupRun? _run;
     private readonly TimeProvider _time;
     private readonly RelayCommand _update;
-    private readonly RelayCommand _makeRoom;
+    private readonly RelayCommand _answer;
     private readonly Action<IReadOnlyList<SetAsideFile>>? _deleteKept;
+    private readonly Action<HeldChanges>? _agreeTo;
     private readonly InUseRetries _retries;
     private readonly CancellationTokenSource _stop = new();
     private SynchronizationContext? _context;
-    private IReadOnlyList<SetAsideFile> _offer = [];
+    private Action? _agree;
     private Task<RunResult>? _running;
 
     /// <param name="run">The backup, or null when BackSync cannot work; the notice then says why.</param>
     /// <param name="notice">What needs the user for as long as BackSync runs.</param>
     /// <param name="lastSuccessUtc">The end of the last complete run before BackSync was started.</param>
     /// <param name="makeRoom">Deletes files set aside before their time; without it that is not offered.</param>
+    /// <param name="agree">Told when the user agrees to what a held run asked about; without it that is not offered.</param>
     public HomeViewModel(
         BackupRun? run,
         string originalFolder,
@@ -44,7 +49,8 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         TimeProvider? time = null,
         string? notice = null,
         DateTime? lastSuccessUtc = null,
-        Action<IReadOnlyList<SetAsideFile>>? makeRoom = null)
+        Action<IReadOnlyList<SetAsideFile>>? makeRoom = null,
+        Action<HeldChanges>? agree = null)
     {
         _run = run;
         _time = time ?? TimeProvider.System;
@@ -63,8 +69,9 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         }
 
         _deleteKept = makeRoom;
+        _agreeTo = agree;
         _update = new RelayCommand(() => _ = UpdateAsync(), CanRun);
-        _makeRoom = new RelayCommand(() => _ = MakeRoomAsync(), () => MakeRoomText is not null && CanRun());
+        _answer = new RelayCommand(() => _ = AnswerAsync(), () => AnswerText is not null && CanRun());
         _retries = new InUseRetries(_time, TryAgain);
     }
 
@@ -96,10 +103,13 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 
     public ICommand UpdateCommand => _update;
 
-    /// <summary>What the button that deletes files set aside does (R-CPY-002.C5), or null when that is not offered.</summary>
-    public string? MakeRoomText { get; private set; }
+    /// <summary>
+    /// What the button under the message does, or null when there is nothing to answer: it deletes files set aside
+    /// (R-CPY-002.C5), or replaces and removes files of the backup folder on the first run (R-BAK-001.C7).
+    /// </summary>
+    public string? AnswerText { get; private set; }
 
-    public ICommand MakeRoomCommand => _makeRoom;
+    public ICommand AnswerCommand => _answer;
 
     /// <summary>What the user must know about how BackSync's data was found (R-DAT-001.C3, C8).</summary>
     public static string? NoticeFor(StoreOpening opening) => opening.State switch
@@ -113,11 +123,11 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>Runs the backup, unless it is running or the app is ending.</summary>
     public Task UpdateAsync() => RunAsync(null);
 
-    /// <summary>Deletes the files set aside that were offered, then runs the backup.</summary>
-    public Task MakeRoomAsync()
+    /// <summary>Does what the button under the message says, then runs the backup.</summary>
+    public Task AnswerAsync()
     {
-        var files = _offer;
-        return _makeRoom.CanExecute(null) ? RunAsync(() => _deleteKept?.Invoke(files)) : Task.CompletedTask;
+        var agree = _agree;
+        return _answer.CanExecute(null) ? RunAsync(agree) : Task.CompletedTask;
     }
 
     /// <summary>
@@ -129,7 +139,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     {
         _stop.Cancel();
         _update.RaiseCanExecuteChanged();
-        _makeRoom.RaiseCanExecuteChanged();
+        _answer.RaiseCanExecuteChanged();
         return _running is null || Task.WaitAny([_running], limit) == 0;
     }
 
@@ -221,6 +231,9 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
             case RunOutcome.Stopped:
                 Show(StatusKind.NotChecked, Texts.StatusStopped);
                 break;
+            case RunOutcome.Held when result.Held is { } held:
+                ShowHeld(held);
+                break;
             case RunOutcome.Failed when result.MissingBytes > 0:
                 ShowNoRoom(result);
                 break;
@@ -274,7 +287,16 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 
         var files = result.Offer.Count == 1 ? Texts.MakeRoomFilesOne : Format(Texts.MakeRoomFilesMany, result.Offer.Count);
         message += " " + Format(Texts.MakeRoomOffer, files, SizeText(result.Offer.Sum(f => f.Size)));
-        Show(StatusKind.Problem, Texts.StatusProblem, message, Format(Texts.MakeRoomButton, files), result.Offer);
+        Show(StatusKind.Problem, Texts.StatusProblem, message, Format(Texts.MakeRoomButton, files), () => _deleteKept(result.Offer));
+    }
+
+    private void ShowHeld(HeldChanges held)
+    {
+        var files = held.Count == 1 ? Texts.HeldFilesOne : Format(Texts.HeldFilesMany, held.Count);
+        var message = Format(Texts.MessageHeld, BackupFolder, files, held.Replaced.Count, held.Removed.Count);
+        Show(
+            StatusKind.NeedsYou, Texts.StatusNeedsYou, message, _agreeTo is null ? null : Format(Texts.HeldButton, files),
+            () => _agreeTo?.Invoke(held));
     }
 
     /// <summary>A size as Windows writes it, rounded up so that what is asked for is enough.</summary>
@@ -294,16 +316,16 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     }
 
     private void Show(
-        StatusKind status, string text, string? message = null, string? makeRoomText = null, IReadOnlyList<SetAsideFile>? offer = null)
+        StatusKind status, string text, string? message = null, string? answerText = null, Action? agree = null)
     {
-        MakeRoomText = makeRoomText;
-        _offer = offer ?? [];
+        AnswerText = answerText;
+        _agree = agree;
         Status = status;
         StatusText = text;
         Message = message;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // every property
         _update.RaiseCanExecuteChanged();
-        _makeRoom.RaiseCanExecuteChanged();
+        _answer.RaiseCanExecuteChanged();
     }
 
     private string WithTime(string status) => Format(Texts.StatusCheckedAt, status, _time.GetLocalNow());

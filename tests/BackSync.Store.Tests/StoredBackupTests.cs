@@ -171,6 +171,41 @@ public sealed class StoredBackupTests : TempFolder
         Assert.Equal(5, Assert.Single(mover.SetAside.List(Backup)).Size);
     }
 
+    /// <summary>R-BAK-001.C7: the first run asks, also after a restart; the answer holds until the folders are matched, and once only.</summary>
+    [Fact]
+    public void TheFirstRunIntoAFolderWithFilesWaitsForAnAnswer()
+    {
+        using var store = Open();
+        _ = Create(store, Original, Backup);
+        File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
+        File.WriteAllText(Path.Combine(Backup, "extra.txt"), "extra");
+        var mover = new FileMover();
+        var backup = Create(store, Original, Backup, mover: mover);
+
+        var held = backup.Run(null, CancellationToken.None);
+        Assert.Equal((RunOutcome.Held, 1), (held.Outcome, held.Held!.Count));
+        Assert.Equal(RunOutcome.Held, store.GetLastRun(store.GetTasks()[0].Links[0].Id)!.Outcome);
+        Assert.Null(store.GetTasks()[0].Links[0].LastSuccessUtc);
+        Assert.False(File.Exists(Path.Combine(Backup, "a.txt")));
+
+        backup = Create(store, Original, Backup, mover: mover);
+        held = backup.Run(null, CancellationToken.None);
+        Assert.Equal(RunOutcome.Held, held.Outcome);
+        backup.Agree(held.Held!);
+        Assert.Equal(RunOutcome.Stopped, backup.Run(null, new CancellationToken(true)).Outcome);
+        Assert.False(store.GetTasks()[0].Links[0].Matched);
+
+        Assert.Equal((RunOutcome.Complete, 1), (backup.Run(null, CancellationToken.None) is var done ? done.Outcome : default, done.Removed));
+        Assert.True(store.GetTasks()[0].Links[0].Matched);
+        Assert.Equal("extra.txt", Assert.Single(mover.SetAside.List(Backup)).Path);
+
+        // From now on the backup follows the original without asking.
+        File.Delete(Path.Combine(Original, "a.txt"));
+        Assert.Equal(1, Create(store, Original, Backup, mover: mover).Run(null, CancellationToken.None).Removed);
+        Assert.Equal(2, mover.SetAside.List(Backup).Count);
+        Assert.Empty(store.GetBaseline(store.GetTasks()[0].Links[0].Id));
+    }
+
     /// <summary>R-CPY-002.TC-2 (C3): old files go once a day, and only while the place is present.</summary>
     [Fact]
     public void OldFilesAreDeletedOnceADayWhileThePlaceIsPresent()

@@ -14,6 +14,7 @@ public sealed class StoredBackup
     private readonly TimeProvider _time;
     private readonly string _name;
     private volatile SyncTask? _task;
+    private volatile HeldChanges? _agreed;
     private DateTime? _lastExpiredUtc;
 
     /// <summary>
@@ -84,11 +85,25 @@ public sealed class StoredBackup
         var started = Now;
         _store.StartRun(runId, link.Id, started);
         var result = _engine.RunBackup(
-            original, backup, new SetAsideRule(task.Id, task.Name, started, task.KeepDays),
-            entry => _store.SaveBaseline(link.Id, [entry]), progress, cancellationToken);
+            original, backup, _store, link.Id, new SetAsideRule(task.Id, task.Name, started, task.KeepDays),
+            link.Matched ? null : new FirstMatch(_agreed, Matched), progress, cancellationToken);
         _store.FinishRun(runId, Now, result);
         return result.MissingBytes > 0 ? result with { Offer = OldestFor(backup, result.MissingBytes) } : result;
+
+        void Matched()
+        {
+            var matched = task with { Links = [link with { Matched = true }] };
+            _store.SaveTask(matched);
+            _task = matched;
+            _agreed = null;
+        }
     }
+
+    /// <summary>
+    /// Remembers that the user agrees to what a held run asked about. It counts for the next runs, until one of them
+    /// has matched the folders; after a restart BackSync asks again.
+    /// </summary>
+    public void Agree(HeldChanges changes) => _agreed = changes;
 
     /// <summary>
     /// Deletes the files set aside whose days are over (R-CPY-002.C3). It may be called at any time: it does so once

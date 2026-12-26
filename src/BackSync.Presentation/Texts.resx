@@ -9,7 +9,7 @@
   <data name="HomeTitleAllWell" xml:space="preserve"><value>All your folders are up to date</value></data>
   <data name="TaskName" xml:space="preserve"><value>First backup</value></data>
   <data name="TaskPurpose" xml:space="preserve"><value>Keep a backup up to date</value></data>
-  <data name="TaskReplaces" xml:space="preserve"><value>New and changed files are copied from the original. A file you change in the backup is replaced by the original's. A file that is replaced is kept for 30 days in the hidden folder “.backsync\removed” of the backup. Files you delete from the original stay in the backup for now.</value></data>
+  <data name="TaskReplaces" xml:space="preserve"><value>New and changed files are copied from the original. A file you change in the backup is replaced by the original's, and a file you delete from the original is removed from the backup too. A file that is replaced or removed is kept for 30 days in the hidden folder “.backsync\removed” of the backup.</value></data>
   <data name="OriginalLabel" xml:space="preserve"><value>Original</value></data>
   <data name="BackupLabel" xml:space="preserve"><value>Backup</value></data>
   <data name="UpdateNow" xml:space="preserve"><value>Update now</value></data>
@@ -24,19 +24,34 @@
   <data name="StatusProblem" xml:space="preserve"><value>Problem</value></data>
   <data name="StatusStopped" xml:space="preserve"><value>Stopped before it was finished</value></data>
   <data name="StatusAway" xml:space="preserve"><value>Away</value></data>
-  <data name="MessageSkippedOne" xml:space="preserve"><value>“{0}” was not copied. It may be open in another program, be a link, be kept online only, or not be allowed to be read. Close programs that use it, or choose “Always keep on this device” for it in File Explorer, then click Update now.</value></data>
-  <data name="MessageSkippedMany" xml:space="preserve"><value>{0} items were not copied, among them “{1}”. They may be open in another program, be links, be kept online only, or not be allowed to be read. Close programs that use them, or choose “Always keep on this device” for them in File Explorer, then click Update now.</value></data>
-  <data name="MessageInUseOne" xml:space="preserve"><value>“{0}” was not copied, because it is open in another program. {1}</value></data>
-  <data name="MessageInUseMany" xml:space="preserve"><value>{0} files were not copied, among them “{1}”, because they are open in another program. {2}</value></data>
-  <data name="InUseTriedAgain" xml:space="preserve"><value>BackSync tries again by itself for 15 minutes, and with each later update. Close the program to have it copied.</value></data>
+  <data name="MessageSkippedOne" xml:space="preserve"><value>“{0}” was left as it is in the backup. It may be open in another program, be a link, be kept online only, or not be allowed to be read. Close programs that use it, or choose “Always keep on this device” for it in File Explorer, then click Update now.</value></data>
+  <data name="MessageSkippedMany" xml:space="preserve"><value>{0} items were left as they are in the backup, among them “{1}”. They may be open in another program, be links, be kept online only, or not be allowed to be read. Close programs that use them, or choose “Always keep on this device” for them in File Explorer, then click Update now.</value></data>
+  <data name="MessageInUseOne" xml:space="preserve"><value>“{0}” could not be updated in the backup, because it is open in another program. {1}</value></data>
+  <data name="MessageInUseMany" xml:space="preserve"><value>{0} files could not be updated in the backup, among them “{1}”, because they are open in another program. {2}</value></data>
+  <data name="InUseTriedAgain" xml:space="preserve"><value>BackSync tries again by itself for 15 minutes, and with each later update. Close the program so that it can.</value></data>
   <data name="InUseNextStep" xml:space="preserve"><value>Close the program, then click Update now.</value></data>
   <data name="MessageNoRoomOne" xml:space="preserve"><value>“{0}” was not copied, because there is too little room left on the drive with “{1}”. Free some space there, then click Update now.</value></data>
   <data name="MessageNoRoomMany" xml:space="preserve"><value>{0} files were not copied, among them “{1}”, because there is too little room left on the drive with “{2}”. Free some space there, then click Update now.</value></data>
   <data name="MessageNoRoomToStart" xml:space="preserve"><value>Nothing was copied, because the drive with “{0}” has too little room: {1} more is needed. Free some space there, then click Update now.</value></data>
-  <data name="MakeRoomOffer" xml:space="preserve"><value>Or let BackSync delete the oldest of the files it has kept there after they were replaced: {0}, {1} in all. This cannot be undone.</value></data>
+  <data name="MakeRoomOffer" xml:space="preserve"><value>Or let BackSync delete the oldest of the files it has kept there after they were replaced or removed: {0}, {1} in all. This cannot be undone.</value></data>
   <data name="MakeRoomFilesOne" xml:space="preserve"><value>1 file</value></data>
   <data name="MakeRoomFilesMany" xml:space="preserve"><value>{0} files</value></data>
   <data name="MakeRoomButton" xml:space="preserve"><value>Delete {0} kept there and update</value></data>
+  <data name="StatusNeedsYou" xml:space="preserve">
+    <value>Needs you</value>
+  </data>
+  <data name="MessageHeld" xml:space="preserve">
+    <value>The backup folder “{0}” already holds files. To make it equal to the original, BackSync has to replace or remove {1} there ({2} to replace, {3} to remove). Nothing has been changed yet. Replaced and removed files are kept for 30 days in the hidden folder “.backsync\removed” of the backup. If you need them for longer, move them somewhere else first.</value>
+  </data>
+  <data name="HeldFilesOne" xml:space="preserve">
+    <value>1 file</value>
+  </data>
+  <data name="HeldFilesMany" xml:space="preserve">
+    <value>{0} files</value>
+  </data>
+  <data name="HeldButton" xml:space="preserve">
+    <value>Replace or remove {0} and update</value>
+  </data>
   <data name="MessageFolderMissing" xml:space="preserve"><value>Nothing was copied, because a folder could not be opened. Check that the folder “{0}” exists and that “{1}” can be written to, then click Update now.</value></data>
   <data name="MessageAwayOne" xml:space="preserve"><value>Nothing was copied, because “{0}” is away: it cannot be opened, or what is there now is not the folder BackSync knows. Connect it or put it back, then click Update now.</value></data>
   <data name="MessageAwayBoth" xml:space="preserve"><value>Nothing was copied, because “{0}” and “{1}” are away: they cannot be opened, or what is there now is not the folders BackSync knows. Connect them or put them back, then click Update now.</value></data>

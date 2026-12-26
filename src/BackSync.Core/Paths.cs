@@ -20,4 +20,13 @@ internal static class Paths
             // Some network drives keep no attributes. The folder does its work when it is visible too.
         }
     }
+
+    /// <summary>The folders above the path, within the place.</summary>
+    public static IEnumerable<string> Above(string path)
+    {
+        for (var end = path.LastIndexOf('/'); end > 0; end = path.LastIndexOf('/', end - 1))
+        {
+            yield return path[..end];
+        }
+    }
 }

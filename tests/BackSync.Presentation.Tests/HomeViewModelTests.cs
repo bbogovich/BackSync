@@ -165,8 +165,8 @@ public class HomeViewModelTests
         Assert.Equal(StatusKind.Problem, model.Status);
         Assert.Contains("/backup", model.Message, StringComparison.Ordinal);
         Assert.Contains(amount.Replace(".", System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator, StringComparison.Ordinal), model.Message, StringComparison.Ordinal);
-        Assert.Null(model.MakeRoomText);
-        Assert.False(model.MakeRoomCommand.CanExecute(null));
+        Assert.Null(model.AnswerText);
+        Assert.False(model.AnswerCommand.CanExecute(null));
     }
 
     /// <summary>R-CPY-002.TC-2 (C5): deleting files set aside is offered; only the user's click does it, and the backup follows.</summary>
@@ -181,20 +181,49 @@ public class HomeViewModelTests
 
         await model.UpdateAsync();
 
-        Assert.Contains("2", model.MakeRoomText, StringComparison.Ordinal);
+        Assert.Contains("2", model.AnswerText, StringComparison.Ordinal);
         Assert.Contains("cannot be undone", model.Message, StringComparison.Ordinal);
-        Assert.True(model.MakeRoomCommand.CanExecute(null));
+        Assert.True(model.AnswerCommand.CanExecute(null));
         await model.UpdateAsync();
         Assert.Null(deleted);
 
-        await model.MakeRoomAsync();
+        await model.AnswerAsync();
 
         Assert.Equal(offer, deleted);
         Assert.Equal(StatusKind.UpToDate, model.Status);
-        Assert.Null(model.MakeRoomText);
+        Assert.Null(model.AnswerText);
 
         static SetAsideFile Kept(string path) =>
             new("run", path, DateTime.UnixEpoch, Guid.Empty, "Photos", SetAsideReason.Replaced, 30, 1024);
+    }
+
+    /// <summary>R-BAK-001.C7, SCR-HOME-01.S11: the first run asks; Update now does not answer, the button does.</summary>
+    [Fact]
+    public async Task ReplacingAndRemovingFilesOfTheBackupFolderWaitsForTheUser()
+    {
+        FileEntry[] replaced = [new("a", false, 1, DateTime.UnixEpoch)];
+        FileEntry[] removed = [new("b", false, 1, DateTime.UnixEpoch), new("c", false, 1, DateTime.UnixEpoch)];
+        var held = new HeldChanges(replaced, removed, []);
+        HeldChanges? agreed = null;
+        using var model = new HomeViewModel(
+            (_, _) => agreed is null ? new(RunOutcome.Held, 0, 0, []) { Held = held } : Clean,
+            "/original", "/backup", new FixedTime(), agree: h => agreed = h);
+
+        await model.UpdateAsync();
+
+        Assert.Equal(StatusKind.NeedsYou, model.Status);
+        Assert.Contains("/backup", model.Message, StringComparison.Ordinal);
+        Assert.Contains("3 files", model.Message, StringComparison.Ordinal);
+        Assert.Contains("30 days", model.Message, StringComparison.Ordinal);
+        Assert.Contains("3 files", model.AnswerText, StringComparison.Ordinal);
+        await model.UpdateAsync();
+        Assert.Null(agreed);
+
+        await model.AnswerAsync();
+
+        Assert.Same(held, agreed);
+        Assert.Equal(StatusKind.UpToDate, model.Status);
+        Assert.Null(model.AnswerText);
     }
 
     [Fact]

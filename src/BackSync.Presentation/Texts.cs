@@ -42,6 +42,11 @@ public static class Texts
     public static string MakeRoomFilesOne => Get();
     public static string MakeRoomFilesMany => Get();
     public static string MakeRoomButton => Get();
+    public static string StatusNeedsYou => Get();
+    public static string MessageHeld => Get();
+    public static string HeldFilesOne => Get();
+    public static string HeldFilesMany => Get();
+    public static string HeldButton => Get();
     public static string MessageFolderMissing => Get();
     public static string MessageAwayOne => Get();
     public static string MessageAwayBoth => Get();

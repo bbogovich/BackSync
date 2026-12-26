@@ -6,7 +6,8 @@ says so when a backup is getting old.
 
 Status: prototype. The definition, design (with mockups and tutorials) and specification are written. The app is a
 walking skeleton: the icon beside the clock, a window, and one backup by hand from `%USERPROFILE%\BackSync\Original`
-to `%USERPROFILE%\BackSync\Backup`. Both folders are made at the first start and get a small hidden marker
+to `%USERPROFILE%\BackSync\Backup`, which makes the backup equal to the original. What it replaces or removes there is
+kept for 30 days. Both folders are made at the first start and get a small hidden marker
 (`.backsync`), by which BackSync recognises them later. The task and its results are kept in `%LOCALAPPDATA%\BackSync`.
 
 | | |

@@ -49,6 +49,9 @@
                                         <DataTrigger Binding="{Binding Status}" Value="{x:Static p:StatusKind.Working}">
                                             <Setter Property="Source" Value="Assets/busy.png" />
                                         </DataTrigger>
+                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static p:StatusKind.NeedsYou}">
+                                            <Setter Property="Source" Value="Assets/question.png" />
+                                        </DataTrigger>
                                         <DataTrigger Binding="{Binding Status}" Value="{x:Static p:StatusKind.Away}">
                                             <Setter Property="Source" Value="Assets/away.png" />
                                         </DataTrigger>
@@ -90,13 +93,13 @@
                         </TextBlock.Style>
                     </TextBlock>
 
-                    <!-- shown with the message that offers it (R-CPY-002.C5); never the default button -->
-                    <Button Content="{Binding MakeRoomText}" Command="{Binding MakeRoomCommand}"
+                    <!-- shown with the message that asks (R-CPY-002.C5, R-BAK-001.C7); never the default button -->
+                    <Button Content="{Binding AnswerText}" Command="{Binding AnswerCommand}"
                             Margin="0,8,0,0" Padding="16,6" HorizontalAlignment="Left">
                         <Button.Style>
                             <Style TargetType="Button">
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding MakeRoomText}" Value="{x:Null}">
+                                    <DataTrigger Binding="{Binding AnswerText}" Value="{x:Null}">
                                         <Setter Property="Visibility" Value="Collapsed" />
                                     </DataTrigger>
                                 </Style.Triggers>

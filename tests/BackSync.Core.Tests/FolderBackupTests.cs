@@ -19,7 +19,7 @@ public sealed class FolderBackupTests : IDisposable
 
     private RunResult Run() =>
         new SyncEngine(new FolderScanner(), new FileMover(), new FakeRoom())
-            .RunBackup(_original, _backup, new(Guid.NewGuid(), "Photos", DateTime.UtcNow, 30), null, null, default);
+            .RunBackup(_original, _backup, new MemoryStore(), Guid.Empty, new(Guid.NewGuid(), "Photos", DateTime.UtcNow, 30), null, null, default);
 
     private static void Write(string root, string path, string contents, DateTime modifiedUtc)
     {
@@ -34,32 +34,61 @@ public sealed class FolderBackupTests : IDisposable
         [.. new DirectoryInfo(root).EnumerateFileSystemInfos("*", SearchOption.AllDirectories)
             .Where(i => !Path.GetRelativePath(root, i.FullName).StartsWith(".backsync", StringComparison.Ordinal))
             .Select(i => Path.GetRelativePath(root, i.FullName) + "|"
-                + (i is FileInfo f ? File.ReadAllText(f.FullName) + "|" + f.LastWriteTimeUtc.Ticks : "folder"))
+                + (i is FileInfo f ? File.ReadAllText(f.FullName) : "folder") + "|" + i.LastWriteTimeUtc.Ticks)
             .Order(StringComparer.Ordinal)];
 
-    /// <summary>R-BAK-001.TC-1 without removals: additions, changes, and a file changed in the backup.</summary>
+    /// <summary>R-BAK-001.TC-1: additions, changes and removals, and a file changed and one added in the backup.</summary>
     [Fact]
     public void TheBackupEqualsTheOriginalAfterwards()
     {
         var time = new DateTime(2020, 2, 29, 8, 30, 15, DateTimeKind.Utc);
         Write(_original, "letter.txt", "one", time);
         Write(_original, "photos/2020/a.jpg", "picture", time);
+        Write(_original, "old/2019/gone.txt", "gone", time);
         Directory.CreateDirectory(Path.Combine(_original, "empty"));
-        Assert.Equal(2, Run().Copied);
+        Directory.SetLastWriteTimeUtc(Path.Combine(_original, "photos"), time.AddDays(3));
+        Assert.Equal(3, Run().Copied);
         Assert.Equal(Describe(_original), Describe(_backup));
 
         Write(_original, "letter.txt", "one and two", time.AddDays(1));
         Write(_original, "photos/b.jpg", "new", time);
         Write(_backup, "photos/2020/a.jpg", "scribble", time.AddDays(2));
+        Write(_backup, "photos/extra.txt", "extra", time);
+        Directory.Delete(Path.Combine(_original, "old"), true);
+        Directory.SetLastWriteTimeUtc(Path.Combine(_original, "empty"), time.AddDays(4));
         var before = Describe(_original);
 
         var result = Run();
 
-        Assert.Equal((RunOutcome.Complete, 1, 2), (result.Outcome, result.Copied, result.Replaced));
+        Assert.Equal((RunOutcome.Complete, 1, 2, 2), (result.Outcome, result.Copied, result.Replaced, result.Removed));
         Assert.Equal(before, Describe(_original));
         Assert.Equal(before, Describe(_backup));
-        Assert.Equal(["letter.txt", "photos/2020/a.jpg"], new FileMover().SetAside.List(_backup).Select(f => f.Path).Order());
-        Assert.Equal(0, Run().Copied + Run().Replaced);
+        Assert.Equal(["letter.txt", "old/2019/gone.txt", "photos/2020/a.jpg", "photos/extra.txt"],
+            new FileMover().SetAside.List(_backup).Select(f => f.Path).Order(StringComparer.Ordinal));
+        var again = Run();
+        Assert.Equal(0, again.Copied + again.Replaced + again.Removed);
+    }
+
+    /// <summary>R-SYN-003.C3: a folder that cannot be removed is reported once, and the rest is done.</summary>
+    [Fact]
+    public void AFolderThatCannotMakeWayIsReportedOnce()
+    {
+        Write(_original, "x", "file", DateTime.UtcNow);
+        Write(_original, "y", "file", DateTime.UtcNow);
+        Write(_backup, "x/in", "older", DateTime.UtcNow);
+
+        var result = new SyncEngine(new FolderScanner(), new FileMover(new KeepsFolders()), new FakeRoom())
+            .RunBackup(_original, _backup, new MemoryStore(), Guid.Empty, new(Guid.NewGuid(), "Photos", DateTime.UtcNow, 30), null, null, default);
+
+        Assert.Equal(new SkippedPath("x", SkipReason.RemoveFailed), Assert.Single(result.Skipped));
+        Assert.Equal((1, 1), (result.Copied, result.Removed));
+        Assert.Equal((RunOutcome.Complete, 1), (Run() is var next ? next.Outcome : default, next.Copied));
+        Assert.Equal(Describe(_original), Describe(_backup));
+    }
+
+    private sealed class KeepsFolders : DestinationFiles
+    {
+        public override void DeleteFolder(string path) => throw new IOException("refused");
     }
 
     [Fact]

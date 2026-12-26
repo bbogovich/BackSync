@@ -22,7 +22,8 @@ public sealed class CopyTests : IDisposable
     public void Dispose() => Directory.Delete(_root, true);
 
     private static RunResult Run(string original, string backup, FileMover mover, IDriveRoom? room = null) =>
-        new SyncEngine(new FolderScanner(), mover, room ?? new FakeRoom()).RunBackup(original, backup, Rule, null, null, default);
+        new SyncEngine(new FolderScanner(), mover, room ?? new FakeRoom()).RunBackup(
+            original, backup, new MemoryStore(), Guid.Empty, Rule, null, null, default);
 
     private static byte[] Bytes(int size, int seed)
     {
@@ -193,8 +194,9 @@ public sealed class CopyTests : IDisposable
         Write(_backup, "b", new byte[90], Time);
         var engine = new SyncEngine(new FolderScanner(), new FileMover(), new FakeRoom(() => new DriveRoom(100, 0)));
 
-        var kept = engine.RunBackup(_original, _backup, Rule, null, null, default);
-        var direct = engine.RunBackup(_original, _backup, Rule with { KeepDays = 0 }, null, null, default);
+        var kept = engine.RunBackup(_original, _backup, new MemoryStore(), Guid.Empty, Rule, null, null, default);
+        var direct = engine.RunBackup(
+            _original, _backup, new MemoryStore(), Guid.Empty, Rule with { KeepDays = 0 }, null, null, default);
 
         Assert.Equal((RunOutcome.Failed, 100L), (kept.Outcome, kept.MissingBytes));
         Assert.Equal(10, direct.MissingBytes);

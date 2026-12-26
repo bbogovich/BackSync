@@ -18,6 +18,9 @@ internal sealed class MemoryPlaces : IScanner, IFileMover, IPlaceFolders
     /// <summary>What was replaced or removed and set aside, for each place.</summary>
     public List<(string Root, string Path, StoredFile File)> Aside { get; } = [];
 
+    /// <summary>The files whose contents were compared.</summary>
+    public List<(string Root, string Path)> Read { get; } = [];
+
     /// <summary>Paths that each scan of a place reports as skipped and does not list, with what is below them.</summary>
     public Dictionary<string, HashSet<string>> OnlineOnly { get; } = [];
 
@@ -149,7 +152,23 @@ internal sealed class MemoryPlaces : IScanner, IFileMover, IPlaceFolders
         this[root].Remove(path);
     }
 
-    public string Hash(string root, string path, CancellationToken cancellationToken) => this[root][path]!.Contents;
+    public DateTime SetModified(string root, string path, bool isFolder, DateTime modifiedUtc)
+    {
+        WrittenRoots.Add(root);
+        if (!isFolder)
+        {
+            this[root][path] = this[root][path]! with { ModifiedUtc = modifiedUtc };
+        }
+
+        return modifiedUtc;
+    }
+
+    public string Hash(string root, string path, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Read.Add((root, path));
+        return this[root][path]!.Contents;
+    }
 
     public void DeleteLeftover(string root, string path) => throw new NotSupportedException();
 }
