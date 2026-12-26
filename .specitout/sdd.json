@@ -1,0 +1,79 @@
+{
+  "project": "BackSync",
+  "kind": "prototype",
+  "forge": "github",
+  "docs": {
+    "branch": "docs",
+    "worktree": "../BackSync.docs",
+    "tiers": [
+      "definition",
+      "design",
+      "specification",
+      "implementation"
+    ]
+  },
+  "tiers": {
+    "definition": {
+      "repository": "../BackSync.docs",
+      "source": "definition/",
+      "version": "definition/VERSION",
+      "docs": "docs/",
+      "docsPrefix": "definition/"
+    },
+    "design": {
+      "repository": "../BackSync.docs",
+      "source": "design/",
+      "version": "design/VERSION",
+      "docs": "docs/",
+      "docsPrefix": "design/"
+    },
+    "specification": {
+      "repository": "../BackSync.docs",
+      "source": "specification/",
+      "version": "specification/VERSION",
+      "docs": "docs/",
+      "docsPrefix": "specification/"
+    },
+    "implementation": {
+      "repository": "."
+    }
+  },
+  "spec": "../BackSync.docs/docs/specification",
+  "review": {
+    "preset": "prototype"
+  },
+  "health": {
+    "audit_every": 10,
+    "thresholds": "defaults"
+  },
+  "labels": [
+    {
+      "name": "refactor",
+      "description": "Behaviour-preserving change, usually filed by an auditor"
+    }
+  ],
+  "implementation": {
+    "kind": "app",
+    "language": "csharp",
+    "platforms": [
+      "windows"
+    ],
+    "framework": "wpf",
+    "targets": [
+      "desktop"
+    ],
+    "dependencies": [],
+    "template": "windows-dotnet-app",
+    "profiles": [
+      "impl-common",
+      "impl-app",
+      "impl-windows"
+    ],
+    "build": "dotnet build",
+    "test": "dotnet test",
+    "site": {
+      "branch": "docs",
+      "worktree": "../BackSync.docs"
+    }
+  }
+}

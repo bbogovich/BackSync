@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BackSync.Core/BackSync.Core.csproj" />
+    <Project Path="src/BackSync/BackSync.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BackSync.Core.Tests/BackSync.Core.Tests.csproj" />
+  </Folder>
+</Solution>
