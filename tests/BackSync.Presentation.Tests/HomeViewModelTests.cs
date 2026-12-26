@@ -127,6 +127,54 @@ public class HomeViewModelTests
         Assert.True(model.StopAndWait(TimeSpan.Zero));
     }
 
+    [Fact]
+    public void TheLastSuccessIsShownFromTheStartButIsNotCalledUpToDate()
+    {
+        using var model = new HomeViewModel(
+            (_, _) => Clean, "/original", "/backup", new FixedTime(),
+            lastSuccessUtc: new DateTime(2025, 3, 7, 9, 5, 0, DateTimeKind.Utc));
+
+        Assert.Equal(StatusKind.NotChecked, model.Status);
+        Assert.StartsWith(Texts.StatusNotChecked, model.StatusText, StringComparison.Ordinal);
+        Assert.Contains("2025", model.StatusText, StringComparison.Ordinal);
+    }
+
+    /// <summary>R-DAT-001.C3: the user is told that the data was damaged and the folders must be compared again.</summary>
+    [Fact]
+    public async Task DamagedDataIsExplainedForAsLongAsBackSyncRuns()
+    {
+        var notice = HomeViewModel.NoticeFor(new(StoreState.StartedAgain, "/data/a.db", DamagedCopy: "/data/copy.db"));
+        using var model = new HomeViewModel((_, _) => Clean, "/original", "/backup", new FixedTime(), notice);
+
+        Assert.Contains("/data/copy.db", model.Notice, StringComparison.Ordinal);
+        Assert.True(model.UpdateCommand.CanExecute(null));
+        await model.UpdateAsync();
+        Assert.Equal(StatusKind.UpToDate, model.Status);
+        Assert.Equal(notice, model.Notice);
+        Assert.Equal(Texts.HomeTitle, model.Title);
+    }
+
+    /// <summary>R-DAT-001.C8: data of a newer version is refused with a message, and nothing is copied.</summary>
+    [Theory]
+    [InlineData(StoreState.TooNew)]
+    [InlineData(StoreState.Unavailable)]
+    public async Task WithoutItsDataBackSyncCopiesNothingAndSaysWhy(StoreState state)
+    {
+        var notice = HomeViewModel.NoticeFor(new(state, "/data/a.db", Error: new IOException("0x80070005")));
+        using var model = new HomeViewModel(null, "/original", "/backup", new FixedTime(), notice);
+
+        Assert.Equal(StatusKind.Problem, model.Status);
+        Assert.Contains("/data/a.db", model.Notice, StringComparison.Ordinal);
+        Assert.DoesNotContain("0x80070005", model.Notice, StringComparison.Ordinal);
+        Assert.False(model.UpdateCommand.CanExecute(null));
+        await model.UpdateAsync();
+        Assert.Equal(StatusKind.Problem, model.Status);
+    }
+
+    [Fact]
+    public void ReadyDataNeedsNoNotice() =>
+        Assert.Null(HomeViewModel.NoticeFor(new(StoreState.Ready, "/data/a.db")));
+
     private sealed class FixedTime : TimeProvider
     {
         public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;

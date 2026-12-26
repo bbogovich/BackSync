@@ -18,6 +18,7 @@
   <data name="StatusCopying" xml:space="preserve"><value>Copying, {0} of {1} files done</value></data>
   <data name="StatusUpToDate" xml:space="preserve"><value>Up to date</value></data>
   <data name="StatusCheckedAt" xml:space="preserve"><value>{0} · checked at {1:t}</value></data>
+  <data name="StatusLastSuccess" xml:space="preserve"><value>{0} · last up to date {1:g}</value></data>
   <data name="StatusExceptOne" xml:space="preserve"><value>Up to date except 1 item</value></data>
   <data name="StatusExceptMany" xml:space="preserve"><value>Up to date except {0} items</value></data>
   <data name="StatusProblem" xml:space="preserve"><value>Problem</value></data>
@@ -26,6 +27,9 @@
   <data name="MessageSkippedMany" xml:space="preserve"><value>{0} items were not copied, among them “{1}”. They may be open in another program, be links, or not be allowed to be read. Close programs that use them, then click Update now.</value></data>
   <data name="MessageFolderMissing" xml:space="preserve"><value>Nothing was copied, because a folder could not be opened. Check that the folder “{0}” exists and that “{1}” can be written to, then click Update now.</value></data>
   <data name="MessageUnexpected" xml:space="preserve"><value>The backup to “{0}” could not be finished because of an unexpected error. Click Update now to try again; files already copied are kept.</value></data>
+  <data name="NoticeStartedAgain" xml:space="preserve"><value>What BackSync remembers was damaged, so it has started again from nothing. Your own files were not touched. The folders must be compared again: click Update now. The damaged data was kept as “{0}”.</value></data>
+  <data name="NoticeTooNew" xml:space="preserve"><value>Nothing is copied, because a newer version of BackSync has been used on this computer and this one cannot read its data. Install the newest version of BackSync. The data in “{0}” was not changed.</value></data>
+  <data name="NoticeUnavailable" xml:space="preserve"><value>Nothing is copied, because BackSync could not open its data in “{0}”. Check that the disk is not full and that no other program uses this file, then stop BackSync and start it again.</value></data>
   <data name="MenuOpen" xml:space="preserve"><value>Open BackSync</value></data>
   <data name="MenuUpdateAll" xml:space="preserve"><value>Update everything now</value></data>
   <data name="MenuStop" xml:space="preserve"><value>Stop BackSync</value></data>

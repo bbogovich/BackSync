@@ -11,6 +11,24 @@
             <TextBlock Text="{Binding Title}" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap"
                        AutomationProperties.HeadingLevel="Level1" />
 
+            <!-- the attention bar (SCR-HOME-01.E1) -->
+            <Border Margin="0,16,0,0" Padding="12" BorderThickness="2"
+                    BorderBrush="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Notice}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <DockPanel>
+                    <Image Width="24" Height="24" Margin="0,0,8,0" VerticalAlignment="Top" Source="Assets/attention.png" />
+                    <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+
             <!-- the task card (SCR-HOME-01.E2) -->
             <GroupBox Margin="0,16,0,0" Padding="12" AutomationProperties.Name="{Binding Announcement}">
                 <GroupBox.Header>

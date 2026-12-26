@@ -6,13 +6,14 @@ says so when a backup is getting old.
 
 Status: prototype. The definition, design (with mockups and tutorials) and specification are written. The app is a
 walking skeleton: the icon beside the clock, a window, and one backup by hand from `%USERPROFILE%\BackSync\Original`
-to `%USERPROFILE%\BackSync\Backup`.
+to `%USERPROFILE%\BackSync\Backup`. The task and its results are kept in `%LOCALAPPDATA%\BackSync`.
 
 | | |
 |---|---|
 | Stack | C#, .NET 10 (LTS), WPF; the sync engine is a class library with no Windows or UI references |
 | Build | `dotnet build` (also compiles on macOS and Linux) |
 | Test | `dotnet test` |
+| Dependency | `Microsoft.Data.Sqlite` (MIT), the only one the app ships with; `packages.lock.json` pins what it brings along |
 | Run | `dotnet run --project src/BackSync` (Windows only) |
 | Documents | the `docs` branch, a worktree at `../BackSync.docs` |
 

@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using BackSync.Core;
 using BackSync.Presentation;
+using BackSync.Store;
 using BackSync.Windows;
 
 namespace BackSync;
@@ -16,6 +17,7 @@ public partial class App : Application
     private static readonly TimeSpan StopLimit = TimeSpan.FromSeconds(10);
 
     private SingleInstance? _instance;
+    private IStore? _store;
     private HomeViewModel? _home;
     private MainWindow? _window;
     private TrayIcon? _icon;
@@ -35,10 +37,7 @@ public partial class App : Application
         var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "BackSync");
         var original = Path.Combine(folder, "Original");
         var backup = Path.Combine(folder, "Backup");
-        var engine = new SyncEngine(new FolderScanner(), new FileMover());
-
-        _home = new HomeViewModel(
-            (progress, cancel) => engine.RunBackup(original, backup, progress, cancel), original, backup);
+        _home = Remember(original, backup);
         _window = new MainWindow(_home);
         _icon = new TrayIcon(_home, _window.BringToFront, AskToStop);
         _instance.Listen(() => Dispatcher.BeginInvoke(_window.BringToFront));
@@ -54,8 +53,58 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _icon?.Dispose();
+        _store?.Dispose();
         _instance?.Dispose();
         base.OnExit(e);
+    }
+
+    /// <summary>Opens what BackSync remembers. Without it nothing is copied, and the window says why (R-DAT-001).</summary>
+    private HomeViewModel Remember(string original, string backup)
+    {
+        var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BackSync");
+        var log = new LogFile(data, TimeProvider.System);
+        var opening = SqliteStore.Open(data, TimeProvider.System);
+        _store = opening.Store;
+        StoredBackup? stored = null;
+        if (_store is not null)
+        {
+            try
+            {
+                stored = new StoredBackup(
+                    _store, new SyncEngine(new FolderScanner(), new FileMover()), TimeProvider.System,
+                    Texts.TaskName, original, backup);
+            }
+            catch (Exception e)
+            {
+                opening = opening with { State = StoreState.Unavailable, Error = e };
+            }
+        }
+
+        if (opening.State != StoreState.Ready)
+        {
+            log.Write($"Opening {opening.Path}: {opening.State}. {opening.Error}");
+        }
+
+        var notice = HomeViewModel.NoticeFor(opening);
+        if (stored is null)
+        {
+            return new HomeViewModel(null, original, backup, notice: notice);
+        }
+
+        return new HomeViewModel(Run, stored.OriginalFolder, stored.BackupFolder, notice: notice, lastSuccessUtc: stored.LastSuccessUtc);
+
+        RunResult Run(IProgress<RunProgress> progress, CancellationToken cancel)
+        {
+            try
+            {
+                return stored.Run(progress, cancel);
+            }
+            catch (Exception e)
+            {
+                log.Write($"The backup failed. {e}");
+                throw;
+            }
+        }
     }
 
     private void AskToStop()

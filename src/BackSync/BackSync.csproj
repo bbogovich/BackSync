@@ -20,6 +20,7 @@
   <ItemGroup>
     <ProjectReference Include="..\BackSync.Core\BackSync.Core.csproj" />
     <ProjectReference Include="..\BackSync.Presentation\BackSync.Presentation.csproj" />
+    <ProjectReference Include="..\BackSync.Store\BackSync.Store.csproj" />
     <ProjectReference Include="..\BackSync.Windows\BackSync.Windows.csproj" />
   </ItemGroup>
 

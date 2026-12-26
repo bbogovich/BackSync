@@ -2,11 +2,14 @@
   <Folder Name="/src/">
     <Project Path="src/BackSync.Core/BackSync.Core.csproj" />
     <Project Path="src/BackSync.Presentation/BackSync.Presentation.csproj" />
+    <Project Path="src/BackSync.Store/BackSync.Store.csproj" />
     <Project Path="src/BackSync.Windows/BackSync.Windows.csproj" />
     <Project Path="src/BackSync/BackSync.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/BackSync.Core.Tests/BackSync.Core.Tests.csproj" />
     <Project Path="tests/BackSync.Presentation.Tests/BackSync.Presentation.Tests.csproj" />
+    <Project Path="tests/BackSync.Store.Tests/BackSync.Store.Tests.csproj" />
+    <Project Path="tests/BackSync.Store.Writer/BackSync.Store.Writer.csproj" />
   </Folder>
 </Solution>

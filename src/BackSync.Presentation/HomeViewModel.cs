@@ -5,7 +5,7 @@ using BackSync.Core;
 
 namespace BackSync.Presentation;
 
-/// <summary>The status of the task (ST-1), as far as it can be known without stored results.</summary>
+/// <summary>The status of the task (ST-1), as far as it is known.</summary>
 public enum StatusKind
 {
     NotChecked,
@@ -21,19 +21,40 @@ public delegate RunResult BackupRun(IProgress<RunProgress> progress, Cancellatio
 /// <summary>The state behind the Home window and the icon beside the clock.</summary>
 public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 {
-    private readonly BackupRun _run;
+    private readonly BackupRun? _run;
     private readonly TimeProvider _time;
     private readonly RelayCommand _update;
     private readonly CancellationTokenSource _stop = new();
     private Task<RunResult>? _running;
 
-    public HomeViewModel(BackupRun run, string originalFolder, string backupFolder, TimeProvider? time = null)
+    /// <param name="run">The backup, or null when BackSync cannot work; the notice then says why.</param>
+    /// <param name="notice">What needs the user for as long as BackSync runs.</param>
+    /// <param name="lastSuccessUtc">The end of the last complete run before BackSync was started.</param>
+    public HomeViewModel(
+        BackupRun? run,
+        string originalFolder,
+        string backupFolder,
+        TimeProvider? time = null,
+        string? notice = null,
+        DateTime? lastSuccessUtc = null)
     {
         _run = run;
         _time = time ?? TimeProvider.System;
         OriginalFolder = originalFolder;
         BackupFolder = backupFolder;
-        _update = new RelayCommand(() => _ = UpdateAsync(), () => !IsRunning && !_stop.IsCancellationRequested);
+        Notice = notice;
+        if (run is null)
+        {
+            Status = StatusKind.Problem;
+            StatusText = Texts.StatusProblem;
+        }
+        else if (lastSuccessUtc is { } last)
+        {
+            var local = TimeZoneInfo.ConvertTimeFromUtc(last, _time.LocalTimeZone);
+            StatusText = Format(Texts.StatusLastSuccess, Texts.StatusNotChecked, local);
+        }
+
+        _update = new RelayCommand(() => _ = UpdateAsync(), () => _run is not null && !IsRunning && !_stop.IsCancellationRequested);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -47,6 +68,9 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>The status in words.</summary>
     public string StatusText { get; private set; } = Texts.StatusNotChecked;
 
+    /// <summary>The text of the attention bar (SCR-HOME-01.E1), or null when there is none.</summary>
+    public string? Notice { get; }
+
     /// <summary>What happened, to what, and what to do; null when nothing needs the user.</summary>
     public string? Message { get; private set; }
 
@@ -54,17 +78,26 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 
     public int ProgressPercent { get; private set; }
 
-    public string Title => Status == StatusKind.UpToDate ? Texts.HomeTitleAllWell : Texts.HomeTitle;
+    public string Title => Status == StatusKind.UpToDate && Notice is null ? Texts.HomeTitleAllWell : Texts.HomeTitle;
 
     /// <summary>The task as one sentence, for screen readers.</summary>
     public string Announcement => $"{Texts.TaskName}, {Texts.TaskPurpose}, {StatusText}";
 
     public ICommand UpdateCommand => _update;
 
+    /// <summary>What the user must know about how BackSync's data was found (R-DAT-001.C3, C8).</summary>
+    public static string? NoticeFor(StoreOpening opening) => opening.State switch
+    {
+        StoreState.StartedAgain => Format(Texts.NoticeStartedAgain, opening.DamagedCopy ?? opening.Path),
+        StoreState.TooNew => Format(Texts.NoticeTooNew, opening.Path),
+        StoreState.Unavailable => Format(Texts.NoticeUnavailable, opening.Path),
+        _ => null,
+    };
+
     /// <summary>Runs the backup, unless it is running or the app is ending.</summary>
     public async Task UpdateAsync()
     {
-        if (!_update.CanExecute(null))
+        if (_run is not { } run || !_update.CanExecute(null))
         {
             return;
         }
@@ -73,7 +106,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         ProgressPercent = 0;
         Show(StatusKind.Working, Texts.StatusChecking);
         var progress = new ContextProgress(ShowProgress);
-        _running = Task.Run(() => _run(progress, _stop.Token));
+        _running = Task.Run(() => run(progress, _stop.Token));
         RunResult? result = null;
         try
         {

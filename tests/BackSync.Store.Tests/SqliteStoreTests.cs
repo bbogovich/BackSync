@@ -1,0 +1,158 @@
+using BackSync.Core;
+using Microsoft.Data.Sqlite;
+
+namespace BackSync.Store.Tests;
+
+public sealed class SqliteStoreTests : TempFolder
+{
+    [Fact]
+    public void WhatWasSavedIsThereAfterOpeningItAgain()
+    {
+        SyncTask task;
+        IReadOnlyList<Place> places;
+        using (var store = Open())
+        {
+            task = Samples.AddTask(store);
+            places = store.GetPlaces();
+            store.SaveBaseline(task.Links[0].Id, [Samples.Entry("a.txt") with { Hash = "abc" }, new("b", true, 0, Samples.Noon, 0, Samples.Noon)]);
+        }
+
+        using var again = Open();
+        Assert.Equal(places, again.GetPlaces());
+        Assert.Equal(["Documents", "NAS"], places.Select(p => p.Name));
+        Assert.Equivalent(task, Assert.Single(again.GetTasks()), strict: true);
+        Assert.Equal(
+            [Samples.Entry("a.txt") with { Hash = "abc" }, new("b", true, 0, Samples.Noon, 0, Samples.Noon)],
+            again.GetBaseline(task.Links[0].Id));
+    }
+
+    [Fact]
+    public void PathsThatDifferOnlyInCaseAreOneEntry()
+    {
+        using var store = Open();
+        var link = Samples.AddTask(store).Links[0].Id;
+
+        store.SaveBaseline(link, [Samples.Entry("Übung.txt", 1)]);
+        store.SaveBaseline(link, [Samples.Entry("übung.TXT", 2)]);
+        Assert.Equal([Samples.Entry("übung.TXT", 2)], store.GetBaseline(link));
+
+        store.RemoveFromBaseline(link, ["ÜBUNG.txt"]);
+        Assert.Empty(store.GetBaseline(link));
+    }
+
+    [Fact]
+    public void ABaselineChangeThatFailsHalfWayChangesNothing()
+    {
+        using var store = Open();
+        var link = Samples.AddTask(store).Links[0].Id;
+
+        Assert.Throws<InvalidOperationException>(() => store.SaveBaseline(link, FailAfterOne()));
+        Assert.Empty(store.GetBaseline(link));
+
+        static IEnumerable<BaselineEntry> FailAfterOne()
+        {
+            yield return Samples.Entry("a.txt");
+            throw new InvalidOperationException();
+        }
+    }
+
+    [Fact]
+    public void ARunSetsTheTimesOfItsLink()
+    {
+        using var store = Open();
+        var link = Samples.AddTask(store).Links[0].Id;
+        var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
+
+        store.StartRun(first, link, Samples.Noon);
+        store.FinishRun(first, Samples.Noon.AddMinutes(1), new RunResult(RunOutcome.Complete, 3, 2, []));
+        store.StartRun(second, link, Samples.Noon.AddHours(1));
+        store.FinishRun(second, Samples.Noon.AddHours(2), new RunResult(RunOutcome.CompleteWithSkips, 1, 0, []));
+
+        var saved = store.GetTasks()[0].Links[0];
+        Assert.Equal(Samples.Noon.AddHours(2), saved.LastRunUtc);
+        Assert.Equal(Samples.Noon.AddMinutes(1), saved.LastSuccessUtc);
+        Assert.Equal(
+            new StoredRun(second, link, Samples.Noon.AddHours(1), Samples.Noon.AddHours(2), RunOutcome.CompleteWithSkips, 1, 0),
+            store.GetLastRun(link));
+    }
+
+    [Fact]
+    public void ARunWithoutAnEndReadsAsStopped()
+    {
+        Guid link;
+        using (var store = Open())
+        {
+            link = Samples.AddTask(store).Links[0].Id;
+            store.StartRun(Guid.NewGuid(), link, Samples.Noon);
+        }
+
+        using var again = Open();
+        var run = again.GetLastRun(link);
+        Assert.Equal((RunOutcome.Stopped, null), (run!.Outcome, run.EndedUtc));
+    }
+
+    [Fact]
+    public void ChangingATaskKeepsTheBaselineAndTimesOfItsLinksAndForgetsARemovedLink()
+    {
+        using var store = Open();
+        var task = Samples.AddTask(store);
+        var link = task.Links[0];
+        var run = Guid.NewGuid();
+        store.SaveBaseline(link.Id, [Samples.Entry("a.txt")]);
+        store.StartRun(run, link.Id, Samples.Noon);
+        store.FinishRun(run, Samples.Noon, new RunResult(RunOutcome.Complete, 1, 0, []));
+
+        store.SaveTask(task with { Name = "Letters" });
+        var saved = Assert.Single(store.GetTasks());
+        Assert.Equal("Letters", saved.Name);
+        Assert.Equal(Samples.Noon, saved.Links[0].LastSuccessUtc);
+        Assert.Single(store.GetBaseline(link.Id));
+
+        store.SaveTask(task with { Links = [link with { Id = Guid.NewGuid() }] });
+        Assert.Empty(store.GetBaseline(link.Id));
+        Assert.Null(store.GetLastRun(link.Id));
+    }
+
+    // Ending the process cannot show that a commit reached the disk. This setting is what makes it do so.
+    [Fact]
+    public void EveryCommitIsWrittenThroughToTheDisk()
+    {
+        using var store = Open();
+        Assert.Equal(("wal", 2L), store.Durability());
+    }
+
+    [Fact]
+    public void AStoreThatCannotBeOpenedIsNotReplaced()
+    {
+        Directory.CreateDirectory(Database);
+
+        var opening = SqliteStore.Open(Folder, TimeProvider.System);
+
+        Assert.Equal((StoreState.Unavailable, null), (opening.State, opening.Store));
+        Assert.NotNull(opening.Error);
+        Assert.Equal([Database], Directory.GetFileSystemEntries(Folder));
+    }
+
+    [Fact]
+    public void AStoreInUseByAnotherProgramIsNotTakenForDamaged()
+    {
+        Open().Dispose();
+        using var other = new SqliteConnection($"Data Source={Database};Pooling=False");
+        other.Open();
+        using var command = other.CreateCommand();
+        command.CommandText = "PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE; CREATE TABLE x (y); COMMIT;";
+        command.ExecuteNonQuery();
+
+        var opening = SqliteStore.Open(Folder, TimeProvider.System);
+
+        Assert.Equal(StoreState.Unavailable, opening.State);
+        Assert.DoesNotContain(Directory.GetFiles(Folder), f => f.Contains("damaged", StringComparison.Ordinal));
+    }
+
+    private SqliteStore Open()
+    {
+        var opening = SqliteStore.Open(Folder, TimeProvider.System);
+        Assert.Equal(StoreState.Ready, opening.State);
+        return (SqliteStore)opening.Store!;
+    }
+}

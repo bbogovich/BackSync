@@ -6,5 +6,7 @@
     <!-- lets the app compile (not run) on macOS and Linux -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- packages.lock.json names every package, also those that a package brings along -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 </Project>

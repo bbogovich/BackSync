@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- the only third-party runtime dependency (ADR-6); packages.lock.json pins what it brings along -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BackSync.Core\BackSync.Core.csproj" />
+    <InternalsVisibleTo Include="BackSync.Store.Tests" />
+  </ItemGroup>
+
+</Project>

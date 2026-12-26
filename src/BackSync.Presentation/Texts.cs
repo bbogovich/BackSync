@@ -23,6 +23,7 @@ public static class Texts
     public static string StatusCopying => Get();
     public static string StatusUpToDate => Get();
     public static string StatusCheckedAt => Get();
+    public static string StatusLastSuccess => Get();
     public static string StatusExceptOne => Get();
     public static string StatusExceptMany => Get();
     public static string StatusProblem => Get();
@@ -31,6 +32,9 @@ public static class Texts
     public static string MessageSkippedMany => Get();
     public static string MessageFolderMissing => Get();
     public static string MessageUnexpected => Get();
+    public static string NoticeStartedAgain => Get();
+    public static string NoticeTooNew => Get();
+    public static string NoticeUnavailable => Get();
     public static string MenuOpen => Get();
     public static string MenuUpdateAll => Get();
     public static string MenuStop => Get();
