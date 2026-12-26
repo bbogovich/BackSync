@@ -144,6 +144,18 @@ public sealed class SqliteStore : IStore
     public void SaveTask(SyncTask task) =>
         Write(run =>
         {
+            // What was agreed on with another folder says nothing about this one; without it the first match is needed (R-SYN-002.C9).
+            foreach (var link in task.Links)
+            {
+                run(
+                    """
+                    DELETE FROM baseline WHERE link_id = $1 AND EXISTS (
+                        SELECT 1 FROM link l JOIN task t ON t.id = l.task_id
+                        WHERE l.id = $1 AND (l.destination_id <> $2 OR t.source_id <> $3))
+                    """,
+                    [link.Id, link.DestinationId, task.SourceId]);
+            }
+
             run(
                 """
                 INSERT INTO task (id, name, purpose, mode, repeat, keep_days, exclude, paused, source_id)

@@ -134,6 +134,24 @@ public sealed class SetAsideTests : IDisposable
         Assert.Single(_mover.SetAside.List(_backup));
     }
 
+    /// <summary>R-SYN-002.V1: what the first match replaced stays 30 days, also when the task keeps files for fewer days.</summary>
+    [Theory]
+    [InlineData(0, 0, 30)]
+    [InlineData(7, 7, 30)]
+    [InlineData(90, 7, 90)]
+    public void WhatTheFirstMatchReplacedStaysThirtyDaysAtLeast(int keeps, int keepsNow, int days)
+    {
+        Write(_original, "a", "a2");
+        Write(_backup, "a", "a1");
+        _mover.CopyFile(_original, _backup, "a", (_rule with { KeepDays = keeps }).ForFirstMatch(), default);
+
+        _mover.SetAside.Expire(_backup, Noon.AddDays(days), _ => keepsNow);
+        Assert.Equal(SetAsideReason.Matched, Assert.Single(_mover.SetAside.List(_backup)).Reason);
+
+        _mover.SetAside.Expire(_backup, Noon.AddDays(days + 1), _ => keepsNow);
+        Assert.Empty(_mover.SetAside.List(_backup));
+    }
+
     /// <summary>Two files of one path and one time, as when a run and the user act in the same second, are both kept.</summary>
     [Fact]
     public void AFileNeverTakesThePlaceOfOneSetAsideBefore()

@@ -224,5 +224,5 @@ public static class BackupPlanner
 
     private static bool Differs(FileEntry a, FileEntry b) => a.Size != b.Size || TimeDiffers(a, b);
 
-    private static bool TimeDiffers(FileEntry a, FileEntry b) => (a.ModifiedUtc - b.ModifiedUtc).Duration() > TimeTolerance;
+    internal static bool TimeDiffers(FileEntry a, FileEntry b) => (a.ModifiedUtc - b.ModifiedUtc).Duration() > TimeTolerance;
 }

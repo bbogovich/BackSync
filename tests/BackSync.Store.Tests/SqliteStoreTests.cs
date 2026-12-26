@@ -133,6 +133,24 @@ public sealed class SqliteStoreTests : TempFolder
         Assert.Null(store.GetLastRun(link.Id));
     }
 
+    /// <summary>R-SYN-002.C9: what was agreed on with one folder is not believed of another.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ChoosingAnotherPlaceForgetsWhatWasAgreedOn(bool isSource)
+    {
+        using var store = Open();
+        var task = Samples.AddTask(store);
+        var link = task.Links[0];
+        store.SaveBaseline(link.Id, [Samples.Entry("a.txt")]);
+        var other = new Place(Guid.NewGuid(), "Other", PlaceKind.Computer, @"D:\Other", Samples.Noon);
+        store.SavePlace(other);
+
+        store.SaveTask(isSource ? task with { SourceId = other.Id } : task with { Links = [link with { DestinationId = other.Id }] });
+
+        Assert.Empty(store.GetBaseline(link.Id));
+    }
+
     // Ending the process cannot show that a commit reached the disk. This setting is what makes it do so.
     [Fact]
     public void EveryCommitIsWrittenThroughToTheDisk()

@@ -12,7 +12,11 @@ public sealed class LostPlaceTests : IDisposable
     private readonly MemoryStore _store = new();
     private readonly Guid _link = Guid.NewGuid();
 
-    public LostPlaceTests() => _ = (_places[A], _places[B]);
+    public LostPlaceTests()
+    {
+        _ = (_places[A], _places[B]);
+        _store.SaveBaseline(_link, [Matches.Root]);
+    }
 
     public void Dispose() => _store.Dispose();
 
@@ -20,7 +24,7 @@ public sealed class LostPlaceTests : IDisposable
     {
         var engine = new SyncEngine(_places, _places, new FakeRoom());
         return twoWay
-            ? engine.RunSync(A, B, _store, _link, Rule, progress, default)
+            ? engine.RunSync(A, B, _store, _link, Rule, Matches.Done, progress, default)
             : engine.RunBackup(A, B, _store, _link, Rule, null, progress, default);
     }
 
@@ -46,7 +50,7 @@ public sealed class LostPlaceTests : IDisposable
         Assert.Equal((RunOutcome.Stopped, 40), (result.Outcome, result.Copied));
         Assert.Empty(result.Skipped);
         Assert.Equal(41, copies);
-        Assert.Equal(40, _store.GetBaseline(_link).Count);
+        Assert.Equal(40, _store.GetBaseline(_link).Except([Matches.Root]).Count());
     }
 
     /// <summary>A file that was deleted is not removed on the other side any more once its own side is gone.</summary>
@@ -65,7 +69,7 @@ public sealed class LostPlaceTests : IDisposable
 
         Assert.Equal((RunOutcome.Stopped, 0), (result.Outcome, result.Removed));
         Assert.Equal(100, _places[B].Count);
-        Assert.Equal(100, _store.GetBaseline(_link).Count);
+        Assert.Equal(100, _store.GetBaseline(_link).Except([Matches.Root]).Count());
     }
 
     /// <summary>A file that cannot be copied while both places are there is skipped, as before.</summary>

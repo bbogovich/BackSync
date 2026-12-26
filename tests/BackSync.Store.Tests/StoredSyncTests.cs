@@ -17,10 +17,13 @@ public sealed class StoredSyncTests : TempFolder
         File.WriteAllText(Path.Combine(a, "both"), "same");
         File.WriteAllText(Path.Combine(b, "both"), "same");
         Guid link;
+        var isMatched = false;
         using (var store = Open())
         {
             link = Samples.AddTask(store).Links[0].Id;
-            var result = Run(store);
+            var shown = Run(store).Comparison!;
+            Assert.Equal((1, 1, 1), (shown.Same.Count, shown.OnlyOnA.Count, shown.OnlyOnB.Count));
+            var result = Run(store, new MatchAnswer(MatchChoice.Newer, shown));
             Assert.Equal((RunOutcome.Complete, 2), (result.Outcome, result.Copied));
         }
 
@@ -32,11 +35,11 @@ public sealed class StoredSyncTests : TempFolder
         File.Delete(Path.Combine(b, "Été", "Notes.txt"));
         Directory.Delete(Path.Combine(b, "Été"));
         Assert.Equal(RunOutcome.Complete, Run(again).Outcome);
-        Assert.Equal(["b.txt", "both"], again.GetBaseline(link).Select(e => e.Path));
+        Assert.Equal(["", "b.txt", "both"], again.GetBaseline(link).Select(e => e.Path));
         Assert.False(Directory.Exists(Path.Combine(a, "Été")));
 
-        RunResult Run(IStore store) => new SyncEngine(new FolderScanner(), new FileMover(), new NoRoomKnown())
-            .RunSync(a, b, store, link, new SetAsideRule(link, "Papers", Samples.Noon, 30), null, default);
+        RunResult Run(IStore store, MatchAnswer? answer = null) => new SyncEngine(new FolderScanner(), new FileMover(), new NoRoomKnown())
+            .RunSync(a, b, store, link, new SetAsideRule(link, "Papers", Samples.Noon, 30), new SyncMatch(isMatched, "B", answer, done => isMatched = done), null, default);
     }
 
     private IStore Open() => SqliteStore.Open(Path.Combine(Folder, "data"), TimeProvider.System).Store!;

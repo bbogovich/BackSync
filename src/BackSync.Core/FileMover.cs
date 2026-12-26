@@ -288,7 +288,7 @@ public sealed class FileMover : IFileMover
     {
         var target = Paths.Full(root, path);
         var kept = replace is { KeepDays: > 0 } && File.Exists(target)
-            ? SetAside.Keep(root, path, replace, SetAsideReason.Replaced)
+            ? SetAside.Keep(root, path, replace, replace.WhenReplaced)
             : null;
         try
         {

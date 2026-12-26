@@ -5,7 +5,19 @@ using System.Text.Json.Serialization;
 namespace BackSync.Core;
 
 /// <summary>For whom and since when files are set aside, and for how many days; 0 means that they are not.</summary>
-public sealed record SetAsideRule(Guid TaskId, string TaskName, DateTime RunUtc, int KeepDays);
+public sealed record SetAsideRule(Guid TaskId, string TaskName, DateTime RunUtc, int KeepDays)
+{
+    private const int LeastDays = 30;
+
+    /// <summary>Why files are set aside that a new version replaces.</summary>
+    internal SetAsideReason WhenReplaced { get; private init; } = SetAsideReason.Replaced;
+
+    /// <summary>The rule for the first match of a two-way sync, whose answer is about many files at once (R-SYN-002.V1).</summary>
+    internal SetAsideRule ForFirstMatch() => AtLeastThirtyDays() with { WhenReplaced = SetAsideReason.Matched };
+
+    /// <summary>The rule for files that stay this long, even if the task keeps nothing.</summary>
+    internal SetAsideRule AtLeastThirtyDays() => this with { KeepDays = Math.Max(LeastDays, KeepDays) };
+}
 
 /// <summary>Why a file was set aside.</summary>
 public enum SetAsideReason
@@ -15,6 +27,9 @@ public enum SetAsideReason
 
     /// <summary>An older file was brought back in its place.</summary>
     BroughtBack,
+
+    /// <summary>It was replaced in the first match of a two-way sync.</summary>
+    Matched,
 }
 
 /// <summary>A file that was set aside.</summary>
@@ -30,9 +45,6 @@ public sealed record SetAsideFile(
 /// </summary>
 public sealed class SetAsideStore
 {
-    /// <summary>What was in the place when a file was brought back stays this long, even if the task keeps nothing.</summary>
-    private const int LeastDaysAfterBringingBack = 30;
-
     private const string RecordsSuffix = ".jsonl";
 
     private static readonly JsonSerializerOptions Json = new() { Converters = { new JsonStringEnumConverter() } };
@@ -76,9 +88,7 @@ public sealed class SetAsideStore
             var target = Paths.Full(root, file.Path);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             var present = File.Exists(target)
-                ? Keep(
-                    root, file.Path, rule with { KeepDays = Math.Max(LeastDaysAfterBringingBack, rule.KeepDays) },
-                    SetAsideReason.BroughtBack)
+                ? Keep(root, file.Path, rule.AtLeastThirtyDays(), SetAsideReason.BroughtBack)
                 : null;
             try
             {
@@ -105,7 +115,7 @@ public sealed class SetAsideStore
         {
             Delete(root, List(root).Where(file =>
             {
-                var days = file.Reason != SetAsideReason.BroughtBack && keepDaysOfTask(file.TaskId) is > 0 and var now
+                var days = file.Reason is not (SetAsideReason.BroughtBack or SetAsideReason.Matched) && keepDaysOfTask(file.TaskId) is > 0 and var now
                     ? now
                     : file.KeepDays;
                 return nowUtc - file.TimeUtc > TimeSpan.FromDays(days);

@@ -12,12 +12,16 @@ public sealed class SyncRunTests : IDisposable
     private readonly MemoryStore _store = new();
     private readonly Guid _link = Guid.NewGuid();
 
-    public SyncRunTests() => _ = (_places[A], _places[B]);
+    public SyncRunTests()
+    {
+        _ = (_places[A], _places[B]);
+        _store.SaveBaseline(_link, [Matches.Root]);
+    }
 
     public void Dispose() => _store.Dispose();
 
     private RunResult Run(IProgress<RunProgress>? progress = null, IDriveRoom? room = null) =>
-        new SyncEngine(_places, _places, room ?? new FakeRoom()).RunSync(A, B, _store, _link, Rule, progress, default);
+        new SyncEngine(_places, _places, room ?? new FakeRoom()).RunSync(A, B, _store, _link, Rule, Matches.Done, progress, default);
 
     private SyncPlan Plan() => SyncPlanner.Plan(_places.Scan(A, default), _places.Scan(B, default), _store.GetBaseline(_link));
 
@@ -33,7 +37,7 @@ public sealed class SyncRunTests : IDisposable
         Assert.Equal((RunOutcome.Complete, 0, 0), (result.Outcome, result.Copied, result.Replaced));
         Assert.Empty(result.Questions);
         Assert.Empty(_places.WrittenRoots);
-        var entry = Assert.Single(_store.GetBaseline(_link));
+        var entry = Assert.Single(_store.GetBaseline(_link).Except([Matches.Root]));
         Assert.Equal(("f", 4L, Noon, 4L, Noon.AddYears(-3)), (entry.Path, entry.SizeA, entry.TimeAUtc, entry.SizeB, entry.TimeBUtc));
     }
 
@@ -50,7 +54,7 @@ public sealed class SyncRunTests : IDisposable
         Assert.Equal((QuestionKind.TwoVersions, "f"), (Assert.Single(result.Questions).Kind, result.Questions[0].Path));
         Assert.Empty(result.Skipped);
         Assert.Empty(_places.WrittenRoots);
-        Assert.Empty(_store.GetBaseline(_link));
+        Assert.Equal([Matches.Root], _store.GetBaseline(_link));
     }
 
     [Fact]
@@ -159,7 +163,7 @@ public sealed class SyncRunTests : IDisposable
 
         Assert.Equal(RunOutcome.Failed, Run().Outcome);
         Assert.Single(_places.Scan(away == A ? B : A, default).Entries);
-        Assert.Single(_store.GetBaseline(_link));
+        Assert.Single(_store.GetBaseline(_link).Except([Matches.Root]));
     }
 
     /// <summary>R-CPY-001.C8 for a side that is to receive files.</summary>
@@ -191,6 +195,7 @@ public sealed class SyncRunTests : IDisposable
                 }
 
                 _store.RemoveFromBaseline(_link, [.. _store.GetBaseline(_link).Select(e => e.Path)]);
+                _store.SaveBaseline(_link, [Matches.Root]);
             }
 
             for (var change = random.Next(1, 8); change > 0; change--)

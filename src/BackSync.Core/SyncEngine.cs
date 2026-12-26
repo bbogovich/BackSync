@@ -17,7 +17,7 @@ public enum RunOutcome
     /// <summary>A place is away, so no run was started and none is recorded (R-PLC-001.V1).</summary>
     NotStarted,
 
-    /// <summary>The first run into a folder that holds files waits for the user; nothing was changed (R-BAK-001.C7).</summary>
+    /// <summary>The first run between folders that hold files waits for the user; nothing was changed (R-BAK-001.C7, R-SYN-002.C4).</summary>
     Held,
 }
 
@@ -41,6 +41,9 @@ public sealed record RunResult(RunOutcome Outcome, int Copied, int Replaced, IRe
 
     /// <summary>What the user is asked about; only when the run is held.</summary>
     public HeldChanges? Held { get; init; }
+
+    /// <summary>What the first match of a two-way sync found; only when the run is held for the user's choice.</summary>
+    public MatchComparison? Comparison { get; init; }
 }
 
 /// <summary>What the first run would do to files that the backup folder holds already.</summary>
@@ -60,7 +63,7 @@ public sealed record HeldChanges(
     }
 }
 
-/// <summary>Two files of the same path and size but not the same time.</summary>
+/// <summary>Two files of the same path and size but not the same time, on the two sides of a link.</summary>
 /// <param name="Hash">The SHA-256 of both; null when the contents differ or could not be read.</param>
 public sealed record ComparedFile(FileEntry Original, FileEntry Backup, string? Hash);
 
@@ -106,7 +109,7 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                 return new RunResult(RunOutcome.Failed, 0, 0, []);
             }
 
-            var compared = first is null ? [] : CompareContents(original, backup, first.Agreed);
+            var compared = first is null ? [] : CompareContents(originalRoot, backupRoot, original, backup, first.Agreed?.Compared, null, stopping.Token);
             StopIfGone(originalRoot, backupRoot);
             var equal = compared.Where(c => c.Hash is not null).ToDictionary(c => c.Original.Path, c => c.Hash);
             var plan = BackupPlanner.Plan(original, backup, equal.Keys.ToHashSet(), LargestOn(backupRoot));
@@ -228,36 +231,6 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
 
         RunResult Result(RunOutcome outcome) => new(outcome, copied, replaced, skipped) { Removed = removed };
 
-        // Contents are read only when the sizes are equal and the times are not (R-SYN-002.C3).
-        List<ComparedFile> CompareContents(ScanResult a, ScanResult b, HeldChanges? known)
-        {
-            var before = (known?.Compared ?? []).ToDictionary(c => c.Original.Path);
-            List<ComparedFile> result = [];
-            foreach (var (inA, inB) in BackupPlanner.ToCompare(a, b))
-            {
-                if (before.GetValueOrDefault(inA.Path) is { } last && last.Original.IsSameFile(inA) && last.Backup.IsSameFile(inB))
-                {
-                    result.Add(last);
-                    continue;
-                }
-
-                string? hash = null;
-                try
-                {
-                    hash = mover.Hash(originalRoot, inA.Path, stopping.Token);
-                    hash = hash == mover.Hash(backupRoot, inB.Path, stopping.Token) ? hash : null;
-                }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-                {
-                    hash = null; // counted as different, so that the user is asked
-                }
-
-                result.Add(new ComparedFile(inA, inB, hash));
-            }
-
-            return result;
-        }
-
         SkipReason? Do(PlanAction action)
         {
             BaselineEntry? agreed = null;
@@ -325,15 +298,16 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
         }
     }
 
-    /// <summary>Brings both sides to the same state, compared with the one they last agreed on (R-SYN-001, R-SYN-003).</summary>
+    /// <summary>Brings both sides to the same state, compared with the one they last agreed on (R-SYN-001, R-SYN-002, R-SYN-003).</summary>
     /// <param name="rule">How files that are replaced or removed are set aside, on either side.</param>
+    /// <param name="match">Until the first match is completed nothing is removed (R-SYN-002).</param>
     /// <param name="noNewFile">Ends the run as well, but the current file is finished first (R-PLC-004.C1).</param>
     /// <remarks>
     /// It can end after any step: the baseline follows each step, and the next run plans from what it finds. What
     /// cannot be done is part of the result; an error of the store ends the run.
     /// </remarks>
     public RunResult RunSync(
-        string rootA, string rootB, IStore store, Guid linkId, SetAsideRule rule,
+        string rootA, string rootB, IStore store, Guid linkId, SetAsideRule rule, SyncMatch match,
         IProgress<RunProgress>? progress, CancellationToken cancellationToken, CancellationToken noNewFile = default)
     {
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, noNewFile);
@@ -349,8 +323,33 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                 return new RunResult(RunOutcome.Failed, 0, 0, []);
             }
 
+            var baseline = store.GetBaseline(linkId);
+            MatchRules? first = null;
+            List<ComparedFile> compared = [];
+            if (!match.IsDone || !baseline.Contains(Completed))
+            {
+                if (match.IsDone)
+                {
+                    match.SetDone(false); // the baseline was lost, or the places are others now (R-SYN-002.C9)
+                }
+
+                compared = CompareContents(rootA, rootB, a, b, match.Answer?.Shown.Compared, progress, stopping.Token);
+                first = new MatchRules(compared, match.NameOfB, match.Answer);
+                rule = rule.ForFirstMatch();
+            }
+
             StopIfGone(rootA, rootB);
-            var plan = SyncPlanner.Plan(a, b, store.GetBaseline(linkId), LargestOn(rootA), LargestOn(rootB));
+            var plan = SyncPlanner.Plan(a, b, first is null ? baseline : [], LargestOn(rootA), LargestOn(rootB), first);
+            if (first is not null)
+            {
+                if (match.Answer is null && HoldsFiles(a) && HoldsFiles(b))
+                {
+                    return new RunResult(RunOutcome.Held, 0, 0, []) { Comparison = Comparison(plan, compared) };
+                }
+
+                // What a match that was cut off has saved must not lead to a removal later.
+                store.RemoveFromBaseline(linkId, baseline.Select(e => e.Path));
+            }
 
             // Before the leftovers are deleted: they are the only sign that a missing file was not deleted by anyone.
             if (plan.Forgotten.Count > 0)
@@ -368,8 +367,7 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
 
             foreach (var side in new[] { Side.A, Side.B })
             {
-                var copies = plan.Steps.Where(s => s.Kind == StepKind.Copy && s.Target == side);
-                var needs = RoomFor(copies.Select(s => (s.New!.Size, s.Old?.Size ?? 0)), rule);
+                var needs = RoomFor(plan.Steps.SelectMany(s => CopiesTo(side, s)), rule);
                 if (room.RoomOn(RootOf(side))?.MissingFor(needs) is > 0 and var missing)
                 {
                     return new RunResult(RunOutcome.Failed, 0, 0, []) { MissingBytes = missing };
@@ -410,6 +408,13 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                 {
                     progress?.Report(new RunProgress(++done, total));
                 }
+            }
+
+            // What was left as it is does not matter: it is not in the baseline, so it is never taken for deleted.
+            if (first is not null)
+            {
+                store.SaveBaseline(linkId, [Completed]);
+                match.SetDone(true);
             }
         }
         catch (OperationCanceledException)
@@ -461,12 +466,16 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                             return SkipReason.NoRoom;
                         }
 
-                        var from = RootOf(step.Target == Side.A ? Side.B : Side.A);
-                        var copy = mover.CopyFile(from, target, step.Path, step.Old is null ? null : rule, cancellationToken, step.TargetPath);
-                        agreed = step.Target == Side.B
-                            ? new(step.Path, false, copy.Size, copy.OriginalModifiedUtc, copy.Size, copy.CopyModifiedUtc, copy.Hash)
-                            : new(step.Path, false, copy.Size, copy.CopyModifiedUtc, copy.Size, copy.OriginalModifiedUtc, copy.Hash);
-                        _ = step.Old is null ? copied++ : replaced++;
+                        agreed = CopyTo(step);
+                        break;
+
+                    case StepKind.KeepBoth:
+                        if (KeepSecond(step) is { } reason)
+                        {
+                            return reason;
+                        }
+
+                        agreed = CopyTo(step);
                         break;
 
                     case StepKind.RemoveFile:
@@ -499,6 +508,95 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
 
             return null;
         }
+
+        BaselineEntry CopyTo(SyncStep step)
+        {
+            var (from, to) = step.Target == Side.A ? (rootB, rootA) : (rootA, rootB);
+            var copy = mover.CopyFile(from, to, step.Path, step.Old is null ? null : rule, cancellationToken, step.TargetPath);
+            _ = step.Old is null ? copied++ : replaced++;
+            return step.Target == Side.B
+                ? new(step.Path, false, copy.Size, copy.OriginalModifiedUtc, copy.Size, copy.CopyModifiedUtc, copy.Hash)
+                : new(step.Path, false, copy.Size, copy.CopyModifiedUtc, copy.Size, copy.OriginalModifiedUtc, copy.Hash);
+        }
+
+        // Side B's version gets its new name on both sides before anything takes its place.
+        SkipReason? KeepSecond(SyncStep step)
+        {
+            var (fileA, fileB) = (step.A!, step.B!);
+            var (nameOnA, nameOnB) = (Paths.Beside(fileA.Path, step.NewName!), Paths.Beside(fileB.Path, step.NewName!));
+            if (room.RoomOn(rootA)?.MissingFor(fileB.Size) > 0 || room.RoomOn(rootB)?.MissingFor(fileA.Size + fileB.Size) > 0)
+            {
+                return SkipReason.NoRoom;
+            }
+
+            var onA = mover.CopyFile(rootB, rootA, fileB.Path, null, cancellationToken, nameOnA);
+            copied++;
+            var onB = mover.CopyFile(rootB, rootB, fileB.Path, null, cancellationToken, nameOnB);
+            copied++;
+            if (onA.Hash != onB.Hash || !IsAsScanned(rootB, fileB, fileB.Path))
+            {
+                return SkipReason.ChangedSince;
+            }
+
+            store.SaveBaseline(
+                linkId, [new BaselineEntry(nameOnA, false, onA.Size, onA.CopyModifiedUtc, onB.Size, onB.CopyModifiedUtc, onA.Hash)]);
+            return null;
+        }
+    }
+
+    /// <summary>What the baseline of a link holds, besides its paths, once the first match is completed.</summary>
+    private static BaselineEntry Completed { get; } = SyncPlanner.FolderEntry("");
+
+    private static bool HoldsFiles(ScanResult side) => side.Skipped.Count > 0 || side.Entries.Any(e => !e.IsFolder);
+
+    private static MatchComparison Comparison(SyncPlan plan, IReadOnlyList<ComparedFile> compared)
+    {
+        return new([.. plan.Agreed.Where(e => !e.IsFolder)], To(Side.B), To(Side.A), plan.Questions, plan.Skipped, compared);
+
+        FileEntry[] To(Side side) => [.. plan.Steps.Where(s => s.Kind == StepKind.Copy && s.Target == side).Select(s => s.New!)];
+    }
+
+    /// <summary>The sizes of what the step copies to a side, and of what is there in its place.</summary>
+    private static (long Size, long OldSize)[] CopiesTo(Side side, SyncStep step) => step.Kind switch
+    {
+        StepKind.Copy when step.Target == side => [(step.New!.Size, step.Old?.Size ?? 0)],
+        StepKind.KeepBoth when side == Side.A => [(step.B!.Size, 0)],
+        StepKind.KeepBoth => [(step.B!.Size, 0), (step.A!.Size, step.B.Size)],
+        _ => [],
+    };
+
+    /// <summary>Reads the files of equal size but not equal time (R-SYN-002.C3), except those that are known since before.</summary>
+    private List<ComparedFile> CompareContents(
+        string rootA, string rootB, ScanResult a, ScanResult b, IReadOnlyList<ComparedFile>? known, IProgress<RunProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        var before = (known ?? []).ToDictionary(c => c.Original.Path);
+        var files = BackupPlanner.ToCompare(a, b).ToList();
+        List<ComparedFile> result = [];
+        foreach (var (inA, inB) in files)
+        {
+            if (before.GetValueOrDefault(inA.Path) is { } last && last.Original.IsSameFile(inA) && last.Backup.IsSameFile(inB))
+            {
+                result.Add(last);
+                continue;
+            }
+
+            progress?.Report(new RunProgress(result.Count, files.Count));
+            string? hash = null;
+            try
+            {
+                hash = mover.Hash(rootA, inA.Path, cancellationToken);
+                hash = hash == mover.Hash(rootB, inB.Path, cancellationToken) ? hash : null;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                hash = null; // counted as different, so that the user is asked
+            }
+
+            result.Add(new ComparedFile(inA, inB, hash));
+        }
+
+        return result;
     }
 
     /// <summary>

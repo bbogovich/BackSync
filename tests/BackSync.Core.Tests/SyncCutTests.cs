@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace BackSync.Core.Tests;
 
-/// <summary>R-SYN-003.TC-1 and TC-3: two-way runs that end early, with real files.</summary>
+/// <summary>R-SYN-003.TC-1 and TC-3, and R-SYN-002: two-way runs that end early, with real files.</summary>
 public sealed class SyncCutTests : IDisposable
 {
     private static readonly DateTime Time = new(2026, 12, 26, 12, 0, 0, DateTimeKind.Utc);
@@ -43,6 +43,7 @@ public sealed class SyncCutTests : IDisposable
         var a = Directory.CreateDirectory(Path.Combine(home, "a")).FullName;
         var b = Directory.CreateDirectory(Path.Combine(home, "b")).FullName;
         using var store = new MemoryStore();
+        store.SaveBaseline(_link, [Matches.Root]);
         var rule = Rule with { KeepDays = keepDays };
         foreach (var path in (string[])["same", "edited-a", "edited-b", "gone-a", "gone-b", "gone-both", "both", "asked", "old/1", "old/deep/2", "mixed/old"])
         {
@@ -99,7 +100,87 @@ public sealed class SyncCutTests : IDisposable
         return state;
 
         RunResult Run(IFileMover mover) =>
-            new SyncEngine(new FolderScanner(), mover, new FakeRoom()).RunSync(a, b, store, _link, rule, null, default);
+            new SyncEngine(new FolderScanner(), mover, new FakeRoom()).RunSync(a, b, store, _link, rule, Matches.Done, null, default);
+    }
+
+    /// <summary>R-SYN-002.C1, C7, V1: a first match that ends anywhere, asks again and ends the same. The task keeps nothing.</summary>
+    [Theory]
+    [InlineData(MatchChoice.Newer)]
+    [InlineData(MatchChoice.First)]
+    [InlineData(MatchChoice.Second)]
+    [InlineData(MatchChoice.Both)]
+    [InlineData(MatchChoice.OneByOne)]
+    public void AFirstMatchThatEndsAnywhereIsFinishedByTheNext(MatchChoice choice)
+    {
+        var expected = TryMatch(int.MaxValue, choice, out var steps);
+        Assert.InRange(steps, 10, 1000);
+
+        for (var n = 0; n < steps; n++)
+        {
+            var state = TryMatch(n, choice, out _);
+            Assert.True(expected == state, $"Ended before change {n + 1} of {steps}:\n{state}\ninstead of\n{expected}");
+        }
+    }
+
+    private string TryMatch(int cutAfter, MatchChoice choice, out int steps)
+    {
+        var home = Directory.CreateDirectory(Path.Combine(_root, Guid.NewGuid().ToString())).FullName;
+        var a = Directory.CreateDirectory(Path.Combine(home, "a")).FullName;
+        var b = Directory.CreateDirectory(Path.Combine(home, "b")).FullName;
+        using var store = new MemoryStore();
+        Write(a, "same", "same");
+        Write(b, "same", "same", 1);
+        Write(a, "d/only-a", "only a");
+        Write(b, "e/only-b", "only b");
+        Write(a, "d/newer-a.txt", "a, newer", 1);
+        Write(b, "d/newer-a.txt", "b, older");
+        Write(a, "newer-b", "a, older");
+        Write(b, "newer-b", "b, newer", 1);
+        var versions = Contents();
+
+        var isDone = false;
+        var cut = new Cut(cutAfter);
+        try
+        {
+            var shown = Run(new CutMover(cut), null).Comparison!;
+            Assert.Equal(0, cut.Steps);
+            store.BeforeWrite = cut.Step;
+            Run(new CutMover(cut), new MatchAnswer(choice, shown));
+        }
+        catch (PowerCutException)
+        {
+        }
+
+        steps = cut.Steps;
+        store.BeforeWrite = null;
+        cut = null;
+        if (!isDone)
+        {
+            var asked = Run(new FileMover(), null);
+            Assert.Equal(RunOutcome.Held, asked.Outcome);
+            var result = Run(new FileMover(), new MatchAnswer(choice, asked.Comparison!));
+            Assert.Equal((0, choice == MatchChoice.OneByOne ? 2 : 0), (result.Removed, result.Questions.Count));
+        }
+
+        Assert.True(isDone);
+        Assert.Subset(Contents(), versions);
+        var after = Run(new FileMover(), null);
+        Assert.Equal((0, 0, 0), (after.Copied, after.Replaced, after.Removed));
+        var state = string.Join('\n', [Describe(a), Describe(b), .. store.GetBaseline(_link).Select(e => (e with { Hash = null }).ToString())]);
+        Directory.Delete(home, true);
+        return state;
+
+        HashSet<string> Contents() =>
+            [.. Directory.EnumerateFiles(home, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 }).Select(File.ReadAllText)];
+
+        RunResult Run(IFileMover mover, MatchAnswer? answer) => new SyncEngine(new FolderScanner(), mover, new FakeRoom()).RunSync(
+            a, b, store, _link, Rule with { KeepDays = 0 }, new SyncMatch(isDone, "NAS", answer, SetDone), null, default);
+
+        void SetDone(bool done)
+        {
+            cut?.Step();
+            isDone = done;
+        }
     }
 
     private static string Describe(string root) => string.Join(
@@ -125,10 +206,11 @@ public sealed class SyncCutTests : IDisposable
         }
 
         using var store = new MemoryStore();
+        store.SaveBaseline(_link, [Matches.Root]);
         using var stop = new CancellationTokenSource();
         var started = new TaskCompletionSource();
         var run = Task.Run(() => new SyncEngine(new FolderScanner(), new FileMover(), new FakeRoom())
-            .RunSync(a, b, store, _link, Rule, new Started(started), stop.Token));
+            .RunSync(a, b, store, _link, Rule, Matches.Done, new Started(started), stop.Token));
         await Task.WhenAny(started.Task, run);
         await Task.Delay(100);
         Assert.False(run.IsCompleted);
@@ -140,7 +222,7 @@ public sealed class SyncCutTests : IDisposable
         Assert.InRange(clock.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(2));
         Assert.Equal((RunOutcome.Stopped, 0), (result.Outcome, result.Copied));
         Assert.Equal(isOnBothSides ? ["large"] : [], Directory.EnumerateFileSystemEntries(b).Select(Path.GetFileName));
-        Assert.Empty(store.GetBaseline(_link));
+        Assert.Equal([Matches.Root], store.GetBaseline(_link));
     }
 
     /// <summary>C1: looking at one path says the same as the scan did.</summary>

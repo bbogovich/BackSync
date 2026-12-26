@@ -18,14 +18,18 @@ public sealed class NamesAndSizesTests : IDisposable
     private readonly Guid _link = Guid.NewGuid();
     private string _format = "NTFS";
 
-    public NamesAndSizesTests() => _ = (_places[A], _places[B]);
+    public NamesAndSizesTests()
+    {
+        _ = (_places[A], _places[B]);
+        _store.SaveBaseline(_link, [Matches.Root]);
+    }
 
     public void Dispose() => _store.Dispose();
 
     private static MemoryPlaces.StoredFile File(string contents = "1", int hours = 0, long? size = null) => new(contents, Noon.AddHours(hours), size);
 
     private RunResult Run(bool isSync) => isSync
-        ? Engine().RunSync(A, B, _store, _link, Rule, null, default)
+        ? Engine().RunSync(A, B, _store, _link, Rule, Matches.Done, null, default)
         : Engine().RunBackup(A, B, _store, _link, Rule, null, null, default);
 
     private SyncEngine Engine() => new(_places, _places, new FakeRoom(format: folder => folder == B ? _format : "NTFS"));

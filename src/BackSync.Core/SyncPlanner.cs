@@ -15,6 +15,12 @@ public enum StepKind
     /// <summary>Copies the file to the target, in place of the one that is there, if any.</summary>
     Copy,
 
+    /// <summary>
+    /// Copies side B's version under a new name to both sides, and then side A's in place of it, so that both have both
+    /// (R-SYN-002.C7).
+    /// </summary>
+    KeepBoth,
+
     /// <summary>Reads both files: equal contents are agreed, others become a question.</summary>
     Compare,
     RemoveFile,
@@ -29,6 +35,9 @@ public sealed record SyncStep(StepKind Kind, string Path, Side Target, FileEntry
 {
     /// <summary>The path as the target spells it (R-CPY-003.C4).</summary>
     public string TargetPath { get; init; } = (Target == Side.A ? A : B)?.Path ?? Path;
+
+    /// <summary>The new name of side B's version; only for <see cref="StepKind.KeepBoth"/>.</summary>
+    public string? NewName { get; init; }
 
     /// <summary>What the target held.</summary>
     public FileEntry? Old => Target == Side.A ? A : B;
@@ -52,7 +61,7 @@ public sealed record SyncQuestion(QuestionKind Kind, string Path, FileEntry? A, 
 
 /// <summary>What a two-way sync is going to do.</summary>
 /// <param name="Steps">In the order in which they are carried out.</param>
-/// <param name="Agreed">Folders that both sides already have, to be added to the baseline.</param>
+/// <param name="Agreed">Folders, and in the first match files, that both sides already have, to be added to the baseline.</param>
 /// <param name="Forgotten">Paths to be taken out of the baseline, before leftovers are deleted.</param>
 /// <param name="Skipped">Paths that are left as they are on both sides.</param>
 public sealed record SyncPlan(
@@ -66,21 +75,26 @@ public static class SyncPlanner
     /// Compares each side with what it held when both last agreed (R-SYN-001). Times are only compared with earlier
     /// times of the same side. Which paths are one path is up to <see cref="PathNames"/>.
     /// </summary>
+    /// <param name="baseline">Its entry for the folder itself says nothing about what is in it.</param>
     /// <param name="largestOnA">The size of the largest file that the drive of side A can hold.</param>
     /// <param name="largestOnB">The same of side B.</param>
     public static SyncPlan Plan(ScanResult a, ScanResult b, IReadOnlyList<BaselineEntry> baseline, long largestOnA = long.MaxValue,
-        long largestOnB = long.MaxValue)
+        long largestOnB = long.MaxValue) => Plan(a, b, baseline, largestOnA, largestOnB, null);
+
+    /// <param name="match">For the first match, which has no baseline; null once it is completed.</param>
+    internal static SyncPlan Plan(
+        ScanResult a, ScanResult b, IReadOnlyList<BaselineEntry> baseline, long largestOnA, long largestOnB, MatchRules? match)
     {
         var names = PathNames.Comparer;
         List<SkippedPath> skipped = [];
         List<SyncQuestion> questions = [];
         List<string> forgotten = [];
         List<SyncStep> creates = [], compares = [], copies = [], removals = [], folderRemovals = [];
-        List<BaselineEntry> agreed = [];
+        List<BaselineEntry> agreed = [], equal = [];
 
         // Nothing at or below a blocked path is touched. A held folder has something in it that stays, a needed one
         // something that the other side is to get.
-        HashSet<string> blocked = new(names), held = new(names), needed = new(names);
+        HashSet<string> blocked = new(names), held = new(names), needed = new(names), given = new(names);
 
         foreach (var skip in a.Skipped.Concat(b.Skipped))
         {
@@ -98,7 +112,8 @@ public static class SyncPlanner
 
         var onA = Index(a);
         var onB = Index(b);
-        var known = baseline.ToDictionary(e => e.Path, names);
+        var known = baseline.Where(e => e.Path.Length > 0).ToDictionary(e => e.Path, names);
+        var leftOut = a.LeftOut.Concat(b.LeftOut).ToHashSet(names);
         var cutOnA = a.Leftovers.ToHashSet(names);
         var cutOnB = b.Leftovers.ToHashSet(names);
         List<(string Path, FileEntry? A, FileEntry? B, bool IsKnown)> folders = [];
@@ -155,7 +170,11 @@ public static class SyncPlanner
                 var sameB = inB is not null && before is not null && IsSame(inB, before.SizeB, before.TimeBUtc);
                 if (inA is not null && inB is not null)
                 {
-                    if (sameA != sameB)
+                    if (match is not null)
+                    {
+                        Match(inA, inB);
+                    }
+                    else if (sameA != sameB)
                     {
                         Copy(sameA ? Side.A : Side.B);
                     }
@@ -180,6 +199,65 @@ public static class SyncPlanner
                 {
                     Ask(QuestionKind.EditedAndDeleted);
                 }
+            }
+
+            void Match(FileEntry fileA, FileEntry fileB)
+            {
+                if (match.AgreedOn(fileA, fileB) is { } same)
+                {
+                    equal.Add(same);
+                    return;
+                }
+
+                switch (match.ChoiceFor(fileA, fileB))
+                {
+                    case MatchChoice.First:
+                        Copy(Side.B);
+                        break;
+
+                    case MatchChoice.Second:
+                        Copy(Side.A);
+                        break;
+
+                    case MatchChoice.Both:
+                        KeepBoth(fileA, fileB);
+                        break;
+
+                    default:
+                        Ask(QuestionKind.TwoVersions);
+                        break;
+                }
+            }
+
+            void KeepBoth(FileEntry fileA, FileEntry fileB)
+            {
+                var name = match.NewNameFor(Paths.NameOf(fileB.Path), n => IsFree(Paths.Beside(path, n)));
+                var there = Paths.Beside(path, name);
+                if (onA.ContainsKey(there) || onB.ContainsKey(there))
+                {
+                    Copy(Side.B); // an earlier try gave it this name already
+                }
+                else if (fileB.Size > largestOnA || fileA.Size > largestOnB)
+                {
+                    Skip(SkipReason.TooLarge);
+                }
+                else if (WindowsNames.Find(name) is not null)
+                {
+                    Skip(SkipReason.NameNotAllowed);
+                }
+                else
+                {
+                    given.Add(there);
+                    copies.Add(NewStep(StepKind.KeepBoth, fileA.Path, Side.B, inA, inB) with { NewName = name });
+                }
+
+                // A file with this very version is one that a match which was cut off has copied.
+                bool IsFree(string other) =>
+                    !given.Contains(other) && !blocked.Contains(other) && !leftOut.Contains(other)
+                    && IsVersion(onA.GetValueOrDefault(other)) && IsVersion(onB.GetValueOrDefault(other));
+
+                bool IsVersion(FileEntry? other) =>
+                    other is null || (!other.IsFolder && IsSame(other, fileB.Size, fileB.ModifiedUtc));
             }
 
             void Copy(Side target)
@@ -245,7 +323,7 @@ public static class SyncPlanner
         creates.Reverse();
         agreed.Reverse();
         return new SyncPlan(
-            [.. creates, .. compares, .. copies, .. removals, .. folderRemovals], agreed, forgotten, questions, skipped);
+            [.. creates, .. compares, .. copies, .. removals, .. folderRemovals], [.. agreed, .. equal], forgotten, questions, skipped);
 
         static bool HasBadName(FileEntry entry) => WindowsNames.Find(Paths.NameOf(entry.Path)) is not null;
 

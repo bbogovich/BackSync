@@ -34,6 +34,9 @@ internal static class Paths
     /// <summary>The last name in the path.</summary>
     public static string NameOf(string path) => path[(path.LastIndexOf('/') + 1)..];
 
+    /// <summary>The path of another name in the same folder.</summary>
+    public static string Beside(string path, string name) => path[..(path.LastIndexOf('/') + 1)] + name;
+
     /// <summary>The path for something new: its folders as the side that gets it spells them, its own name as it is (R-CPY-003.C4).</summary>
     /// <param name="side">What the side holds, by <see cref="PathNames.Comparer"/>.</param>
     public static string SpelledIn(IReadOnlyDictionary<string, FileEntry> side, string path)

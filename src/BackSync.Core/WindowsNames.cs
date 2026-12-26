@@ -33,6 +33,9 @@ public static class WindowsNames
     /// <summary>What is wrong with the first name in the path that is not allowed; null when Windows allows them all.</summary>
     public static NameProblem? Find(string path) => path.Split('/').Select(FindIn).FirstOrDefault(p => p is not null);
 
+    /// <summary>The text with a hyphen for each character that a name must not hold, to be used as a part of one.</summary>
+    public static string Clean(string text) => string.Concat(text.Select(c => c is '/' or < ' ' || Forbidden.Contains(c) ? '-' : c));
+
     private static NameProblem? FindIn(string name)
     {
         if (name.AsSpan().IndexOfAny(Forbidden) is >= 0 and var at)

@@ -305,7 +305,7 @@ public sealed class DriveWorkTests : IDisposable
 
         using var second = new CancellationTokenSource();
         _files.BeforeCopy = _ => second.Cancel();
-        var sync = engine.RunSync("a", "b", _store, Guid.NewGuid(), rule, null, default, second.Token);
+        var sync = engine.RunSync("a", "b", _store, Guid.NewGuid(), rule, Matches.New, null, default, second.Token);
         Assert.Equal((RunOutcome.Stopped, 1), (sync.Outcome, sync.Copied));
         Assert.Single(_files["b"]);
     }
