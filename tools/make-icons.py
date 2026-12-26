@@ -54,6 +54,10 @@ def moon(x, y):
     return math.hypot(x - .47, y - .5) <= .28 and math.hypot(x - .60, y - .42) > .24
 
 
+def bars(x, y):
+    return min(segment(x, y, .39, .34, .39, .66), segment(x, y, .61, .34, .61, .66)) <= .06
+
+
 def warning_shape(x, y):
     return triangle(x, y, (.5, .10), (.93, .88), (.07, .88)) or min(
         segment(x, y, .5, .10, .93, .88), segment(x, y, .93, .88, .07, .88), segment(x, y, .07, .88, .5, .10)) <= .05
@@ -75,6 +79,7 @@ ICONS = {
     "attention": ((0x9D, 0x5D, 0x00), warning_shape, exclamation),
     "question": ((0x00, 0x5F, 0xB8), disc, question),
     "away": ((0x5C, 0x5C, 0x5C), disc, moon),
+    "paused": ((0x5C, 0x5C, 0x5C), disc, bars),
     "problem": ((0xC4, 0x2B, 0x1C), disc, cross),
 }
 

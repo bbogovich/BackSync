@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Automation.Peers;
+using BackSync.Core;
 using BackSync.Presentation;
 
 namespace BackSync;
@@ -8,7 +9,7 @@ namespace BackSync;
 /// <summary>Home (SCR-HOME-01). Closing it only hides it (R-RUN-001.C2).</summary>
 public partial class MainWindow : Window
 {
-    private StatusKind _announced;
+    private LinkStatus _announced;
 
     public MainWindow(HomeViewModel home)
     {

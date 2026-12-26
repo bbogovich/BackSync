@@ -5,6 +5,7 @@ using BackSync.Core;
 using BackSync.Presentation;
 using BackSync.Store;
 using BackSync.Windows;
+using Microsoft.Win32;
 
 namespace BackSync;
 
@@ -43,6 +44,10 @@ public partial class App : Application
         _icon = new TrayIcon(_home, _window.BringToFront, AskToStop);
         _instance.Listen(() => Dispatcher.BeginInvoke(_window.BringToFront));
         _window.BringToFront();
+
+        // Last, so that the icon is there to tell that the backup is late. Timers stand still while the computer sleeps.
+        _home.Start();
+        SystemEvents.PowerModeChanged += OnPowerModeChanged;
     }
 
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
@@ -53,6 +58,8 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        SystemEvents.PowerModeChanged -= OnPowerModeChanged; // it would keep the app in memory
+        _home?.Dispose();
         _icon?.Dispose();
         _cleaning?.Dispose();
         _store?.Dispose();
@@ -93,14 +100,13 @@ public partial class App : Application
         var notice = HomeViewModel.NoticeFor(opening);
         if (stored is null)
         {
-            return new HomeViewModel(null, original, backup, notice: notice);
+            return new HomeViewModel(null, null, original, backup, notice: notice);
         }
 
         // Asked every hour, because the backup may be away when a day is over; it is done once a day (R-CPY-002.C3).
         _cleaning = TimeProvider.System.CreateTimer(_ => DeleteExpired(), null, TimeSpan.FromMinutes(1), TimeSpan.FromHours(1));
         return new HomeViewModel(
-            Run, stored.OriginalFolder, stored.BackupFolder, notice: notice, lastSuccessUtc: stored.LastSuccessUtc,
-            makeRoom: stored.MakeRoom, agree: stored.Agree);
+            Run, Facts, stored.OriginalFolder, stored.BackupFolder, notice: notice, reminded: Reminded, makeRoom: stored.MakeRoom, agree: stored.Agree);
 
         void DeleteExpired()
         {
@@ -111,6 +117,31 @@ public partial class App : Application
             catch (Exception e)
             {
                 log.Write($"Deleting old files that were set aside failed. {e}");
+            }
+        }
+
+        LinkFacts Facts(bool look)
+        {
+            try
+            {
+                return stored.Facts(look);
+            }
+            catch (Exception e)
+            {
+                log.Write($"Working out the status failed. {e}");
+                throw;
+            }
+        }
+
+        void Reminded()
+        {
+            try
+            {
+                stored.Reminded();
+            }
+            catch (Exception e)
+            {
+                log.Write($"Remembering the reminder failed. {e}");
             }
         }
 
@@ -125,6 +156,14 @@ public partial class App : Application
                 log.Write($"The backup failed. {e}");
                 throw;
             }
+        }
+    }
+
+    private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == PowerModes.Resume)
+        {
+            _home?.Refresh();
         }
     }
 

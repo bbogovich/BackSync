@@ -13,7 +13,6 @@
   <data name="OriginalLabel" xml:space="preserve"><value>Original</value></data>
   <data name="BackupLabel" xml:space="preserve"><value>Backup</value></data>
   <data name="UpdateNow" xml:space="preserve"><value>Update now</value></data>
-  <data name="StatusNotChecked" xml:space="preserve"><value>Not checked since BackSync started</value></data>
   <data name="StatusChecking" xml:space="preserve"><value>Checking</value></data>
   <data name="StatusCopying" xml:space="preserve"><value>Copying, {0} of {1} files done</value></data>
   <data name="StatusUpToDate" xml:space="preserve"><value>Up to date</value></data>
@@ -22,7 +21,6 @@
   <data name="StatusExceptOne" xml:space="preserve"><value>Up to date except 1 item</value></data>
   <data name="StatusExceptMany" xml:space="preserve"><value>Up to date except {0} items</value></data>
   <data name="StatusProblem" xml:space="preserve"><value>Problem</value></data>
-  <data name="StatusStopped" xml:space="preserve"><value>Stopped before it was finished</value></data>
   <data name="StatusAway" xml:space="preserve"><value>Away</value></data>
   <data name="MessageSkippedOne" xml:space="preserve"><value>“{0}” was left as it is in the backup. It may be open in another program, be a link, be kept online only, or not be allowed to be read. Close programs that use it, or choose “Always keep on this device” for it in File Explorer, then click Update now.</value></data>
   <data name="MessageSkippedMany" xml:space="preserve"><value>{0} items were left as they are in the backup, among them “{1}”. They may be open in another program, be links, be kept online only, or not be allowed to be read. Close programs that use them, or choose “Always keep on this device” for them in File Explorer, then click Update now.</value></data>
@@ -53,8 +51,8 @@
     <value>Replace or remove {0} and update</value>
   </data>
   <data name="MessageFolderMissing" xml:space="preserve"><value>Nothing was copied, because a folder could not be opened. Check that the folder “{0}” exists and that “{1}” can be written to, then click Update now.</value></data>
-  <data name="MessageAwayOne" xml:space="preserve"><value>Nothing was copied, because “{0}” is away: it cannot be opened, or what is there now is not the folder BackSync knows. Connect it or put it back, then click Update now.</value></data>
-  <data name="MessageAwayBoth" xml:space="preserve"><value>Nothing was copied, because “{0}” and “{1}” are away: they cannot be opened, or what is there now is not the folders BackSync knows. Connect them or put them back, then click Update now.</value></data>
+  <data name="MessageAwayOne" xml:space="preserve"><value>Nothing is copied while “{0}” is away: it cannot be opened, or what is there now is not the folder BackSync knows. Connect it or put it back, then click Update now.</value></data>
+  <data name="MessageAwayBoth" xml:space="preserve"><value>Nothing is copied while “{0}” and “{1}” are away: they cannot be opened, or what is there now is not the folders BackSync knows. Connect them or put them back, then click Update now.</value></data>
   <data name="MessageUnexpected" xml:space="preserve"><value>The backup to “{0}” could not be finished because of an unexpected error. Click Update now to try again; files already copied are kept.</value></data>
   <data name="NoticeStartedAgain" xml:space="preserve"><value>What BackSync remembers was damaged, so it has started again from nothing. Your own files were not touched. The folders must be compared again: click Update now. The damaged data was kept as “{0}”.</value></data>
   <data name="NoticeTooNew" xml:space="preserve"><value>Nothing is copied, because a newer version of BackSync has been used on this computer and this one cannot read its data. Install the newest version of BackSync. The data in “{0}” was not changed.</value></data>
@@ -67,4 +65,24 @@
   <data name="StopConfirm" xml:space="preserve"><value>Stop BackSync</value></data>
   <data name="StopCancel" xml:space="preserve"><value>Keep it running</value></data>
   <data name="ProgressName" xml:space="preserve"><value>Files copied</value></data>
+  <data name="StatusCheckedOn" xml:space="preserve"><value>{0} · checked {1:g}</value></data>
+  <data name="StatusExceptSome" xml:space="preserve"><value>Up to date except some items</value></data>
+  <data name="StatusLate" xml:space="preserve"><value>Late</value></data>
+  <data name="StatusNoBackupYet" xml:space="preserve"><value>No backup yet</value></data>
+  <data name="StatusPaused" xml:space="preserve"><value>Paused</value></data>
+  <data name="MessageNeverRun" xml:space="preserve"><value>Nothing has been copied to “{0}” yet. Click Update now to make the first backup.</value></data>
+  <data name="MessageStopped" xml:space="preserve"><value>The last update was stopped before it was finished. Files already copied are kept. Click Update now to finish it.</value></data>
+  <data name="MessageFailedBefore" xml:space="preserve"><value>The last update of “{0}” could not be finished. Click Update now to try again and to see why.</value></data>
+  <data name="MessageHeldBefore" xml:space="preserve"><value>The backup folder “{0}” already holds files that BackSync would have to replace or remove. Nothing has been changed yet. Click Update now to see how many.</value></data>
+  <data name="MessageSkippedBefore" xml:space="preserve"><value>The last update left some items as they are in “{0}”. Click Update now to try them again and to see which.</value></data>
+  <data name="LateBackup" xml:space="preserve"><value>“{0}” was last backed up to “{1}” {2} ago. {3}</value></data>
+  <data name="LateNever" xml:space="preserve"><value>“{0}” has never been backed up to “{1}”, for {2} now. {3}</value></data>
+  <data name="DaysOne" xml:space="preserve"><value>1 day</value></data>
+  <data name="DaysMany" xml:space="preserve"><value>{0} days</value></data>
+  <data name="LateNextStep" xml:space="preserve"><value>Click Update now in BackSync.</value></data>
+  <data name="LateNextStepOriginal" xml:space="preserve"><value>The original folder is away: connect it or put it back, then click Update now.</value></data>
+  <data name="LateNextStepBackup" xml:space="preserve"><value>The backup folder is away: connect it or put it back, then click Update now.</value></data>
+  <data name="LateNextStepBoth" xml:space="preserve"><value>Both folders are away: connect them or put them back, then click Update now.</value></data>
+  <data name="LateNextStepRunning" xml:space="preserve"><value>It is being updated now. If that does not end, stop BackSync and start it again.</value></data>
+  <data name="ReminderTitle" xml:space="preserve"><value>Your backup is late</value></data>
 </root>

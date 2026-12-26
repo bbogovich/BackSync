@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:p="clr-namespace:BackSync.Presentation;assembly=BackSync.Presentation"
+        xmlns:c="clr-namespace:BackSync.Core;assembly=BackSync.Core"
         Title="{x:Static p:Texts.AppName}" Width="820" Height="460" MinWidth="480" MinHeight="320"
         WindowStartupLocation="CenterScreen" FontSize="14"
         Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
@@ -43,19 +44,22 @@
                                 <Style TargetType="Image">
                                     <Setter Property="Source" Value="Assets/attention.png" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static p:StatusKind.UpToDate}">
+                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.UpToDate}">
                                             <Setter Property="Source" Value="Assets/ok.png" />
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static p:StatusKind.Working}">
+                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.Working}">
                                             <Setter Property="Source" Value="Assets/busy.png" />
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static p:StatusKind.NeedsYou}">
+                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.NeedsYou}">
                                             <Setter Property="Source" Value="Assets/question.png" />
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static p:StatusKind.Away}">
+                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.Away}">
                                             <Setter Property="Source" Value="Assets/away.png" />
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static p:StatusKind.Problem}">
+                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.Paused}">
+                                            <Setter Property="Source" Value="Assets/paused.png" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.Problem}">
                                             <Setter Property="Source" Value="Assets/problem.png" />
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -80,6 +84,19 @@
                             </Style>
                         </ProgressBar.Style>
                     </ProgressBar>
+
+                    <!-- while a status that is more serious than the run stays (ST-1.V1) -->
+                    <TextBlock Text="{Binding ProgressText}" Margin="0,4,0,0" TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ProgressText}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
 
                     <TextBlock Text="{Binding Message}" Margin="0,8,0,0" TextWrapping="Wrap">
                         <TextBlock.Style>

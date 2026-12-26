@@ -51,19 +51,28 @@ public sealed record SyncTask(
     Guid SourceId,
     IReadOnlyList<Link> Links);
 
-/// <summary>One destination of a task (M-LNK-1). The two times are written by <see cref="IStore.FinishRun"/> only.</summary>
+/// <summary>
+/// One destination of a task (M-LNK-1). The times of the last run and success are written by
+/// <see cref="IStore.FinishRun"/> only, that of the last reminder by <see cref="IStore.SetReminded"/>.
+/// </summary>
+/// <param name="CreatedUtc">When it was made. It counts for the reminder while there is no success.</param>
+/// <param name="LastRemindedUtc">When the user was last told that it is late.</param>
 public sealed record Link(
     Guid Id,
     Guid DestinationId,
     int RemindDays,
+    DateTime CreatedUtc,
     bool Matched = false,
     DateTime? LastRunUtc = null,
-    DateTime? LastSuccessUtc = null);
+    DateTime? LastSuccessUtc = null,
+    DateTime? LastRemindedUtc = null);
 
 /// <summary>What both sides of a link held when they last agreed on a path (M-FIL-1).</summary>
 public sealed record BaselineEntry(
     string Path, bool IsFolder, long SizeA, DateTime TimeAUtc, long SizeB, DateTime TimeBUtc, string? Hash = null);
 
 /// <summary>A run as it is remembered (M-RUN-1). One without an end was cut off and reads as stopped.</summary>
+/// <param name="Skipped">How many files were left as they are; null for a run from before this was counted.</param>
 public sealed record StoredRun(
-    Guid Id, Guid LinkId, DateTime StartedUtc, DateTime? EndedUtc, RunOutcome Outcome, int Copied, int Replaced);
+    Guid Id, Guid LinkId, DateTime StartedUtc, DateTime? EndedUtc, RunOutcome Outcome, int Copied, int Replaced,
+    int? Skipped = null);

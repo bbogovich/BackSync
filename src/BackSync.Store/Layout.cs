@@ -72,5 +72,15 @@ internal static class Layout
 
         // The places of the first layout were not marked.
         "ALTER TABLE place ADD COLUMN has_marker INTEGER NOT NULL DEFAULT 0;",
+
+        // When a link was made was not stored: it counts from its first run, or from now (in ticks). How many files
+        // a run left as they are was not either; it stays unknown.
+        """
+        ALTER TABLE link ADD COLUMN created INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE link ADD COLUMN reminded INTEGER;
+        ALTER TABLE run ADD COLUMN skipped INTEGER;
+        UPDATE link SET created = coalesce(
+            (SELECT min(started) FROM run WHERE link_id = link.id), unixepoch() * 10000000 + 621355968000000000);
+        """,
     ];
 }

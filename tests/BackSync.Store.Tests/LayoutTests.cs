@@ -28,6 +28,29 @@ public sealed class LayoutTests : TempFolder
         Assert.Equal(((Layout.Steps.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), "blue"), (Ask("PRAGMA user_version"), Ask("SELECT colour FROM place LIMIT 1")));
     }
 
+    /// <summary>R-HLT-001.C3: links from before their creation was stored count from their first run, or from now.</summary>
+    [Fact]
+    public void LinksOfAnOlderVersionGetATimeOfCreation()
+    {
+        SqliteStore.Open(Folder, TimeProvider.System, [.. Layout.Steps.Take(2)]).Store!.Dispose();
+        var (ran, never) = (Guid.NewGuid(), Guid.NewGuid());
+        _ = Ask($"""
+            INSERT INTO place (id, name, kind, location) VALUES ('{never}', 'p', 'Computer', 'x');
+            INSERT INTO task VALUES ('{never}', 't', 'Backup', 'OnRequest', NULL, 30, '[]', 0, '{never}');
+            INSERT INTO link VALUES ('{ran}', '{never}', 0, '{never}', 30, 1, NULL, NULL);
+            INSERT INTO link VALUES ('{never}', '{never}', 1, '{never}', 30, 0, NULL, NULL);
+            INSERT INTO run VALUES ('a', '{ran}', {Samples.Noon.AddDays(1).Ticks}, NULL, 'Stopped', 0, 0);
+            INSERT INTO run VALUES ('{ran}', '{ran}', {Samples.Noon.Ticks}, NULL, 'Stopped', 0, 0);
+            """);
+
+        using var store = SqliteStore.Open(Folder, TimeProvider.System).Store!;
+
+        var links = store.GetTasks()[0].Links;
+        Assert.Equal((ran, Samples.Noon), (links[0].Id, links[0].CreatedUtc));
+        Assert.InRange(links[1].CreatedUtc, DateTime.UtcNow.AddMinutes(-5), DateTime.UtcNow.AddMinutes(5));
+        Assert.Null(links[0].LastRemindedUtc);
+    }
+
     [Fact]
     public void DataOfANewerVersionIsRefusedAndNotChanged()
     {

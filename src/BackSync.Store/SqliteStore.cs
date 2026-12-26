@@ -66,11 +66,12 @@ public sealed class SqliteStore : IStore
         {
             var links = Read(
                 """
-                SELECT task_id, id, destination_id, remind_days, matched, last_run, last_success
+                SELECT task_id, id, destination_id, remind_days, created, matched, last_run, last_success, reminded
                 FROM link ORDER BY position
                 """,
                 r => (Task: r.GetGuid(0), Link: new Link(
-                    r.GetGuid(1), r.GetGuid(2), r.GetInt32(3), r.GetBoolean(4), Time(r, 5), Time(r, 6))))
+                    r.GetGuid(1), r.GetGuid(2), r.GetInt32(3), Time(r, 4)!.Value, r.GetBoolean(5), Time(r, 6), Time(r, 7),
+                    Time(r, 8))))
                 .ToLookup(l => l.Task, l => l.Link);
             return Read(
                 """
@@ -115,13 +116,13 @@ public sealed class SqliteStore : IStore
                 var link = task.Links[i];
                 run(
                     """
-                    INSERT INTO link (id, task_id, position, destination_id, remind_days, matched)
-                    VALUES ($1, $2, $3, $4, $5, $6)
+                    INSERT INTO link (id, task_id, position, destination_id, remind_days, matched, created)
+                    VALUES ($1, $2, $3, $4, $5, $6, $7)
                     ON CONFLICT (id) DO UPDATE SET
                         position = excluded.position, destination_id = excluded.destination_id,
                         remind_days = excluded.remind_days, matched = excluded.matched
                     """,
-                    [link.Id, task.Id, i, link.DestinationId, link.RemindDays, link.Matched]);
+                    [link.Id, task.Id, i, link.DestinationId, link.RemindDays, link.Matched, link.CreatedUtc]);
             }
         });
 
@@ -167,8 +168,8 @@ public sealed class SqliteStore : IStore
         Write(run =>
         {
             run(
-                "UPDATE run SET ended = $2, outcome = $3, copied = $4, replaced = $5 WHERE id = $1",
-                [runId, endedUtc, result.Outcome, result.Copied, result.Replaced]);
+                "UPDATE run SET ended = $2, outcome = $3, copied = $4, replaced = $5, skipped = $6 WHERE id = $1",
+                [runId, endedUtc, result.Outcome, result.Copied, result.Replaced, result.Skipped.Count]);
             run(
                 """
                 UPDATE link SET last_run = $2, last_success = CASE WHEN $3 THEN $2 ELSE last_success END
@@ -177,14 +178,18 @@ public sealed class SqliteStore : IStore
                 [runId, endedUtc, result.Outcome == RunOutcome.Complete]);
         });
 
+    public void SetReminded(Guid linkId, DateTime remindedUtc) =>
+        Write(run => run("UPDATE link SET reminded = $2 WHERE id = $1", [linkId, remindedUtc]));
+
     public StoredRun? GetLastRun(Guid linkId) =>
         Read(
             """
-            SELECT id, started, ended, outcome, copied, replaced FROM run
+            SELECT id, started, ended, outcome, copied, replaced, skipped FROM run
             WHERE link_id = $1 ORDER BY started DESC, rowid DESC LIMIT 1
             """,
             r => new StoredRun(
-                r.GetGuid(0), linkId, Time(r, 1)!.Value, Time(r, 2), Name<RunOutcome>(r, 3), r.GetInt32(4), r.GetInt32(5)),
+                r.GetGuid(0), linkId, Time(r, 1)!.Value, Time(r, 2), Name<RunOutcome>(r, 3), r.GetInt32(4), r.GetInt32(5),
+                r.IsDBNull(6) ? null : r.GetInt32(6)),
             linkId).SingleOrDefault();
 
     /// <summary>How the database keeps its commits, as SQLite reports it.</summary>

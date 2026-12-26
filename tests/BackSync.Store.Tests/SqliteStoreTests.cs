@@ -66,14 +66,32 @@ public sealed class SqliteStoreTests : TempFolder
         store.StartRun(first, link, Samples.Noon);
         store.FinishRun(first, Samples.Noon.AddMinutes(1), new RunResult(RunOutcome.Complete, 3, 2, []));
         store.StartRun(second, link, Samples.Noon.AddHours(1));
-        store.FinishRun(second, Samples.Noon.AddHours(2), new RunResult(RunOutcome.CompleteWithSkips, 1, 0, []));
+        store.FinishRun(second, Samples.Noon.AddHours(2), new RunResult(RunOutcome.CompleteWithSkips, 1, 0, [new("a", SkipReason.InUse), new("b", SkipReason.Link)]));
 
         var saved = store.GetTasks()[0].Links[0];
         Assert.Equal(Samples.Noon.AddHours(2), saved.LastRunUtc);
         Assert.Equal(Samples.Noon.AddMinutes(1), saved.LastSuccessUtc);
         Assert.Equal(
-            new StoredRun(second, link, Samples.Noon.AddHours(1), Samples.Noon.AddHours(2), RunOutcome.CompleteWithSkips, 1, 0),
+            new StoredRun(second, link, Samples.Noon.AddHours(1), Samples.Noon.AddHours(2), RunOutcome.CompleteWithSkips, 1, 0, 2),
             store.GetLastRun(link));
+    }
+
+    /// <summary>R-HLT-001.C6: neither a restart nor a change of the task makes BackSync forget that it has told the user.</summary>
+    [Fact]
+    public void TheTimeOfTheLastReminderIsRemembered()
+    {
+        SyncTask task;
+        using (var store = Open())
+        {
+            task = Samples.AddTask(store);
+            store.SetReminded(task.Links[0].Id, Samples.Noon);
+            store.SaveTask(task with { Links = [task.Links[0] with { CreatedUtc = Samples.Noon }] });
+        }
+
+        using var again = Open();
+        var saved = again.GetTasks()[0].Links[0];
+        Assert.Equal(Samples.Noon, saved.LastRemindedUtc);
+        Assert.Equal(task.Links[0].CreatedUtc, saved.CreatedUtc);
     }
 
     [Fact]

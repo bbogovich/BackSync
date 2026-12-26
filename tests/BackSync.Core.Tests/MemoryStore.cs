@@ -41,6 +41,8 @@ internal sealed class MemoryStore : IStore
 
     public void FinishRun(Guid runId, DateTime endedUtc, RunResult result) => throw new NotSupportedException();
 
+    public void SetReminded(Guid linkId, DateTime remindedUtc) => throw new NotSupportedException();
+
     public StoredRun? GetLastRun(Guid linkId) => throw new NotSupportedException();
 
     public void Dispose()

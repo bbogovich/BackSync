@@ -15,7 +15,7 @@ internal static class Samples
         var destination = new Place(Guid.NewGuid(), "NAS", PlaceKind.Network, @"\\nas\Ann");
         var task = new SyncTask(
             Guid.NewGuid(), "Papers", TaskPurpose.Checkpoint, TaskMode.OnRequest, RepeatEvery.Month, 90,
-            ["*.tmp", "a \"b\", c"], true, source.Id, [new Link(Guid.NewGuid(), destination.Id, 14, true)]);
+            ["*.tmp", "a \"b\", c"], true, source.Id, [new Link(Guid.NewGuid(), destination.Id, 14, Noon.AddDays(-30), true)]);
         store.SavePlace(source);
         store.SavePlace(destination);
         store.SaveTask(task);

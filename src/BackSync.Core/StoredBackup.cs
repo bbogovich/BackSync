@@ -5,6 +5,8 @@ namespace BackSync.Core;
 /// </summary>
 public sealed class StoredBackup
 {
+    private const int RemindDays = 30;
+
     private readonly IStore _store;
     private readonly PlaceRegistry _places;
     private readonly IFileMover _mover;
@@ -13,9 +15,17 @@ public sealed class StoredBackup
     private readonly SyncEngine _engine;
     private readonly TimeProvider _time;
     private readonly string _name;
+    private readonly DateTime _startedUtc;
+    private readonly Lock _recording = new();
     private volatile SyncTask? _task;
     private volatile HeldChanges? _agreed;
+    private volatile IReadOnlyList<string> _away = [];
     private DateTime? _lastExpiredUtc;
+
+    // Guarded by _recording, with what is written about a run.
+    private bool _isRunning;
+    private StoredRun? _runBefore;
+    private DateTime? _remindedUtc;
 
     /// <summary>
     /// Takes the first task of the store, or adds one for the two folders, which are BackSync's own: they are made
@@ -32,6 +42,7 @@ public sealed class StoredBackup
         _engine = engine;
         _time = time;
         _name = name;
+        _startedUtc = Now;
         OriginalFolder = originalFolder;
         BackupFolder = backupFolder;
 
@@ -41,7 +52,6 @@ public sealed class StoredBackup
             var destination = all[known.Links[0].DestinationId];
             OriginalFolder = all[known.SourceId].Location;
             BackupFolder = destination.Location;
-            LastSuccessUtc = known.Links[0].LastSuccessUtc;
             if (destination.HasMarker)
             {
                 _task = known;
@@ -50,15 +60,57 @@ public sealed class StoredBackup
         }
 
         // There is no task yet, or it is from before places were marked: a destination always has a marker since.
-        _ = SetUp();
+        _away = SetUp() is { } failed ? [failed] : [];
     }
 
     public string OriginalFolder { get; }
 
     public string BackupFolder { get; }
 
-    /// <summary>The end of the last complete run before BackSync was started.</summary>
-    public DateTime? LastSuccessUtc { get; }
+    /// <summary>
+    /// What the status is worked out from (A-HLT-1.K1): what is stored, never what was shown. The run that is going on
+    /// is left out, because until its end it is stored as stopped.
+    /// </summary>
+    /// <param name="look">
+    /// Whether to look for the two folders now, which can take long when one is on a network. Otherwise they are
+    /// where the last look or run found them.
+    /// </param>
+    public LinkFacts Facts(bool look)
+    {
+        if (look && _task is { } task)
+        {
+            _away = FindAway(_places.Resolve(task.SourceId), _places.Resolve(task.Links[0].DestinationId));
+        }
+
+        lock (_recording)
+        {
+            // Without a link the folders could not be set up yet; the backup is then as old as this start.
+            var known = _store.GetTasks() is [var first, ..] ? first : null;
+            var link = known?.Links[0];
+            return new LinkFacts(link?.CreatedUtc ?? _startedUtc, link?.RemindDays ?? RemindDays)
+            {
+                LastSuccessUtc = link?.LastSuccessUtc,
+                LastRun = _isRunning ? _runBefore : link is null ? null : _store.GetLastRun(link.Id),
+                LastRemindedUtc = _remindedUtc ?? link?.LastRemindedUtc,
+                IsRunning = _isRunning,
+                IsPaused = known?.Paused ?? false,
+                Away = _away,
+            };
+        }
+    }
+
+    /// <summary>Remembers that the user was told now that the backup is late, also when it cannot be stored.</summary>
+    public void Reminded()
+    {
+        lock (_recording)
+        {
+            _remindedUtc = Now;
+            if (_task is { } task)
+            {
+                _store.SetReminded(task.Links[0].Id, Now);
+            }
+        }
+    }
 
     /// <summary>
     /// Runs the backup and records it. If BackSync is cut off, the run is remembered as stopped. While one of the
@@ -78,16 +130,35 @@ public sealed class StoredBackup
         var backup = _places.Resolve(link.DestinationId);
         if (original is null || backup is null)
         {
-            return NotStarted([.. original is null ? [OriginalFolder] : (string[])[], .. backup is null ? [BackupFolder] : (string[])[]]);
+            return NotStarted(FindAway(original, backup));
         }
 
+        _away = [];
         var runId = Guid.NewGuid();
         var started = Now;
-        _store.StartRun(runId, link.Id, started);
-        var result = _engine.RunBackup(
-            original, backup, _store, link.Id, new SetAsideRule(task.Id, task.Name, started, task.KeepDays),
-            link.Matched ? null : new FirstMatch(_agreed, Matched), progress, cancellationToken);
-        _store.FinishRun(runId, Now, result);
+        lock (_recording)
+        {
+            _runBefore = _store.GetLastRun(link.Id);
+            _store.StartRun(runId, link.Id, started);
+            _isRunning = true;
+        }
+
+        RunResult result;
+        try
+        {
+            result = _engine.RunBackup(
+                original, backup, _store, link.Id, new SetAsideRule(task.Id, task.Name, started, task.KeepDays),
+                link.Matched ? null : new FirstMatch(_agreed, Matched), progress, cancellationToken);
+            _store.FinishRun(runId, Now, result);
+        }
+        finally
+        {
+            lock (_recording)
+            {
+                _isRunning = false;
+            }
+        }
+
         return result.MissingBytes > 0 ? result with { Offer = OldestFor(backup, result.MissingBytes) } : result;
 
         void Matched()
@@ -168,8 +239,14 @@ public sealed class StoredBackup
 
     private DateTime Now => _time.GetUtcNow().UtcDateTime;
 
-    private static RunResult NotStarted(IReadOnlyList<string> away) =>
-        new(RunOutcome.NotStarted, 0, 0, []) { Away = away };
+    private RunResult NotStarted(IReadOnlyList<string> away)
+    {
+        _away = away;
+        return new(RunOutcome.NotStarted, 0, 0, []) { Away = away };
+    }
+
+    private string[] FindAway(string? original, string? backup) =>
+        [.. original is null ? [OriginalFolder] : (string[])[], .. backup is null ? [BackupFolder] : (string[])[]];
 
     /// <summary>Makes the two folders places, and the task that uses them. Returns the folder with which that failed.</summary>
     private string? SetUp()
@@ -188,8 +265,9 @@ public sealed class StoredBackup
             ? known with { SourceId = original.Id, Links = [known.Links[0] with { DestinationId = backup.Id }] }
             : new SyncTask(
                 Guid.NewGuid(), _name, TaskPurpose.Backup, TaskMode.OnRequest, null, 30, [], false,
-                original.Id, [new Link(Guid.NewGuid(), backup.Id, 30)]);
+                original.Id, [new Link(Guid.NewGuid(), backup.Id, RemindDays, Now)]);
         _store.SaveTask(task);
+        _away = [];
         _task = task;
         return null;
     }

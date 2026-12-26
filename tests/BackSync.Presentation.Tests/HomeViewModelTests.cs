@@ -1,4 +1,5 @@
 using BackSync.Core;
+using BackSync.Core.Tests;
 
 namespace BackSync.Presentation.Tests;
 
@@ -6,16 +7,238 @@ public class HomeViewModelTests
 {
     private static readonly RunResult Clean = new(RunOutcome.Complete, 2, 0, []);
 
-    private static HomeViewModel Model(BackupRun run) => new(run, "/original", "/backup", new FixedTime());
+    private static readonly DateTimeOffset Now = new(2026, 12, 26, 14, 14, 0, TimeSpan.Zero);
 
+    /// <summary>A model on a backup that keeps the facts as the real one does.</summary>
+    private static HomeViewModel Model(
+        BackupRun run, BackupFacts? backup = null, TimeProvider? time = null, string? notice = null,
+        Action<IReadOnlyList<SetAsideFile>>? makeRoom = null, Action<HeldChanges>? agree = null)
+    {
+        time ??= new FakeTime(Now);
+        backup ??= new BackupFacts(time);
+        return WithoutContext(() => new HomeViewModel(
+            backup.Record(run), backup.Read, "/original", "/backup", time, notice, backup.Reminded, makeRoom, agree));
+    }
+
+    /// <summary>The test's own context would show changes later, on another thread; without one they are shown at once.</summary>
+    private static T WithoutContext<T>(Func<T> make)
+    {
+        var context = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(null);
+        try
+        {
+            return make();
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(context);
+        }
+    }
+
+    /// <summary>R-HLT-001.TC-2: a backup that never ran says so, with what to do.</summary>
     [Fact]
-    public void ItStartsUncheckedAndCanUpdate()
+    public void BeforeTheFirstRunThereIsNoBackupYet()
     {
         using var model = Model((_, _) => Clean);
 
-        Assert.Equal(StatusKind.NotChecked, model.Status);
+        Assert.Equal((LinkStatus.NoBackupYet, Texts.StatusNoBackupYet), (model.Status, model.StatusText));
         Assert.True(model.UpdateCommand.CanExecute(null));
-        Assert.Null(model.Message);
+        Assert.Contains("Update now", model.Message, StringComparison.Ordinal);
+        Assert.Null(model.Notice);
+    }
+
+    /// <summary>R-HLT-001.V1, TC-2 (C5): all runs disabled, a green backup turns late, then to a problem, by itself.</summary>
+    [Fact]
+    public async Task AGreenBackupTurnsLateByTheClockAlone()
+    {
+        var time = new FakeTime(Now);
+        using var model = Model((_, _) => Clean, new BackupFacts(time), time);
+        await model.UpdateAsync();
+        Assert.Equal((LinkStatus.UpToDate, Texts.HomeTitleAllWell), (model.Status, model.Title));
+        model.Start();
+
+        time.Advance(TimeSpan.FromDays(7));
+        Assert.Equal(LinkStatus.UpToDate, model.Status);
+        Assert.Contains("2026", model.StatusText, StringComparison.Ordinal); // no longer the time alone
+        time.Advance(TimeSpan.FromHours(1));
+        Assert.Equal(LinkStatus.Late, model.Status);
+        Assert.StartsWith(Texts.StatusLate, model.StatusText, StringComparison.Ordinal);
+        Assert.Contains("7 days", model.Notice, StringComparison.Ordinal);
+        Assert.Equal(Texts.HomeTitle, model.Title);
+
+        time.Advance(TimeSpan.FromDays(7));
+        Assert.Equal((LinkStatus.Problem, LinkStatus.Problem), (model.Status, model.Overall));
+        Assert.Contains("14 days", model.Notice, StringComparison.Ordinal);
+
+        await model.UpdateAsync();
+        Assert.Equal((LinkStatus.UpToDate, null), (model.Status, model.Notice));
+    }
+
+    /// <summary>R-HLT-001.TC-3 (C6): late for 3 days is 3 notifications, each with folder, drive, age and next step.</summary>
+    [Fact]
+    public void ALateBackupIsNotifiedOnceADay()
+    {
+        var time = new FakeTime(Now);
+        var backup = new BackupFacts(time);
+        backup.Facts = backup.Facts with { LastSuccessUtc = Now.UtcDateTime.AddDays(-7), LastRun = backup.Ended(RunOutcome.Complete) };
+        List<Reminder> told = [];
+        using (var model = Model((_, _) => Clean, backup, time))
+        {
+            model.ReminderDue += (_, e) => told.Add(e);
+            model.Start();
+            time.Advance(TimeSpan.FromHours(30));
+        }
+
+        Assert.Equal(2, told.Count);
+
+        // A restart does not tell it again on the same day.
+        backup.Facts = backup.Facts with { Away = ["/backup"] };
+        using var again = Model((_, _) => Clean, backup, time);
+        again.ReminderDue += (_, e) => told.Add(e);
+        again.Start();
+        time.Advance(TimeSpan.FromHours(42));
+
+        Assert.Equal(3, told.Count);
+        Assert.All(told, t => Assert.Contains("“/original”", t.Text, StringComparison.Ordinal));
+        Assert.All(told, t => Assert.Contains("“/backup”", t.Text, StringComparison.Ordinal));
+        Assert.All(told, t => Assert.Contains("Update now", t.Text, StringComparison.Ordinal));
+        Assert.Equal(["7 days", "8 days", "9 days"], told.Select(t => t.Text.Split("” ")[2][..6]));
+        Assert.Contains("connect it", told[2].Text, StringComparison.Ordinal);
+    }
+
+    /// <summary>A notification of Windows holds 255 characters; the next step is its end and must not be cut off.</summary>
+    [Fact]
+    public void LongFolderNamesLeaveRoomForTheNextStep()
+    {
+        var time = new FakeTime(Now);
+        var backup = new BackupFacts(time);
+        backup.Facts = backup.Facts with { CreatedUtc = Now.UtcDateTime.AddDays(-400), Away = ["a", "b"] };
+        var (original, copy) = (@"C:\" + new string('x', 300) + "Photos", @"E:\" + new string('y', 300) + "Copies");
+        Reminder? told = null;
+        using var model = WithoutContext(() => new HomeViewModel(
+            (_, _) => Clean, backup.Read, original, copy, time, null, backup.Reminded));
+        model.ReminderDue += (_, e) => told = e;
+
+        model.Start();
+        time.Advance(TimeSpan.Zero);
+
+        Assert.InRange(told!.Text.Length, 200, 255);
+        Assert.Contains("Photos”", told.Text, StringComparison.Ordinal);
+        Assert.Contains(@"“E:\", told.Text, StringComparison.Ordinal);
+        Assert.EndsWith("Update now.", told.Text, StringComparison.Ordinal);
+        Assert.Contains(original, model.Notice, StringComparison.Ordinal);
+    }
+
+    /// <summary>R-HLT-001.C5: waking up looks at once, and finds a folder that left.</summary>
+    [Fact]
+    public async Task RefreshLooksAtOnce()
+    {
+        var time = new FakeTime(Now);
+        var backup = new BackupFacts(time);
+        using var model = Model((_, _) => Clean, backup, time);
+        await model.UpdateAsync();
+        model.Start();
+        time.Advance(TimeSpan.Zero);
+
+        backup.Leaves = ["/backup"];
+        model.Refresh();
+        time.Advance(TimeSpan.Zero);
+
+        Assert.Equal(LinkStatus.Away, model.Status);
+        Assert.Contains("/backup", model.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>R-HLT-001.C5: a folder that never answers does not stop the clock.</summary>
+    [Fact]
+    public async Task ALookThatHangsDoesNotStopTheClock()
+    {
+        var time = new FakeTime(Now);
+        var backup = new BackupFacts(time);
+        using var model = Model((_, _) => Clean, backup, time);
+        await model.UpdateAsync();
+        using var looking = new ManualResetEventSlim();
+        using var answer = new ManualResetEventSlim();
+        List<Reminder> told = [];
+        model.ReminderDue += (_, e) => told.Add(e);
+        backup.Looking = () =>
+        {
+            looking.Set();
+            answer.Wait();
+        };
+        model.Start();
+        var hanging = Task.Run(() => time.Advance(TimeSpan.Zero));
+        looking.Wait();
+
+        time.Advance(TimeSpan.FromDays(7) + TimeSpan.FromHours(1));
+
+        Assert.Equal(LinkStatus.Late, model.Status);
+        Assert.Single(told);
+        answer.Set();
+        await hanging;
+    }
+
+    /// <summary>R-HLT-001.C1: after a restart the stored end of the last run is shown, with what to do.</summary>
+    [Theory]
+    [InlineData(RunOutcome.Stopped, LinkStatus.Problem, "stopped before")]
+    [InlineData(RunOutcome.Failed, LinkStatus.Problem, "could not be finished")]
+    [InlineData(RunOutcome.Held, LinkStatus.NeedsYou, "Nothing has been changed")]
+    [InlineData(RunOutcome.CompleteWithSkips, LinkStatus.UpToDateExcept, "left some items")]
+    public void AfterARestartTheLastRunIsExplained(RunOutcome outcome, LinkStatus status, string message)
+    {
+        var backup = new BackupFacts(new FakeTime(Now));
+        backup.Facts = backup.Facts with { LastSuccessUtc = Now.UtcDateTime.AddDays(-1), LastRun = backup.Ended(outcome) };
+        using var model = Model((_, _) => Clean, backup);
+
+        Assert.Equal(status, model.Status);
+        Assert.Contains(message, model.Message, StringComparison.Ordinal);
+        Assert.Contains("Update now", model.Message, StringComparison.Ordinal);
+        Assert.Null(model.AnswerText);
+    }
+
+    /// <summary>ST-1.V1: a run does not hide that the backup is late; its progress is shown beside the status.</summary>
+    [Fact]
+    public async Task ALateBackupStaysLateWhileItIsUpdated()
+    {
+        var time = new FakeTime(Now);
+        var backup = new BackupFacts(time);
+        backup.Facts = backup.Facts with { LastSuccessUtc = Now.UtcDateTime.AddDays(-8), LastRun = backup.Ended(RunOutcome.Complete) };
+        (LinkStatus Status, string? Progress) during = default;
+        HomeViewModel? shown = null;
+        using var model = Model(
+            (progress, _) =>
+            {
+                progress.Report(new RunProgress(1, 4));
+                during = (shown!.Status, shown.ProgressText);
+                return Clean;
+            },
+            backup, time);
+        shown = model;
+
+        await model.UpdateAsync();
+
+        Assert.Equal(LinkStatus.Late, during.Status);
+        Assert.Contains("1", during.Progress, StringComparison.Ordinal);
+        Assert.Equal((LinkStatus.UpToDate, null), (model.Status, model.ProgressText));
+    }
+
+    /// <summary>A-HLT-1: what cannot be read is never shown as up to date.</summary>
+    [Fact]
+    public async Task FactsThatCannotBeReadAreAProblem()
+    {
+        var time = new FakeTime(Now);
+        var backup = new BackupFacts(time);
+        using var model = Model((_, _) => Clean, backup, time);
+        await model.UpdateAsync();
+
+        backup.Looking = () => throw new IOException("0x80070005");
+        model.Start();
+        time.Advance(TimeSpan.Zero);
+
+        Assert.Equal(LinkStatus.Problem, model.Status);
+        Assert.DoesNotContain("0x80070005", model.Message, StringComparison.Ordinal);
+        backup.Looking = null;
+        time.Advance(TimeSpan.FromHours(1));
+        Assert.Equal(LinkStatus.UpToDate, model.Status);
     }
 
     [Fact]
@@ -25,7 +248,7 @@ public class HomeViewModelTests
 
         await model.UpdateAsync();
 
-        Assert.Equal(StatusKind.UpToDate, model.Status);
+        Assert.Equal(LinkStatus.UpToDate, model.Status);
         Assert.StartsWith(Texts.StatusUpToDate, model.StatusText, StringComparison.Ordinal);
         Assert.Contains("14", model.StatusText, StringComparison.Ordinal);
         Assert.Equal(Texts.HomeTitleAllWell, model.Title);
@@ -39,7 +262,7 @@ public class HomeViewModelTests
 
         await model.UpdateAsync();
 
-        Assert.Equal(StatusKind.UpToDateExcept, model.Status);
+        Assert.Equal(LinkStatus.UpToDateExcept, model.Status);
         Assert.Contains("2", model.StatusText, StringComparison.Ordinal);
         Assert.Contains("Budget.xlsx", model.Message, StringComparison.Ordinal);
         Assert.Contains("online only", model.Message, StringComparison.Ordinal);
@@ -52,7 +275,7 @@ public class HomeViewModelTests
 
         await model.UpdateAsync();
 
-        Assert.Equal(StatusKind.Problem, model.Status);
+        Assert.Equal(LinkStatus.Problem, model.Status);
         Assert.Contains("/original", model.Message, StringComparison.Ordinal);
     }
 
@@ -61,13 +284,14 @@ public class HomeViewModelTests
     public async Task AFolderThatIsAwayIsNamed()
     {
         var run = new RunResult(RunOutcome.NotStarted, 0, 0, []);
-        using var one = Model((_, _) => run with { Away = ["/backup"] });
-        using var both = Model((_, _) => run with { Away = ["/original", "/backup"] });
+        using var one = Model((_, _) => run with { Away = ["/backup"] }, Succeeded());
+        using var both = Model((_, _) => run with { Away = ["/original", "/backup"] }, Succeeded());
 
         await one.UpdateAsync();
         await both.UpdateAsync();
 
-        Assert.Equal((StatusKind.Away, Texts.StatusAway), (one.Status, one.StatusText));
+        Assert.Equal(LinkStatus.Away, one.Status);
+        Assert.StartsWith(Texts.StatusAway, one.StatusText, StringComparison.Ordinal);
         Assert.Contains("/backup", one.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("/original", one.Message, StringComparison.Ordinal);
         Assert.Contains("/original", both.Message, StringComparison.Ordinal);
@@ -81,7 +305,7 @@ public class HomeViewModelTests
 
         await model.UpdateAsync();
 
-        Assert.Equal(StatusKind.Problem, model.Status);
+        Assert.Equal(LinkStatus.Problem, model.Status);
         Assert.DoesNotContain("0x80070005", model.Message, StringComparison.Ordinal);
         Assert.True(model.UpdateCommand.CanExecute(null));
     }
@@ -99,14 +323,14 @@ public class HomeViewModelTests
             reported.Set();
             finish.Wait(cancel);
             return Clean;
-        });
+        }, Succeeded());
 
         var running = model.UpdateAsync();
         reported.Wait();
         var second = model.UpdateAsync();
 
         Assert.True(second.IsCompleted);
-        Assert.Equal(StatusKind.Working, model.Status);
+        Assert.Equal(LinkStatus.Working, model.Status);
         Assert.True(SpinWait.SpinUntil(() => model.ProgressPercent == 25, TimeSpan.FromSeconds(10)));
         Assert.False(model.UpdateCommand.CanExecute(null));
         finish.Set();
@@ -119,12 +343,12 @@ public class HomeViewModelTests
     [Fact]
     public async Task FilesInUseAreTriedAgainByThemselves()
     {
-        var time = new BackSync.Core.Tests.FakeTime(new(2026, 12, 26, 14, 14, 0, TimeSpan.Zero));
+        var time = new FakeTime(new(2026, 12, 26, 14, 14, 0, TimeSpan.Zero));
         var runs = 0;
         using var ran = new SemaphoreSlim(0);
-        using var model = new HomeViewModel(
+        using var model = Model(
             (_, _) => ++runs < 3 ? new(RunOutcome.CompleteWithSkips, 0, 0, [new("Budget.xlsx", SkipReason.InUse)]) : Clean,
-            "/original", "/backup", time);
+            time: time);
         model.PropertyChanged += (_, _) =>
         {
             if (!model.IsRunning)
@@ -141,11 +365,11 @@ public class HomeViewModelTests
 
         time.Advance(TimeSpan.FromMinutes(1));
         Assert.True(await ran.WaitAsync(TimeSpan.FromSeconds(10)));
-        Assert.Equal((2, StatusKind.UpToDateExcept), (runs, model.Status));
+        Assert.Equal((2, LinkStatus.UpToDateExcept), (runs, model.Status));
 
         time.Advance(TimeSpan.FromMinutes(4));
         Assert.True(await ran.WaitAsync(TimeSpan.FromSeconds(10)));
-        Assert.Equal((3, StatusKind.UpToDate), (runs, model.Status));
+        Assert.Equal((3, LinkStatus.UpToDate), (runs, model.Status));
 
         time.Advance(TimeSpan.FromHours(3));
         Assert.Equal(3, runs);
@@ -162,7 +386,7 @@ public class HomeViewModelTests
 
         await model.UpdateAsync();
 
-        Assert.Equal(StatusKind.Problem, model.Status);
+        Assert.Equal(LinkStatus.Problem, model.Status);
         Assert.Contains("/backup", model.Message, StringComparison.Ordinal);
         Assert.Contains(amount.Replace(".", System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator, StringComparison.Ordinal), model.Message, StringComparison.Ordinal);
         Assert.Null(model.AnswerText);
@@ -175,9 +399,9 @@ public class HomeViewModelTests
     {
         SetAsideFile[] offer = [Kept("a"), Kept("b")];
         IReadOnlyList<SetAsideFile>? deleted = null;
-        using var model = new HomeViewModel(
+        using var model = Model(
             (_, _) => deleted is null ? new(RunOutcome.Failed, 0, 0, []) { MissingBytes = 9, Offer = offer } : Clean,
-            "/original", "/backup", new FixedTime(), makeRoom: files => deleted = files);
+            makeRoom: files => deleted = files);
 
         await model.UpdateAsync();
 
@@ -190,7 +414,7 @@ public class HomeViewModelTests
         await model.AnswerAsync();
 
         Assert.Equal(offer, deleted);
-        Assert.Equal(StatusKind.UpToDate, model.Status);
+        Assert.Equal(LinkStatus.UpToDate, model.Status);
         Assert.Null(model.AnswerText);
 
         static SetAsideFile Kept(string path) =>
@@ -205,13 +429,13 @@ public class HomeViewModelTests
         FileEntry[] removed = [new("b", false, 1, DateTime.UnixEpoch), new("c", false, 1, DateTime.UnixEpoch)];
         var held = new HeldChanges(replaced, removed, []);
         HeldChanges? agreed = null;
-        using var model = new HomeViewModel(
+        using var model = Model(
             (_, _) => agreed is null ? new(RunOutcome.Held, 0, 0, []) { Held = held } : Clean,
-            "/original", "/backup", new FixedTime(), agree: h => agreed = h);
+            agree: h => agreed = h);
 
         await model.UpdateAsync();
 
-        Assert.Equal(StatusKind.NeedsYou, model.Status);
+        Assert.Equal(LinkStatus.NeedsYou, model.Status);
         Assert.Contains("/backup", model.Message, StringComparison.Ordinal);
         Assert.Contains("3 files", model.Message, StringComparison.Ordinal);
         Assert.Contains("30 days", model.Message, StringComparison.Ordinal);
@@ -222,7 +446,7 @@ public class HomeViewModelTests
         await model.AnswerAsync();
 
         Assert.Same(held, agreed);
-        Assert.Equal(StatusKind.UpToDate, model.Status);
+        Assert.Equal(LinkStatus.UpToDate, model.Status);
         Assert.Null(model.AnswerText);
     }
 
@@ -269,15 +493,13 @@ public class HomeViewModelTests
     }
 
     [Fact]
-    public void TheLastSuccessIsShownFromTheStartButIsNotCalledUpToDate()
+    public void TheLastSuccessIsShownFromTheStart()
     {
-        using var model = new HomeViewModel(
-            (_, _) => Clean, "/original", "/backup", new FixedTime(),
-            lastSuccessUtc: new DateTime(2025, 3, 7, 9, 5, 0, DateTimeKind.Utc));
+        using var model = Model((_, _) => Clean, Succeeded());
 
-        Assert.Equal(StatusKind.NotChecked, model.Status);
-        Assert.StartsWith(Texts.StatusNotChecked, model.StatusText, StringComparison.Ordinal);
-        Assert.Contains("2025", model.StatusText, StringComparison.Ordinal);
+        Assert.Equal(LinkStatus.UpToDate, model.Status);
+        Assert.StartsWith(Texts.StatusUpToDate, model.StatusText, StringComparison.Ordinal);
+        Assert.Contains("2026", model.StatusText, StringComparison.Ordinal);
     }
 
     /// <summary>R-DAT-001.C3: the user is told that the data was damaged and the folders must be compared again.</summary>
@@ -285,12 +507,12 @@ public class HomeViewModelTests
     public async Task DamagedDataIsExplainedForAsLongAsBackSyncRuns()
     {
         var notice = HomeViewModel.NoticeFor(new(StoreState.StartedAgain, "/data/a.db", DamagedCopy: "/data/copy.db"));
-        using var model = new HomeViewModel((_, _) => Clean, "/original", "/backup", new FixedTime(), notice);
+        using var model = Model((_, _) => Clean, notice: notice);
 
         Assert.Contains("/data/copy.db", model.Notice, StringComparison.Ordinal);
         Assert.True(model.UpdateCommand.CanExecute(null));
         await model.UpdateAsync();
-        Assert.Equal(StatusKind.UpToDate, model.Status);
+        Assert.Equal(LinkStatus.UpToDate, model.Status);
         Assert.Equal(notice, model.Notice);
         Assert.Equal(Texts.HomeTitle, model.Title);
     }
@@ -302,24 +524,68 @@ public class HomeViewModelTests
     public async Task WithoutItsDataBackSyncCopiesNothingAndSaysWhy(StoreState state)
     {
         var notice = HomeViewModel.NoticeFor(new(state, "/data/a.db", Error: new IOException("0x80070005")));
-        using var model = new HomeViewModel(null, "/original", "/backup", new FixedTime(), notice);
+        using var model = new HomeViewModel(null, null, "/original", "/backup", new FakeTime(Now), notice);
 
-        Assert.Equal(StatusKind.Problem, model.Status);
+        Assert.Equal(LinkStatus.Problem, model.Status);
         Assert.Contains("/data/a.db", model.Notice, StringComparison.Ordinal);
         Assert.DoesNotContain("0x80070005", model.Notice, StringComparison.Ordinal);
         Assert.False(model.UpdateCommand.CanExecute(null));
         await model.UpdateAsync();
-        Assert.Equal(StatusKind.Problem, model.Status);
+        Assert.Equal(LinkStatus.Problem, model.Status);
     }
 
     [Fact]
     public void ReadyDataNeedsNoNotice() =>
         Assert.Null(HomeViewModel.NoticeFor(new(StoreState.Ready, "/data/a.db")));
 
-    private sealed class FixedTime : TimeProvider
+    /// <summary>A backup with a success yesterday.</summary>
+    private static BackupFacts Succeeded()
     {
-        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+        var backup = new BackupFacts(new FakeTime(Now));
+        var yesterday = Now.UtcDateTime.AddDays(-1);
+        backup.Facts = backup.Facts with
+        {
+            LastSuccessUtc = yesterday, LastRun = backup.Ended(RunOutcome.Complete) with { EndedUtc = yesterday },
+        };
+        return backup;
+    }
 
-        public override DateTimeOffset GetUtcNow() => new(2026, 12, 26, 14, 14, 0, TimeSpan.Zero);
+    /// <summary>Keeps the facts of a backup as StoredBackup does, with a reminder after 7 days.</summary>
+    private sealed class BackupFacts(TimeProvider time)
+    {
+        public LinkFacts Facts { get; set; } = new(time.GetUtcNow().UtcDateTime, 7);
+
+        /// <summary>What the next look finds away.</summary>
+        public IReadOnlyList<string>? Leaves { get; set; }
+
+        public Action? Looking { get; set; }
+
+        public LinkFacts Read(bool look)
+        {
+            if (look)
+            {
+                Looking?.Invoke();
+                Facts = Facts with { Away = Leaves ?? Facts.Away };
+            }
+
+            return Facts;
+        }
+
+        public void Reminded() => Facts = Facts with { LastRemindedUtc = time.GetUtcNow().UtcDateTime };
+
+        public StoredRun Ended(RunOutcome outcome) =>
+            new(Guid.Empty, Guid.Empty, time.GetUtcNow().UtcDateTime, time.GetUtcNow().UtcDateTime, outcome, 0, 0);
+
+        public BackupRun Record(BackupRun run) => (progress, cancel) =>
+        {
+            var result = run(progress, cancel);
+            Facts = result.Outcome == RunOutcome.NotStarted ? Facts with { Away = result.Away } : Facts with
+            {
+                Away = [],
+                LastRun = Ended(result.Outcome) with { Skipped = result.Skipped.Count },
+                LastSuccessUtc = result.Outcome == RunOutcome.Complete ? time.GetUtcNow().UtcDateTime : Facts.LastSuccessUtc,
+            };
+            return result;
+        };
     }
 }

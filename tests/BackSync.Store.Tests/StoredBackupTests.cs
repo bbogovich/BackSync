@@ -16,14 +16,14 @@ public sealed class StoredBackupTests : TempFolder
         {
             var backup = Create(store, Original, Backup);
             File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
-            Assert.Null(backup.LastSuccessUtc);
+            Assert.Null(backup.Facts(look: false).LastSuccessUtc);
             Assert.Equal(RunOutcome.Complete, backup.Run(null, CancellationToken.None).Outcome);
         }
 
         using var again = Open();
         var known = Create(again, "/other", "/folders");
         Assert.Equal((Original, Backup), (known.OriginalFolder, known.BackupFolder));
-        Assert.NotNull(known.LastSuccessUtc);
+        Assert.NotNull(known.Facts(look: false).LastSuccessUtc);
         var link = Assert.Single(again.GetTasks()).Links[0].Id;
         Assert.Equal((RunOutcome.Complete, 1), (again.GetLastRun(link)!.Outcome, again.GetLastRun(link)!.Copied));
     }
@@ -88,7 +88,7 @@ public sealed class StoredBackupTests : TempFolder
         using var store = Open();
         var original = new Place(Guid.NewGuid(), "Original", PlaceKind.Computer, Original, HasMarker: false);
         var destination = new Place(Guid.NewGuid(), "Backup", PlaceKind.Computer, Backup, HasMarker: false);
-        var link = new Link(Guid.NewGuid(), destination.Id, 30);
+        var link = new Link(Guid.NewGuid(), destination.Id, 30, DateTime.UtcNow);
         store.SavePlace(original);
         store.SavePlace(destination);
         store.SaveTask(new SyncTask(
@@ -238,6 +238,118 @@ public sealed class StoredBackupTests : TempFolder
         Assert.Empty(mover.SetAside.List(Backup));
     }
 
+    /// <summary>R-HLT-001.TC-1 (C2, C7): a run with a file in use is no success; one with an ignored Thumbs.db is.</summary>
+    [Fact]
+    public void AFileInUseIsNoSuccessButAnIgnoredOneIs()
+    {
+        using var store = Open();
+        var time = new Clock();
+        var backup = Create(store, Original, Backup, time);
+        File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
+        File.WriteAllText(Path.Combine(Original, "Thumbs.db"), "ignored");
+
+        Assert.Equal(RunOutcome.Complete, backup.Run(null, CancellationToken.None).Outcome);
+        Assert.False(File.Exists(Path.Combine(Backup, "Thumbs.db")));
+        var success = time.GetUtcNow().UtcDateTime;
+        Assert.Equal(success, backup.Facts(look: false).LastSuccessUtc);
+
+        time.Now += TimeSpan.FromHours(1);
+        var busy = Path.Combine(Original, "busy.txt");
+        File.WriteAllText(busy, "busy");
+        using (new FileStream(busy, FileMode.Open, FileAccess.Write, FileShare.None))
+        {
+            Assert.Equal(RunOutcome.CompleteWithSkips, backup.Run(null, CancellationToken.None).Outcome);
+        }
+
+        var facts = backup.Facts(look: false);
+        Assert.Equal((success, 1), (facts.LastSuccessUtc, facts.LastRun!.Skipped));
+        Assert.Equal(LinkStatus.UpToDateExcept, LinkHealth.StatusOf(facts, time.GetUtcNow().UtcDateTime));
+    }
+
+    /// <summary>A-HLT-1.K1: the run that is going on is not taken for one that was stopped.</summary>
+    [Fact]
+    public void WhileARunIsGoingOnTheOneBeforeCounts()
+    {
+        using var store = Open();
+        var backup = Create(store, Original, Backup);
+        File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
+        var during = new List<LinkFacts>();
+        var watch = new Watch(() => during.Add(backup.Facts(look: true)));
+
+        _ = backup.Run(watch, CancellationToken.None);
+        File.WriteAllText(Path.Combine(Original, "b.txt"), "b");
+        _ = backup.Run(watch, CancellationToken.None);
+
+        Assert.All(during, f => Assert.True(f.IsRunning));
+        Assert.Null(during[0].LastRun);
+        Assert.Equal(RunOutcome.Complete, during[^1].LastRun!.Outcome);
+        var after = backup.Facts(look: true);
+        Assert.Equal((false, RunOutcome.Complete), (after.IsRunning, after.LastRun!.Outcome));
+    }
+
+    /// <summary>M-RUN-1.I1: a run that ends with an error reads as stopped, and no run is going on any more.</summary>
+    [Fact]
+    public void ARunThatEndsWithAnErrorIsAProblem()
+    {
+        using var store = Open();
+        var backup = Create(store, Original, Backup);
+        File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
+
+        Assert.Throws<InvalidOperationException>(
+            () => backup.Run(new Watch(() => throw new InvalidOperationException()), CancellationToken.None));
+
+        var facts = backup.Facts(look: false);
+        Assert.Equal((false, RunOutcome.Stopped), (facts.IsRunning, facts.LastRun!.Outcome));
+        Assert.Equal(LinkStatus.Problem, LinkHealth.StatusOf(facts, DateTime.UtcNow));
+    }
+
+    /// <summary>R-HLT-001.C1: a folder that left is away after the next look, and there again after the one that finds it.</summary>
+    [Fact]
+    public void AwayIsWhatTheLastLookFound()
+    {
+        using var store = Open();
+        var backup = Create(store, Original, Backup);
+        Directory.Move(Backup, Backup + "2");
+
+        Assert.Empty(backup.Facts(look: false).Away);
+        Assert.Equal([Backup], backup.Facts(look: true).Away);
+        Assert.Equal([Backup], backup.Facts(look: false).Away);
+
+        Directory.Move(Backup + "2", Backup);
+        Assert.Empty(backup.Facts(look: true).Away);
+
+        Directory.Move(Original, Original + "2");
+        Assert.Equal(RunOutcome.NotStarted, backup.Run(null, CancellationToken.None).Outcome);
+        Assert.Equal([Original], backup.Facts(look: false).Away);
+    }
+
+    /// <summary>R-HLT-001.C3: a backup that could not be set up ages as well, from the start of BackSync.</summary>
+    [Fact]
+    public void ABackupThatCannotBeSetUpAgesToo()
+    {
+        using var store = Open();
+        File.WriteAllText(Backup, "in the way");
+        var time = new Clock();
+        var backup = Create(store, Original, Backup, time);
+
+        var facts = backup.Facts(look: true);
+        backup.Reminded();
+
+        Assert.Equal([Backup], facts.Away);
+        Assert.Equal(LinkStatus.NoBackupYet, LinkHealth.StatusOf(facts, time.Now.UtcDateTime));
+        Assert.True(LinkHealth.IsLate(facts, time.Now.UtcDateTime.AddDays(31)));
+    }
+
+    [Fact]
+    public void AReminderIsRemembered()
+    {
+        using var store = Open();
+        var time = new Clock();
+        Create(store, Original, Backup, time).Reminded();
+
+        Assert.Equal(time.Now.UtcDateTime, Create(store, Original, Backup, time).Facts(look: false).LastRemindedUtc);
+    }
+
     private IStore Open() => SqliteStore.Open(Path.Combine(Folder, "data"), TimeProvider.System).Store!;
 
     private static StoredBackup Create(
@@ -249,6 +361,11 @@ public sealed class StoredBackupTests : TempFolder
         return new(
             store, places, mover, mover.SetAside, new SyncEngine(new FolderScanner(), mover, room ?? new Room(() => null)), time,
             "First backup", original, backup);
+    }
+
+    private sealed class Watch(Action act) : IProgress<RunProgress>
+    {
+        public void Report(RunProgress value) => act();
     }
 
     private sealed class Clock : TimeProvider

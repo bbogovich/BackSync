@@ -14,7 +14,7 @@ public interface IStore : IDisposable
 
     /// <summary>
     /// Adds the task or changes it. A link that it no longer has is forgotten, with its baseline and runs.
-    /// The times of a link are left as they are.
+    /// The times of a link that is there already are left as they are.
     /// </summary>
     void SaveTask(SyncTask task);
 
@@ -29,6 +29,9 @@ public interface IStore : IDisposable
 
     /// <summary>Records the result, and the times of the link: the last run, and the last success if it was one.</summary>
     void FinishRun(Guid runId, DateTime endedUtc, RunResult result);
+
+    /// <summary>Remembers that the user was told now that the link is late.</summary>
+    void SetReminded(Guid linkId, DateTime remindedUtc);
 
     /// <summary>The run of the link that started last.</summary>
     StoredRun? GetLastRun(Guid linkId);

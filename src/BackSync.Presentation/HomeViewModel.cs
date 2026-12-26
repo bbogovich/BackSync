@@ -5,19 +5,8 @@ using BackSync.Core;
 
 namespace BackSync.Presentation;
 
-/// <summary>The status of the task (ST-1), as far as it is known.</summary>
-public enum StatusKind
-{
-    NotChecked,
-    Working,
-    UpToDate,
-    UpToDateExcept,
-    Away,
-    Problem,
-
-    /// <summary>A question is waiting.</summary>
-    NeedsYou,
-}
+/// <summary>That the backup is late, as a notification (SCR-HOME-02.E3).</summary>
+public sealed record Reminder(string Title, string Text);
 
 /// <summary>Runs the backup, on a thread of its own.</summary>
 public delegate RunResult BackupRun(IProgress<RunProgress> progress, CancellationToken cancellationToken);
@@ -25,69 +14,91 @@ public delegate RunResult BackupRun(IProgress<RunProgress> progress, Cancellatio
 /// <summary>The state behind the Home window and the icon beside the clock.</summary>
 public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 {
+    // What a notification of Windows can hold.
+    private const int LongestReminder = 255;
+
+    private static readonly TimeSpan LookEvery = TimeSpan.FromHours(1);
+
     private readonly BackupRun? _run;
+    private readonly Func<bool, LinkFacts>? _read;
+    private readonly Action? _reminded;
     private readonly TimeProvider _time;
+    private readonly string? _storeNotice;
     private readonly RelayCommand _update;
     private readonly RelayCommand _answer;
     private readonly Action<IReadOnlyList<SetAsideFile>>? _deleteKept;
     private readonly Action<HeldChanges>? _agreeTo;
     private readonly InUseRetries _retries;
     private readonly CancellationTokenSource _stop = new();
-    private SynchronizationContext? _context;
+    private readonly SynchronizationContext? _context = SynchronizationContext.Current;
+    private readonly Lock _reading = new();
+    private ITimer? _clock;
+    private int _isLooking;
     private Action? _agree;
-    private Task<RunResult>? _running;
+    private Task? _running;
 
+    // What everything shown is worked out from, by Show().
+    private LinkFacts? _facts;
+    private RunProgress? _progress;
+    private RunResult? _result;
+    private bool _hasBroken;
+
+    /// <summary>Make it on the thread that shows it: changes are reported there.</summary>
     /// <param name="run">The backup, or null when BackSync cannot work; the notice then says why.</param>
+    /// <param name="facts">
+    /// Reads what the status is worked out from; with true it also looks for the folders, which can take long.
+    /// Null when BackSync cannot work.
+    /// </param>
     /// <param name="notice">What needs the user for as long as BackSync runs.</param>
-    /// <param name="lastSuccessUtc">The end of the last complete run before BackSync was started.</param>
+    /// <param name="reminded">Told when the user has been told that the backup is late.</param>
     /// <param name="makeRoom">Deletes files set aside before their time; without it that is not offered.</param>
     /// <param name="agree">Told when the user agrees to what a held run asked about; without it that is not offered.</param>
     public HomeViewModel(
         BackupRun? run,
+        Func<bool, LinkFacts>? facts,
         string originalFolder,
         string backupFolder,
         TimeProvider? time = null,
         string? notice = null,
-        DateTime? lastSuccessUtc = null,
+        Action? reminded = null,
         Action<IReadOnlyList<SetAsideFile>>? makeRoom = null,
         Action<HeldChanges>? agree = null)
     {
         _run = run;
+        _read = facts;
+        _reminded = reminded;
         _time = time ?? TimeProvider.System;
+        _storeNotice = notice;
         OriginalFolder = originalFolder;
         BackupFolder = backupFolder;
-        Notice = notice;
-        if (run is null)
-        {
-            Status = StatusKind.Problem;
-            StatusText = Texts.StatusProblem;
-        }
-        else if (lastSuccessUtc is { } last)
-        {
-            var local = TimeZoneInfo.ConvertTimeFromUtc(last, _time.LocalTimeZone);
-            StatusText = Format(Texts.StatusLastSuccess, Texts.StatusNotChecked, local);
-        }
-
         _deleteKept = makeRoom;
         _agreeTo = agree;
         _update = new RelayCommand(() => _ = UpdateAsync(), CanRun);
         _answer = new RelayCommand(() => _ = AnswerAsync(), () => AnswerText is not null && CanRun());
-        _retries = new InUseRetries(_time, TryAgain);
+        _retries = new InUseRetries(_time, () => Post(() => _ = RunAsync(null, isRetry: true)));
+        _facts = TryRead(look: false);
+        Show();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>The backup is late, and the user is to be told now; at most once a day.</summary>
+    public event EventHandler<Reminder>? ReminderDue;
 
     public string OriginalFolder { get; }
 
     public string BackupFolder { get; }
 
-    public StatusKind Status { get; private set; } = StatusKind.NotChecked;
+    public LinkStatus Status { get; private set; }
+
+    /// <summary>The most serious status of all that is not paused, for the title and the icon beside the clock.</summary>
+    public LinkStatus Overall { get; private set; }
 
     /// <summary>The status in words.</summary>
-    public string StatusText { get; private set; } = Texts.StatusNotChecked;
+    public string StatusText { get; private set; } = "";
 
     /// <summary>The text of the attention bar (SCR-HOME-01.E1), or null when there is none.</summary>
-    public string? Notice { get; }
+    public string? Notice { get; private set; }
 
     /// <summary>What happened, to what, and what to do; null when nothing needs the user.</summary>
     public string? Message { get; private set; }
@@ -96,7 +107,10 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 
     public int ProgressPercent { get; private set; }
 
-    public string Title => Status == StatusKind.UpToDate && Notice is null ? Texts.HomeTitleAllWell : Texts.HomeTitle;
+    /// <summary>How far the run is, when the status says something more serious; otherwise null.</summary>
+    public string? ProgressText { get; private set; }
+
+    public string Title => Overall == LinkStatus.UpToDate && Notice is null ? Texts.HomeTitleAllWell : Texts.HomeTitle;
 
     /// <summary>The task as one sentence, for screen readers.</summary>
     public string Announcement => $"{Texts.TaskName}, {Texts.TaskPurpose}, {StatusText}";
@@ -119,6 +133,12 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         StoreState.Unavailable => Format(Texts.NoticeUnavailable, opening.Path),
         _ => null,
     };
+
+    /// <summary>Works the status out now and every hour, and tells when the backup is late (R-HLT-001.C5, C6).</summary>
+    public void Start() => _clock ??= _time.CreateTimer(_ => Look(), null, TimeSpan.Zero, LookEvery);
+
+    /// <summary>Works the status out now, for example after the computer has slept. It returns at once.</summary>
+    public void Refresh() => _clock?.Change(TimeSpan.Zero, LookEvery);
 
     /// <summary>Runs the backup, unless it is running or the app is ending.</summary>
     public Task UpdateAsync() => RunAsync(null);
@@ -145,22 +165,90 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 
     public void Dispose()
     {
+        _clock?.Dispose();
         _retries.Dispose();
         _stop.Dispose();
     }
 
     private bool CanRun() => _run is not null && !IsRunning && !_stop.IsCancellationRequested;
 
-    /// <summary>Called by the timer, on a thread of its own.</summary>
-    private void TryAgain()
+    /// <summary>
+    /// Called by the clock, on a thread of its own. A folder on a network can take long to answer, or never does:
+    /// the clock counts all the same.
+    /// </summary>
+    private void Look()
     {
-        if (_context is { } context)
+        Post(Show);
+        if (Interlocked.Exchange(ref _isLooking, 1) != 0)
         {
-            context.Post(_ => _ = RunAsync(null, isRetry: true), null);
+            Publish(mayRemind: true);
+            return;
+        }
+
+        try
+        {
+            Publish(isReadable: TryRead(look: true) is not null, mayRemind: true);
+        }
+        finally
+        {
+            Volatile.Write(ref _isLooking, 0);
+        }
+    }
+
+    /// <summary>Reads what is known now and shows it. Whoever reads last also shows last.</summary>
+    private void Publish(bool isReadable = true, bool mayRemind = false, Action? before = null)
+    {
+        lock (_reading)
+        {
+            // After a long look this reads again, because a run may have ended meanwhile.
+            var facts = isReadable ? TryRead(look: false) : null;
+            var remind = mayRemind && facts is not null && LinkHealth.ShouldRemind(facts, Now);
+            if (remind)
+            {
+                try
+                {
+                    _reminded?.Invoke();
+                }
+                catch (Exception)
+                {
+                    // Telling the user matters more than remembering it.
+                }
+            }
+
+            Post(() =>
+            {
+                before?.Invoke();
+                _facts = facts;
+                Show();
+                if (remind)
+                {
+                    ReminderDue?.Invoke(this, new Reminder(Texts.ReminderTitle, ReminderText(facts!)));
+                }
+            });
+        }
+    }
+
+    private LinkFacts? TryRead(bool look)
+    {
+        try
+        {
+            return _read?.Invoke(look);
+        }
+        catch (Exception)
+        {
+            return null; // shown as a problem
+        }
+    }
+
+    private void Post(Action action)
+    {
+        if (_context is null)
+        {
+            action();
         }
         else
         {
-            _ = RunAsync(null, isRetry: true);
+            _context.Post(_ => action(), null);
         }
     }
 
@@ -176,80 +264,152 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
             _retries.RunRequested();
         }
 
-        _context = SynchronizationContext.Current;
         IsRunning = true;
-        ProgressPercent = 0;
-        Show(StatusKind.Working, Texts.StatusChecking);
-        var progress = new ContextProgress(ShowProgress);
+        _progress = null;
+        Show();
+        var progress = new PercentProgress(p => Post(() => ShowProgress(p)));
         _running = Task.Run(() =>
         {
-            before?.Invoke();
-            return run(progress, _stop.Token);
-        });
-        RunResult? result = null;
-        try
-        {
-            result = await _running;
-        }
-        catch (Exception)
-        {
-            // Shown below as a problem with a next step.
-        }
+            RunResult? result = null;
+            try
+            {
+                before?.Invoke();
+                result = run(progress, _stop.Token);
+            }
+            catch (Exception)
+            {
+                // Shown as a problem with a next step.
+            }
 
+            Publish(before: () => EndRun(result));
+        });
+        await _running;
+    }
+
+    private void EndRun(RunResult? result)
+    {
         IsRunning = false;
+        _hasBroken = result is null;
         _retries.RunEnded(result);
-        ShowResult(result);
+
+        // A run that was not started leaves the one before as the last.
+        if (result?.Outcome != RunOutcome.NotStarted)
+        {
+            _result = result;
+        }
     }
 
     private void ShowProgress(RunProgress progress)
     {
-        if (!IsRunning || progress.Total == 0)
+        if (IsRunning && progress.Total > 0)
         {
-            return;
+            _progress = progress;
+            Show();
         }
-
-        ProgressPercent = (int)(100L * progress.Done / progress.Total);
-        Show(StatusKind.Working, Format(Texts.StatusCopying, progress.Done, progress.Total));
     }
 
-    private void ShowResult(RunResult? result)
+    /// <summary>Works out everything that is shown: the status from the facts and the clock, the texts from both and the last result.</summary>
+    private void Show()
     {
-        switch (result?.Outcome)
+        var facts = _facts is { } known ? known with { IsRunning = IsRunning, HasBroken = known.HasBroken || _hasBroken } : null;
+        Status = facts is null ? LinkStatus.Problem : LinkHealth.StatusOf(facts, Now);
+        Overall = facts is null ? LinkStatus.Problem : LinkHealth.Overall([facts], Now) ?? LinkStatus.Problem;
+        ProgressPercent = _progress is { } p && IsRunning ? (int)(100L * p.Done / p.Total) : 0;
+        var progress = _progress is { } files ? Format(Texts.StatusCopying, files.Done, files.Total) : Texts.StatusChecking;
+        ProgressText = IsRunning && Status != LinkStatus.Working ? progress : null;
+        StatusText = Status == LinkStatus.Working ? progress : TextOf(Status, facts);
+        (Message, AnswerText, _agree) = IsRunning || _run is null ? default : Explain(facts);
+
+        var late = facts is not null && !facts.IsPaused && LinkHealth.IsLate(facts, Now)
+            ? LateText(facts, OriginalFolder, BackupFolder) : null;
+        Notice = _storeNotice is not null && late is not null ? _storeNotice + "\n\n" + late : _storeNotice ?? late;
+
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // every property
+        _update.RaiseCanExecuteChanged();
+        _answer.RaiseCanExecuteChanged();
+    }
+
+    /// <summary>The status in words, with the time of the last complete check or, when that is no news, of the last success.</summary>
+    private string TextOf(LinkStatus status, LinkFacts? facts)
+    {
+        var word = status switch
         {
-            case RunOutcome.Complete:
-                Show(StatusKind.UpToDate, WithTime(Texts.StatusUpToDate));
-                break;
-            case RunOutcome.CompleteWithSkips when result.Skipped.Count == 1:
-                Show(StatusKind.UpToDateExcept, WithTime(Texts.StatusExceptOne), Explain(result.Skipped));
-                break;
-            case RunOutcome.CompleteWithSkips:
-                Show(
-                    StatusKind.UpToDateExcept,
-                    WithTime(Format(Texts.StatusExceptMany, result.Skipped.Count)),
-                    Explain(result.Skipped));
-                break;
-            case RunOutcome.Stopped:
-                Show(StatusKind.NotChecked, Texts.StatusStopped);
-                break;
-            case RunOutcome.Held when result.Held is { } held:
-                ShowHeld(held);
-                break;
-            case RunOutcome.Failed when result.MissingBytes > 0:
-                ShowNoRoom(result);
-                break;
-            case RunOutcome.Failed:
-                Show(StatusKind.Problem, Texts.StatusProblem, Format(Texts.MessageFolderMissing, OriginalFolder, BackupFolder));
-                break;
-            case RunOutcome.NotStarted when result.Away is [var one]:
-                Show(StatusKind.Away, Texts.StatusAway, Format(Texts.MessageAwayOne, one));
-                break;
-            case RunOutcome.NotStarted when result.Away is [var one, var other, ..]:
-                Show(StatusKind.Away, Texts.StatusAway, Format(Texts.MessageAwayBoth, one, other));
-                break;
-            default:
-                Show(StatusKind.Problem, Texts.StatusProblem, Format(Texts.MessageUnexpected, BackupFolder));
-                break;
+            LinkStatus.NeedsYou => Texts.StatusNeedsYou,
+            LinkStatus.NoBackupYet => Texts.StatusNoBackupYet,
+            LinkStatus.Late => Texts.StatusLate,
+            LinkStatus.UpToDateExcept => facts?.LastRun?.Skipped switch
+            {
+                null => Texts.StatusExceptSome,
+                1 => Texts.StatusExceptOne,
+                { } count => Format(Texts.StatusExceptMany, count),
+            },
+            LinkStatus.Paused => Texts.StatusPaused,
+            LinkStatus.Away => Texts.StatusAway,
+            LinkStatus.UpToDate => Texts.StatusUpToDate,
+            _ => Texts.StatusProblem,
+        };
+        if (status is LinkStatus.UpToDate or LinkStatus.UpToDateExcept && (facts?.LastRun?.EndedUtc ?? facts?.LastSuccessUtc) is { } ended)
+        {
+            var local = Local(ended);
+            return Format(local.Date == Local(Now).Date ? Texts.StatusCheckedAt : Texts.StatusCheckedOn, word, local);
         }
+
+        return facts?.LastSuccessUtc is { } success ? Format(Texts.StatusLastSuccess, word, Local(success)) : word;
+    }
+
+    /// <summary>What happened and what to do, with the answer that can be given to it.</summary>
+    private (string? Message, string? AnswerText, Action? Agree) Explain(LinkFacts? facts)
+    {
+        if (facts is null || facts.HasBroken)
+        {
+            return (Format(Texts.MessageUnexpected, BackupFolder), null, null);
+        }
+
+        if (facts.Away.Count > 0)
+        {
+            var text = facts.Away.Count > 1
+                ? Format(Texts.MessageAwayBoth, facts.Away[0], facts.Away[1])
+                : Format(Texts.MessageAwayOne, facts.Away[0]);
+            return (text, null, null);
+        }
+
+        // The result of this session says more than what is stored of it.
+        return (facts.LastRun?.Outcome, _result) switch
+        {
+            (null, _) => (facts.LastSuccessUtc is null ? Format(Texts.MessageNeverRun, BackupFolder) : null, null, null),
+            (RunOutcome.Complete, _) => default,
+            (RunOutcome.CompleteWithSkips, { Skipped.Count: > 0 } result) => (Explain(result.Skipped), null, null),
+            (RunOutcome.CompleteWithSkips, _) => (Format(Texts.MessageSkippedBefore, BackupFolder), null, null),
+            (RunOutcome.Held, { Held: { } held }) => ExplainHeld(held),
+            (RunOutcome.Held, _) => (Format(Texts.MessageHeldBefore, BackupFolder), null, null),
+            (RunOutcome.Failed, { MissingBytes: > 0 } result) => ExplainNoRoom(result),
+            (RunOutcome.Failed, { Outcome: RunOutcome.Failed }) => (Format(Texts.MessageFolderMissing, OriginalFolder, BackupFolder), null, null),
+            (RunOutcome.Failed, _) => (Format(Texts.MessageFailedBefore, BackupFolder), null, null),
+            _ => (Texts.MessageStopped, null, null),
+        };
+    }
+
+    private string LateText(LinkFacts facts, string original, string backup)
+    {
+        var days = LinkHealth.DaysWithoutSuccess(facts, Now);
+        var next = facts.IsRunning ? Texts.LateNextStepRunning
+            : facts.Away.Count > 1 ? Texts.LateNextStepBoth
+            : facts.Away.Contains(OriginalFolder) ? Texts.LateNextStepOriginal
+            : facts.Away.Count > 0 ? Texts.LateNextStepBackup
+            : Texts.LateNextStep;
+        return Format(
+            facts.LastSuccessUtc is null ? Texts.LateNever : Texts.LateBackup, original, backup,
+            days == 1 ? Texts.DaysOne : Format(Texts.DaysMany, days), next);
+    }
+
+    /// <summary>The sentence of the attention bar, with long folder names shortened so that the next step is not cut off.</summary>
+    private string ReminderText(LinkFacts facts)
+    {
+        var longest = (LongestReminder - LateText(facts, "", "").Length) / 2;
+        return LateText(facts, Shorten(OriginalFolder), Shorten(BackupFolder));
+
+        // The drive is at the start and the folder's own name at the end.
+        string Shorten(string path) => path.Length <= longest ? path : $"{path[..3]}…{path[^(longest - 4)..]}";
     }
 
     /// <summary>Why items were skipped: exactly when all have one reason that is known, otherwise what it may be.</summary>
@@ -276,27 +436,24 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
             : Format(Texts.MessageSkippedMany, skipped.Count, first);
     }
 
-    private void ShowNoRoom(RunResult result)
+    private (string? Message, string? AnswerText, Action? Agree) ExplainNoRoom(RunResult result)
     {
         var message = Format(Texts.MessageNoRoomToStart, BackupFolder, SizeText(result.MissingBytes));
         if (_deleteKept is null || result.Offer.Count == 0)
         {
-            Show(StatusKind.Problem, Texts.StatusProblem, message);
-            return;
+            return (message, null, null);
         }
 
         var files = result.Offer.Count == 1 ? Texts.MakeRoomFilesOne : Format(Texts.MakeRoomFilesMany, result.Offer.Count);
         message += " " + Format(Texts.MakeRoomOffer, files, SizeText(result.Offer.Sum(f => f.Size)));
-        Show(StatusKind.Problem, Texts.StatusProblem, message, Format(Texts.MakeRoomButton, files), () => _deleteKept(result.Offer));
+        return (message, Format(Texts.MakeRoomButton, files), () => _deleteKept(result.Offer));
     }
 
-    private void ShowHeld(HeldChanges held)
+    private (string? Message, string? AnswerText, Action? Agree) ExplainHeld(HeldChanges held)
     {
         var files = held.Count == 1 ? Texts.HeldFilesOne : Format(Texts.HeldFilesMany, held.Count);
         var message = Format(Texts.MessageHeld, BackupFolder, files, held.Replaced.Count, held.Removed.Count);
-        Show(
-            StatusKind.NeedsYou, Texts.StatusNeedsYou, message, _agreeTo is null ? null : Format(Texts.HeldButton, files),
-            () => _agreeTo?.Invoke(held));
+        return (message, _agreeTo is null ? null : Format(Texts.HeldButton, files), () => _agreeTo?.Invoke(held));
     }
 
     /// <summary>A size as Windows writes it, rounded up so that what is asked for is enough.</summary>
@@ -315,49 +472,25 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         return $"{size.ToString("0.#", CultureInfo.CurrentCulture)} {units[unit]}";
     }
 
-    private void Show(
-        StatusKind status, string text, string? message = null, string? answerText = null, Action? agree = null)
-    {
-        AnswerText = answerText;
-        _agree = agree;
-        Status = status;
-        StatusText = text;
-        Message = message;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // every property
-        _update.RaiseCanExecuteChanged();
-        _answer.RaiseCanExecuteChanged();
-    }
+    private DateTime Now => _time.GetUtcNow().UtcDateTime;
 
-    private string WithTime(string status) => Format(Texts.StatusCheckedAt, status, _time.GetLocalNow());
+    private DateTime Local(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(utc, _time.LocalTimeZone);
 
     private static string Format(string text, params object[] values) =>
         string.Format(CultureInfo.CurrentCulture, text, values);
 
-    /// <summary>
-    /// Reports on the thread the run was started from. Unlike <see cref="Progress{T}"/> it reports at once
-    /// when there is no such thread, and only when a whole percent more is done.
-    /// </summary>
-    private sealed class ContextProgress(Action<RunProgress> show) : IProgress<RunProgress>
+    /// <summary>Reports at once, and only when a whole percent more is done.</summary>
+    private sealed class PercentProgress(Action<RunProgress> show) : IProgress<RunProgress>
     {
-        private readonly SynchronizationContext? _context = SynchronizationContext.Current;
         private long _percent = -1;
 
         public void Report(RunProgress value)
         {
             var percent = value.Total == 0 ? 0 : 100L * value.Done / value.Total;
-            if (percent == _percent)
+            if (percent != _percent)
             {
-                return;
-            }
-
-            _percent = percent;
-            if (_context is null)
-            {
+                _percent = percent;
                 show(value);
-            }
-            else
-            {
-                _context.Post(_ => show(value), null);
             }
         }
     }
