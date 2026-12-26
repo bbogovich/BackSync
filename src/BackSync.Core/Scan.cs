@@ -27,6 +27,15 @@ public enum SkipReason
 
     /// <summary>The drive has too little room left for the file (R-CPY-001.C7).</summary>
     NoRoom,
+
+    /// <summary>Two names of one folder that differ only in upper and lower case; Windows takes them for one.</summary>
+    SameName,
+
+    /// <summary>It changed after the scan; the next run deals with it (R-SYN-003.C1).</summary>
+    ChangedSince,
+
+    /// <summary>The file or folder could not be removed.</summary>
+    RemoveFailed,
 }
 
 /// <summary>A path that was left as it is, and why.</summary>
@@ -38,6 +47,9 @@ public sealed record ScanResult(bool IsPresent, IReadOnlyList<FileEntry> Entries
     /// <summary>Files that a copy which was cut off has left behind.</summary>
     public IReadOnlyList<string> Leftovers { get; init; } = [];
 
+    /// <summary>What was left out because of its name. It is not touched, so the folder that holds it stays.</summary>
+    public IReadOnlyList<string> LeftOut { get; init; } = [];
+
     /// <summary>The scan of a place that is missing or cannot be opened.</summary>
     public static ScanResult Absent { get; } = new(false, [], []);
 }
@@ -47,4 +59,8 @@ public interface IScanner
 {
     /// <summary>Lists every file and folder below <paramref name="root"/>, without opening files.</summary>
     ScanResult Scan(string root, CancellationToken cancellationToken);
+
+    /// <summary>What is at the path now, without opening it; null when nothing is. For a folder only that it is one.</summary>
+    /// <remarks>It throws an <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/> when that is not known.</remarks>
+    FileEntry? Find(string root, string path);
 }

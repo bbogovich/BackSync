@@ -15,6 +15,12 @@ internal sealed class MemoryPlaces : IScanner, IFileMover, IPlaceFolders
     /// <summary>Called before each copy, for tests that stop or fail a run.</summary>
     public Action<string>? BeforeCopy { get; set; }
 
+    /// <summary>What was replaced or removed and set aside, for each place.</summary>
+    public List<(string Root, string Path, StoredFile File)> Aside { get; } = [];
+
+    /// <summary>Paths that each scan of a place reports as skipped and does not list, with what is below them.</summary>
+    public Dictionary<string, HashSet<string>> OnlineOnly { get; } = [];
+
     /// <summary>The contents of a place; a folder has the value null.</summary>
     public SortedDictionary<string, StoredFile?> this[string root]
     {
@@ -70,13 +76,27 @@ internal sealed class MemoryPlaces : IScanner, IFileMover, IPlaceFolders
         return text.ToString();
     }
 
-    public ScanResult Scan(string root, CancellationToken cancellationToken) =>
-        _places.TryGetValue(root, out var place)
-            ? new ScanResult(
-                true,
-                [.. place.Select(p => new FileEntry(p.Key, p.Value is null, p.Value?.Contents.Length ?? 0, p.Value?.ModifiedUtc ?? default))],
-                [])
-            : ScanResult.Absent;
+    public ScanResult Scan(string root, CancellationToken cancellationToken)
+    {
+        if (!_places.TryGetValue(root, out var place))
+        {
+            return ScanResult.Absent;
+        }
+
+        var skipped = OnlineOnly.GetValueOrDefault(root, []);
+        return new ScanResult(
+            true,
+            [.. place.Where(p => !skipped.Contains(p.Key)).Select(p => Entry(p.Key, p.Value))],
+            [.. skipped.Where(place.ContainsKey).Select(p => new SkippedPath(p, SkipReason.OnlineOnly))]);
+    }
+
+    public FileEntry? Find(string root, string path) =>
+        !this[root].TryGetValue(path, out var file) ? null
+        : OnlineOnly.GetValueOrDefault(root, []).Contains(path) ? Entry(path, file) with { Attributes = FileAttributes.Offline }
+        : Entry(path, file);
+
+    private static FileEntry Entry(string path, StoredFile? file) =>
+        new(path, file is null, file?.Contents.Length ?? 0, file?.ModifiedUtc ?? default);
 
     public void CreateFolder(string root, string path)
     {
@@ -102,11 +122,34 @@ internal sealed class MemoryPlaces : IScanner, IFileMover, IPlaceFolders
         }
 
         var file = this[fromRoot][path]!;
+        if (this[toRoot].TryGetValue(path, out var old))
+        {
+            Aside.Add((toRoot, path, old!));
+        }
+
         this[toRoot][path] = file;
         return new CopiedFile(file.Contents.Length, file.ModifiedUtc, file.ModifiedUtc, "");
     }
 
-    public void RemoveFile(string root, string path, SetAsideRule rule) => throw new NotSupportedException();
+    public void RemoveFile(string root, string path, SetAsideRule rule)
+    {
+        WrittenRoots.Add(root);
+        Aside.Add((root, path, this[root][path]!));
+        this[root].Remove(path);
+    }
+
+    public void RemoveFolder(string root, string path)
+    {
+        WrittenRoots.Add(root);
+        if (this[root].Keys.Any(k => k.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new IOException("The folder is not empty.");
+        }
+
+        this[root].Remove(path);
+    }
+
+    public string Hash(string root, string path, CancellationToken cancellationToken) => this[root][path]!.Contents;
 
     public void DeleteLeftover(string root, string path) => throw new NotSupportedException();
 }

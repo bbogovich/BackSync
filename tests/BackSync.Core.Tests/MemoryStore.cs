@@ -1,9 +1,13 @@
 namespace BackSync.Core.Tests;
 
-/// <summary>A store that keeps places only.</summary>
+/// <summary>A store that keeps places, and baselines in the way the real one does.</summary>
 internal sealed class MemoryStore : IStore
 {
     private readonly Dictionary<Guid, Place> _places = [];
+    private readonly Dictionary<Guid, SortedDictionary<string, BaselineEntry>> _baselines = [];
+
+    /// <summary>Called before each change to a baseline, for tests that end a run there.</summary>
+    public Action? BeforeWrite { get; set; }
 
     public IReadOnlyList<Place> GetPlaces() => [.. _places.Values];
 
@@ -13,11 +17,25 @@ internal sealed class MemoryStore : IStore
 
     public void SaveTask(SyncTask task) => throw new NotSupportedException();
 
-    public IReadOnlyList<BaselineEntry> GetBaseline(Guid linkId) => throw new NotSupportedException();
+    public IReadOnlyList<BaselineEntry> GetBaseline(Guid linkId) => [.. Of(linkId).Values];
 
-    public void SaveBaseline(Guid linkId, IEnumerable<BaselineEntry> entries) => throw new NotSupportedException();
+    public void SaveBaseline(Guid linkId, IEnumerable<BaselineEntry> entries)
+    {
+        BeforeWrite?.Invoke();
+        foreach (var entry in entries)
+        {
+            Of(linkId)[entry.Path] = entry;
+        }
+    }
 
-    public void RemoveFromBaseline(Guid linkId, IEnumerable<string> paths) => throw new NotSupportedException();
+    public void RemoveFromBaseline(Guid linkId, IEnumerable<string> paths)
+    {
+        BeforeWrite?.Invoke();
+        foreach (var path in paths)
+        {
+            Of(linkId).Remove(path);
+        }
+    }
 
     public void StartRun(Guid runId, Guid linkId, DateTime startedUtc) => throw new NotSupportedException();
 
@@ -27,5 +45,15 @@ internal sealed class MemoryStore : IStore
 
     public void Dispose()
     {
+    }
+
+    private SortedDictionary<string, BaselineEntry> Of(Guid linkId)
+    {
+        if (!_baselines.TryGetValue(linkId, out var baseline))
+        {
+            _baselines[linkId] = baseline = new(StringComparer.OrdinalIgnoreCase);
+        }
+
+        return baseline;
     }
 }

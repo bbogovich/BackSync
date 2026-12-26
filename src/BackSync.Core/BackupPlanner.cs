@@ -20,7 +20,7 @@ public sealed record BackupPlan(IReadOnlyList<PlanAction> Actions, IReadOnlyList
 public static class BackupPlanner
 {
     // FAT and exFAT store times less exactly than NTFS does.
-    private static readonly TimeSpan TimeTolerance = TimeSpan.FromSeconds(2);
+    internal static readonly TimeSpan TimeTolerance = TimeSpan.FromSeconds(2);
 
     /// <summary>Plans what makes the backup hold every file of the original. Files only the backup has are left alone.</summary>
     public static BackupPlan Plan(ScanResult original, ScanResult backup)

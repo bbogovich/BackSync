@@ -6,11 +6,11 @@ namespace BackSync.Core;
 public sealed class FolderScanner(IFolderLister lister) : IScanner
 {
     // FILE_ATTRIBUTE_OFFLINE, _RECALL_ON_OPEN and _RECALL_ON_DATA_ACCESS: reading the file would fetch its contents.
-    private const FileAttributes OnlineOnly = FileAttributes.Offline | (FileAttributes)0x40000 | (FileAttributes)0x400000;
+    internal const FileAttributes OnlineOnly = FileAttributes.Offline | (FileAttributes)0x40000 | (FileAttributes)0x400000;
 
     // BackSync's own folders and files, and what programs, Windows and Mac make for themselves (R-SCN-001.C3).
     // The marker is among them: a copied one would make two folders look like one place.
-    private static readonly string[] LeftOut =
+    private static readonly string[] LeftOutNames =
     [
         PlaceMarker.FolderName, ".backsync-drive", "BackSync Checkpoints", "*" + FileMover.PartSuffix,
         "~$*", "*.tmp", "Thumbs.db", "desktop.ini", ".DS_Store", "._*", "$RECYCLE.BIN", "System Volume Information",
@@ -27,6 +27,7 @@ public sealed class FolderScanner(IFolderLister lister) : IScanner
         var entries = new List<FileEntry>();
         var skipped = new List<SkippedPath>();
         var leftovers = new List<string>();
+        var leftOut = new List<string>();
         var folders = new Stack<(string Folder, string Path)>();
         folders.Push((root, ""));
 
@@ -53,11 +54,15 @@ public sealed class FolderScanner(IFolderLister lister) : IScanner
             {
                 var path = next.Path.Length == 0 ? item.Name : next.Path + "/" + item.Name;
                 var isFolder = item.Attributes.HasFlag(FileAttributes.Directory);
-                if (LeftOut.Any(pattern => FileSystemName.MatchesSimpleExpression(pattern, item.Name)))
+                if (LeftOutNames.Any(pattern => FileSystemName.MatchesSimpleExpression(pattern, item.Name)))
                 {
                     if (!isFolder && !item.IsLink && item.Name.EndsWith(FileMover.PartSuffix, StringComparison.OrdinalIgnoreCase))
                     {
                         leftovers.Add(path);
+                    }
+                    else
+                    {
+                        leftOut.Add(path);
                     }
 
                     continue;
@@ -83,6 +88,27 @@ public sealed class FolderScanner(IFolderLister lister) : IScanner
             }
         }
 
-        return new ScanResult(true, entries, skipped) { Leftovers = leftovers };
+        return new ScanResult(true, entries, skipped) { Leftovers = leftovers, LeftOut = leftOut };
+    }
+
+    /// <inheritdoc/>
+    public FileEntry? Find(string root, string path)
+    {
+        var full = Paths.Full(root, path);
+        try
+        {
+            var attributes = File.GetAttributes(full);
+            if (attributes.HasFlag(FileAttributes.Directory))
+            {
+                return new FileEntry(path, true, 0, default, attributes);
+            }
+
+            var file = new FileInfo(full);
+            return new FileEntry(path, false, file.Length, file.LastWriteTimeUtc, attributes);
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return null;
+        }
     }
 }

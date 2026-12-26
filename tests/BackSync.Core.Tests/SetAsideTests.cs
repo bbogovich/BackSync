@@ -147,6 +147,41 @@ public sealed class SetAsideTests : IDisposable
         Assert.Equal(["1", "2", "3"], _mover.SetAside.List(_backup).Select(f => Read($".backsync/removed/{f.Folder}/a")).Order());
     }
 
+    /// <summary>TC-1 (C8): a path that leads through a link inside the set-aside files is none, wherever the link leads.</summary>
+    [Fact]
+    public void ARecordThatLeadsThroughALinkIsIgnored()
+    {
+        Write(_original, "precious", "x");
+        Write(_backup, "b", "b");
+        _mover.RemoveFile(_backup, "b", _rule);
+        var removed = Path.Combine(_backup, ".backsync", "removed");
+        var folder = Assert.Single(_mover.SetAside.List(_backup)).Folder;
+        try
+        {
+            Directory.CreateSymbolicLink(Path.Combine(removed, folder, "link"), _original);
+            File.CreateSymbolicLink(Path.Combine(removed, folder, "file"), Path.Combine(_original, "precious"));
+        }
+        catch (IOException) when (OperatingSystem.IsWindows())
+        {
+            return; // Windows lets only administrators and developers make links
+        }
+
+        var list = Path.Combine(removed, folder + ".jsonl");
+        var line = File.ReadAllText(list);
+        foreach (var path in (string[])["link/precious", "file"])
+        {
+            File.AppendAllText(list, line.Replace("\"b\"", $"\"{path}\"", StringComparison.Ordinal));
+        }
+
+        var kept = Assert.Single(_mover.SetAside.List(_backup));
+        Assert.Equal("b", kept.Path);
+        Assert.Throws<FileNotFoundException>(() => _mover.SetAside.BringBack(_backup, kept with { Path = "link/precious" }, _rule));
+        _mover.SetAside.Delete(_backup, [kept with { Path = "link/precious" }, kept with { Path = "file" }]);
+        _mover.SetAside.Expire(_backup, Noon.AddDays(99), _ => 30);
+
+        Assert.Equal("x", File.ReadAllText(Path.Combine(_original, "precious")));
+    }
+
     /// <summary>The list is read from a drive that others can write to: a path in it never leads out of the set-aside files.</summary>
     [Theory]
     [InlineData("../../../precious")]

@@ -3,7 +3,7 @@ using System.Text;
 
 namespace BackSync.Core;
 
-/// <summary>The only way to change a place (A-COPY-1).</summary>
+/// <summary>The only way to change a place, or to read the files in it (A-COPY-1).</summary>
 public interface IFileMover
 {
     /// <summary>Makes the folder <paramref name="path"/> below <paramref name="root"/>; an empty path is the place itself, for BackSync's own folders.</summary>
@@ -16,6 +16,13 @@ public interface IFileMover
 
     /// <summary>Takes a file out of the place: it is set aside, or deleted when the rule keeps nothing.</summary>
     void RemoveFile(string root, string path, SetAsideRule rule);
+
+    /// <summary>Removes a folder that is empty; it fails when the folder holds anything.</summary>
+    void RemoveFolder(string root, string path);
+
+    /// <summary>Reads a file and returns the SHA-256 of its contents, in hexadecimal digits.</summary>
+    /// <exception cref="FileInUseException">Another program has the file open for writing.</exception>
+    string Hash(string root, string path, CancellationToken cancellationToken);
 
     /// <summary>Deletes what is left of a copy that was cut off, if that is possible.</summary>
     void DeleteLeftover(string root, string path);
@@ -69,10 +76,7 @@ public sealed class FileMover : IFileMover
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
-            // Fails when another program has the file open for writing, so half-saved contents are never copied.
-            using var source = new FileStream(
-                Paths.Full(fromRoot, path), FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 1,
-                FileOptions.SequentialScan);
+            using var source = OpenToRead(fromRoot, path);
             try
             {
                 var (size, modified, hash) = WritePart(source, part, cancellationToken);
@@ -106,6 +110,33 @@ public sealed class FileMover : IFileMover
             {
                 _files.Delete(Paths.Full(root, path));
             }
+        }
+        catch (IOException e) when (IsInUse(e))
+        {
+            throw new FileInUseException(e);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void RemoveFolder(string root, string path) => _files.DeleteFolder(Paths.Full(root, path));
+
+    /// <inheritdoc/>
+    public string Hash(string root, string path, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        try
+        {
+            using var source = OpenToRead(root, path);
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            var buffer = new byte[(int)Math.Clamp(source.Length, 1, ChunkSize)];
+            int count;
+            while ((count = source.Read(buffer)) > 0)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                hash.AppendData(buffer, 0, count);
+            }
+
+            return Convert.ToHexString(hash.GetHashAndReset());
         }
         catch (IOException e) when (IsInUse(e))
         {
@@ -167,6 +198,11 @@ public sealed class FileMover : IFileMover
             throw;
         }
     }
+
+    /// <summary>Fails when another program has the file open for writing, so half-saved contents are never read.</summary>
+    private static FileStream OpenToRead(string root, string path) => new(
+        Paths.Full(root, path), FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 1,
+        FileOptions.SequentialScan);
 
     /// <summary>
     /// Writes the contents under the temporary name and through to the drive. The source is closed as soon as it is
