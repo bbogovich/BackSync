@@ -60,7 +60,6 @@ code is behind them.
   not exist, so the card has no link.
 - R-PLC-004 is written and tested with a made-up Windows, but **it cannot be reached yet**: the menu and the cards list
   only drives that a task uses, and no task can use one. Its limits:
-  - When BackSync's own work does not end within 20 seconds, the text says that another program uses the drive.
   - While Windows waits for the answer to "Safely remove", the window can stand still for up to 5 seconds.
   - The two-way sync stops for a drive as the backup does, but no task runs it yet.
 - Pausing: the status "Paused" has its rule, word and icon, but nothing can pause a task yet, and a run does not ask.
@@ -85,16 +84,22 @@ code is behind them.
   of each. Home names the first one, and one exact reason only when all are in use or all lack room. Names that are not allowed and files that are too large have their own sentence.
 - Two computers that back up to the same folder at the same time can delete each other's unfinished copies. The file is
   then skipped and copied by a later run.
-- The navigation, "Pause everything", notifications other than that the backup is late and that a drive can be unplugged, settings and the assistant for a new task.
+- R-UI-002: its notifications, texts and the message about an unexpected error are written. Its limits:
+  - A notification about questions on files opens Home, not the question, because their dialog does not exist
+    (DLG-SAFE-01).
+  - That a problem or a question was told is remembered until BackSync ends; after a restart it can be told again the same
+    day.
+  - The icons do not grow with the text size of Windows.
+- The navigation, "Pause everything", settings and the assistant for a new task.
 
 ## Not yet checked on Windows
 
 The code was written and compiled on macOS. The engine and the states of the window have automated tests; the window,
-the icon, the notification, the refresh after sleep, the dialog, the single instance, the button that makes room or answers the first run, the dialog about a drive, the window of the drives and
+the icon, the notification, the refresh after sleep, the dialogs, the text size, the message about an unexpected error, the single instance, the button that makes room or answers the first run, the dialog about a drive, the window of the drives and
 places, the notices about devices and the network, the release of a drive with its button, menu entries and notification, the lock of BitLocker, the errors of a real NAS, the sign-in dialog, the list of
 external drives with `tools/BackSync.Drives`, the question for the address behind a drive letter, the one whether an item is a link and the one for the free room have only been compiled. That Windows refuses to
 open a file in use is known from its documentation; the tests ran against the locks of macOS. R-RUN-001.TC-M1, R-DAT-001.TC-M1 (a day of recording the network), R-SCN-001.TC-M1,
-R-PLC-002.TC-M1 and R-PLC-004.TC-M1 have not been run. To check:
+R-PLC-002.TC-M1, R-PLC-004.TC-M1 and R-UI-002.TC-M1 have not been run. To check:
 
 1. Closing and minimising the window leave the icon, and a click on it opens the window (C2).
 2. "Stop BackSync" asks, and during a large copy leaves no `.backsync-part` file (C3).
@@ -205,8 +210,9 @@ R-PLC-002.TC-M1 and R-PLC-004.TC-M1 have not been run. To check:
     line has its own icon and words, and long names and sentences fit at 150% (SCR-HOME-01.E2).
 63. With two drives that both ask, Narrator names the folder of each button, the keyboard reaches both, and the focus stays
     when a run ends. A change of the status in a line may not be read aloud; only that of the task is announced.
-64. Two backups that turn late together give two notifications. It is not confirmed that Windows shows both one after
-    the other.
+64. Two backups that turn late together give two notifications, the second 10 seconds after the first. The documentation of
+    [`NOTIFYICONDATAW`](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/ns-shellapi-notifyicondataw) (read on
+    26 December 2026) says that Windows shows one at a time and keeps the next waiting.
 65. Two real drives connected in turn for some days each equal the original, and the one that is away shows its last date
     (R-BAK-002.V1, F-BAK-2.AC1).
 66. Unplugging the drive that is being updated ends its run, and the other drive is still updated (R-BAK-002.C2).
@@ -233,4 +239,19 @@ R-PLC-002.TC-M1 and R-PLC-004.TC-M1 have not been run. To check:
     above it (R-SAF-003.C1, C2).
 76. How long the check takes with a NAS that sleeps or is away: it looks for markers in the folders above and below.
 
-Points 14 to 16, 28 to 30, 43 to 70 and 73 to 76 need a small test program, or the dialog in which a folder is chosen.
+77. Every window and dialog can be used with the keyboard alone, in a sensible order and with a visible focus: Home, "Drives
+    and places", the dialog about a drive, "Stop BackSync?" and "Something went wrong" (R-UI-002.C5, TC-M1).
+78. Narrator reads a name for every control, the state as a word, and the title of each dialog (R-UI-002.C5).
+79. In each contrast theme all texts, icons, borders and the focus can be seen (R-UI-002.C5).
+80. With the text size of Windows at 150%, 200% and 225% nothing is cut off, the dialogs scroll, and a change is taken over
+    while BackSync runs.
+81. A debug build started with `--fail` shows "Something went wrong" and goes on; "Technical details" opens and can be
+    copied; the log has the kind, the numbers and the methods, and no text of the error (R-UI-002.C6, C7).
+82. An error at the start and one on another thread show that BackSync has to stop, and it ends after the button is clicked.
+    No test causes these yet.
+83. A click on a notification opens Home, "Drives and places" or the dialog about the drive, also when the window was closed
+    or minimised (R-UI-002.C4), and a click on an older one in the notification centre does no harm.
+84. The notifications for a problem, for a backup that caught up and for the first run that waits appear once, and are not
+    cut off (R-UI-002.C3).
+
+Points 14 to 16, 28 to 30, 43 to 70, 73 to 76 and part of 83 and 84 need a small test program, or the dialog in which a folder is chosen.

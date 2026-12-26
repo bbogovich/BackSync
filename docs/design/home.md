@@ -147,6 +147,61 @@ VStack(alignment: .leading, spacing: 14) {
 
 - entry: "Stop BackSync" in the menu of SCR-HOME-02
 
+### DLG-HOME-02 Something went wrong { #dlg-home-02 }
+
+**Kind:** dialog · **Use cases:** — · **Status:** draft
+
+**Purpose.**
+
+The last resort, so that BackSync never ends without a word (UXR-GEN-003). What is known to go wrong, such as a full drive or a file in use, has its own text on Home and never comes here.
+
+The text of the error can name a file or a folder. It is therefore shown here, to the person whose files they are, and not written to the log.
+
+<div class="mock" style="--w:554;--h:330" markdown="1">
+
+**Mockup.**
+
+```mockitdown
+import WinUI
+import "backsync/shell"
+@Screen(title: "Something went wrong", id: "DLG-HOME-02", device: .desktop, chrome: "windows", window: "dialog")
+
+VStack(alignment: .leading, spacing: 14) {
+  Text("Something went wrong").font(.title2).bold().id("E1")
+  Text("BackSync ran into an unexpected error in its window, and goes on running. Look at Home to see whether your backups are up to date. If this happens again, stop BackSync and start it again.").id("E2")
+  DisclosureGroup("Technical details") {
+    Text("InvalidOperationException 0x80131509: …")
+  }
+  .id("E3")
+  HStack(spacing: 8) {
+    Spacer()
+    Button("Close this message").buttonStyle(.accent).id("E4")
+  }
+  .frame(width: 472)
+}
+.padding(24).frame(width: 520)
+```
+
+</div>
+
+**States.**
+
+- state has to stop: BackSync cannot go on → E2 says that nothing is copied until it is started again, and E4 is "Stop BackSync"
+- state one at a time: another error arises while the dialog is open → it goes to the log only, unless BackSync has to stop
+
+**Elements.**
+
+| Element | Content source | Behaviour |
+|---|---|---|
+| Title | — | "Something went wrong", with the icon for a problem |
+| Message | — | what happened and what to do: BackSync ran into an unexpected error in its window and goes on running; look at Home to see whether the backups are up to date, and if it happens again, stop BackSync and start it again |
+| Technical details | closed | opens to the kind, the number and the text of the error, and where the log is; the text can be copied |
+| Close this message | — | closes the dialog; Enter and Escape do the same |
+
+**Entry and exit.**
+
+- entry: an error in BackSync that nothing else explains, also while its window is closed
+
 ### SCR-HOME-01 Home { #scr-home-01 }
 
 **Kind:** screen · **Use cases:** [UC-HOME-01](#uc-home-01), [UC-SETUP-01](setup.md#uc-setup-01), [UC-SETUP-02](setup.md#uc-setup-02), [UC-SETUP-03](setup.md#uc-setup-03), [UC-TASK-01](task.md#uc-task-01), [UC-PLACE-01](places.md#uc-place-01), [UC-PLACE-03](places.md#uc-place-03), [UC-SAFE-01](safety.md#uc-safe-01), [UC-SET-01](settings.md#uc-set-01) · **Status:** draft

@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.4.16 | 2026-12-26 | `REQ.UI` | What the log leaves out, as built (#16) |
 | 0.4.15 | 2026-12-26 | `REQ.SAF` | As built (#15): folder pairs that cannot work |
 | 0.4.14 | 2026-12-26 | `REQ.CPY` | As built (#14): names are judged by the rules of Windows and compared in one Unicode form, and what a drive cannot hold is skipped and never taken for deleted |
 | 0.4.13 | 2026-12-26 | `REQ.BAK` | Back up to several drives, each with its own memory, date, reminder and first run (#13) |

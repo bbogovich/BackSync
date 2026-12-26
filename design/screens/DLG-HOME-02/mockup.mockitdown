@@ -1,0 +1,18 @@
+import WinUI
+import "backsync/shell"
+@Screen(title: "Something went wrong", id: "DLG-HOME-02", device: .desktop, chrome: "windows", window: "dialog")
+
+VStack(alignment: .leading, spacing: 14) {
+  Text("Something went wrong").font(.title2).bold().id("E1")
+  Text("BackSync ran into an unexpected error in its window, and goes on running. Look at Home to see whether your backups are up to date. If this happens again, stop BackSync and start it again.").id("E2")
+  DisclosureGroup("Technical details") {
+    Text("InvalidOperationException 0x80131509: …")
+  }
+  .id("E3")
+  HStack(spacing: 8) {
+    Spacer()
+    Button("Close this message").buttonStyle(.accent).id("E4")
+  }
+  .frame(width: 472)
+}
+.padding(24).frame(width: 520)

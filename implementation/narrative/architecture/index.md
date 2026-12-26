@@ -6,11 +6,11 @@
 | `src/BackSync.Store` | `net10.0` | A-STORE-1 | [the store](store.md): the database, its layouts and the log |
 | `src/BackSync.Presentation` | `net10.0` | A-UI-1 | [the state and the texts](app.md) of the interface, without any reference to it |
 | `src/BackSync.Windows` | `net10.0-windows` | A-WIN-1 | calls to Windows; so far the single running instance, the address behind a drive letter, which items of a folder are links, the free room of a drive, the connected external partitions with their serial numbers and whether they are locked, the notices about devices and the network, the release of a drive, and the sign-in dialog |
-| `src/BackSync` | `net10.0-windows`, WPF | A-UI-1 | [the windows, the dialogs and the icon](app.md) |
+| `src/BackSync` | `net10.0-windows10.0.19041.0`, WPF | A-UI-1 | [the windows, the dialogs and the icon](app.md) |
 | `tools/BackSync.Drives` | `net10.0-windows` | | a console program that lists what Windows reports about each drive; it uses `BackSync.Windows` and is not shipped |
 | `tests/BackSync.Core.Tests` | `net10.0` | | the engine, the places and the drives, on places in memory and on temporary folders |
 | `tests/BackSync.Store.Tests` | `net10.0` | | the store, on real files; it ends `tests/BackSync.Store.Writer` by force 200 times |
-| `tests/BackSync.Presentation.Tests` | `net10.0` | | the states of the window, and the words used |
+| `tests/BackSync.Presentation.Tests` | `net10.0` | | the states of the window, the notifications, the words used, and the XAML files read as text |
 
 ```mermaid
 flowchart LR
@@ -25,3 +25,6 @@ flowchart LR
 
 The specification puts the interface in one element, A-UI-1. In the code it is two projects, so that everything except
 the drawing of the window is tested without Windows.
+
+`src/BackSync` names a version of Windows in its target to read the text size that the user has set (`UISettings`). This adds
+about 25 MB of Microsoft's own libraries to the output, and no package.

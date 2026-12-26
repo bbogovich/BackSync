@@ -2,15 +2,16 @@
 id: R-UI-002
 title: Words, messages and access
 status: active
-version: 0.2.0
-rev: 0
+version: 0.4.16
+rev: 1
 page: REQ.UI
 slot: reqs
 order: 150
 source: [F-SET-1.AC1, F-RUN-1.C3, F-RUN-1.AC3, F-HLT-1.AC2]
 constrained_by: [A-UI-1]
-design: [UXR-GEN-001, UXR-GEN-002, UXR-GEN-003, UXR-GEN-004]
-hash: d1ca8729b959
+design: [UXR-GEN-001, UXR-GEN-002, UXR-GEN-003, UXR-GEN-004, DLG-HOME-02]
+hash: a6b97a9f3e3c
+refs: [A-UI-1, UXR-GEN-001, UXR-GEN-004]
 ---
 
 C1: All visible text MUST come from one catalogue, and none of it MUST contain a word that UXR-GEN-001 forbids.
@@ -19,4 +20,5 @@ C3: A-UI-1 MUST send only the notifications UXR-GEN-004 allows, and MUST combine
 C4: Clicking a notification MUST open the question or place it is about, also when the window was closed.
 C5: Every control MUST have an accessible name and be reachable by keyboard, and every status MUST have an icon and a word.
 C6: A-UI-1 MUST write unexpected errors to a log file and show a message with a next step instead of ending without a word.
+C7: Of an unexpected error the log MUST hold its kind, its numbers and where in the code it arose, and MUST NOT hold its text or the name of a file, a folder or a person.
 V1: A test reads the catalogue and fails on a forbidden word or an incomplete message.

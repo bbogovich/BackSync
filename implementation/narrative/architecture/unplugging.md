@@ -22,21 +22,21 @@ sequenceDiagram
 |---|---|
 | `DriveWork.Begin` | every piece of work with files on a drive holds a `DriveJob`: the setup of the folders, a run, deleting set-aside files. It returns none while a drive of the work is being released or was released (C1, C5) |
 | `DriveJob.NoNewFile`, `Now` | finish the current file and stop; give the current file up as well |
-| `DriveWork.Unplug` | the steps above. It answers released, in use or not connected, and can take more than 20 seconds |
+| `DriveWork.Unplug` | the steps above. It answers released, in use, in use by BackSync itself or not connected, and can take more than 20 seconds |
 | `DriveRegistry.LetGo`, `Hold`, `UseAgain` | which drives are left alone, and until when |
 | `IDriveRemoval`, `DriveRemoval` | asks Windows to eject, and hears its announcement of a removal |
 | `PlaceState.Released` | "Can be unplugged", until the drive arrives again |
-| `PlacesViewModel.UnplugAsync` | the state on the card, and the events for the notification (`Released`) and for the window (`Refused`) |
+| `PlacesViewModel.UnplugAsync` | the state on the card, the text that says whether another program or BackSync itself still uses the drive (SCR-PLACE-01.S10, S11), and the events for the notification (`Released`) and for the window (`Refused`) |
 
 ## From BackSync
 
 1. No new work starts on any partition of the device, and a run on it starts no new file (C1, C7).
 2. After 10 seconds the current file is given up. A run has 10 more to delete its unfinished copy. If it still goes on,
-   Windows is not asked and the drive counts as in use (C10); the text then speaks of another program, although it is
-   BackSync itself.
+   Windows is not asked and the drive counts as in use (C10), as `InUseByBackSync`; the text then says that BackSync itself
+   has not let go yet.
 3. `LetGo` asks Windows under the lock that every look at a drive takes, so that no look has a handle open (C2, C9).
-4. Only a confirmation counts as released (C3). Anything else, an error too, makes the drive usable again (C8). What
-   Windows answered, and the name it gives for whoever refuses, goes to the log.
+4. Only a confirmation counts as released (C3). Anything else, an error too, makes the drive usable again (C8). The
+   numbers of the result and of the reason go to the log, but not the name that Windows gives for whoever refuses.
 
 A run that was stopped ends like one that lost its folder: what was copied stays recorded, and nothing as deleted.
 

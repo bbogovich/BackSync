@@ -1,8 +1,8 @@
 ---
 title: "Requirements: Interface"
-spec_version: 0.4.1
+spec_version: 0.4.16
 status: draft
-updated: 2026-12-25
+updated: 2026-12-26
 page_id: REQ.UI
 ---
 
@@ -47,12 +47,15 @@ page_id: REQ.UI
 | C4 | Clicking a notification MUST open the question or place it is about, also when the window was closed. |
 | C5 | Every control MUST have an accessible name and be reachable by keyboard, and every status MUST have an icon and a word. |
 | C6 | A-UI-1 MUST write unexpected errors to a log file and show a message with a next step instead of ending without a word. |
+| C7 | Of an unexpected error the log MUST hold its kind, its numbers and where in the code it arose, and MUST NOT hold its text or the name of a file, a folder or a person. |
 | V1 | A test reads the catalogue and fails on a forbidden word or an incomplete message. |
 
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.16 | 2026-12-26 | as built (#16): texts name the place, a notification before a question, and what the log leaves out |
 | 0.4.1 | 2026-12-25 | Choose a NAS folder by its network path (#33) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.1 | 2026-12-25 | Choose a NAS folder by its network path (#33) |
 | 0.2.0 | 2026-12-25 | Page created |

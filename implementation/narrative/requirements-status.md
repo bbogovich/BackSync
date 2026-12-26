@@ -4,7 +4,7 @@
 
 Specification .. A requirement is **outdated** when the specification changed it after the version recorded here; `vio-docs ledger diff <ID>` shows the clauses to apply.
 
-## Partly implemented (5)
+## Partly implemented (6)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -13,8 +13,9 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-DAT-001 | What is stored, and where | 0.2.0 | 0.2.0 | 2026-12-26 | #3 |
 | R-RUN-001 | In the background | 0.2.0 | 0.2.0 | 2026-12-26 | #2 |
 | R-SAF-003 | Folder pairs that cannot work | 0.4.15 | 0.4.15 | 2026-12-26 | #15 |
+| R-UI-002 | Words, messages and access | 0.4.16 | 0.4.16 | 2026-12-26 | #16 |
 
-## Not started (14)
+## Not started (13)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -31,7 +32,6 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-SCN-002 | When to look again | — | 0.2.0 |  |  |
 | R-SYN-002 | The first match | — | 0.2.0 |  |  |
 | R-UI-001 | Setting up a task | — | 0.4.1 |  |  |
-| R-UI-002 | Words, messages and access | — | 0.2.0 |  |  |
 
 ## Implemented (11)
 

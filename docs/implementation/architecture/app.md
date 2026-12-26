@@ -1,20 +1,22 @@
 # App
 
 Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the single instance of A-WIN-1 in
-`src/BackSync.Windows`; implements R-RUN-001.C2, C3, C4 and C7, and R-HLT-001 together with `LinkHealth` in
+`src/BackSync.Windows`; implements R-UI-002, R-RUN-001.C2, C3, C4 and C7, and R-HLT-001 together with `LinkHealth` in
 [the engine](engine.md#status-and-lateness-r-hlt-001). It also asks the questions of R-PLC-002 and shows what [the watcher](watching.md) finds.
 
 | Symbol | What it does |
 |---|---|
 | `App` | puts the parts together. It ends only when told to, so closing the window ends nothing (C2) |
 | `MainWindow` | Home (SCR-HOME-01) with one task. Closing hides it |
-| `TrayIcon` | the icon, its tooltip and its menu (SCR-HOME-02), with the `NotifyIcon` of Windows Forms (ADR-1), which adds itself again when Windows restarts the taskbar (C7); it also shows the notifications that the backup is late and that a drive can be unplugged; a click opens Home or "Drives and places". The menu is filled when it opens, with one entry "Unplug …" for each connected drive |
+| `TrayIcon` | the icon, its tooltip and its menu (SCR-HOME-02), with the `NotifyIcon` of Windows Forms (ADR-1), which adds itself again when Windows restarts the taskbar (C7); it also shows what `Notifier` hands it, and passes a click back. The menu is filled when it opens, with one entry "Unplug …" for each connected drive |
 | `StopDialog` | asks before the app ends (DLG-HOME-01) |
 | `DriveDialog`, `DriveDialogViewModel` | "What is this drive?" (DLG-PLACE-01), in its three states |
 | `PlacesWindow`, `PlacesViewModel` | "Drives and places" (SCR-PLACE-01), opened with a button on Home; Esc closes it. "Unplug" is described in [Unplugging](unplugging.md) |
-| `HomeViewModel` | the status of the task, which is the most serious one of its destinations, the attention bar, the hourly look and the reminder, the progress and the command "Update now" for both the window and the icon; the tries again for files in use |
+| `HomeViewModel` | the status of the task, which is the most serious one of its destinations, the attention bar, the hourly look, what there is to [notify](#notifications-r-ui-002c3-c4), the progress and the command "Update now" for both the window and the icon; the tries again for files in use |
 | `BackupLine` | one [destination](#several-destinations-r-bak-002) on Home: its status, the words, the sentence, and the one button that answers: make room, go on with the first run, or sign in to the NAS |
-| `Texts` | every visible text, from `Texts.resx`; a test looks for the words that UXR-GEN-001 forbids |
+| `Texts`, `ProblemText` | every visible text, from `Texts.resx`; see [Texts](#texts-r-ui-002c1-c2) |
+| `Notification`, `Notifier` | what may be told beside the clock, and one after the other |
+| `ErrorDialog`, `ErrorViewModel` | "Something went wrong" (DLG-HOME-02), for an [unexpected error](#unexpected-errors-r-ui-002c6-c7) |
 | `SingleInstance` | a named event of the Windows session. A second start sets it and ends; the first then shows its window (C4) |
 
 ## Starting
@@ -27,7 +29,51 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 | was damaged | the attention bar says so until BackSync is stopped (SCR-HOME-01.S6, R-DAT-001.C3) |
 | written by a newer version, or cannot be opened | the attention bar says why, and nothing can be started (SCR-HOME-01.S7, R-DAT-001.C8) |
 
-The error itself is never shown; it goes to the log, as does an unexpected error of a backup.
+Home never shows the error itself; it is noted in the log, as is an unexpected error of a backup.
+
+## Texts (R-UI-002.C1, C2)
+
+`Texts.resx` is the only source of visible text. A problem is a `ProblemText` of three entries, `.What`, `.About` and
+`.Do`, and `With` puts them together, so a message cannot be written without saying what it concerns and what to do.
+`TextsTests` reads the whole catalogue and fails on a word that UXR-GEN-001 forbids or on a missing part. `ScreensTests`
+reads the XAML files and fails on a text written there, on a control without a name, and on a fixed font size.
+
+The log and the console program `tools/BackSync.Drives` are not part of the catalogue.
+
+## Notifications (R-UI-002.C3, C4)
+
+`Notification.Kind` has the four kinds that UXR-GEN-004 allows and no other, so nothing else can be told.
+
+| Kind | Told when | A click opens |
+|---|---|---|
+| `Question` | a run left questions (one notification for all of them), the first run waits for an answer, or a drive has to be identified while the window is closed or minimised | the dialog about the drive, otherwise Home |
+| `LateOrProblem` | a backup is late, or could not be finished | Home |
+| `CaughtUp` | a backup that was away is up to date again | Home |
+| `CanBeUnplugged` | Windows has released a drive | "Drives and places" |
+
+- **One after the other.** Windows does not tell which notification was clicked. `Notifier` therefore shows the next one
+  10 seconds after the one before, and a click belongs to the one shown last.
+- **Once a day** for the same thing. This is kept in memory only, so a restart can repeat it; only the time of the late
+  reminder is stored (R-HLT-001.C10).
+- **Questions about files** open Home until their dialog exists (DLG-SAFE-01).
+
+## Unexpected errors (R-UI-002.C6, C7)
+
+`App.CatchErrors` is the first thing that runs. An error on the window's thread, or of a task that nobody waited for, is noted and shown, and BackSync goes on;
+before the icon exists, and for an error on another thread that .NET does not let go on, it says that it has to stop.
+A further error while the dialog is open is only noted, unless BackSync has to stop. When the dialog itself fails, a plain
+message box is shown instead.
+
+The dialog can show the text of the error under "Technical details". [The log](store.md) does not hold it.
+
+In a debug build the start argument `--fail` causes such an error, for R-UI-002.TC-M1.
+
+## Access and text size (R-UI-002.C5)
+
+Every control has a name for Narrator, and the state is always an icon and a word. The windows use the colours of Windows,
+so a contrast theme applies. The font sizes are three resources in `App.xaml`; `App` multiplies them by
+`UISettings.TextScaleFactor` at the start and whenever Windows reports a change. The dialogs scroll when they do not fit the
+screen. The icons keep their size.
 
 ## The status (R-HLT-001)
 
@@ -39,7 +85,8 @@ flowchart LR
   V -->|LinkFacts and the time| H[LinkHealth]
   H -->|LinkStatus| V
   V --> W[window]
-  V -->|icon, ReminderDue| T[TrayIcon]
+  V -->|icon| T[TrayIcon]
+  V -->|Notification| N[Notifier] --> T
 ```
 
 Nothing sets the status. `Show` works it out from the facts and the clock each time, with the words, the sentence and the
@@ -51,7 +98,7 @@ because timers stand still during sleep (C5).
 - **During a run** the order of ST-1.V1 stays: a late backup is still "Late", and `ProgressText` is a line of its own (C8).
 - **The attention bar** names the original, the backup, the days and the next step when the backup is late (S12). If the
   store also has something to say, both are shown, one under the other.
-- **The notification** says the same, at most once in 24 hours. The time is stored before it is shown, so a restart does not
+- **The notification** that a backup is late says the same, at most once in 24 hours. The time is stored before it is shown, so a restart does not
   repeat it (C10); when storing fails, the user is told all the same, and it is remembered until BackSync ends. Windows
   allows 255 characters, so long folder names are shortened in the middle.
 - **Errors.** Facts that cannot be read, and a run that throws, are a problem (C11). The error goes to the log.
@@ -86,7 +133,8 @@ back does not start a run: that is R-RUN-002.
 
 When the connected drives change, after each hourly look, at the start, after sleep and after each run `App` asks `DriveRegistry.Questions`, away from the
 window's thread. A question found by the clock is shown once until BackSync is restarted; after a run it is shown again.
-"Cancel" leaves it open. "Check again", for two drives that look alike, looks again and comes back while both are
+"Cancel" leaves it open. While the window is closed or minimised the dialog does not open by itself: a notification tells of the
+question, and a click on it, or opening the window, brings the dialog. "Check again", for two drives that look alike, looks again and comes back while both are
 connected; an answer that could not be carried out brings the dialog back and says so. As long as a question is open, the
 status is "Needs you" (S14), except during a run.
 
