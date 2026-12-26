@@ -17,7 +17,7 @@ ADR-2 | decisions | active | 0.2.0 r0 | ARCH.3 | An own engine instead of wrappi
 ADR-3 | decisions | active | 0.2.0 r0 | ARCH.3 | Remember the last agreed state
 ADR-4 | decisions | active | 0.2.0 r0 | ARCH.3 | Recognise a drive by marker and serial numbers
 ADR-5 | decisions | active | 0.3.0 r1 | ARCH.3 | Checkpoints as complete ordinary folders
-ADR-6 | decisions | active | 0.2.0 r0 | ARCH.3 | SQLite for the local store
+ADR-6 | decisions | active | 0.4.3 r1 | ARCH.3 | SQLite for the local store
 ADR-7 | decisions | active | 0.2.0 r0 | ARCH.3 | A per-user app, not a Windows service
 ADR-8 | decisions | active | 0.2.0 r0 | ARCH.3 | Hold large changes
 M-CHK-1 | model | active | 0.3.0 r1 | ARCH.2 | Checkpoint

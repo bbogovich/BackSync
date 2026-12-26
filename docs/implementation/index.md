@@ -5,6 +5,7 @@ decisions taken in code and known debt. Pages cite the A- and R- items they real
 
 - [Architecture](architecture/index.md): the projects and how they depend on each other
 - [Engine](architecture/engine.md): scanning, planning and copying
+- [Store](architecture/store.md): what is remembered between runs, and how it survives a power cut
 - [App](architecture/app.md): the window, the icon beside the clock, starting and stopping
 - [Not built yet, and checks still open](open.md)
 
@@ -16,4 +17,4 @@ decisions taken in code and known debt. Pages cite the A- and R- items they real
 - Draw the icons again: `python3 tools/make-icons.py`
 
 Everything compiles on macOS and Linux too, and the tests run there; only the app itself needs Windows.
-Warnings are errors.
+Warnings are errors. `packages.lock.json` in each project names every package used, with its version.

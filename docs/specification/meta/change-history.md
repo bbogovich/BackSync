@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.4.3 | 2026-12-26 | `ARCH.3` | As built (#3): the licences of the SQLite packages are confirmed |
 | 0.4.2 | 2026-12-26 | `ARCH.1` | The Windows layer provides the single running instance |
 | 0.4.1 | 2026-12-25 | `REQ.UI` | Choose a NAS folder by its network path |
 | 0.4.0 | 2026-12-25 | `REQ.PLC` | SRC-3: NAS by network path, USB letters by order of attachment |

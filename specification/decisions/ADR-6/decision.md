@@ -2,12 +2,12 @@
 id: ADR-6
 title: SQLite for the local store
 status: active
-version: 0.2.0
-rev: 0
+version: 0.4.3
+rev: 1
 page: ARCH.3
 slot: decisions
 order: 150
-hash: db0b5c06732c
+hash: 69c5d5a51938
 ---
 
 D1: The local store is a SQLite database, used through Microsoft.Data.Sqlite, the only third-party runtime dependency

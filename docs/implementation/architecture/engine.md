@@ -15,6 +15,7 @@ flowchart LR
 | `FolderScanner` | lists every file and folder with size and modified time. Links are not followed; a folder that cannot be read is reported, not left out silently. A root that cannot be read makes the place absent, never empty |
 | `BackupPlanner.Plan` | a pure function of two scans. It plans to make a folder, to copy or to replace; an action has no side, because it always concerns the backup (R-BAK-001.C1) |
 | `SyncEngine.RunBackup` | scans, plans and copies, reports progress, goes on after a file that fails, and stops when asked |
+| `StoredBackup` | the fixed task until tasks can be set up: keeps it in [the store](store.md), runs the engine and records the start and the result |
 | `FileMover` | the only code that writes. It copies to `<name>.backsync-part` and renames when the copy is complete, so a stopped copy never leaves half a file under its real name |
 
 ## Decisions in the code

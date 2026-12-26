@@ -216,6 +216,8 @@ Shell(page: "Home") {
 - state catching up: a place came back → affected cards show "Catching up"
 - state question: a file or a large change waits → the attention bar opens DLG-SAFE-01 or DLG-SAFE-02
 - state paused: → a grey bar "Paused. Changes are not being copied."
+- state memory damaged: what BackSync remembers was damaged and started again → the attention bar says so, that no file was touched, where the damaged data is kept, and that the folders must be compared again; it stays until BackSync is stopped
+- state memory unusable: a newer BackSync wrote it, or it could not be opened → the attention bar says which, where the data is and what to do; the status is "Problem" and nothing can be started
 
 **Elements.**
 
@@ -223,7 +225,7 @@ Shell(page: "Home") {
 |---|---|---|
 | Attention bar | the most serious thing that needs the user | one sentence with what to do; a click opens it; further items are counted, "and 2 more" |
 | Task card | one per task | name, purpose in words, and one line per folder or drive; a click opens SCR-TASK-01 |
-| Task status | ST-1 | icon, word and the time of the last complete check |
+| Task status | ST-1 | icon, word and the time of the last complete check; before the first check after a start, "Not checked since BackSync started" and when the task was last up to date |
 | Progress | the running task | files done of files to do, and the time left once it can be estimated |
 | Add a task | — | opens DLG-SETUP-01 |
 | Pause everything | — | stops automatic work until it is clicked again, "Continue"; after 24 hours a notification reminds the user |

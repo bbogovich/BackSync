@@ -1,0 +1,53 @@
+# Store
+
+Realizes A-STORE-1 in `src/BackSync.Store`, behind the interface `IStore` of `src/BackSync.Core`; implements
+R-DAT-001.C1, C2, C3 and C8.
+
+```mermaid
+flowchart LR
+  App -->|Open| S[SqliteStore]
+  S -->|StoreOpening: ready, started again, too new, unavailable| App
+  B[StoredBackup] -->|IStore| S
+  S --> D[(backsync.db)]
+  App --> L[LogFile] --> F[logs/backsync.log]
+```
+
+| Symbol | What it does |
+|---|---|
+| `IStore` | places, tasks with their links, baselines and runs (M-PLC-1, M-TSK-1, M-LNK-1, M-FIL-1, M-RUN-1). When a method returns, what it wrote is on the disk |
+| `SqliteStore.Open` | opens or makes the database and says what it found; it never throws for a bad file or a full disk |
+| `Layout.Steps` | the versions of the layout, one script for each step |
+| `LogFile` | one line for each problem. At 1 MB the file becomes `backsync.log.old`, replacing the one before |
+
+Everything is in `%LOCALAPPDATA%\BackSync` (C1).
+
+## Surviving a power cut (C2)
+
+Each change is one transaction in a write-ahead log, and `synchronous = FULL` makes SQLite write it through to the disk
+before it returns. A test ends a writing process at 200 random moments and finds every entry it had reported. That
+cannot show what reached the disk, so another test checks the setting itself.
+
+A run is recorded as stopped when it starts and gets its result when it ends, so one that is cut off reads as stopped
+(M-RUN-1.I1).
+
+## Damage (C3)
+
+Opening runs SQLite's `quick_check`. When the file is not a database or its pages are wrong, it is renamed to
+`backsync-damaged-<date>-<time>.db`, with its log, and an empty one is made. Every other error (a full disk, no
+permission, the file in use for more than 3 seconds) leaves the file alone and is reported as unavailable, because an
+empty store would throw away a good one. An empty file counts as new, not as damaged.
+
+With 300,000 baseline entries (57 MB) opening took 56 ms on the Mac the code was written on.
+
+## Versions of the layout (C8)
+
+The version is SQLite's `user_version`. The steps an older database lacks run in one transaction, so a step that fails
+leaves the older version. A newer version is recognised before anything is written, and refused. A released step is
+never changed; the next version is a new step at the end of the list.
+
+## Decisions in the code
+
+- **The key of a path** is the path in upper case, because SQLite's own comparison without case knows only A to Z.
+- **Enumerations are stored by name**, so renaming one in the code needs a step.
+- **One connection and one lock** serve all threads.
+- **The last success of a link** is set only by a complete run without skipped files (M-LNK-1).

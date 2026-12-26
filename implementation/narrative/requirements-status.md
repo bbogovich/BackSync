@@ -4,14 +4,15 @@
 
 Specification .. A requirement is **outdated** when the specification changed it after the version recorded here; `vio-docs ledger diff <ID>` shows the clauses to apply.
 
-## Partly implemented (2)
+## Partly implemented (3)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
 | R-BAK-001 | Planning a live backup | 0.2.0 | 0.2.0 | 2026-12-26 | #2 |
+| R-DAT-001 | What is stored, and where | 0.2.0 | 0.2.0 | 2026-12-26 | #3 |
 | R-RUN-001 | In the background | 0.2.0 | 0.2.0 | 2026-12-26 | #2 |
 
-## Not started (28)
+## Not started (27)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -21,7 +22,6 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-CPY-001 | Copying a file safely | — | 0.2.0 |  |  |
 | R-CPY-002 | Setting files aside | — | 0.2.0 |  |  |
 | R-CPY-003 | Names, sizes and formats | — | 0.3.0 |  |  |
-| R-DAT-001 | What is stored, and where | — | 0.2.0 |  |  |
 | R-HLT-001 | Status and lateness | — | 0.2.0 |  |  |
 | R-HLT-002 | History | — | 0.2.0 |  |  |
 | R-HLT-003 | Checking a drive | — | 0.3.0 |  |  |

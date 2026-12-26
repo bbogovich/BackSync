@@ -2,8 +2,8 @@
 id: SCR-HOME-01
 title: Home
 status: active
-version: 0.1.0
-rev: 0
+version: 0.3.3
+rev: 1
 maturity: draft
 area: HOME
 order: 270
@@ -12,13 +12,14 @@ serves: [F-HLT-1, F-RUN-1, F-RUN-3, F-SAF-1 (E1 S4)]
 satisfies: [F-HLT-1.AC1, F-HLT-1.AC4, F-RUN-3.AC4, F-SAF-1.AC4]
 w: 1034
 h: 636
-hash: 5ece09af7ec2
-pins: [definition@0.2.0]
+hash: bb93e23a59c8
+pins: [definition@0.4.0]
+refs: [DLG-SAFE-01, DLG-SAFE-02, DLG-SETUP-01, SCR-TASK-01]
 ---
 
 E1: Attention bar | the most serious thing that needs the user | one sentence with what to do; a click opens it; further items are counted, "and 2 more"
 E2: Task card | one per task | name, purpose in words, and one line per folder or drive; a click opens SCR-TASK-01
-E3: Task status | ST-1 | icon, word and the time of the last complete check
+E3: Task status | ST-1 | icon, word and the time of the last complete check; before the first check after a start, "Not checked since BackSync started" and when the task was last up to date
 E4: Progress | the running task | files done of files to do, and the time left once it can be estimated
 E5: Add a task | — | opens DLG-SETUP-01
 E6: Pause everything | — | stops automatic work until it is clicked again, "Continue"; after 24 hours a notification reminds the user
@@ -27,6 +28,8 @@ S2: state all well: nothing needs the user → no attention bar; the title reads
 S3: state catching up: a place came back → affected cards show "Catching up"
 S4: state question: a file or a large change waits → the attention bar opens DLG-SAFE-01 or DLG-SAFE-02
 S5: state paused: → a grey bar "Paused. Changes are not being copied."
+S6: state memory damaged: what BackSync remembers was damaged and started again → the attention bar says so, that no file was touched, where the damaged data is kept, and that the folders must be compared again; it stays until BackSync is stopped
+S7: state memory unusable: a newer BackSync wrote it, or it could not be opened → the attention bar says which, where the data is and what to do; the status is "Problem" and nothing can be started
 I1: entry: click on the icon beside the clock, or start BackSync
 I2: "Save one now" on a checkpoint card starts a checkpoint at once
 A1: each card is announced as one sentence: name, purpose, status

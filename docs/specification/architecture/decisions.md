@@ -1,8 +1,8 @@
 ---
 title: "Technical decisions"
-spec_version: 0.3.0
+spec_version: 0.4.3
 status: draft
-updated: 2026-12-25
+updated: 2026-12-26
 page_id: ARCH.3
 ---
 
@@ -105,7 +105,9 @@ page_id: ARCH.3
 
 **Context.** Dependencies are avoided unless the alternative is prohibitively expensive.
 
-**Evaluation.** *Complexity:* crash-safe storage is genuinely hard. *Stability:* maintained by Microsoft as part of .NET; SQLite itself is among the most widely used libraries. *Own dependencies:* SQLitePCLRaw and the SQLite library. *Use:* a small part. *Licence:* MIT for the package, public domain for SQLite; to be confirmed for SQLitePCLRaw when the package is added.
+**Evaluation.** *Complexity:* crash-safe storage is genuinely hard. *Stability:* maintained by Microsoft as part of .NET; SQLite itself is among the most widely used libraries. *Own dependencies:* the four SQLitePCLRaw packages, of which one holds the SQLite library itself; nothing else on .NET 10. *Use:* a small part. *Licence:* MIT for Microsoft.Data.Sqlite, Apache-2.0 for SQLitePCLRaw, public domain for SQLite; confirmed in the packages (Microsoft.Data.Sqlite 10.0.16, SQLitePCLRaw 2.1.14) on 26 December 2026. No known vulnerability was reported for them on that day.
+
+**Pinning.** The project names the exact version, and `packages.lock.json` pins the packages it brings along.
 
 | | Statement |
 |---|---|
@@ -152,6 +154,8 @@ page_id: ARCH.3
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.3 | 2026-12-26 | as built (#3): licences confirmed; Home shows the last success and the states of a damaged or unusable store |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |

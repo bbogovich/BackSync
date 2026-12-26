@@ -13,6 +13,18 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 | `Texts` | every visible text, from `Texts.resx`; a test looks for the words that UXR-GEN-001 forbids |
 | `SingleInstance` | a named event of the Windows session. A second start sets it and ends; the first then shows its window (C4) |
 
+## Starting
+
+`App` opens the store in `%LOCALAPPDATA%\BackSync` before it shows the window. What was found decides what Home shows:
+
+| Store | Home |
+|---|---|
+| ready | "Not checked since BackSync started", with the time it was last up to date (SCR-HOME-01.E3) |
+| was damaged | the attention bar says so until BackSync is stopped (SCR-HOME-01.S6, R-DAT-001.C3) |
+| written by a newer version, or cannot be opened | the attention bar says why, and nothing can be started (SCR-HOME-01.S7, R-DAT-001.C8) |
+
+The error itself is never shown; it goes to the log, as does an unexpected error of a backup.
+
 ## Stopping (R-RUN-001.C3)
 
 "Stop BackSync" asks first. Then the run is cancelled and the app waits, for at most 10 seconds, until the unfinished

@@ -2,18 +2,22 @@
 
 | Project | Target | Realizes | Holds |
 |---|---|---|---|
-| `src/BackSync.Core` | `net10.0` | A-CORE-1, A-SCAN-1, A-COPY-1 | [the engine](engine.md): scan, plan, copy |
+| `src/BackSync.Core` | `net10.0` | A-CORE-1, A-SCAN-1, A-COPY-1 | [the engine](engine.md): scan, plan, copy; what is remembered, and the interface `IStore` |
+| `src/BackSync.Store` | `net10.0` | A-STORE-1 | [the store](store.md): the database, its layouts and the log |
 | `src/BackSync.Presentation` | `net10.0` | A-UI-1 | [the state and the texts](app.md) of the interface, without any reference to it |
 | `src/BackSync.Windows` | `net10.0-windows` | A-WIN-1 | calls to Windows; so far only the single running instance |
 | `src/BackSync` | `net10.0-windows`, WPF | A-UI-1 | [the window, the dialog and the icon](app.md) |
 | `tests/BackSync.Core.Tests` | `net10.0` | | the engine, on places in memory and on temporary folders |
+| `tests/BackSync.Store.Tests` | `net10.0` | | the store, on real files; it ends `tests/BackSync.Store.Writer` by force 200 times |
 | `tests/BackSync.Presentation.Tests` | `net10.0` | | the states of the window, and the words used |
 
 ```mermaid
 flowchart LR
   App[BackSync] --> Presentation[BackSync.Presentation]
   App --> Windows[BackSync.Windows]
+  App --> Store[BackSync.Store]
   App --> Core[BackSync.Core]
+  Store --> Core
   Presentation --> Core
   Windows --> Core
 ```
