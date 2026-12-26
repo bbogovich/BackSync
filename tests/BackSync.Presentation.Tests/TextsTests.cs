@@ -15,5 +15,6 @@ public class TextsTests
         Assert.All(texts, t => Assert.False(string.IsNullOrWhiteSpace(t.Value), t.Key));
         Assert.All(texts, t => Assert.DoesNotContain(forbidden, f => t.Value.Contains(f, StringComparison.OrdinalIgnoreCase)));
         Assert.All(texts, t => Assert.False(t.Value is "OK" or "Yes", t.Key));
+        Assert.All(texts, t => Assert.DoesNotContain(@"\\", t.Value)); // a .resx file knows no escapes
     }
 }

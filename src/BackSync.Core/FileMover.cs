@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 
 namespace BackSync.Core;
@@ -9,7 +10,15 @@ public interface IFileMover
     void CreateFolder(string root, string path);
 
     /// <summary>Copies one file from a place, which is only read, to the same path in another.</summary>
-    void CopyFile(string fromRoot, string toRoot, string path, bool replace, CancellationToken cancellationToken);
+    /// <param name="replace">How the file that is there is set aside; null when there must be none.</param>
+    /// <exception cref="FileInUseException">Another program has one of the two files open.</exception>
+    CopiedFile CopyFile(string fromRoot, string toRoot, string path, SetAsideRule? replace, CancellationToken cancellationToken);
+
+    /// <summary>Takes a file out of the place: it is set aside, or deleted when the rule keeps nothing.</summary>
+    void RemoveFile(string root, string path, SetAsideRule rule);
+
+    /// <summary>Deletes what is left of a copy that was cut off, if that is possible.</summary>
+    void DeleteLeftover(string root, string path);
 
     /// <summary>Tries out whether files can be made in the place, and leaves nothing behind.</summary>
     bool CanWrite(string root);
@@ -18,46 +27,98 @@ public interface IFileMover
     void WriteMarker(string root, Guid placeId);
 }
 
+/// <summary>A copy that was made.</summary>
+/// <param name="CopyModifiedUtc">The time as the destination reports it, which may be less exact than the original's.</param>
+/// <param name="Hash">The SHA-256 of the contents, in hexadecimal digits.</param>
+public sealed record CopiedFile(long Size, DateTime OriginalModifiedUtc, DateTime CopyModifiedUtc, string Hash);
+
+/// <summary>A file cannot be used now because another program has it open.</summary>
+public sealed class FileInUseException(IOException inner) : IOException(inner.Message, inner);
+
 /// <summary>Changes folders of the file system.</summary>
 public sealed class FileMover : IFileMover
 {
     internal const string PartSuffix = ".backsync-part";
     private const int ChunkSize = 1024 * 1024;
 
-    /// <inheritdoc/>
-    public void CreateFolder(string root, string path) => Directory.CreateDirectory(FullPath(root, path));
+    private readonly DestinationFiles _files;
+
+    public FileMover()
+        : this(new DestinationFiles())
+    {
+    }
+
+    internal FileMover(DestinationFiles files)
+    {
+        _files = files;
+        SetAside = new SetAsideStore(files);
+    }
+
+    /// <summary>The files that were replaced or removed.</summary>
+    public SetAsideStore SetAside { get; }
 
     /// <inheritdoc/>
-    public void CopyFile(string fromRoot, string toRoot, string path, bool replace, CancellationToken cancellationToken)
+    public void CreateFolder(string root, string path) => Directory.CreateDirectory(Paths.Full(root, path));
+
+    /// <inheritdoc/>
+    public CopiedFile CopyFile(
+        string fromRoot, string toRoot, string path, SetAsideRule? replace, CancellationToken cancellationToken)
     {
-        var target = FullPath(toRoot, path);
+        var target = Paths.Full(toRoot, path);
         var part = target + PartSuffix;
         cancellationToken.ThrowIfCancellationRequested();
-
-        // Fails when another program has the file open for writing, so half-saved contents are never copied.
-        using var source = new FileStream(
-            FullPath(fromRoot, path), FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 1, FileOptions.SequentialScan);
         try
         {
-            using (var copy = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, 1))
+            // Fails when another program has the file open for writing, so half-saved contents are never copied.
+            using var source = new FileStream(
+                Paths.Full(fromRoot, path), FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 1,
+                FileOptions.SequentialScan);
+            try
             {
-                var buffer = new byte[(int)Math.Clamp(source.Length, 1, ChunkSize)];
-                int read;
-                while ((read = source.Read(buffer)) > 0)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    copy.Write(buffer, 0, read);
-                }
+                var (size, modified, hash) = WritePart(source, part, cancellationToken);
+                _files.SetModified(part, modified);
+                var reported = File.GetLastWriteTimeUtc(part);
+                GiveName(part, toRoot, path, replace);
+                return new CopiedFile(size, modified, reported, hash);
             }
-
-            // Read from the open file: it belongs to the contents just copied, whatever the scan saw.
-            File.SetLastWriteTimeUtc(part, File.GetLastWriteTimeUtc(source.SafeFileHandle));
-            File.Move(part, target, replace);
+            catch
+            {
+                Quietly(() => _files.Delete(part));
+                throw;
+            }
         }
-        catch
+        catch (IOException e) when (IsInUse(e))
         {
-            DeleteQuietly(part);
-            throw;
+            throw new FileInUseException(e);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void RemoveFile(string root, string path, SetAsideRule rule)
+    {
+        try
+        {
+            if (rule.KeepDays > 0)
+            {
+                SetAside.Keep(root, path, rule, SetAsideReason.Removed);
+            }
+            else
+            {
+                _files.Delete(Paths.Full(root, path));
+            }
+        }
+        catch (IOException e) when (IsInUse(e))
+        {
+            throw new FileInUseException(e);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void DeleteLeftover(string root, string path)
+    {
+        if (path.EndsWith(PartSuffix, StringComparison.OrdinalIgnoreCase))
+        {
+            Quietly(() => _files.Delete(Paths.Full(root, path)));
         }
     }
 
@@ -86,8 +147,7 @@ public sealed class FileMover : IFileMover
         var part = target + PartSuffix;
         try
         {
-            Directory.CreateDirectory(folder);
-            HideQuietly(folder);
+            Paths.CreateOwnFolder(root);
             using (var file = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None))
             {
                 file.Write(Encoding.UTF8.GetBytes(PlaceMarker.Write(placeId)));
@@ -98,52 +158,89 @@ public sealed class FileMover : IFileMover
         }
         catch
         {
-            DeleteQuietly(part);
+            Quietly(() => File.Delete(part));
             if (isNew)
             {
-                DeleteFolderQuietly(folder);
+                Quietly(() => Directory.Delete(folder)); // only when it is empty
             }
 
             throw;
         }
     }
 
-    private static string FullPath(string root, string path) =>
-        Path.Combine(root, path.Replace('/', Path.DirectorySeparatorChar));
-
-    private static void HideQuietly(string folder)
+    /// <summary>
+    /// Writes the contents under the temporary name and through to the drive. The source is closed as soon as it is
+    /// read, so that a slow drive keeps nobody from saving it (R-CPY-001.C5).
+    /// </summary>
+    private (long Size, DateTime ModifiedUtc, string Hash) WritePart(
+        FileStream source, string part, CancellationToken cancellationToken)
     {
+        using var read = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        using var written = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        long size = 0;
+        DateTime modified;
+        using (var copy = _files.Create(part))
+        {
+            var buffer = new byte[(int)Math.Clamp(source.Length, 1, ChunkSize)];
+            int count;
+            while ((count = source.Read(buffer)) > 0)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                read.AppendData(buffer, 0, count);
+                copy.Write(buffer, 0, count);
+                written.AppendData(buffer, 0, count);
+                size += count;
+            }
+
+            // Read from the open file: it belongs to the contents just copied, whatever the scan saw.
+            modified = File.GetLastWriteTimeUtc(source.SafeFileHandle);
+            source.Dispose();
+            copy.Flush(flushToDisk: true);
+        }
+
+        var hash = read.GetHashAndReset();
+        if (new FileInfo(part).Length != size || !hash.AsSpan().SequenceEqual(written.GetHashAndReset()))
+        {
+            throw new IOException("The copy differs from the original.");
+        }
+
+        return (size, modified, Convert.ToHexString(hash));
+    }
+
+    /// <summary>
+    /// Gives a complete copy its real name. The earlier file is set aside first, and put back if the new one does not
+    /// get the name. A power cut between the two leaves it set aside, and the next run copies the file again.
+    /// </summary>
+    private void GiveName(string part, string root, string path, SetAsideRule? replace)
+    {
+        var target = Paths.Full(root, path);
+        var kept = replace is { KeepDays: > 0 } && File.Exists(target)
+            ? SetAside.Keep(root, path, replace, SetAsideReason.Replaced)
+            : null;
         try
         {
-            File.SetAttributes(folder, File.GetAttributes(folder) | FileAttributes.Hidden);
+            _files.Move(part, target, replace is { KeepDays: 0 });
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch when (kept is not null)
         {
-            // Some network drives keep no attributes. The marker does its work in a visible folder too.
+            SetAside.PutBack(root, path, kept);
+            throw;
         }
     }
 
-    private static void DeleteFolderQuietly(string folder)
-    {
-        try
-        {
-            Directory.Delete(folder); // only when it is empty
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // The first error is the one to report; an empty folder of BackSync harms nothing.
-        }
-    }
+    /// <summary>ERROR_SHARING_VIOLATION and ERROR_LOCK_VIOLATION; elsewhere, where only tests run, EAGAIN.</summary>
+    private static bool IsInUse(IOException e) =>
+        OperatingSystem.IsWindows() ? (e.HResult & 0xFFFF) is 32 or 33 : e.HResult is 11 or 35;
 
-    private static void DeleteQuietly(string part)
+    private static void Quietly(Action change)
     {
         try
         {
-            File.Delete(part);
+            change();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            // The first error is the one to report; the part never carries a real file's name.
+            // The first error is the one to report. A part never carries a real file's name, and the next run deletes it.
         }
     }
 }

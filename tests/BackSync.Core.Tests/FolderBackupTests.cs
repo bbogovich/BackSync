@@ -18,7 +18,8 @@ public sealed class FolderBackupTests : IDisposable
     public void Dispose() => Directory.Delete(_root, true);
 
     private RunResult Run() =>
-        new SyncEngine(new FolderScanner(), new FileMover()).RunBackup(_original, _backup, null, default);
+        new SyncEngine(new FolderScanner(), new FileMover(), new FakeRoom())
+            .RunBackup(_original, _backup, new(Guid.NewGuid(), "Photos", DateTime.UtcNow, 30), null, null, default);
 
     private static void Write(string root, string path, string contents, DateTime modifiedUtc)
     {
@@ -28,8 +29,10 @@ public sealed class FolderBackupTests : IDisposable
         File.SetLastWriteTimeUtc(full, modifiedUtc);
     }
 
+    /// <summary>Everything but BackSync's own folder.</summary>
     private static string[] Describe(string root) =>
         [.. new DirectoryInfo(root).EnumerateFileSystemInfos("*", SearchOption.AllDirectories)
+            .Where(i => !Path.GetRelativePath(root, i.FullName).StartsWith(".backsync", StringComparison.Ordinal))
             .Select(i => Path.GetRelativePath(root, i.FullName) + "|"
                 + (i is FileInfo f ? File.ReadAllText(f.FullName) + "|" + f.LastWriteTimeUtc.Ticks : "folder"))
             .Order(StringComparer.Ordinal)];
@@ -55,6 +58,7 @@ public sealed class FolderBackupTests : IDisposable
         Assert.Equal((RunOutcome.Complete, 1, 2), (result.Outcome, result.Copied, result.Replaced));
         Assert.Equal(before, Describe(_original));
         Assert.Equal(before, Describe(_backup));
+        Assert.Equal(["letter.txt", "photos/2020/a.jpg"], new FileMover().SetAside.List(_backup).Select(f => f.Path).Order());
         Assert.Equal(0, Run().Copied + Run().Replaced);
     }
 
@@ -64,7 +68,7 @@ public sealed class FolderBackupTests : IDisposable
         Write(_original, "a", "contents", DateTime.UtcNow);
 
         Assert.Throws<OperationCanceledException>(
-            () => new FileMover().CopyFile(_original, _backup, "a", false, new CancellationToken(true)));
+            () => new FileMover().CopyFile(_original, _backup, "a", null, new CancellationToken(true)));
         Assert.Empty(Directory.EnumerateFileSystemEntries(_backup));
     }
 
@@ -74,7 +78,7 @@ public sealed class FolderBackupTests : IDisposable
         Write(_original, "a", "new", DateTime.UtcNow);
         Write(_backup, "a", "old", DateTime.UtcNow);
 
-        Assert.Throws<IOException>(() => new FileMover().CopyFile(_original, _backup, "a", false, default));
+        Assert.Throws<IOException>(() => new FileMover().CopyFile(_original, _backup, "a", null, default));
         Assert.Equal("old", File.ReadAllText(Path.Combine(_backup, "a")));
         Assert.Single(Directory.EnumerateFileSystemEntries(_backup));
     }

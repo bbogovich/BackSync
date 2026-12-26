@@ -18,6 +18,7 @@ public partial class App : Application
 
     private SingleInstance? _instance;
     private IStore? _store;
+    private ITimer? _cleaning;
     private HomeViewModel? _home;
     private MainWindow? _window;
     private TrayIcon? _icon;
@@ -53,6 +54,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _icon?.Dispose();
+        _cleaning?.Dispose();
         _store?.Dispose();
         _instance?.Dispose();
         base.OnExit(e);
@@ -73,8 +75,9 @@ public partial class App : Application
                 var mover = new FileMover();
                 var places = new PlaceRegistry(_store, new PlaceFolders(), mover, new DriveLetters(), TimeProvider.System);
                 stored = new StoredBackup(
-                    _store, places, mover, new SyncEngine(new FolderScanner(new WindowsFolderLister()), mover), TimeProvider.System,
-                    Texts.TaskName, original, backup);
+                    _store, places, mover, mover.SetAside,
+                    new SyncEngine(new FolderScanner(new WindowsFolderLister()), mover, new WindowsDriveRoom()),
+                    TimeProvider.System, Texts.TaskName, original, backup);
             }
             catch (Exception e)
             {
@@ -93,7 +96,23 @@ public partial class App : Application
             return new HomeViewModel(null, original, backup, notice: notice);
         }
 
-        return new HomeViewModel(Run, stored.OriginalFolder, stored.BackupFolder, notice: notice, lastSuccessUtc: stored.LastSuccessUtc);
+        // Asked every hour, because the backup may be away when a day is over; it is done once a day (R-CPY-002.C3).
+        _cleaning = TimeProvider.System.CreateTimer(_ => DeleteExpired(), null, TimeSpan.FromMinutes(1), TimeSpan.FromHours(1));
+        return new HomeViewModel(
+            Run, stored.OriginalFolder, stored.BackupFolder, notice: notice, lastSuccessUtc: stored.LastSuccessUtc,
+            makeRoom: stored.MakeRoom);
+
+        void DeleteExpired()
+        {
+            try
+            {
+                stored.DeleteExpired();
+            }
+            catch (Exception e)
+            {
+                log.Write($"Deleting old files that were set aside failed. {e}");
+            }
+        }
 
         RunResult Run(IProgress<RunProgress> progress, CancellationToken cancel)
         {

@@ -90,6 +90,20 @@
                         </TextBlock.Style>
                     </TextBlock>
 
+                    <!-- shown with the message that offers it (R-CPY-002.C5); never the default button -->
+                    <Button Content="{Binding MakeRoomText}" Command="{Binding MakeRoomCommand}"
+                            Margin="0,8,0,0" Padding="16,6" HorizontalAlignment="Left">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding MakeRoomText}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+
                     <Grid Margin="0,12,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />

@@ -8,22 +8,26 @@ public sealed class StoredBackup
     private readonly IStore _store;
     private readonly PlaceRegistry _places;
     private readonly IFileMover _mover;
+    private readonly SetAsideStore _setAside;
+    private readonly Lock _expiring = new();
     private readonly SyncEngine _engine;
     private readonly TimeProvider _time;
     private readonly string _name;
-    private SyncTask? _task;
+    private volatile SyncTask? _task;
+    private DateTime? _lastExpiredUtc;
 
     /// <summary>
     /// Takes the first task of the store, or adds one for the two folders, which are BackSync's own: they are made
     /// and marked now. When that fails it is tried again with each run.
     /// </summary>
     public StoredBackup(
-        IStore store, PlaceRegistry places, IFileMover mover, SyncEngine engine, TimeProvider time,
-        string name, string originalFolder, string backupFolder)
+        IStore store, PlaceRegistry places, IFileMover mover, SetAsideStore setAside, SyncEngine engine,
+        TimeProvider time, string name, string originalFolder, string backupFolder)
     {
         _store = store;
         _places = places;
         _mover = mover;
+        _setAside = setAside;
         _engine = engine;
         _time = time;
         _name = name;
@@ -66,8 +70,10 @@ public sealed class StoredBackup
             return NotStarted([failed]);
         }
 
-        var link = _task!.Links[0];
-        var original = _places.Resolve(_task.SourceId);
+        DeleteExpired();
+        var task = _task!;
+        var link = task.Links[0];
+        var original = _places.Resolve(task.SourceId);
         var backup = _places.Resolve(link.DestinationId);
         if (original is null || backup is null)
         {
@@ -75,10 +81,74 @@ public sealed class StoredBackup
         }
 
         var runId = Guid.NewGuid();
-        _store.StartRun(runId, link.Id, Now);
-        var result = _engine.RunBackup(original, backup, progress, cancellationToken);
+        var started = Now;
+        _store.StartRun(runId, link.Id, started);
+        var result = _engine.RunBackup(
+            original, backup, new SetAsideRule(task.Id, task.Name, started, task.KeepDays),
+            entry => _store.SaveBaseline(link.Id, [entry]), progress, cancellationToken);
         _store.FinishRun(runId, Now, result);
-        return result;
+        return result.MissingBytes > 0 ? result with { Offer = OldestFor(backup, result.MissingBytes) } : result;
+    }
+
+    /// <summary>
+    /// Deletes the files set aside whose days are over (R-CPY-002.C3). It may be called at any time: it does so once
+    /// a day, and only while the backup is present.
+    /// </summary>
+    public void DeleteExpired()
+    {
+        lock (_expiring)
+        {
+            var now = Now;
+            if (_task is not { } task || now - _lastExpiredUtc < TimeSpan.FromDays(1)
+                || _places.Resolve(task.Links[0].DestinationId) is not { } backup)
+            {
+                return;
+            }
+
+            var days = _store.GetTasks().ToDictionary(t => t.Id, t => t.KeepDays);
+            try
+            {
+                _setAside.Expire(backup, now, id => days.TryGetValue(id, out var keep) ? keep : null);
+                _lastExpiredUtc = now;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // The drive went away meanwhile; it is tried again with the next call.
+            }
+        }
+    }
+
+    /// <summary>Deletes files set aside before their time, because the user has said so (R-CPY-002.C5).</summary>
+    public void MakeRoom(IReadOnlyList<SetAsideFile> files)
+    {
+        if (_task is { } task && _places.Resolve(task.Links[0].DestinationId) is { } backup)
+        {
+            _setAside.Delete(backup, files);
+        }
+    }
+
+    /// <summary>The oldest files set aside that make up the missing room, or none when all of them do not.</summary>
+    private List<SetAsideFile> OldestFor(string backup, long missing)
+    {
+        var offer = new List<SetAsideFile>();
+        try
+        {
+            foreach (var file in _setAside.List(backup))
+            {
+                offer.Add(file);
+                missing -= file.Size;
+                if (missing <= 0)
+                {
+                    return offer;
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Nothing is offered that cannot be listed.
+        }
+
+        return [];
     }
 
     private DateTime Now => _time.GetUtcNow().UtcDateTime;

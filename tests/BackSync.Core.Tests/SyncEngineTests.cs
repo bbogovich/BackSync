@@ -6,12 +6,14 @@ public class SyncEngineTests
     private const string Backup = "drive:";
     private static readonly DateTime Noon = new(2026, 12, 26, 12, 0, 0, DateTimeKind.Utc);
 
+    private static readonly SetAsideRule Rule = new(Guid.NewGuid(), "Photos", Noon, 30);
+
     private readonly MemoryPlaces _places = new();
 
     public SyncEngineTests() => _ = _places[Backup];
 
     private RunResult Run(CancellationToken cancellationToken = default) =>
-        new SyncEngine(_places, _places).RunBackup(Original, Backup, null, cancellationToken);
+        new SyncEngine(_places, _places, new FakeRoom()).RunBackup(Original, Backup, Rule, null, null, cancellationToken);
 
     /// <summary>R-BAK-001.TC-2: 1,000 random runs only read the original.</summary>
     [Fact]
@@ -88,7 +90,7 @@ public class SyncEngineTests
         {
             if (path == "b")
             {
-                throw new IOException("in use");
+                throw new IOException("refused");
             }
         };
 
@@ -125,7 +127,7 @@ public class SyncEngineTests
         _places[Original]["d/a"] = _places[Original]["d/b"] = new("x", Noon);
         var seen = new Recorder();
 
-        new SyncEngine(_places, _places).RunBackup(Original, Backup, seen, default);
+        new SyncEngine(_places, _places, new FakeRoom()).RunBackup(Original, Backup, Rule, null, seen, default);
 
         Assert.Equal([new(0, 2), new(1, 2), new(2, 2)], seen.Values);
     }

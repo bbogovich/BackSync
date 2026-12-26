@@ -118,14 +118,120 @@ public sealed class StoredBackupTests : TempFolder
         Assert.Equal(RunOutcome.Complete, backup.Run(null, CancellationToken.None).Outcome);
     }
 
+    /// <summary>R-CPY-001.TC-2 (C3): the drive keeps times to 2 seconds only; the store holds the time it reports.</summary>
+    [Fact]
+    public void TheTimeTheDriveReportsIsRemembered()
+    {
+        using var store = Open();
+        var backup = Create(store, Original, Backup, mover: new FileMover(new TwoSeconds()));
+        var file = Path.Combine(Original, "a.txt");
+        File.WriteAllText(file, "a");
+        var time = new DateTime(2026, 12, 26, 12, 0, 1, DateTimeKind.Utc).AddMilliseconds(500);
+        File.SetLastWriteTimeUtc(file, time);
+
+        Assert.Equal(1, backup.Run(null, CancellationToken.None).Copied);
+
+        var known = Assert.Single(store.GetBaseline(store.GetTasks()[0].Links[0].Id));
+        Assert.Equal(("a.txt", false, 1L, 1L), (known.Path, known.IsFolder, known.SizeA, known.SizeB));
+        Assert.Equal((time, new DateTime(2026, 12, 26, 12, 0, 0, DateTimeKind.Utc)), (known.TimeAUtc, known.TimeBUtc));
+        Assert.Equal(64, known.Hash!.Length);
+        var again = backup.Run(null, CancellationToken.None);
+        Assert.Equal((RunOutcome.Complete, 0, 0), (again.Outcome, again.Copied, again.Replaced));
+    }
+
+    /// <summary>R-CPY-002.TC-2 (C5): a full drive loses no set-aside file until the user says so, and then the oldest.</summary>
+    [Fact]
+    public void AFullDriveOffersTheOldestFilesSetAsideAndDeletesNoneByItself()
+    {
+        using var store = Open();
+        var time = new Clock();
+        var mover = new FileMover();
+        DriveRoom? free = null;
+        var backup = Create(store, Original, Backup, time, mover, new Room(() => free));
+        foreach (var contents in (string[])["1111", "22222", "333333"])
+        {
+            File.WriteAllText(Path.Combine(Original, "a.txt"), contents);
+            Assert.Equal(RunOutcome.Complete, backup.Run(null, CancellationToken.None).Outcome);
+            time.Now += TimeSpan.FromHours(1);
+        }
+
+        File.WriteAllText(Path.Combine(Original, "b.txt"), "12345678");
+        free = new DriveRoom(5, 0);
+        var full = backup.Run(null, CancellationToken.None);
+
+        Assert.Equal((RunOutcome.Failed, 3L), (full.Outcome, full.MissingBytes));
+        Assert.Equal(4, Assert.Single(full.Offer).Size);
+        Assert.Equal(2, mover.SetAside.List(Backup).Count);
+
+        // All of them together would not be enough, so losing them is not offered.
+        free = new DriveRoom(0, 1000);
+        Assert.Empty(backup.Run(null, CancellationToken.None).Offer);
+
+        backup.MakeRoom(full.Offer);
+        Assert.Equal(5, Assert.Single(mover.SetAside.List(Backup)).Size);
+    }
+
+    /// <summary>R-CPY-002.TC-2 (C3): old files go once a day, and only while the place is present.</summary>
+    [Fact]
+    public void OldFilesAreDeletedOnceADayWhileThePlaceIsPresent()
+    {
+        using var store = Open();
+        var time = new Clock();
+        var mover = new FileMover();
+        var backup = Create(store, Original, Backup, time, mover);
+        foreach (var contents in (string[])["1", "22"])
+        {
+            File.WriteAllText(Path.Combine(Original, "a.txt"), contents);
+            _ = backup.Run(null, CancellationToken.None);
+        }
+
+        time.Now += TimeSpan.FromDays(30);
+        backup.DeleteExpired();
+        Assert.Single(mover.SetAside.List(Backup));
+
+        time.Now += TimeSpan.FromHours(23);
+        backup.DeleteExpired();
+        Assert.Single(mover.SetAside.List(Backup)); // not looked at again within a day
+
+        time.Now += TimeSpan.FromHours(1);
+        Directory.Move(Backup, Backup + "2");
+        backup.DeleteExpired();
+        Assert.Single(mover.SetAside.List(Backup + "2"));
+
+        Directory.Move(Backup + "2", Backup);
+        backup.DeleteExpired();
+        Assert.Empty(mover.SetAside.List(Backup));
+    }
+
     private IStore Open() => SqliteStore.Open(Path.Combine(Folder, "data"), TimeProvider.System).Store!;
 
-    private static StoredBackup Create(IStore store, string original, string backup)
+    private static StoredBackup Create(
+        IStore store, string original, string backup, TimeProvider? time = null, FileMover? mover = null, IDriveRoom? room = null)
     {
-        var mover = new FileMover();
-        var places = new PlaceRegistry(store, new PlaceFolders(), mover, new NoLetters(), TimeProvider.System);
+        time ??= TimeProvider.System;
+        mover ??= new FileMover();
+        var places = new PlaceRegistry(store, new PlaceFolders(), mover, new NoLetters(), time);
         return new(
-            store, places, mover, new SyncEngine(new FolderScanner(), mover), TimeProvider.System, "First backup", original, backup);
+            store, places, mover, mover.SetAside, new SyncEngine(new FolderScanner(), mover, room ?? new Room(() => null)), time,
+            "First backup", original, backup);
+    }
+
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = new(2026, 12, 26, 12, 0, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private sealed class Room(Func<DriveRoom?> room) : IDriveRoom
+    {
+        public DriveRoom? RoomOn(string folder) => room();
+    }
+
+    private sealed class TwoSeconds : DestinationFiles
+    {
+        public override void SetModified(string path, DateTime modifiedUtc) =>
+            base.SetModified(path, new(modifiedUtc.Ticks - (modifiedUtc.Ticks % TimeSpan.FromSeconds(2).Ticks), DateTimeKind.Utc));
     }
 
     private sealed class NoLetters : IDriveLetters

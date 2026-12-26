@@ -31,6 +31,17 @@ public static class Texts
     public static string StatusAway => Get();
     public static string MessageSkippedOne => Get();
     public static string MessageSkippedMany => Get();
+    public static string MessageInUseOne => Get();
+    public static string MessageInUseMany => Get();
+    public static string InUseTriedAgain => Get();
+    public static string InUseNextStep => Get();
+    public static string MessageNoRoomOne => Get();
+    public static string MessageNoRoomMany => Get();
+    public static string MessageNoRoomToStart => Get();
+    public static string MakeRoomOffer => Get();
+    public static string MakeRoomFilesOne => Get();
+    public static string MakeRoomFilesMany => Get();
+    public static string MakeRoomButton => Get();
     public static string MessageFolderMissing => Get();
     public static string MessageAwayOne => Get();
     public static string MessageAwayBoth => Get();

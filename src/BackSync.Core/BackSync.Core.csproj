@@ -4,4 +4,9 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="BackSync.Core.Tests" />
+    <InternalsVisibleTo Include="BackSync.Store.Tests" />
+  </ItemGroup>
+
 </Project>

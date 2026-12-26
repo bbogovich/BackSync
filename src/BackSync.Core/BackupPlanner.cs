@@ -9,7 +9,9 @@ public enum ActionKind
 }
 
 /// <summary>One change to the backup. There is no way to express a change to the original.</summary>
-public sealed record PlanAction(ActionKind Kind, string Path);
+/// <param name="Size">The size of the file to copy.</param>
+/// <param name="OldSize">The size of the file it replaces.</param>
+public sealed record PlanAction(ActionKind Kind, string Path, long Size = 0, long OldSize = 0);
 
 /// <summary>The changes to the backup, folders first, and the paths of the original that are left out.</summary>
 public sealed record BackupPlan(IReadOnlyList<PlanAction> Actions, IReadOnlyList<SkippedPath> Skipped);
@@ -52,11 +54,11 @@ public static class BackupPlanner
             }
             else if (known is null)
             {
-                actions.Add(new PlanAction(entry.IsFolder ? ActionKind.CreateFolder : ActionKind.Copy, entry.Path));
+                actions.Add(new PlanAction(entry.IsFolder ? ActionKind.CreateFolder : ActionKind.Copy, entry.Path, entry.Size));
             }
             else if (!entry.IsFolder && Differs(entry, known))
             {
-                actions.Add(new PlanAction(ActionKind.Replace, entry.Path));
+                actions.Add(new PlanAction(ActionKind.Replace, entry.Path, entry.Size, known.Size));
             }
         }
 

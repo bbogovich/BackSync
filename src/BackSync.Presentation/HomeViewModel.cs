@@ -25,19 +25,26 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     private readonly BackupRun? _run;
     private readonly TimeProvider _time;
     private readonly RelayCommand _update;
+    private readonly RelayCommand _makeRoom;
+    private readonly Action<IReadOnlyList<SetAsideFile>>? _deleteKept;
+    private readonly InUseRetries _retries;
     private readonly CancellationTokenSource _stop = new();
+    private SynchronizationContext? _context;
+    private IReadOnlyList<SetAsideFile> _offer = [];
     private Task<RunResult>? _running;
 
     /// <param name="run">The backup, or null when BackSync cannot work; the notice then says why.</param>
     /// <param name="notice">What needs the user for as long as BackSync runs.</param>
     /// <param name="lastSuccessUtc">The end of the last complete run before BackSync was started.</param>
+    /// <param name="makeRoom">Deletes files set aside before their time; without it that is not offered.</param>
     public HomeViewModel(
         BackupRun? run,
         string originalFolder,
         string backupFolder,
         TimeProvider? time = null,
         string? notice = null,
-        DateTime? lastSuccessUtc = null)
+        DateTime? lastSuccessUtc = null,
+        Action<IReadOnlyList<SetAsideFile>>? makeRoom = null)
     {
         _run = run;
         _time = time ?? TimeProvider.System;
@@ -55,7 +62,10 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
             StatusText = Format(Texts.StatusLastSuccess, Texts.StatusNotChecked, local);
         }
 
-        _update = new RelayCommand(() => _ = UpdateAsync(), () => _run is not null && !IsRunning && !_stop.IsCancellationRequested);
+        _deleteKept = makeRoom;
+        _update = new RelayCommand(() => _ = UpdateAsync(), CanRun);
+        _makeRoom = new RelayCommand(() => _ = MakeRoomAsync(), () => MakeRoomText is not null && CanRun());
+        _retries = new InUseRetries(_time, TryAgain);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -86,6 +96,11 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 
     public ICommand UpdateCommand => _update;
 
+    /// <summary>What the button that deletes files set aside does (R-CPY-002.C5), or null when that is not offered.</summary>
+    public string? MakeRoomText { get; private set; }
+
+    public ICommand MakeRoomCommand => _makeRoom;
+
     /// <summary>What the user must know about how BackSync's data was found (R-DAT-001.C3, C8).</summary>
     public static string? NoticeFor(StoreOpening opening) => opening.State switch
     {
@@ -96,30 +111,13 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     };
 
     /// <summary>Runs the backup, unless it is running or the app is ending.</summary>
-    public async Task UpdateAsync()
+    public Task UpdateAsync() => RunAsync(null);
+
+    /// <summary>Deletes the files set aside that were offered, then runs the backup.</summary>
+    public Task MakeRoomAsync()
     {
-        if (_run is not { } run || !_update.CanExecute(null))
-        {
-            return;
-        }
-
-        IsRunning = true;
-        ProgressPercent = 0;
-        Show(StatusKind.Working, Texts.StatusChecking);
-        var progress = new ContextProgress(ShowProgress);
-        _running = Task.Run(() => run(progress, _stop.Token));
-        RunResult? result = null;
-        try
-        {
-            result = await _running;
-        }
-        catch (Exception)
-        {
-            // Shown below as a problem with a next step.
-        }
-
-        IsRunning = false;
-        ShowResult(result);
+        var files = _offer;
+        return _makeRoom.CanExecute(null) ? RunAsync(() => _deleteKept?.Invoke(files)) : Task.CompletedTask;
     }
 
     /// <summary>
@@ -131,10 +129,67 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     {
         _stop.Cancel();
         _update.RaiseCanExecuteChanged();
+        _makeRoom.RaiseCanExecuteChanged();
         return _running is null || Task.WaitAny([_running], limit) == 0;
     }
 
-    public void Dispose() => _stop.Dispose();
+    public void Dispose()
+    {
+        _retries.Dispose();
+        _stop.Dispose();
+    }
+
+    private bool CanRun() => _run is not null && !IsRunning && !_stop.IsCancellationRequested;
+
+    /// <summary>Called by the timer, on a thread of its own.</summary>
+    private void TryAgain()
+    {
+        if (_context is { } context)
+        {
+            context.Post(_ => _ = RunAsync(null, isRetry: true), null);
+        }
+        else
+        {
+            _ = RunAsync(null, isRetry: true);
+        }
+    }
+
+    private async Task RunAsync(Action? before, bool isRetry = false)
+    {
+        if (_run is not { } run || !CanRun())
+        {
+            return;
+        }
+
+        if (!isRetry)
+        {
+            _retries.RunRequested();
+        }
+
+        _context = SynchronizationContext.Current;
+        IsRunning = true;
+        ProgressPercent = 0;
+        Show(StatusKind.Working, Texts.StatusChecking);
+        var progress = new ContextProgress(ShowProgress);
+        _running = Task.Run(() =>
+        {
+            before?.Invoke();
+            return run(progress, _stop.Token);
+        });
+        RunResult? result = null;
+        try
+        {
+            result = await _running;
+        }
+        catch (Exception)
+        {
+            // Shown below as a problem with a next step.
+        }
+
+        IsRunning = false;
+        _retries.RunEnded(result);
+        ShowResult(result);
+    }
 
     private void ShowProgress(RunProgress progress)
     {
@@ -155,16 +210,19 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
                 Show(StatusKind.UpToDate, WithTime(Texts.StatusUpToDate));
                 break;
             case RunOutcome.CompleteWithSkips when result.Skipped.Count == 1:
-                Show(StatusKind.UpToDateExcept, WithTime(Texts.StatusExceptOne), Format(Texts.MessageSkippedOne, result.Skipped[0].Path));
+                Show(StatusKind.UpToDateExcept, WithTime(Texts.StatusExceptOne), Explain(result.Skipped));
                 break;
             case RunOutcome.CompleteWithSkips:
                 Show(
                     StatusKind.UpToDateExcept,
                     WithTime(Format(Texts.StatusExceptMany, result.Skipped.Count)),
-                    Format(Texts.MessageSkippedMany, result.Skipped.Count, result.Skipped[0].Path));
+                    Explain(result.Skipped));
                 break;
             case RunOutcome.Stopped:
                 Show(StatusKind.NotChecked, Texts.StatusStopped);
+                break;
+            case RunOutcome.Failed when result.MissingBytes > 0:
+                ShowNoRoom(result);
                 break;
             case RunOutcome.Failed:
                 Show(StatusKind.Problem, Texts.StatusProblem, Format(Texts.MessageFolderMissing, OriginalFolder, BackupFolder));
@@ -181,13 +239,71 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
-    private void Show(StatusKind status, string text, string? message = null)
+    /// <summary>Why items were skipped: exactly when all have one reason that is known, otherwise what it may be.</summary>
+    private string Explain(IReadOnlyList<SkippedPath> skipped)
     {
+        var first = skipped[0].Path;
+        if (skipped.All(s => s.Reason == SkipReason.InUse))
+        {
+            var next = _retries.IsWaiting ? Texts.InUseTriedAgain : Texts.InUseNextStep;
+            return skipped.Count == 1
+                ? Format(Texts.MessageInUseOne, first, next)
+                : Format(Texts.MessageInUseMany, skipped.Count, first, next);
+        }
+
+        if (skipped.All(s => s.Reason == SkipReason.NoRoom))
+        {
+            return skipped.Count == 1
+                ? Format(Texts.MessageNoRoomOne, first, BackupFolder)
+                : Format(Texts.MessageNoRoomMany, skipped.Count, first, BackupFolder);
+        }
+
+        return skipped.Count == 1
+            ? Format(Texts.MessageSkippedOne, first)
+            : Format(Texts.MessageSkippedMany, skipped.Count, first);
+    }
+
+    private void ShowNoRoom(RunResult result)
+    {
+        var message = Format(Texts.MessageNoRoomToStart, BackupFolder, SizeText(result.MissingBytes));
+        if (_deleteKept is null || result.Offer.Count == 0)
+        {
+            Show(StatusKind.Problem, Texts.StatusProblem, message);
+            return;
+        }
+
+        var files = result.Offer.Count == 1 ? Texts.MakeRoomFilesOne : Format(Texts.MakeRoomFilesMany, result.Offer.Count);
+        message += " " + Format(Texts.MakeRoomOffer, files, SizeText(result.Offer.Sum(f => f.Size)));
+        Show(StatusKind.Problem, Texts.StatusProblem, message, Format(Texts.MakeRoomButton, files), result.Offer);
+    }
+
+    /// <summary>A size as Windows writes it, rounded up so that what is asked for is enough.</summary>
+    private static string SizeText(long bytes)
+    {
+        string[] units = ["KB", "MB", "GB", "TB"];
+        var size = bytes / 1024.0;
+        var unit = 0;
+        while (size >= 1024 && unit < units.Length - 1)
+        {
+            size /= 1024;
+            unit++;
+        }
+
+        size = unit == 0 ? Math.Ceiling(size) : Math.Ceiling(size * 10) / 10;
+        return $"{size.ToString("0.#", CultureInfo.CurrentCulture)} {units[unit]}";
+    }
+
+    private void Show(
+        StatusKind status, string text, string? message = null, string? makeRoomText = null, IReadOnlyList<SetAsideFile>? offer = null)
+    {
+        MakeRoomText = makeRoomText;
+        _offer = offer ?? [];
         Status = status;
         StatusText = text;
         Message = message;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // every property
         _update.RaiseCanExecuteChanged();
+        _makeRoom.RaiseCanExecuteChanged();
     }
 
     private string WithTime(string status) => Format(Texts.StatusCheckedAt, status, _time.GetLocalNow());

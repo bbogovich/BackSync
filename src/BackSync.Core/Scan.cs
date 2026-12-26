@@ -21,6 +21,12 @@ public enum SkipReason
 
     /// <summary>The copy could not be made.</summary>
     CopyFailed,
+
+    /// <summary>Another program has the file open; it is tried again (R-CPY-001.C4).</summary>
+    InUse,
+
+    /// <summary>The drive has too little room left for the file (R-CPY-001.C7).</summary>
+    NoRoom,
 }
 
 /// <summary>A path that was left as it is, and why.</summary>
@@ -29,6 +35,9 @@ public sealed record SkippedPath(string Path, SkipReason Reason);
 /// <summary>What a place holds. A place that is missing or cannot be opened is not present, which is not the same as empty.</summary>
 public sealed record ScanResult(bool IsPresent, IReadOnlyList<FileEntry> Entries, IReadOnlyList<SkippedPath> Skipped)
 {
+    /// <summary>Files that a copy which was cut off has left behind.</summary>
+    public IReadOnlyList<string> Leftovers { get; init; } = [];
+
     /// <summary>The scan of a place that is missing or cannot be opened.</summary>
     public static ScanResult Absent { get; } = new(false, [], []);
 }

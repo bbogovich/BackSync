@@ -26,6 +26,7 @@ public sealed class FolderScanner(IFolderLister lister) : IScanner
     {
         var entries = new List<FileEntry>();
         var skipped = new List<SkippedPath>();
+        var leftovers = new List<string>();
         var folders = new Stack<(string Folder, string Path)>();
         folders.Push((root, ""));
 
@@ -50,13 +51,18 @@ public sealed class FolderScanner(IFolderLister lister) : IScanner
 
             foreach (var item in items)
             {
+                var path = next.Path.Length == 0 ? item.Name : next.Path + "/" + item.Name;
+                var isFolder = item.Attributes.HasFlag(FileAttributes.Directory);
                 if (LeftOut.Any(pattern => FileSystemName.MatchesSimpleExpression(pattern, item.Name)))
                 {
+                    if (!isFolder && !item.IsLink && item.Name.EndsWith(FileMover.PartSuffix, StringComparison.OrdinalIgnoreCase))
+                    {
+                        leftovers.Add(path);
+                    }
+
                     continue;
                 }
 
-                var path = next.Path.Length == 0 ? item.Name : next.Path + "/" + item.Name;
-                var isFolder = item.Attributes.HasFlag(FileAttributes.Directory);
                 if (item.IsLink)
                 {
                     skipped.Add(new SkippedPath(path, SkipReason.Link));
@@ -77,6 +83,6 @@ public sealed class FolderScanner(IFolderLister lister) : IScanner
             }
         }
 
-        return new ScanResult(true, entries, skipped);
+        return new ScanResult(true, entries, skipped) { Leftovers = leftovers };
     }
 }

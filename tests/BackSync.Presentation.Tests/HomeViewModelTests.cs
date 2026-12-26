@@ -115,6 +115,99 @@ public class HomeViewModelTests
         Assert.False(model.IsRunning);
     }
 
+    /// <summary>R-CPY-001.TC-3 (C4): files in use are tried again by themselves, until they are copied.</summary>
+    [Fact]
+    public async Task FilesInUseAreTriedAgainByThemselves()
+    {
+        var time = new BackSync.Core.Tests.FakeTime(new(2026, 12, 26, 14, 14, 0, TimeSpan.Zero));
+        var runs = 0;
+        using var ran = new SemaphoreSlim(0);
+        using var model = new HomeViewModel(
+            (_, _) => ++runs < 3 ? new(RunOutcome.CompleteWithSkips, 0, 0, [new("Budget.xlsx", SkipReason.InUse)]) : Clean,
+            "/original", "/backup", time);
+        model.PropertyChanged += (_, _) =>
+        {
+            if (!model.IsRunning)
+            {
+                ran.Release();
+            }
+        };
+
+        await model.UpdateAsync();
+        await ran.WaitAsync();
+        Assert.Contains("Budget.xlsx", model.Message, StringComparison.Ordinal);
+        Assert.Contains("open in another program", model.Message, StringComparison.Ordinal);
+        Assert.Contains("tries again", model.Message, StringComparison.Ordinal);
+
+        time.Advance(TimeSpan.FromMinutes(1));
+        Assert.True(await ran.WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Equal((2, StatusKind.UpToDateExcept), (runs, model.Status));
+
+        time.Advance(TimeSpan.FromMinutes(4));
+        Assert.True(await ran.WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Equal((3, StatusKind.UpToDate), (runs, model.Status));
+
+        time.Advance(TimeSpan.FromHours(3));
+        Assert.Equal(3, runs);
+    }
+
+    /// <summary>R-CPY-001.TC-3 (C7): the missing amount is named, with the folder and what to do.</summary>
+    [Theory]
+    [InlineData(700, "1 KB")]
+    [InlineData(1_500_000_000, "1.4 GB")]
+    [InlineData(3_298_534_883_328, "3 TB")]
+    public async Task TooLittleRoomNamesTheMissingAmount(long missing, string amount)
+    {
+        using var model = Model((_, _) => new(RunOutcome.Failed, 0, 0, []) { MissingBytes = missing });
+
+        await model.UpdateAsync();
+
+        Assert.Equal(StatusKind.Problem, model.Status);
+        Assert.Contains("/backup", model.Message, StringComparison.Ordinal);
+        Assert.Contains(amount.Replace(".", System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator, StringComparison.Ordinal), model.Message, StringComparison.Ordinal);
+        Assert.Null(model.MakeRoomText);
+        Assert.False(model.MakeRoomCommand.CanExecute(null));
+    }
+
+    /// <summary>R-CPY-002.TC-2 (C5): deleting files set aside is offered; only the user's click does it, and the backup follows.</summary>
+    [Fact]
+    public async Task DeletingFilesSetAsideIsOfferedAndDoneOnlyWhenAsked()
+    {
+        SetAsideFile[] offer = [Kept("a"), Kept("b")];
+        IReadOnlyList<SetAsideFile>? deleted = null;
+        using var model = new HomeViewModel(
+            (_, _) => deleted is null ? new(RunOutcome.Failed, 0, 0, []) { MissingBytes = 9, Offer = offer } : Clean,
+            "/original", "/backup", new FixedTime(), makeRoom: files => deleted = files);
+
+        await model.UpdateAsync();
+
+        Assert.Contains("2", model.MakeRoomText, StringComparison.Ordinal);
+        Assert.Contains("cannot be undone", model.Message, StringComparison.Ordinal);
+        Assert.True(model.MakeRoomCommand.CanExecute(null));
+        await model.UpdateAsync();
+        Assert.Null(deleted);
+
+        await model.MakeRoomAsync();
+
+        Assert.Equal(offer, deleted);
+        Assert.Equal(StatusKind.UpToDate, model.Status);
+        Assert.Null(model.MakeRoomText);
+
+        static SetAsideFile Kept(string path) =>
+            new("run", path, DateTime.UnixEpoch, Guid.Empty, "Photos", SetAsideReason.Replaced, 30, 1024);
+    }
+
+    [Fact]
+    public async Task AFileThatNoLongerFitsIsExplained()
+    {
+        using var model = Model((_, _) => new(RunOutcome.CompleteWithSkips, 1, 0, [new("film.mp4", SkipReason.NoRoom)]));
+
+        await model.UpdateAsync();
+
+        Assert.Contains("film.mp4", model.Message, StringComparison.Ordinal);
+        Assert.Contains("too little room", model.Message, StringComparison.Ordinal);
+    }
+
     /// <summary>R-RUN-001.C3: ending the app stops the run and waits until its copy is discarded.</summary>
     [Fact]
     public async Task StoppingWaitsForTheRunAndAllowsNoOther()

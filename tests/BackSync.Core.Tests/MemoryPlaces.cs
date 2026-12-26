@@ -91,16 +91,22 @@ internal sealed class MemoryPlaces : IScanner, IFileMover, IPlaceFolders
         }
     }
 
-    public void CopyFile(string fromRoot, string toRoot, string path, bool replace, CancellationToken cancellationToken)
+    public CopiedFile CopyFile(string fromRoot, string toRoot, string path, SetAsideRule? replace, CancellationToken cancellationToken)
     {
         BeforeCopy?.Invoke(path);
         cancellationToken.ThrowIfCancellationRequested();
         WrittenRoots.Add(toRoot);
-        if (!replace && this[toRoot].ContainsKey(path))
+        if (replace is null && this[toRoot].ContainsKey(path))
         {
             throw new IOException("The file exists.");
         }
 
-        this[toRoot][path] = this[fromRoot][path];
+        var file = this[fromRoot][path]!;
+        this[toRoot][path] = file;
+        return new CopiedFile(file.Contents.Length, file.ModifiedUtc, file.ModifiedUtc, "");
     }
+
+    public void RemoveFile(string root, string path, SetAsideRule rule) => throw new NotSupportedException();
+
+    public void DeleteLeftover(string root, string path) => throw new NotSupportedException();
 }
