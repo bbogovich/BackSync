@@ -76,5 +76,7 @@ public sealed class PlaceListTests : IDisposable
             asked.Add(folder);
             return new DriveRoom(1, 2);
         }
+
+        public string? FormatOf(string folder) => throw new NotSupportedException();
     }
 }

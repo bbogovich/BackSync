@@ -68,7 +68,7 @@ internal sealed class MemoryStore : IStore
     {
         if (!_baselines.TryGetValue(linkId, out var baseline))
         {
-            _baselines[linkId] = baseline = new(StringComparer.OrdinalIgnoreCase);
+            _baselines[linkId] = baseline = new(PathNames.Comparer);
         }
 
         return baseline;

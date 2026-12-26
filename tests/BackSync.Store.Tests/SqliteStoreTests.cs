@@ -36,6 +36,8 @@ public sealed class SqliteStoreTests : TempFolder
         store.SaveBaseline(link, [Samples.Entry("übung.TXT", 2)]);
         Assert.Equal([Samples.Entry("übung.TXT", 2)], store.GetBaseline(link));
 
+        store.SaveBaseline(link, [Samples.Entry("U\u0308bung.txt", 2)]); // as a Mac writes it
+        Assert.Single(store.GetBaseline(link));
         store.RemoveFromBaseline(link, ["ÜBUNG.txt"]);
         Assert.Empty(store.GetBaseline(link));
     }

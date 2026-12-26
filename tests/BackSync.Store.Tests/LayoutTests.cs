@@ -66,6 +66,30 @@ public sealed class LayoutTests : TempFolder
         Assert.Empty(store.GetLeftAlone());
     }
 
+    /// <summary>R-CPY-003.C4: a name that was stored in the way of a Mac is found under both forms, and only once.</summary>
+    [Fact]
+    public void NamesOfAnOlderVersionGetOneForm()
+    {
+        SyncTask task;
+        using (var store = SqliteStore.Open(Folder, TimeProvider.System, [.. Layout.Steps.Take(4)]).Store!)
+        {
+            task = Samples.AddTask(store);
+        }
+
+        var link = task.Links[0].Id;
+        _ = Ask($"""
+            INSERT INTO baseline VALUES ('{link}', '{"U\u0308.TXT"}', '{"u\u0308.txt"}', 0, 1, 1, 1, 1, NULL);
+            INSERT INTO baseline VALUES ('{link}', '{"O\u0308.TXT"}', '{"o\u0308.txt"}', 0, 1, 1, 1, 1, NULL);
+            INSERT INTO baseline VALUES ('{link}', '{"\u00D6.TXT"}', '{"\u00F6.txt"}', 0, 1, 1, 1, 1, NULL);
+            """);
+
+        using var newer = SqliteStore.Open(Folder, TimeProvider.System).Store!;
+
+        Assert.Equal(2, newer.GetBaseline(link).Count);
+        newer.RemoveFromBaseline(link, ["\u00FC.txt", "\u00F6.txt"]);
+        Assert.Empty(newer.GetBaseline(link));
+    }
+
     [Fact]
     public void DataOfANewerVersionIsRefusedAndNotChanged()
     {

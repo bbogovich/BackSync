@@ -30,4 +30,21 @@ internal static class Paths
             yield return path[..end];
         }
     }
+
+    /// <summary>The last name in the path.</summary>
+    public static string NameOf(string path) => path[(path.LastIndexOf('/') + 1)..];
+
+    /// <summary>The path for something new: its folders as the side that gets it spells them, its own name as it is (R-CPY-003.C4).</summary>
+    /// <param name="side">What the side holds, by <see cref="PathNames.Comparer"/>.</param>
+    public static string SpelledIn(IReadOnlyDictionary<string, FileEntry> side, string path)
+    {
+        var end = path.LastIndexOf('/');
+        if (end <= 0)
+        {
+            return path;
+        }
+
+        var above = path[..end];
+        return (side.TryGetValue(above, out var known) && known.IsFolder ? known.Path : SpelledIn(side, above)) + path[end..];
+    }
 }

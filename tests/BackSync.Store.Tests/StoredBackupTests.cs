@@ -567,12 +567,12 @@ public sealed partial class StoredBackupTests : TempFolder
 
     private static StoredBackup Create(
         IStore store, string original, string backup, TimeProvider? time = null, FileMover? mover = null, IDriveRoom? room = null,
-        IPartitions? partitions = null, IDriveRemoval? removal = null) =>
-        CreateWithWork(store, original, backup, time, mover, room, partitions, removal).Backup;
+        IPartitions? partitions = null, IDriveRemoval? removal = null, IScanner? scanner = null) =>
+        CreateWithWork(store, original, backup, time, mover, room, partitions, removal, scanner).Backup;
 
     private static (StoredBackup Backup, DriveWork Work, DriveRegistry Drives) CreateWithWork(
         IStore store, string original, string backup, TimeProvider? time = null, FileMover? mover = null, IDriveRoom? room = null,
-        IPartitions? partitions = null, IDriveRemoval? removal = null)
+        IPartitions? partitions = null, IDriveRemoval? removal = null, IScanner? scanner = null)
     {
         time ??= TimeProvider.System;
         mover ??= new FileMover();
@@ -580,7 +580,7 @@ public sealed partial class StoredBackupTests : TempFolder
         var places = new PlaceRegistry(store, new PlaceFolders(), mover, new NoLetters(), drives, time);
         var work = new DriveWork(drives, removal ?? new Removal(), time);
         return (new(
-            store, places, work, mover, mover.SetAside, new SyncEngine(new FolderScanner(), mover, room ?? new Room(() => null)),
+            store, places, work, mover, mover.SetAside, new SyncEngine(scanner ?? new FolderScanner(), mover, room ?? new Room(() => null)),
             time, "First backup", original, backup), work, drives);
     }
 
@@ -625,7 +625,11 @@ public sealed partial class StoredBackupTests : TempFolder
         {
         }
 
+        public Func<string, string?> Format { get; init; } = _ => null;
+
         public DriveRoom? RoomOn(string folder) => room(folder);
+
+        public string? FormatOf(string folder) => Format(folder);
     }
 
     private sealed class TwoSeconds : DestinationFiles

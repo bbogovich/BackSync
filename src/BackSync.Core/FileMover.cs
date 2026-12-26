@@ -9,10 +9,12 @@ public interface IFileMover
     /// <summary>Makes the folder <paramref name="path"/> below <paramref name="root"/>; an empty path is the place itself, for BackSync's own folders.</summary>
     void CreateFolder(string root, string path);
 
-    /// <summary>Copies one file from a place, which is only read, to the same path in another.</summary>
+    /// <summary>Copies one file from a place, which is only read, to another.</summary>
     /// <param name="replace">How the file that is there is set aside; null when there must be none.</param>
+    /// <param name="target">The path in the other place, when it is spelled differently there; null for the same one.</param>
     /// <exception cref="FileInUseException">Another program has one of the two files open.</exception>
-    CopiedFile CopyFile(string fromRoot, string toRoot, string path, SetAsideRule? replace, CancellationToken cancellationToken);
+    CopiedFile CopyFile(string fromRoot, string toRoot, string path, SetAsideRule? replace, CancellationToken cancellationToken,
+        string? target = null);
 
     /// <summary>Takes a file out of the place: it is set aside, or deleted when the rule keeps nothing.</summary>
     void RemoveFile(string root, string path, SetAsideRule rule);
@@ -75,10 +77,11 @@ public sealed class FileMover : IFileMover
 
     /// <inheritdoc/>
     public CopiedFile CopyFile(
-        string fromRoot, string toRoot, string path, SetAsideRule? replace, CancellationToken cancellationToken)
+        string fromRoot, string toRoot, string path, SetAsideRule? replace, CancellationToken cancellationToken,
+        string? target = null)
     {
-        var target = Paths.Full(toRoot, path);
-        var part = target + PartSuffix;
+        target ??= path;
+        var part = Paths.Full(toRoot, target) + PartSuffix;
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
@@ -88,7 +91,7 @@ public sealed class FileMover : IFileMover
                 var (size, modified, hash) = WritePart(source, part, cancellationToken);
                 _files.SetModified(part, modified);
                 var reported = File.GetLastWriteTimeUtc(part);
-                GiveName(part, toRoot, path, replace);
+                GiveName(part, toRoot, target, replace);
                 return new CopiedFile(size, modified, reported, hash);
             }
             catch

@@ -27,6 +27,9 @@ public enum StepKind
 /// <param name="B">What the scan found on side B; null when there was nothing.</param>
 public sealed record SyncStep(StepKind Kind, string Path, Side Target, FileEntry? A, FileEntry? B)
 {
+    /// <summary>The path as the target spells it (R-CPY-003.C4).</summary>
+    public string TargetPath { get; init; } = (Target == Side.A ? A : B)?.Path ?? Path;
+
     /// <summary>What the target held.</summary>
     public FileEntry? Old => Target == Side.A ? A : B;
 
@@ -61,11 +64,14 @@ public static class SyncPlanner
 {
     /// <summary>
     /// Compares each side with what it held when both last agreed (R-SYN-001). Times are only compared with earlier
-    /// times of the same side. Paths that differ only in upper and lower case are one path.
+    /// times of the same side. Which paths are one path is up to <see cref="PathNames"/>.
     /// </summary>
-    public static SyncPlan Plan(ScanResult a, ScanResult b, IReadOnlyList<BaselineEntry> baseline)
+    /// <param name="largestOnA">The size of the largest file that the drive of side A can hold.</param>
+    /// <param name="largestOnB">The same of side B.</param>
+    public static SyncPlan Plan(ScanResult a, ScanResult b, IReadOnlyList<BaselineEntry> baseline, long largestOnA = long.MaxValue,
+        long largestOnB = long.MaxValue)
     {
-        var names = StringComparer.OrdinalIgnoreCase;
+        var names = PathNames.Comparer;
         List<SkippedPath> skipped = [];
         List<SyncQuestion> questions = [];
         List<string> forgotten = [];
@@ -130,6 +136,10 @@ public static class SyncPlanner
             {
                 Ask(QuestionKind.EditedAndDeleted);
             }
+            else if (any.IsFolder && last is null && (inA is null || inB is null) && HasBadName(any))
+            {
+                Skip(SkipReason.NameNotAllowed);
+            }
             else if (any.IsFolder)
             {
                 folders.Add((any.Path, inA, inB, last is { IsFolder: true }));
@@ -174,13 +184,37 @@ public static class SyncPlanner
 
             void Copy(Side target)
             {
-                copies.Add(new SyncStep(StepKind.Copy, (target == Side.A ? inB : inA)!.Path, target, inA, inB));
-                needed.UnionWith(Paths.Above(path));
+                var (old, added) = target == Side.A ? (inA, inB!) : (inB, inA!);
+                if (added.Size > (target == Side.A ? largestOnA : largestOnB))
+                {
+                    Skip(SkipReason.TooLarge);
+                }
+                else if (old is null && HasBadName(added))
+                {
+                    Skip(SkipReason.NameNotAllowed);
+                }
+                else
+                {
+                    copies.Add(NewStep(StepKind.Copy, added.Path, target, inA, inB));
+                    needed.UnionWith(Paths.Above(path));
+                }
+            }
+
+            // The baseline stays as it is, so the path is planned in the same way each time and never taken for deleted.
+            void Skip(SkipReason reason)
+            {
+                skipped.Add(new SkippedPath(any.Path, reason));
+                Leave();
             }
 
             void Ask(QuestionKind kind)
             {
                 questions.Add(new SyncQuestion(kind, any.Path, inA, inB));
+                Leave();
+            }
+
+            void Leave()
+            {
                 blocked.Add(path);
                 held.UnionWith(Paths.Above(path));
             }
@@ -199,7 +233,7 @@ public static class SyncPlanner
             }
             else if (!isKnown || needed.Contains(path))
             {
-                creates.Add(new SyncStep(StepKind.CreateFolder, path, inA is null ? Side.A : Side.B, inA, inB));
+                creates.Add(NewStep(StepKind.CreateFolder, path, inA is null ? Side.A : Side.B, inA, inB));
                 needed.UnionWith(Paths.Above(path));
             }
             else if (!held.Contains(path))
@@ -212,6 +246,13 @@ public static class SyncPlanner
         agreed.Reverse();
         return new SyncPlan(
             [.. creates, .. compares, .. copies, .. removals, .. folderRemovals], agreed, forgotten, questions, skipped);
+
+        static bool HasBadName(FileEntry entry) => WindowsNames.Find(Paths.NameOf(entry.Path)) is not null;
+
+        SyncStep NewStep(StepKind kind, string path, Side target, FileEntry? inA, FileEntry? inB) => new(kind, path, target, inA, inB)
+        {
+            TargetPath = (target == Side.A ? inA : inB)?.Path ?? Paths.SpelledIn(target == Side.A ? onA : onB, path),
+        };
 
         Dictionary<string, FileEntry> Index(ScanResult side)
         {

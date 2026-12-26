@@ -211,6 +211,13 @@ public sealed class BackupLine : INotifyPropertyChanged
     /// <summary>Why items were skipped: exactly when all have one reason that is known, otherwise what it may be.</summary>
     private string Explain(IReadOnlyList<SkippedPath> skipped)
     {
+        // What has to be changed in the original is told for itself (R-CPY-003.C1, C5); it never settles by waiting.
+        SkipReason[] own = [SkipReason.TooLarge, SkipReason.NameNotAllowed];
+        return string.Join("\n\n", skipped.GroupBy(s => Array.IndexOf(own, s.Reason)).Select(g => ExplainAlike([.. g])));
+    }
+
+    private string ExplainAlike(IReadOnlyList<SkippedPath> skipped)
+    {
         var first = skipped[0].Path;
         if (skipped.All(s => s.Reason == SkipReason.InUse))
         {
@@ -227,10 +234,32 @@ public sealed class BackupLine : INotifyPropertyChanged
                 : HomeViewModel.Format(Texts.MessageNoRoomMany, skipped.Count, first, Folder);
         }
 
+        if (skipped[0].Reason == SkipReason.TooLarge)
+        {
+            return skipped.Count == 1
+                ? HomeViewModel.Format(Texts.MessageTooLargeOne, first, Folder)
+                : HomeViewModel.Format(Texts.MessageTooLargeMany, skipped.Count, first, Folder);
+        }
+
+        if (skipped[0].Reason == SkipReason.NameNotAllowed)
+        {
+            return skipped.Count == 1
+                ? HomeViewModel.Format(Texts.MessageNameOne, first, NameFaultOf(first))
+                : HomeViewModel.Format(Texts.MessageNameMany, skipped.Count, first, NameFaultOf(first));
+        }
+
         return skipped.Count == 1
             ? HomeViewModel.Format(Texts.MessageSkippedOne, first)
             : HomeViewModel.Format(Texts.MessageSkippedMany, skipped.Count, first);
     }
+
+    private static string NameFaultOf(string path) => WindowsNames.Find(path) switch
+    {
+        { Fault: NameFault.Character } problem => HomeViewModel.Format(Texts.NameFaultCharacter, problem.Detail),
+        { Fault: NameFault.Reserved } problem => HomeViewModel.Format(Texts.NameFaultReserved, problem.Detail),
+        { Fault: NameFault.Invisible } => Texts.NameFaultInvisible,
+        _ => Texts.NameFaultEnding,
+    };
 
     private (string? Message, string? AnswerText, Action? Agree) ExplainNoRoom(RunResult result)
     {

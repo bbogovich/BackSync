@@ -18,6 +18,9 @@ public enum ActionKind
 /// <param name="Backup">What the backup holds when the action's turn comes; null when that is nothing.</param>
 public sealed record PlanAction(ActionKind Kind, string Path, FileEntry? Original, FileEntry? Backup)
 {
+    /// <summary>The path as the backup spells it (R-CPY-003.C4).</summary>
+    public string Target { get; init; } = Backup?.Path ?? Path;
+
     /// <summary>The size of the file to copy.</summary>
     public long Size => Original?.Size ?? 0;
 
@@ -27,7 +30,7 @@ public sealed record PlanAction(ActionKind Kind, string Path, FileEntry? Origina
 
 /// <summary>What makes the backup equal to the original.</summary>
 /// <param name="Actions">In the order in which they are carried out.</param>
-/// <param name="FolderTimes">Folders of the original whose time the backup's get at the end, the deepest first.</param>
+/// <param name="FolderTimes">Folders of the original whose time the backup's get at the end, with their path there, the deepest first.</param>
 /// <param name="Skipped">Paths that are left as they are.</param>
 public sealed record BackupPlan(
     IReadOnlyList<PlanAction> Actions, IReadOnlyList<FileEntry> FolderTimes, IReadOnlyList<SkippedPath> Skipped);
@@ -40,12 +43,13 @@ public static class BackupPlanner
 
     /// <summary>
     /// Plans what makes the backup equal to the original. Nothing at or below a path that either scan skipped is
-    /// touched: what is there may exist in the original. Paths that differ only in upper and lower case are one path.
+    /// touched: what is there may exist in the original. Which paths are one path is up to <see cref="PathNames"/>.
     /// </summary>
     /// <param name="equal">Files of the original whose contents are known to be those of the backup.</param>
-    public static BackupPlan Plan(ScanResult original, ScanResult backup, IReadOnlySet<string>? equal = null)
+    /// <param name="largest">The size of the largest file that the backup's drive can hold.</param>
+    public static BackupPlan Plan(ScanResult original, ScanResult backup, IReadOnlySet<string>? equal = null, long largest = long.MaxValue)
     {
-        var names = StringComparer.OrdinalIgnoreCase;
+        var names = PathNames.Comparer;
         var skipped = new List<SkippedPath>();
         var blocked = new Dictionary<string, SkipReason>(names);
         foreach (var skip in original.Skipped.Concat(backup.Skipped))
@@ -58,6 +62,24 @@ public static class BackupPlanner
 
         var wanted = Index(original);
         var present = Index(backup);
+
+        // An earlier version of a file that has become too large stays. What is not in the backup keeps no folder there.
+        List<SkippedPath> absent = [];
+        foreach (var (path, entry) in wanted)
+        {
+            var known = present.GetValueOrDefault(path);
+            SkipReason? reason = !entry.IsFolder && entry.Size > largest ? SkipReason.TooLarge
+                : known?.IsFolder != entry.IsFolder && WindowsNames.Find(Paths.NameOf(path)) is not null ? SkipReason.NameNotAllowed
+                : null;
+            if (reason is { } why && known is not null)
+            {
+                blocked.TryAdd(path, why);
+            }
+            else if (reason is { } whyNot)
+            {
+                absent.Add(new SkippedPath(path, whyNot));
+            }
+        }
 
         // The folders that hold something that stays.
         var held = blocked.Keys.Concat(backup.LeftOut).SelectMany(Paths.Above).ToHashSet(names);
@@ -79,6 +101,7 @@ public static class BackupPlanner
             }
         }
 
+        absent.ForEach(s => blocked.TryAdd(s.Path, s.Reason));
         var reported = skipped.Select(s => s.Path).ToHashSet();
         List<PlanAction> clearFiles = [], clearFolders = [], creates = [], files = [], removals = [], folderRemovals = [];
 
@@ -96,7 +119,10 @@ public static class BackupPlanner
             else if (known is null)
             {
                 (entry.IsFolder ? creates : files).Add(
-                    new PlanAction(entry.IsFolder ? ActionKind.CreateFolder : ActionKind.Copy, entry.Path, entry, null));
+                    new PlanAction(entry.IsFolder ? ActionKind.CreateFolder : ActionKind.Copy, entry.Path, entry, null)
+                    {
+                        Target = Paths.SpelledIn(present, entry.Path),
+                    });
             }
             else if (!entry.IsFolder && Differs(entry, known))
             {
@@ -135,7 +161,11 @@ public static class BackupPlanner
         var folderTimes = original.Entries
             .Where(e => e.IsFolder && WhyBlocked(e.Path) is null
                 && (touched.Contains(e.Path) || !present.TryGetValue(e.Path, out var known) || TimeDiffers(e, known)))
-            .OrderByDescending(e => e.Path, StringComparer.Ordinal);
+            .OrderByDescending(e => e.Path, StringComparer.Ordinal)
+            .Select(e => e with
+            {
+                Path = present.TryGetValue(e.Path, out var known) && known.IsFolder ? known.Path : Paths.SpelledIn(present, e.Path),
+            });
         return new BackupPlan(actions, [.. folderTimes], skipped);
 
         PlanAction Remove(ActionKind kind, FileEntry entry) => new(kind, entry.Path, wanted.GetValueOrDefault(entry.Path), entry);
@@ -179,7 +209,7 @@ public static class BackupPlanner
     /// <summary>What both sides hold already, to be remembered after the first run's match.</summary>
     internal static IEnumerable<BaselineEntry> Kept(ScanResult original, ScanResult backup, BackupPlan plan)
     {
-        var left = plan.Skipped.Select(s => s.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var left = plan.Skipped.Select(s => s.Path).ToHashSet(PathNames.Comparer);
         return Files(original, backup)
             .Where(f => !Differs(f.Original, f.Backup) && !left.Contains(f.Original.Path))
             .Select(f => new BaselineEntry(
@@ -188,7 +218,7 @@ public static class BackupPlanner
 
     private static IEnumerable<(FileEntry Original, FileEntry Backup)> Files(ScanResult original, ScanResult backup)
     {
-        var present = backup.Entries.Where(e => !e.IsFolder).ToLookup(e => e.Path, StringComparer.OrdinalIgnoreCase);
+        var present = backup.Entries.Where(e => !e.IsFolder).ToLookup(e => e.Path, PathNames.Comparer);
         return original.Entries.Where(e => !e.IsFolder && present.Contains(e.Path)).Select(e => (e, present[e.Path].First()));
     }
 

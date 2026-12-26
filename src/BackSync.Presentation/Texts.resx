@@ -30,6 +30,14 @@
   <data name="InUseNextStep" xml:space="preserve"><value>Close the program, then click Update now.</value></data>
   <data name="MessageNoRoomOne" xml:space="preserve"><value>“{0}” was not copied, because there is too little room left on the drive with “{1}”. Free some space there, then click Update now.</value></data>
   <data name="MessageNoRoomMany" xml:space="preserve"><value>{0} files were not copied, among them “{1}”, because there is too little room left on the drive with “{2}”. Free some space there, then click Update now.</value></data>
+  <data name="MessageNameOne" xml:space="preserve"><value>“{0}” was not copied, because {1}. Rename it in the original, then click Update now.</value></data>
+  <data name="MessageNameMany" xml:space="preserve"><value>{0} items were not copied because of their names, among them “{1}”: {2}. Rename them in the original, then click Update now.</value></data>
+  <data name="NameFaultCharacter" xml:space="preserve"><value>Windows does not allow “{0}” in a name</value></data>
+  <data name="NameFaultInvisible" xml:space="preserve"><value>Windows does not allow the invisible character in its name</value></data>
+  <data name="NameFaultReserved" xml:space="preserve"><value>Windows keeps the name “{0}” for itself</value></data>
+  <data name="NameFaultEnding" xml:space="preserve"><value>Windows does not allow a name that ends with a space or a full stop</value></data>
+  <data name="MessageTooLargeOne" xml:space="preserve"><value>“{0}” was not copied, because the drive with “{1}” cannot hold files of 4 GB or more. An earlier version that is there stays. Use a drive with the format exFAT or NTFS for this backup.</value></data>
+  <data name="MessageTooLargeMany" xml:space="preserve"><value>{0} files were not copied, among them “{1}”, because the drive with “{2}” cannot hold files of 4 GB or more. Earlier versions that are there stay. Use a drive with the format exFAT or NTFS for this backup.</value></data>
   <data name="MessageNoRoomToStart" xml:space="preserve"><value>Nothing was copied, because the drive with “{0}” has too little room: {1} more is needed. Free some space there, then click Update now.</value></data>
   <data name="MakeRoomOffer" xml:space="preserve"><value>Or let BackSync delete the oldest of the files it has kept there after they were replaced or removed: {0}, {1} in all. This cannot be undone.</value></data>
   <data name="MakeRoomFilesOne" xml:space="preserve"><value>1 file</value></data>

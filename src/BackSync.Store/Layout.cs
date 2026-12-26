@@ -109,5 +109,8 @@ internal static class Layout
 
         ALTER TABLE place ADD COLUMN drive_id TEXT REFERENCES drive (id);
         """,
+
+        // The key is in Unicode form C as well since R-CPY-003.C4. Two names that are one now become one entry.
+        "UPDATE OR REPLACE baseline SET path_key = path_key_of(path) WHERE path_key <> path_key_of(path);",
     ];
 }

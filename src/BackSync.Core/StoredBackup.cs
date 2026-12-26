@@ -137,6 +137,15 @@ public sealed class StoredBackup
     }
 
     /// <summary>
+    /// The largest file of the original when the drive of the folder cannot hold it, for the setup to name it; null when
+    /// everything fits (R-CPY-003.C2, C3). While the original is away nothing is known of its files.
+    /// </summary>
+    public FileEntry? TooLargeFor(string folder, CancellationToken cancellationToken = default) =>
+        _isSetUp && _places.Look(_store.GetTasks()[0].SourceId).Path is { } original
+            ? _engine.TooLargeFor(original, folder, cancellationToken)
+            : null;
+
+    /// <summary>
     /// Adds a destination, which gets everything with its first run. The others stay as they are (R-BAK-002.C4).
     /// Returns why the folder cannot be one, or null.
     /// </summary>
@@ -146,6 +155,12 @@ public sealed class StoredBackup
         if (job is null || (!_isSetUp && SetUp() is not null))
         {
             return PlaceRefusal.CannotOpen;
+        }
+
+        // Before the folder gets its marker: nothing is written to a drive that is not taken.
+        if (TooLargeFor(folder) is not null)
+        {
+            return PlaceRefusal.FileTooLarge;
         }
 
         var choice = _places.Choose(folder, TaskPurpose.Backup, PlaceSide.Destination);

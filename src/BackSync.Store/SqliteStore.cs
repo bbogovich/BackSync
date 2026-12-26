@@ -194,7 +194,7 @@ public sealed class SqliteStore : IStore
                         (link_id, path_key, path, is_folder, size_a, time_a, size_b, time_b, hash)
                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
                     """,
-                    [linkId, Key(e.Path), e.Path, e.IsFolder, e.SizeA, e.TimeAUtc, e.SizeB, e.TimeBUtc, e.Hash]);
+                    [linkId, PathNames.Key(e.Path), e.Path, e.IsFolder, e.SizeA, e.TimeAUtc, e.SizeB, e.TimeBUtc, e.Hash]);
             }
         });
 
@@ -203,7 +203,7 @@ public sealed class SqliteStore : IStore
         {
             foreach (var path in paths)
             {
-                run("DELETE FROM baseline WHERE link_id = $1 AND path_key = $2", [linkId, Key(path)]);
+                run("DELETE FROM baseline WHERE link_id = $1 AND path_key = $2", [linkId, PathNames.Key(path)]);
             }
         });
 
@@ -266,6 +266,7 @@ public sealed class SqliteStore : IStore
         try
         {
             connection.Open();
+            connection.CreateFunction<string, string>("path_key_of", PathNames.Key, isDeterministic: true); // for the layout
             var version = store.Read("PRAGMA user_version", r => r.GetInt32(0))[0];
             if (version > steps.Count)
             {
@@ -417,8 +418,6 @@ public sealed class SqliteStore : IStore
         reader.IsDBNull(column) ? null : reader.GetString(column);
 
     private static string Id(Guid id) => id.ToString("D");
-
-    private static string Key(string path) => path.ToUpperInvariant();
 
     private static T Name<T>(SqliteDataReader reader, int column)
         where T : struct, Enum => Enum.Parse<T>(reader.GetString(column));

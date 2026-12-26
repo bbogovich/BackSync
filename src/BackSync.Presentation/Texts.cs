@@ -55,6 +55,14 @@ public static class Texts
     public static string InUseNextStep => Get();
     public static string MessageNoRoomOne => Get();
     public static string MessageNoRoomMany => Get();
+    public static string MessageNameOne => Get();
+    public static string MessageNameMany => Get();
+    public static string NameFaultCharacter => Get();
+    public static string NameFaultInvisible => Get();
+    public static string NameFaultReserved => Get();
+    public static string NameFaultEnding => Get();
+    public static string MessageTooLargeOne => Get();
+    public static string MessageTooLargeMany => Get();
     public static string MessageNoRoomToStart => Get();
     public static string MakeRoomOffer => Get();
     public static string MakeRoomFilesOne => Get();

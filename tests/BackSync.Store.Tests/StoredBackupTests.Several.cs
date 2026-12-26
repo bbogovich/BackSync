@@ -289,6 +289,43 @@ public sealed partial class StoredBackupTests
         Assert.Equal(2, store.GetTasks()[0].Links.Count);
     }
 
+    /// <summary>R-CPY-003.TC-2 (C2, C3): the largest file decides; nothing is written to a drive that cannot hold it.</summary>
+    [Theory]
+    [InlineData("FAT32", false)]
+    [InlineData("exFAT", true)]
+    [InlineData("NTFS", true)]
+    [InlineData(null, true)]
+    public void ADriveThatCannotHoldTheLargestFileIsNoDestination(string? format, bool fits)
+    {
+        var (partitions, first, second) = TwoDrives();
+        using var store = Open();
+        var room = new Room(() => null) { Format = folder => folder == second ? format : "NTFS" };
+        var backup = Create(store, Original, first, room: room, partitions: partitions, scanner: new Enlarged("film.mp4", 5L << 30));
+        Write("film.mp4", "a long one");
+        Write("letter.txt", "short");
+
+        Assert.Equal(fits ? null : "film.mp4", backup.TooLargeFor(second)?.Path);
+        Assert.Equal(fits ? null : PlaceRefusal.FileTooLarge, backup.AddDestination(second));
+        Assert.Equal(fits ? 2 : 1, store.GetTasks()[0].Links.Count);
+        Assert.Equal(fits, Directory.Exists(Path.Combine(second, ".backsync")));
+    }
+
+    /// <summary>The real folders, in which one file is said to be large.</summary>
+    private sealed class Enlarged(string path, long size) : IScanner
+    {
+        private readonly FolderScanner _scanner = new();
+
+        public ScanResult Scan(string root, CancellationToken cancellationToken)
+        {
+            var found = _scanner.Scan(root, cancellationToken);
+            return found with { Entries = [.. found.Entries.Select(e => e.Path == path ? e with { Size = size } : e)] };
+        }
+
+        public FileEntry? Find(string root, string path) => _scanner.Find(root, path);
+
+        public bool IsPresent(string root) => _scanner.IsPresent(root);
+    }
+
     /// <summary>C1: the user is told about each drive for itself.</summary>
     [Fact]
     public void TheReminderOfOneDriveIsNotThatOfTheOther()

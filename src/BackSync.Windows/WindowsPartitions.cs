@@ -83,14 +83,14 @@ public sealed class WindowsPartitions : IPartitions
         {
             if (!drive.IsReady)
             {
-                var isLocked = Serial(root) is null && Marshal.GetLastPInvokeError() == LockedByBitLocker;
+                var isLocked = Volumes.Serial(root) is null && Marshal.GetLastPInvokeError() == LockedByBitLocker;
                 errors.Add(isLocked ? "BitLocker has locked it." : "It is empty or not ready: " + LastError());
                 if (isLocked)
                 {
                     partition = new Partition(root, "", "", device?.SerialNumber, device?.Model, "", 0) { IsLocked = true };
                 }
             }
-            else if (Serial(root) is { } serial)
+            else if (Volumes.Serial(root) is { } serial)
             {
                 partition = new Partition(
                     root, drive.VolumeLabel, serial, device?.SerialNumber, device?.Model, drive.DriveFormat, drive.TotalSize);
@@ -108,12 +108,6 @@ public sealed class WindowsPartitions : IPartitions
         return new LetterDetails(
             root, partition, device?.Bus, isHotplug, isExternal, errors.Count == 0 ? null : string.Join(" ", errors));
     }
-
-    /// <summary>The number that the partition got when it was formatted, as Windows writes it.</summary>
-    private static string? Serial(string root) =>
-        GetVolumeInformation(root, null, 0, out var serial, out _, out _, null, 0)
-            ? $"{serial >> 16:X4}-{serial & 0xFFFF:X4}"
-            : null;
 
     /// <summary>The name of the device behind a letter such as E:, or nothing.</summary>
     private static string DeviceOf(string letter)
@@ -147,11 +141,4 @@ public sealed class WindowsPartitions : IPartitions
     [DllImport("kernel32.dll", EntryPoint = "QueryDosDeviceW", CharSet = CharSet.Unicode, SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern int QueryDosDevice(string letter, [Out] char[] name, int nameSize);
-
-    [DllImport("kernel32.dll", EntryPoint = "GetVolumeInformationW", CharSet = CharSet.Unicode, SetLastError = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetVolumeInformation(
-        string root, char[]? name, int nameSize, out uint serial, out uint longestName, out uint flags, char[]? format,
-        int formatSize);
 }

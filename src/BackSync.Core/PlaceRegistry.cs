@@ -36,6 +36,9 @@ public enum PlaceRefusal
 
     /// <summary>The task has it already, as its original or as a destination.</summary>
     AlreadyUsed,
+
+    /// <summary>The format of its drive cannot hold the largest file; <see cref="StoredBackup.TooLargeFor"/> names it.</summary>
+    FileTooLarge,
 }
 
 /// <summary>The place that was made or found, or why there is none.</summary>

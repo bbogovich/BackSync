@@ -44,5 +44,7 @@ public sealed class StoredSyncTests : TempFolder
     private sealed class NoRoomKnown : IDriveRoom
     {
         public DriveRoom? RoomOn(string folder) => null;
+
+        public string? FormatOf(string folder) => null;
     }
 }

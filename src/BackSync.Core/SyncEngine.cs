@@ -75,6 +75,16 @@ public readonly record struct RunProgress(int Done, int Total);
 /// <summary>Scans, plans and copies (A-CORE-1).</summary>
 public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom room)
 {
+    /// <summary>The largest file of the original when the drive of the backup cannot hold it, or null (R-CPY-003.C2).</summary>
+    /// <remarks>It is asked when a backup is set up, so nothing is written, and neither folder has to be there.</remarks>
+    public FileEntry? TooLargeFor(string originalRoot, string backupRoot, CancellationToken cancellationToken)
+    {
+        var limit = LargestOn(backupRoot);
+        return limit == long.MaxValue
+            ? null
+            : scanner.Scan(originalRoot, cancellationToken).Entries.Where(e => e.Size > limit).MaxBy(e => e.Size);
+    }
+
     /// <summary>Makes the backup equal to the original, which is only read (R-BAK-001).</summary>
     /// <param name="rule">How files that are replaced or removed are set aside.</param>
     /// <param name="first">For the first run between the two folders; null once they have been matched.</param>
@@ -99,7 +109,7 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
             var compared = first is null ? [] : CompareContents(original, backup, first.Agreed);
             StopIfGone(originalRoot, backupRoot);
             var equal = compared.Where(c => c.Hash is not null).ToDictionary(c => c.Original.Path, c => c.Hash);
-            var plan = BackupPlanner.Plan(original, backup, equal.Keys.ToHashSet());
+            var plan = BackupPlanner.Plan(original, backup, equal.Keys.ToHashSet(), LargestOn(backupRoot));
             if (first is not null)
             {
                 var changes = new HeldChanges(
@@ -129,8 +139,8 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
             progress?.Report(new RunProgress(0, total));
 
             // What was not done, and the folders that therefore still hold something.
-            var undone = new Dictionary<string, SkipReason>(StringComparer.OrdinalIgnoreCase);
-            var kept = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var undone = new Dictionary<string, SkipReason>(PathNames.Comparer);
+            var kept = new HashSet<string>(PathNames.Comparer);
 
             // An interrupted first run asks again until the files that are kept have their times. After that every
             // difference is BackSync's own doing, or newer than the answer.
@@ -253,7 +263,7 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
             BaselineEntry? agreed = null;
             try
             {
-                if (!IsAsScanned(originalRoot, action.Original, action.Path) || !IsAsScanned(backupRoot, action.Backup, action.Path))
+                if (!IsAsScanned(originalRoot, action.Original, action.Path) || !IsAsScanned(backupRoot, action.Backup, action.Target))
                 {
                     return SkipReason.ChangedSince;
                 }
@@ -261,7 +271,7 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                 switch (action.Kind)
                 {
                     case ActionKind.CreateFolder:
-                        mover.CreateFolder(backupRoot, action.Path);
+                        mover.CreateFolder(backupRoot, action.Target);
                         return null;
 
                     case ActionKind.RemoveFolder:
@@ -286,7 +296,8 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                         }
 
                         var copy = mover.CopyFile(
-                            originalRoot, backupRoot, action.Path, action.Kind == ActionKind.Replace ? rule : null, cancellationToken);
+                            originalRoot, backupRoot, action.Path, action.Kind == ActionKind.Replace ? rule : null, cancellationToken,
+                            action.Target);
                         agreed = new(action.Path, false, copy.Size, copy.OriginalModifiedUtc, copy.Size, copy.CopyModifiedUtc, copy.Hash);
                         _ = action.Kind == ActionKind.Replace ? replaced++ : copied++;
                         break;
@@ -339,7 +350,7 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
             }
 
             StopIfGone(rootA, rootB);
-            var plan = SyncPlanner.Plan(a, b, store.GetBaseline(linkId));
+            var plan = SyncPlanner.Plan(a, b, store.GetBaseline(linkId), LargestOn(rootA), LargestOn(rootB));
 
             // Before the leftovers are deleted: they are the only sign that a missing file was not deleted by anyone.
             if (plan.Forgotten.Count > 0)
@@ -419,7 +430,7 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
             BaselineEntry? agreed = null;
             try
             {
-                if (!IsAsScanned(rootA, step.A, step.Path) || !IsAsScanned(rootB, step.B, step.Path))
+                if (!IsAsScanned(rootA, step.A, step.TargetPath) || !IsAsScanned(rootB, step.B, step.TargetPath))
                 {
                     return SkipReason.ChangedSince;
                 }
@@ -427,7 +438,7 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                 switch (step.Kind)
                 {
                     case StepKind.CreateFolder:
-                        mover.CreateFolder(target, step.Path);
+                        mover.CreateFolder(target, step.TargetPath);
                         agreed = SyncPlanner.FolderEntry(step.Path);
                         break;
 
@@ -451,7 +462,7 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                         }
 
                         var from = RootOf(step.Target == Side.A ? Side.B : Side.A);
-                        var copy = mover.CopyFile(from, target, step.Path, step.Old is null ? null : rule, cancellationToken);
+                        var copy = mover.CopyFile(from, target, step.Path, step.Old is null ? null : rule, cancellationToken, step.TargetPath);
                         agreed = step.Target == Side.B
                             ? new(step.Path, false, copy.Size, copy.OriginalModifiedUtc, copy.Size, copy.CopyModifiedUtc, copy.Hash)
                             : new(step.Path, false, copy.Size, copy.CopyModifiedUtc, copy.Size, copy.OriginalModifiedUtc, copy.Hash);
@@ -459,12 +470,12 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                         break;
 
                     case StepKind.RemoveFile:
-                        mover.RemoveFile(target, step.Path, rule);
+                        mover.RemoveFile(target, step.TargetPath, rule);
                         removed++;
                         break;
 
                     case StepKind.RemoveFolder:
-                        mover.RemoveFolder(target, step.Path);
+                        mover.RemoveFolder(target, step.TargetPath);
                         break;
                 }
             }
@@ -506,8 +517,9 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
 
     private static bool IsOnFile(SyncStep step) => step.Kind is not (StepKind.CreateFolder or StepKind.RemoveFolder);
 
-    private static bool IsBelow(string path, string folder) =>
-        path.Length > folder.Length && path[folder.Length] == '/' && path.StartsWith(folder, StringComparison.OrdinalIgnoreCase);
+    private static bool IsBelow(string path, string folder) => Paths.Above(path).Contains(folder, PathNames.Comparer);
+
+    private long LargestOn(string root) => DriveFormats.LargestFile(room.FormatOf(root));
 
     /// <summary>Whether the scan would find the same now (R-SYN-003.C1). A file that is only online now cannot be read without fetching it.</summary>
     private bool IsAsScanned(string root, FileEntry? scanned, string path)

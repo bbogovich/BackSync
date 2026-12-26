@@ -33,7 +33,7 @@ public enum SkipReason
     /// <summary>The drive has too little room left for the file (R-CPY-001.C7).</summary>
     NoRoom,
 
-    /// <summary>Two names of one folder that differ only in upper and lower case; Windows takes them for one.</summary>
+    /// <summary>Two names of one folder that <see cref="PathNames"/> takes for one.</summary>
     SameName,
 
     /// <summary>It changed after the scan; the next run deals with it (R-SYN-003.C1).</summary>
@@ -41,6 +41,12 @@ public enum SkipReason
 
     /// <summary>The file or folder could not be removed.</summary>
     RemoveFailed,
+
+    /// <summary>Windows does not allow the name, so the file cannot be made (R-CPY-003.C1); <see cref="WindowsNames"/> says why.</summary>
+    NameNotAllowed,
+
+    /// <summary>The format of the drive cannot hold a file of this size (R-CPY-003.C5).</summary>
+    TooLarge,
 }
 
 /// <summary>A path that was left as it is, and why.</summary>

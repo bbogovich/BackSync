@@ -17,4 +17,7 @@ public interface IDriveRoom
 {
     /// <summary>The room on the drive that holds the folder, or null when it is not known.</summary>
     DriveRoom? RoomOn(string folder);
+
+    /// <summary>The format of the drive that holds the folder, such as NTFS, or null when it is not known.</summary>
+    string? FormatOf(string folder);
 }

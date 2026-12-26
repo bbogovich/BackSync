@@ -536,6 +536,45 @@ public partial class HomeViewModelTests
         Assert.Contains("too little room", model.Backups[0].Message, StringComparison.Ordinal);
     }
 
+    /// <summary>R-CPY-003.TC-1 (C1): the reason says what is wrong with the name, and that it has to be changed.</summary>
+    [Theory]
+    [InlineData("Old: list.txt", "“:”")]
+    [InlineData("What?/list.txt", "“?”")]
+    [InlineData("a\u0007b", "invisible")]
+    [InlineData("aux.c", "“aux”")]
+    [InlineData("Notes.", "full stop")]
+    public async Task ANameThatIsNotAllowedIsExplained(string path, string wrong)
+    {
+        using var model = Model((_, _) => new(RunOutcome.CompleteWithSkips, 1, 0, [new(path, SkipReason.NameNotAllowed)]));
+
+        await model.UpdateAsync();
+
+        Assert.Contains(path, model.Backups[0].Message, StringComparison.Ordinal);
+        Assert.Contains(wrong, model.Backups[0].Message, StringComparison.Ordinal);
+        Assert.Contains("Rename", model.Backups[0].Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>R-CPY-003.TC-2 (C5), and C1 when a run left files for several reasons.</summary>
+    [Fact]
+    public async Task EachReasonOfARunIsExplained()
+    {
+        using var model = Model((_, _) => new(RunOutcome.CompleteWithSkips, 1, 0,
+        [
+            new("film.mp4", SkipReason.TooLarge), new("a:b", SkipReason.NameNotAllowed), new("open.docx", SkipReason.InUse),
+            new("c:d", SkipReason.NameNotAllowed),
+        ]));
+
+        await model.UpdateAsync();
+
+        var parts = model.Backups[0].Message!.Split("\n\n");
+        Assert.Equal(3, parts.Length);
+        Assert.Contains("film.mp4", parts[0], StringComparison.Ordinal);
+        Assert.Contains("4 GB", parts[0], StringComparison.Ordinal);
+        Assert.StartsWith("2 items", parts[1], StringComparison.Ordinal);
+        Assert.Contains("a:b", parts[1], StringComparison.Ordinal);
+        Assert.Contains("open in another program", parts[2], StringComparison.Ordinal);
+    }
+
     /// <summary>R-RUN-001.C3: ending the app stops the run and waits until its copy is discarded.</summary>
     [Fact]
     public async Task StoppingWaitsForTheRunAndAllowsNoOther()

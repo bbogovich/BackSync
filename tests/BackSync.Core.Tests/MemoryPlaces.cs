@@ -5,7 +5,8 @@ namespace BackSync.Core.Tests;
 /// <summary>Places that exist only in memory, and a record of every write to them.</summary>
 internal sealed class MemoryPlaces : IScanner, IFileMover, IPlaceFolders
 {
-    internal sealed record StoredFile(string Contents, DateTime ModifiedUtc);
+    /// <param name="Size">For a file that is too large to be made in a test; otherwise it is as long as its contents.</param>
+    internal sealed record StoredFile(string Contents, DateTime ModifiedUtc, long? Size = null);
 
     private readonly Dictionary<string, SortedDictionary<string, StoredFile?>> _places = [];
 
@@ -138,7 +139,7 @@ internal sealed class MemoryPlaces : IScanner, IFileMover, IPlaceFolders
     public bool IsPresent(string root) => _places.ContainsKey(root);
 
     private static FileEntry Entry(string path, StoredFile? file) =>
-        new(path, file is null, file?.Contents.Length ?? 0, file?.ModifiedUtc ?? default);
+        new(path, file is null, file?.Size ?? file?.Contents.Length ?? 0, file?.ModifiedUtc ?? default);
 
     public void CreateFolder(string root, string path)
     {
@@ -153,8 +154,9 @@ internal sealed class MemoryPlaces : IScanner, IFileMover, IPlaceFolders
         }
     }
 
-    public CopiedFile CopyFile(string fromRoot, string toRoot, string path, SetAsideRule? replace, CancellationToken cancellationToken)
+    public CopiedFile CopyFile(string fromRoot, string toRoot, string path, SetAsideRule? replace, CancellationToken cancellationToken, string? target = null)
     {
+        target ??= path;
         BeforeCopy?.Invoke(path);
         cancellationToken.ThrowIfCancellationRequested();
         if (!_places.ContainsKey(fromRoot) || !_places.ContainsKey(toRoot))
@@ -163,19 +165,19 @@ internal sealed class MemoryPlaces : IScanner, IFileMover, IPlaceFolders
         }
 
         WrittenRoots.Add(toRoot);
-        if (replace is null && this[toRoot].ContainsKey(path))
+        if (replace is null && this[toRoot].ContainsKey(target))
         {
             throw new IOException("The file exists.");
         }
 
         var file = this[fromRoot][path]!;
-        if (this[toRoot].TryGetValue(path, out var old))
+        if (this[toRoot].TryGetValue(target, out var old))
         {
-            Aside.Add((toRoot, path, old!));
+            Aside.Add((toRoot, target, old!));
         }
 
-        this[toRoot][path] = file;
-        return new CopiedFile(file.Contents.Length, file.ModifiedUtc, file.ModifiedUtc, "");
+        this[toRoot][target] = file;
+        return new CopiedFile(file.Size ?? file.Contents.Length, file.ModifiedUtc, file.ModifiedUtc, "");
     }
 
     public void RemoveFile(string root, string path, SetAsideRule rule)
