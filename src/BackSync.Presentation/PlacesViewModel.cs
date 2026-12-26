@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Globalization;
 using System.Windows.Input;
 using BackSync.Core;
 
@@ -8,21 +7,20 @@ namespace BackSync.Presentation;
 /// <summary>The state behind "Drives and places" (SCR-PLACE-01).</summary>
 /// <param name="read">Reads what there is to show, on another thread.</param>
 /// <param name="signIn">Opens the sign-in of Windows for an address, on another thread.</param>
+/// <param name="notifier">Told when Windows has confirmed that a drive can be unplugged (R-PLC-004.C3).</param>
 /// <param name="unplug">Has Windows let go of a drive, on another thread. Without it, no drive can be unplugged here.</param>
 public sealed class PlacesViewModel(
-    Func<IReadOnlyList<PlaceCard>> read, Action<string> signIn, TimeProvider time, Func<Guid, UnplugResult>? unplug = null)
+    Func<IReadOnlyList<PlaceCard>> read, Action<string> signIn, TimeProvider time, Notifier notifier,
+    Func<Guid, UnplugResult>? unplug = null)
     : INotifyPropertyChanged
 {
-    // Drives that are being let go, and those that Windows has refused to let go since they were connected.
+    // Drives that are being let go, and why others could not be let go since they were connected.
     private readonly HashSet<Guid> _releasing = [];
-    private readonly HashSet<Guid> _inUse = [];
+    private readonly Dictionary<Guid, ProblemText> _inUse = [];
     private IReadOnlyList<PlaceCard> _read = [];
     private int _reads;
 
     public event PropertyChangedEventHandler? PropertyChanged;
-
-    /// <summary>Windows has confirmed that a drive can be unplugged (R-PLC-004.C3): what to tell the user.</summary>
-    public event EventHandler<Reminder>? Released;
 
     /// <summary>A drive could not be let go; its card says so.</summary>
     public event EventHandler? Refused;
@@ -49,8 +47,12 @@ public sealed class PlacesViewModel(
         if (number == _reads)
         {
             _read = cards ?? [];
-            _inUse.IntersectWith(_read.Where(c => c.State == PlaceState.Present).Select(c => c.Drive?.Id).OfType<Guid>());
-            Message = cards is null ? Texts.PlacesProblem : cards.Count == 0 ? Texts.PlacesNone : null;
+            foreach (var gone in _inUse.Keys.Except(_read.Where(c => c.State == PlaceState.Present).Select(c => c.Drive?.Id).OfType<Guid>()))
+            {
+                _inUse.Remove(gone);
+            }
+
+            Message = cards is null ? Texts.PlacesProblem.With() : cards.Count == 0 ? Texts.PlacesNone : null;
             Show();
         }
     }
@@ -72,22 +74,22 @@ public sealed class PlacesViewModel(
         }
         catch (Exception)
         {
-            result = UnplugResult.InUse; // without a confirmation it must not be unplugged
+            result = UnplugResult.InUseByBackSync; // without a confirmation it must not be unplugged
         }
 
         _releasing.Remove(driveId);
-        if (result == UnplugResult.InUse)
+        if (result is UnplugResult.InUse or UnplugResult.InUseByBackSync)
         {
-            _inUse.Add(driveId);
+            _inUse[driveId] = result == UnplugResult.InUse ? Texts.PlaceInUse : Texts.PlaceInUseByBackSync;
         }
 
         await RefreshAsync();
         if (result == UnplugResult.Released)
         {
             var name = _read.FirstOrDefault(c => c.Drive?.Id == driveId)?.Name ?? Texts.AppName;
-            Released?.Invoke(this, new Reminder(name, Texts.UnplugDone));
+            notifier.Tell(Notification.ForUnplugged(driveId, name));
         }
-        else if (result == UnplugResult.InUse)
+        else if (result != UnplugResult.NotConnected)
         {
             Refused?.Invoke(this, EventArgs.Empty);
         }
@@ -110,7 +112,7 @@ public sealed class PlacesViewModel(
         return new PlaceCardViewModel(card, signIn, time, isReleasing ? null : () => _ = UnplugAsync(id))
         {
             HasUnplug = true,
-            Explanation = isReleasing ? Texts.PlaceReleasing : _inUse.Contains(id) ? Texts.PlaceInUse : null,
+            Explanation = isReleasing ? Texts.PlaceReleasing : _inUse.TryGetValue(id, out var why) ? why.With(card.Name) : null,
         };
     }
 }
@@ -125,22 +127,22 @@ public sealed class PlaceCardViewModel
         StateText = IsConnected ? Texts.PlaceConnected
             : card.State == PlaceState.Released ? Texts.PlaceReleased
             : AwayText(card.LastSeenUtc, time);
-        Explanation = card.State switch
+        Explanation = (card.State switch
         {
             PlaceState.Locked => Texts.PlaceLocked,
             PlaceState.SignInNeeded => Texts.PlaceSignIn,
             PlaceState.Blocked => Texts.PlaceBlocked,
             PlaceState.Unsure => Texts.PlaceUnsure,
             _ => null,
-        };
+        })?.With(card.Name);
         Details = DetailsOf(card, isSpoken: false);
         SpokenDetails = DetailsOf(card, isSpoken: true);
-        UsedBy = card.UsedBy.Count == 0 ? Texts.PlaceUnused : Format(Texts.PlaceUsedBy, string.Join(", ", card.UsedBy));
+        UsedBy = card.UsedBy.Count == 0 ? Texts.PlaceUnused : Texts.Format(Texts.PlaceUsedBy, string.Join(", ", card.UsedBy));
         CanSignIn = card is { State: PlaceState.SignInNeeded, Address: not null };
         SignInCommand = new RelayCommand(() => _ = Task.Run(() => signIn(card.Address!)), () => CanSignIn);
         CanUnplug = unplug is not null;
         UnplugCommand = new RelayCommand(() => unplug?.Invoke(), () => CanUnplug);
-        UnplugText = Format(Texts.UnplugDrive, card.Name);
+        UnplugText = Texts.Format(Texts.UnplugDrive, card.Name);
     }
 
     public string Name { get; }
@@ -185,7 +187,7 @@ public sealed class PlaceCardViewModel
 
         var since = TimeZoneInfo.ConvertTimeFromUtc(utc, time.LocalTimeZone);
         var isThisYear = since.Year == time.GetLocalNow().Year;
-        return Format(isThisYear ? Texts.PlaceAwaySince : Texts.PlaceAwaySinceYear, since);
+        return Texts.Format(isThisYear ? Texts.PlaceAwaySince : Texts.PlaceAwaySinceYear, since);
     }
 
     private static string DetailsOf(PlaceCard card, bool isSpoken)
@@ -196,15 +198,12 @@ public sealed class PlaceCardViewModel
         }
 
         var serial = isSpoken ? string.Join(' ', drive.PartitionSerial.AsEnumerable()) : drive.PartitionSerial;
-        var text = Format(Texts.PlacePartition, drive.PartitionName, serial);
+        var text = Texts.Format(Texts.PlacePartition, drive.PartitionName, serial);
         if (card.Room is { } room)
         {
-            text += " · " + Format(Texts.PlaceRoom, SizeText.Of(room.Free, isAvailable: true), SizeText.Of(room.Size));
+            text += " · " + Texts.Format(Texts.PlaceRoom, SizeText.Of(room.Free, isAvailable: true), SizeText.Of(room.Size));
         }
 
         return drive.OffSite ? $"{text} · {Texts.PlaceOffSite}" : text;
     }
-
-    private static string Format(string text, params object[] values) =>
-        string.Format(CultureInfo.CurrentCulture, text, values);
 }

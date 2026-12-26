@@ -4,7 +4,7 @@
         xmlns:p="clr-namespace:BackSync.Presentation;assembly=BackSync.Presentation"
         xmlns:c="clr-namespace:BackSync.Core;assembly=BackSync.Core"
         Title="{x:Static p:Texts.AppName}" Width="820" Height="460" MinWidth="480" MinHeight="320"
-        WindowStartupLocation="CenterScreen" FontSize="14"
+        WindowStartupLocation="CenterScreen" FontSize="{DynamicResource TextSize}"
         Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
         Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}">
     <Window.Resources>
@@ -35,7 +35,7 @@
     </Window.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="24">
-            <TextBlock Text="{Binding Title}" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap"
+            <TextBlock Text="{Binding Title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" TextWrapping="Wrap"
                        AutomationProperties.HeadingLevel="Level1" />
 
             <!-- the attention bar (SCR-HOME-01.E1) -->

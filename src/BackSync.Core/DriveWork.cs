@@ -33,6 +33,9 @@ public enum UnplugResult
     /// <summary>Windows did not let go of it, because something is still open on it.</summary>
     InUse,
 
+    /// <summary>BackSync itself has not ended its work on it, so Windows was not asked.</summary>
+    InUseByBackSync,
+
     NotConnected,
 }
 
@@ -175,7 +178,7 @@ public sealed class DriveWork
                     jobs.ForEach(j => j.StopNow());
                     if (!HaveEnded(jobs, ToCleanUp))
                     {
-                        return UnplugResult.InUse; // by BackSync itself, so Windows need not be asked
+                        return UnplugResult.InUseByBackSync; // so Windows need not be asked
                     }
                 }
 

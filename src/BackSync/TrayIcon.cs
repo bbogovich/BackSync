@@ -18,8 +18,6 @@ internal sealed class TrayIcon : IDisposable
 
     private readonly HomeViewModel _home;
     private readonly PlacesViewModel? _places;
-    private readonly Action _open;
-    private readonly Action _openPlaces;
     private readonly Dictionary<string, Drawing.Icon> _icons = [];
     private readonly Forms.ToolStripMenuItem _status = new() { Enabled = false };
     private readonly Forms.ToolStripMenuItem _update = new(Texts.MenuUpdateAll);
@@ -29,16 +27,12 @@ internal sealed class TrayIcon : IDisposable
     // Before the last separator: one entry for each connected drive, and a separator of their own.
     private readonly List<Forms.ToolStripItem> _drives = [];
     private readonly Forms.ToolStripSeparator _last = new();
-    private Action _openTold;
 
     /// <param name="places">Null when BackSync could not open what it remembers; there is no drive to unplug then.</param>
-    /// <param name="openPlaces">Opens "Drives and places".</param>
-    public TrayIcon(HomeViewModel home, PlacesViewModel? places, Action open, Action openPlaces, Action stop)
+    public TrayIcon(HomeViewModel home, PlacesViewModel? places, Action open, Action stop)
     {
         _home = home;
         _places = places;
-        _open = _openTold = open;
-        _openPlaces = openPlaces;
         var dispatcher = Dispatcher.CurrentDispatcher;
 
         var openItem = new Forms.ToolStripMenuItem(Texts.MenuOpen);
@@ -58,13 +52,8 @@ internal sealed class TrayIcon : IDisposable
                 dispatcher.BeginInvoke(open);
             }
         };
-        _icon.BalloonTipClicked += (_, _) => dispatcher.BeginInvoke(_openTold);
-        if (_places is not null)
-        {
-            _places.Released += OnReleased;
-        }
-
-        _home.ReminderDue += OnReminderDue;
+        _icon.BalloonTipClicked += (_, _) => dispatcher.BeginInvoke(_home.Notifier.Click);
+        _home.Notifier.Due += OnDue;
         _home.PropertyChanged += OnHomeChanged;
         ShowStatus();
         _icon.Visible = true;
@@ -72,12 +61,7 @@ internal sealed class TrayIcon : IDisposable
 
     public void Dispose()
     {
-        if (_places is not null)
-        {
-            _places.Released -= OnReleased;
-        }
-
-        _home.ReminderDue -= OnReminderDue;
+        _home.Notifier.Due -= OnDue;
         _home.PropertyChanged -= OnHomeChanged;
         _icon.Visible = false; // otherwise it stays until the mouse passes over it
         _icon.Dispose();
@@ -95,17 +79,9 @@ internal sealed class TrayIcon : IDisposable
         item.Click += (_, _) => dispatcher.BeginInvoke(action);
     }
 
-    private void OnReminderDue(object? sender, Reminder e) => Tell(e, Forms.ToolTipIcon.Warning, _open);
-
-    private void OnReleased(object? sender, Reminder e) => Tell(e, Forms.ToolTipIcon.Info, _openPlaces);
-
-    /// <summary>Windows itself decides how long it is shown, and keeps it in its list of notifications.</summary>
-    /// <param name="open">Opens what it is about when it is clicked (UXR-GEN-004.C4).</param>
-    private void Tell(Reminder told, Forms.ToolTipIcon icon, Action open)
-    {
-        _openTold = open;
-        _icon.ShowBalloonTip(10_000, told.Title, told.Text, icon);
-    }
+    /// <summary>Windows itself decides how long it is shown.</summary>
+    private void OnDue(object? sender, Notification e) => _icon.ShowBalloonTip(
+        10_000, e.Title, e.Text, e.Kind == NotificationKind.LateOrProblem ? Forms.ToolTipIcon.Warning : Forms.ToolTipIcon.Info);
 
     /// <summary>One entry for each drive that is connected now (E2).</summary>
     private void ShowDrives()

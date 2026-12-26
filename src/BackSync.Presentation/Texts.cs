@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 
 namespace BackSync.Presentation;
 
-/// <summary>Every visible text; the wording is in Texts.resx.</summary>
+/// <summary>Every visible text (R-UI-002.C1); the wording is in Texts.resx.</summary>
 public static class Texts
 {
     private static readonly ResourceManager Catalogue = new(typeof(Texts));
@@ -25,16 +25,15 @@ public static class Texts
     public static string StatusLate => Get();
     public static string StatusNoBackupYet => Get();
     public static string StatusPaused => Get();
-    public static string MessageNeverRun => Get();
-    public static string MessageStopped => Get();
-    public static string MessageFailedBefore => Get();
-    public static string MessageHeldBefore => Get();
-    public static string MessageSkippedBefore => Get();
-    public static string LateBackup => Get();
-    public static string LateNever => Get();
+    public static ProblemText MessageNeverRun => Problem();
+    public static ProblemText MessageStopped => Problem();
+    public static ProblemText MessageFailedBefore => Problem();
+    public static ProblemText MessageHeldBefore => Problem();
+    public static ProblemText MessageSkippedBefore => Problem();
+    public static ProblemText LateBackup => Problem();
+    public static ProblemText LateNever => Problem();
     public static string DaysOne => Get();
     public static string DaysMany => Get();
-    public static string LateNextStep => Get();
     public static string LateNextStepOriginal => Get();
     public static string LateNextStepBackup => Get();
     public static string LateNextStepBoth => Get();
@@ -47,39 +46,38 @@ public static class Texts
     public static string StatusExceptMany => Get();
     public static string StatusProblem => Get();
     public static string StatusAway => Get();
-    public static string MessageSkippedOne => Get();
-    public static string MessageSkippedMany => Get();
-    public static string MessageInUseOne => Get();
-    public static string MessageInUseMany => Get();
+    public static ProblemText MessageSkippedOne => Problem();
+    public static ProblemText MessageSkippedMany => Problem();
+    public static ProblemText MessageInUseOne => Problem();
+    public static ProblemText MessageInUseMany => Problem();
     public static string InUseTriedAgain => Get();
-    public static string InUseNextStep => Get();
-    public static string MessageNoRoomOne => Get();
-    public static string MessageNoRoomMany => Get();
-    public static string MessageNameOne => Get();
-    public static string MessageNameMany => Get();
+    public static ProblemText MessageNoRoomOne => Problem();
+    public static ProblemText MessageNoRoomMany => Problem();
+    public static ProblemText MessageNameOne => Problem();
+    public static ProblemText MessageNameMany => Problem();
     public static string NameFaultCharacter => Get();
     public static string NameFaultInvisible => Get();
     public static string NameFaultReserved => Get();
     public static string NameFaultEnding => Get();
-    public static string MessageTooLargeOne => Get();
-    public static string MessageTooLargeMany => Get();
-    public static string MessageNoRoomToStart => Get();
+    public static ProblemText MessageTooLargeOne => Problem();
+    public static ProblemText MessageTooLargeMany => Problem();
+    public static ProblemText MessageNoRoomToStart => Problem();
     public static string MakeRoomOffer => Get();
     public static string MakeRoomFilesOne => Get();
     public static string MakeRoomFilesMany => Get();
     public static string MakeRoomButton => Get();
     public static string StatusNeedsYou => Get();
-    public static string MessageHeld => Get();
+    public static ProblemText MessageHeld => Problem();
     public static string HeldFilesOne => Get();
     public static string HeldFilesMany => Get();
     public static string HeldButton => Get();
-    public static string MessageFolderMissing => Get();
-    public static string MessageAwayOne => Get();
-    public static string MessageAwayBoth => Get();
-    public static string MessageUnexpected => Get();
-    public static string NoticeStartedAgain => Get();
-    public static string NoticeTooNew => Get();
-    public static string NoticeUnavailable => Get();
+    public static ProblemText MessageFolderMissing => Problem();
+    public static ProblemText MessageAwayOne => Problem();
+    public static ProblemText MessageAwayBoth => Problem();
+    public static ProblemText MessageUnexpected => Problem();
+    public static ProblemText NoticeStartedAgain => Problem();
+    public static ProblemText NoticeTooNew => Problem();
+    public static ProblemText NoticeUnavailable => Problem();
     public static string MenuOpen => Get();
     public static string MenuUpdateAll => Get();
     public static string MenuStop => Get();
@@ -111,36 +109,62 @@ public static class Texts
     public static string DriveContinue => Get();
     public static string DriveCheckAgain => Get();
     public static string DriveCancel => Get();
-    public static string DriveProblem => Get();
+    public static ProblemText DriveProblem => Problem();
     public static string PlacesTitle => Get();
     public static string PlacesNone => Get();
-    public static string PlacesProblem => Get();
+    public static ProblemText PlacesProblem => Problem();
     public static string PlaceConnected => Get();
     public static string PlaceAway => Get();
     public static string PlaceAwaySince => Get();
     public static string PlaceAwaySinceYear => Get();
-    public static string PlaceLocked => Get();
-    public static string PlaceSignIn => Get();
-    public static string PlaceBlocked => Get();
-    public static string PlaceUnsure => Get();
+    public static ProblemText PlaceLocked => Problem();
+    public static ProblemText PlaceSignIn => Problem();
+    public static ProblemText PlaceBlocked => Problem();
+    public static ProblemText PlaceUnsure => Problem();
     public static string PlaceReleasing => Get();
     public static string PlaceReleased => Get();
-    public static string PlaceInUse => Get();
+    public static ProblemText PlaceInUse => Problem();
     public static string UnplugButton => Get();
     public static string UnplugDrive => Get();
     public static string UnplugDone => Get();
-    public static string MessageReleased => Get();
+    public static ProblemText MessageReleased => Problem();
     public static string PlacePartition => Get();
     public static string PlaceRoom => Get();
     public static string PlaceOffSite => Get();
     public static string PlaceUsedBy => Get();
     public static string PlaceUnused => Get();
     public static string SignInButton => Get();
-    public static string MessageAwayPart => Get();
-    public static string MessageLocked => Get();
-    public static string MessageSignIn => Get();
-    public static string MessageBlocked => Get();
-    public static string MessageUnsure => Get();
+    public static ProblemText MessageAwayPart => Problem();
+    public static ProblemText MessageLocked => Problem();
+    public static ProblemText MessageSignIn => Problem();
+    public static ProblemText MessageBlocked => Problem();
+    public static ProblemText MessageUnsure => Problem();
+    public static ProblemText PlaceInUseByBackSync => Problem();
+    public static ProblemText NotifyProblem => Problem();
+    public static ProblemText ErrorProblem => Problem();
+    public static ProblemText ErrorStopProblem => Problem();
+    public static string NotifyProblemTitle => Get();
+    public static string NotifyTwoVersionsTitle => Get();
+    public static string NotifyTwoVersions => Get();
+    public static string NotifyChangedAndDeletedTitle => Get();
+    public static string NotifyChangedAndDeleted => Get();
+    public static string NotifyHeldTitle => Get();
+    public static string NotifyHeld => Get();
+    public static string NotifyDrive => Get();
+    public static string NotifyManyTitle => Get();
+    public static string NotifyMany => Get();
+    public static string NotifyCaughtUp => Get();
+    public static string ErrorTitle => Get();
+    public static string ErrorDetails => Get();
+    public static string ErrorLog => Get();
+    public static string ErrorClose => Get();
+
+    /// <summary>Fills in a text, in the way of the user's country.</summary>
+    internal static string Format(string text, params object?[] values) =>
+        string.Format(CultureInfo.CurrentCulture, text, values);
+
+    private static ProblemText Problem([CallerMemberName] string name = "") =>
+        new(Get($"{name}.What"), Get($"{name}.About"), Get($"{name}.Do"));
 
     private static string Get([CallerMemberName] string name = "") =>
         Catalogue.GetString(name, CultureInfo.CurrentUICulture) ?? throw new MissingManifestResourceException(name);

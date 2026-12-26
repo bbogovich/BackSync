@@ -3,7 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:p="clr-namespace:BackSync.Presentation;assembly=BackSync.Presentation"
         Title="{Binding Title}" Width="560" SizeToContent="Height" ResizeMode="NoResize"
-        WindowStartupLocation="CenterScreen" FontSize="14"
+        WindowStartupLocation="CenterScreen" FontSize="{DynamicResource TextSize}"
+        MaxHeight="{x:Static SystemParameters.FullPrimaryScreenHeight}"
         Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
         Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}">
     <Window.Resources>
@@ -26,58 +27,62 @@
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
     </Window.Resources>
-    <StackPanel Margin="24">
-        <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"
-                   AutomationProperties.HeadingLevel="Level1" />
-        <TextBlock Text="{Binding Problem}" Style="{StaticResource WhenThere}" FontWeight="SemiBold" />
-        <TextBlock Text="{Binding Reason}" Style="{StaticResource WhenThere}" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="24">
+            <TextBlock Text="{Binding Title}" FontSize="{DynamicResource DialogTitleSize}" FontWeight="SemiBold" TextWrapping="Wrap"
+                       AutomationProperties.HeadingLevel="Level1" />
+            <TextBlock Text="{Binding Problem}" Style="{StaticResource WhenThere}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Reason}" Style="{StaticResource WhenThere}" />
 
-        <!-- what Windows says (E1) -->
-        <Grid Margin="0,12,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <TextBlock Text="{x:Static p:Texts.DrivePartitionName}" Style="{StaticResource Label}" />
-            <TextBlock Text="{Binding PartitionName}" Style="{StaticResource Fact}" />
-            <TextBlock Grid.Row="1" Text="{x:Static p:Texts.DriveSerialNumber}" Style="{StaticResource Label}" />
-            <TextBlock Grid.Row="1" Text="{Binding SerialNumber}" Style="{StaticResource Fact}" />
-            <TextBlock Grid.Row="2" Text="{x:Static p:Texts.DriveSizeAndFormat}" Style="{StaticResource Label}" />
-            <TextBlock Grid.Row="2" Text="{Binding SizeAndFormat}" Style="{StaticResource Fact}" />
-            <TextBlock Grid.Row="3" Text="{x:Static p:Texts.DriveLetter}" Style="{StaticResource Label}" />
-            <TextBlock Grid.Row="3" Text="{Binding Letter}" Style="{StaticResource Fact}" />
-        </Grid>
+            <!-- what Windows says (E1) -->
+            <Grid Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Text="{x:Static p:Texts.DrivePartitionName}" Style="{StaticResource Label}" />
+                <TextBlock Text="{Binding PartitionName}" Style="{StaticResource Fact}" />
+                <TextBlock Grid.Row="1" Text="{x:Static p:Texts.DriveSerialNumber}" Style="{StaticResource Label}" />
+                <TextBlock Grid.Row="1" Text="{Binding SerialNumber}" Style="{StaticResource Fact}" />
+                <TextBlock Grid.Row="2" Text="{x:Static p:Texts.DriveSizeAndFormat}" Style="{StaticResource Label}" />
+                <TextBlock Grid.Row="2" Text="{Binding SizeAndFormat}" Style="{StaticResource Fact}" />
+                <TextBlock Grid.Row="3" Text="{x:Static p:Texts.DriveLetter}" Style="{StaticResource Label}" />
+                <TextBlock Grid.Row="3" Text="{Binding Letter}" Style="{StaticResource Fact}" />
+            </Grid>
 
-        <!-- the question (E4) -->
-        <StackPanel Margin="0,16,0,0" AutomationProperties.Name="{Binding Title}"
-                    Visibility="{Binding ShowsChoices, Converter={StaticResource WhenTrue}}">
-            <RadioButton GroupName="Answer" IsChecked="{Binding IsKnown}" IsEnabled="{Binding CanBeKnown}" Margin="0,4,0,0">
-                <TextBlock Text="{Binding KnownText}" TextWrapping="Wrap" />
-            </RadioButton>
-            <RadioButton GroupName="Answer" IsChecked="{Binding IsReplacement}" IsEnabled="{Binding CanBeKnown}" Margin="0,8,0,0">
-                <TextBlock Text="{Binding ReplacementText}" TextWrapping="Wrap" />
-            </RadioButton>
-            <RadioButton GroupName="Answer" IsChecked="{Binding IsSomethingElse}" Margin="0,8,0,0"
-                         Content="{x:Static p:Texts.DriveSomethingElse}" />
+            <!-- the question (E4) -->
+            <StackPanel Margin="0,16,0,0" AutomationProperties.Name="{Binding Title}"
+                        Visibility="{Binding ShowsChoices, Converter={StaticResource WhenTrue}}">
+                <RadioButton GroupName="Answer" IsChecked="{Binding IsKnown}" AutomationProperties.Name="{Binding KnownText}"
+                             IsEnabled="{Binding CanBeKnown}" Margin="0,4,0,0">
+                    <TextBlock Text="{Binding KnownText}" TextWrapping="Wrap" />
+                </RadioButton>
+                <RadioButton GroupName="Answer" IsChecked="{Binding IsReplacement}" AutomationProperties.Name="{Binding ReplacementText}"
+                             IsEnabled="{Binding CanBeKnown}" Margin="0,8,0,0">
+                    <TextBlock Text="{Binding ReplacementText}" TextWrapping="Wrap" />
+                </RadioButton>
+                <RadioButton GroupName="Answer" IsChecked="{Binding IsSomethingElse}" Margin="0,8,0,0"
+                             Content="{x:Static p:Texts.DriveSomethingElse}" />
+            </StackPanel>
+
+            <!-- the name and where the drive is kept (E2, E3) -->
+            <StackPanel Margin="0,16,0,0" Visibility="{Binding ShowsDetails, Converter={StaticResource WhenTrue}}">
+                <Label Content="{x:Static p:Texts.DriveName}" Target="{Binding ElementName=NameBox}" Padding="0,0,0,4" />
+                <TextBox x:Name="NameBox" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" Padding="4" />
+                <CheckBox IsChecked="{Binding OffSite}" Content="{x:Static p:Texts.DriveOffSite}" Margin="0,12,0,0" />
+            </StackPanel>
+
+            <WrapPanel HorizontalAlignment="Right" Margin="0,20,0,0">
+                <Button Content="{x:Static p:Texts.DriveCancel}" IsCancel="True" Padding="16,6" />
+                <Button Content="{Binding ConfirmText}" Click="OnConfirm" IsDefault="True" IsEnabled="{Binding CanConfirm}"
+                        Padding="16,6" Margin="8,0,0,0" />
+            </WrapPanel>
         </StackPanel>
-
-        <!-- the name and where the drive is kept (E2, E3) -->
-        <StackPanel Margin="0,16,0,0" Visibility="{Binding ShowsDetails, Converter={StaticResource WhenTrue}}">
-            <Label Content="{x:Static p:Texts.DriveName}" Target="{Binding ElementName=NameBox}" Padding="0,0,0,4" />
-            <TextBox x:Name="NameBox" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" Padding="4" />
-            <CheckBox IsChecked="{Binding OffSite}" Content="{x:Static p:Texts.DriveOffSite}" Margin="0,12,0,0" />
-        </StackPanel>
-
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-            <Button Content="{x:Static p:Texts.DriveCancel}" IsCancel="True" Padding="16,6" />
-            <Button Content="{Binding ConfirmText}" Click="OnConfirm" IsDefault="True" IsEnabled="{Binding CanConfirm}"
-                    Padding="16,6" Margin="8,0,0,0" />
-        </StackPanel>
-    </StackPanel>
+    </ScrollViewer>
 </Window>

@@ -1,4 +1,12 @@
 <Application x:Class="BackSync.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             ShutdownMode="OnExplicitShutdown" />
+             xmlns:s="clr-namespace:System;assembly=System.Runtime"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <!-- at the normal text size of Windows; App multiplies them by the one that is set -->
+        <s:Double x:Key="TextSize">14</s:Double>
+        <s:Double x:Key="DialogTitleSize">20</s:Double>
+        <s:Double x:Key="TitleSize">24</s:Double>
+    </Application.Resources>
+</Application>

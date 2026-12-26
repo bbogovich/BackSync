@@ -45,7 +45,7 @@ public sealed class DriveRemoval : IDriveRemoval
     public event Action<string>? Cancelled;
 
     /// <summary>What Windows answered when it did not let go of a drive, and other problems, for the log.</summary>
-    public event Action<string>? Reported;
+    public event Action<string, Exception?>? Reported;
 
     /// <summary>The window whose messages are given to <see cref="Take"/>. Until it is set, nothing can be watched.</summary>
     public nint Window { get; set; }
@@ -74,7 +74,7 @@ public sealed class DriveRemoval : IDriveRemoval
         }
         catch (Exception e)
         {
-            Reported?.Invoke($"Letting go of {registration.Root} failed. {e}"); // Windows still waits for the answer
+            Reported?.Invoke($"Letting go of {registration.Root} failed.", e); // Windows still waits for the answer
         }
 
         registration.Device.Dispose();
@@ -98,7 +98,7 @@ public sealed class DriveRemoval : IDriveRemoval
     {
         if (NumberOf(DeviceOf(root)) is not { } number || DiskWith(number) is not { } disk)
         {
-            Reported?.Invoke($"The device of {root} was not found, so Windows was not asked to let go of it.");
+            Reported?.Invoke($"The device of {root} was not found, so Windows was not asked to let go of it.", null);
             return false;
         }
 
@@ -113,7 +113,8 @@ public sealed class DriveRemoval : IDriveRemoval
             return true;
         }
 
-        Reported?.Invoke($"Windows did not let go of {root}: result {result}, reason {refusal}, {TextOf(name)}.");
+        // The name can be that of a program or a file, so it is not noted.
+        Reported?.Invoke($"Windows did not let go of {root}: result {result}, reason {refusal}.", null);
         return false;
     }
 
@@ -139,7 +140,7 @@ public sealed class DriveRemoval : IDriveRemoval
         var notification = RegisterDeviceNotification(Window, ref filter, 0); // DEVICE_NOTIFY_WINDOW_HANDLE
         if (notification == 0)
         {
-            Reported?.Invoke($"Watching {root} failed with error {Marshal.GetLastPInvokeError()}.");
+            Reported?.Invoke($"Watching {root} failed with error {Marshal.GetLastPInvokeError()}.", null);
             device.Dispose();
             return null;
         }

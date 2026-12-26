@@ -104,7 +104,7 @@ public sealed class DriveWorkTests : IDisposable
 
         _time.Advance(TimeSpan.FromSeconds(10));
 
-        Assert.Equal(UnplugResult.InUse, await unplugging.WaitAsync(TimeSpan.FromSeconds(30)));
+        Assert.Equal(UnplugResult.InUseByBackSync, await unplugging.WaitAsync(TimeSpan.FromSeconds(30)));
         Assert.DoesNotContain(@"eject E:\", _calls);
     }
 

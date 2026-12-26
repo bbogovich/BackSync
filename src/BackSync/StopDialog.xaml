@@ -3,18 +3,21 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:p="clr-namespace:BackSync.Presentation;assembly=BackSync.Presentation"
         Title="{x:Static p:Texts.AppName}" Width="460" SizeToContent="Height" ResizeMode="NoResize"
-        WindowStartupLocation="CenterScreen" FontSize="14"
+        WindowStartupLocation="CenterScreen" FontSize="{DynamicResource TextSize}"
+        MaxHeight="{x:Static SystemParameters.FullPrimaryScreenHeight}"
         FocusManager.FocusedElement="{Binding ElementName=KeepRunning}"
         Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
         Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}">
-    <StackPanel Margin="24">
-        <TextBlock Text="{x:Static p:Texts.StopQuestion}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"
-                   AutomationProperties.HeadingLevel="Level1" />
-        <TextBlock Text="{x:Static p:Texts.StopExplanation}" Margin="0,12,0,0" TextWrapping="Wrap" />
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-            <Button Content="{x:Static p:Texts.StopConfirm}" Click="OnStop" Padding="16,6" />
-            <Button x:Name="KeepRunning" Content="{x:Static p:Texts.StopCancel}" IsCancel="True" IsDefault="True"
-                    Padding="16,6" Margin="8,0,0,0" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="24">
+            <TextBlock Text="{x:Static p:Texts.StopQuestion}" FontSize="{DynamicResource DialogTitleSize}" FontWeight="SemiBold" TextWrapping="Wrap"
+                       AutomationProperties.HeadingLevel="Level1" />
+            <TextBlock Text="{x:Static p:Texts.StopExplanation}" Margin="0,12,0,0" TextWrapping="Wrap" />
+            <WrapPanel HorizontalAlignment="Right" Margin="0,20,0,0">
+                <Button Content="{x:Static p:Texts.StopConfirm}" Click="OnStop" Padding="16,6" />
+                <Button x:Name="KeepRunning" Content="{x:Static p:Texts.StopCancel}" IsCancel="True" IsDefault="True"
+                        Padding="16,6" Margin="8,0,0,0" />
+            </WrapPanel>
         </StackPanel>
-    </StackPanel>
+    </ScrollViewer>
 </Window>

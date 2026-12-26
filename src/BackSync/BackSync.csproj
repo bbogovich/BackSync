@@ -2,7 +2,8 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- with the number, the text size of Windows can be read (UXR-GEN-002.C3) -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
     <!-- for the icon beside the clock only (ADR-1) -->
     <UseWindowsForms>true</UseWindowsForms>

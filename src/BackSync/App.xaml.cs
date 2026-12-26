@@ -7,6 +7,7 @@ using BackSync.Presentation;
 using BackSync.Store;
 using BackSync.Windows;
 using Microsoft.Win32;
+using Windows.UI.ViewManagement;
 
 namespace BackSync;
 
@@ -18,9 +19,13 @@ public partial class App : Application
     private static readonly TimeSpan SessionEndLimit = TimeSpan.FromSeconds(4);
     private static readonly TimeSpan StopLimit = TimeSpan.FromSeconds(10);
 
+    private readonly string _data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BackSync");
+    private readonly LogFile _log;
+    private Notifier? _notifier;
+    private UISettings? _settings;
+    private bool _isTellingError;
     private SingleInstance? _instance;
     private IStore? _store;
-    private LogFile? _log;
     private DriveRegistry? _drives;
     private ITimer? _cleaning;
     private HomeViewModel? _home;
@@ -37,10 +42,14 @@ public partial class App : Application
     // The questions about drives that were shown since the start. Each is shown by itself only once.
     private readonly HashSet<string> _shown = [];
     private bool _isAsking;
+    private Window? _question;
+
+    public App() => _log = new LogFile(_data, TimeProvider.System);
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        CatchErrors();
         _instance = SingleInstance.TryStart("BackSync");
         if (_instance is null)
         {
@@ -48,21 +57,35 @@ public partial class App : Application
             return;
         }
 
+        FollowTextSize();
+        var notifier = _notifier = new Notifier(TimeProvider.System); // here, where it finds the thread of the windows
+
         // Two fixed folders until tasks can be set up. They are BackSync's own, so no other file can be replaced.
         var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "BackSync");
         var original = Path.Combine(folder, "Original");
         var backup = Path.Combine(folder, "Backup");
-        _home = Remember(original, backup);
+        _home = Remember(original, backup, notifier);
         _window = new MainWindow(_home, _places is null ? null : OpenPlaces);
         _windowHandle = new WindowInteropHelper(_window).EnsureHandle();
-        _icon = new TrayIcon(_home, _places, _window.BringToFront, OpenPlaces, AskToStop);
+        _icon = new TrayIcon(_home, _places, _window.BringToFront, AskToStop);
+        notifier.Opened += (_, e) => Open(e);
         _instance.Listen(() => Dispatcher.BeginInvoke(_window.BringToFront));
         _window.BringToFront();
+
+        // What was only told while the window was closed is asked when it opens.
+        _window.IsVisibleChanged += (_, _) => AskWhenOpen();
+        _window.StateChanged += (_, _) => AskWhenOpen();
 
         // Last, so that the icon is there to tell that the backup is late. Timers stand still while the computer sleeps.
         _home.Start();
         _watcher?.Start();
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
+#if DEBUG
+        if (e.Args.Contains("--fail"))
+        {
+            Dispatcher.BeginInvoke((Action)(() => throw new InvalidOperationException("Asked for with --fail."))); // R-UI-002.TC-M1
+        }
+#endif
     }
 
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
@@ -78,6 +101,7 @@ public partial class App : Application
         _messages?.Dispose();
         _notices?.Dispose();
         _home?.Dispose();
+        _notifier?.Dispose();
         _icon?.Dispose();
         _cleaning?.Dispose();
         _store?.Dispose();
@@ -85,12 +109,116 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    /// <summary>Opens what BackSync remembers. Without it nothing is copied, and the window says why (R-DAT-001).</summary>
-    private HomeViewModel Remember(string original, string backup)
+    private bool IsWindowOpen => _window is { IsVisible: true } && _window.WindowState != WindowState.Minimized;
+
+    /// <summary>Notes what nobody expected and says what to do, instead of ending without a word (R-UI-002.C6).</summary>
+    private void CatchErrors()
     {
-        var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BackSync");
-        var log = _log = new LogFile(data, TimeProvider.System);
-        var opening = SqliteStore.Open(data, TimeProvider.System);
+        DispatcherUnhandledException += (_, e) =>
+        {
+            e.Handled = true;
+            var hasToStop = _icon is null; // it has not come to its start
+            _log.Write("An unexpected error in the window.", e.Exception);
+            Dispatcher.BeginInvoke(() => TellError(e.Exception, hasToStop));
+        };
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            e.SetObserved();
+            _log.Write("An unexpected error in the background.", e.Exception);
+            Dispatcher.BeginInvoke(() => TellError(e.Exception, hasToStop: false));
+        };
+
+        // On any other thread .NET ends the app afterwards.
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            var error = e.ExceptionObject as Exception ?? new InvalidOperationException();
+            _log.Write("An unexpected error ends BackSync.", error);
+            Dispatcher.Invoke(() => TellError(error, hasToStop: true));
+        };
+    }
+
+    /// <summary>One at a time: an error that repeats itself is only noted meanwhile.</summary>
+    private void TellError(Exception error, bool hasToStop)
+    {
+        if (_isTellingError && !hasToStop)
+        {
+            return;
+        }
+
+        _isTellingError = true;
+        var shown = new ErrorViewModel(error, hasToStop, _log.Location);
+        try
+        {
+            Ask(new ErrorDialog(shown));
+        }
+        catch (Exception e)
+        {
+            _log.Write("Showing an error failed.", e);
+            MessageBox.Show(shown.Message, Texts.AppName);
+        }
+
+        _isTellingError = false;
+        if (hasToStop)
+        {
+            Shutdown(1);
+        }
+    }
+
+    /// <summary>WPF does not follow the text size of Windows by itself (UXR-GEN-002.C3).</summary>
+    private void FollowTextSize()
+    {
+        string[] sizes = ["TextSize", "DialogTitleSize", "TitleSize"];
+        var normal = sizes.ToDictionary(s => s, s => (double)Resources[s]);
+        try
+        {
+            _settings = new UISettings();
+            _settings.TextScaleFactorChanged += (_, _) => Dispatcher.BeginInvoke(Apply); // told on another thread
+            Apply();
+        }
+        catch (Exception e)
+        {
+            _log.Write("Reading the text size of Windows failed.", e);
+        }
+
+        void Apply()
+        {
+            foreach (var (size, value) in normal)
+            {
+                Resources[size] = value * _settings!.TextScaleFactor;
+            }
+        }
+    }
+
+    /// <summary>Opens what a notification was about, also when the window was closed (R-UI-002.C4).</summary>
+    private void Open(Notification notification)
+    {
+        if (notification.About is DriveQuestion)
+        {
+            _question?.Activate();
+            _ = AskAboutDrivesAsync(again: true);
+        }
+        else if (notification.Kind == NotificationKind.CanBeUnplugged)
+        {
+            OpenPlaces();
+        }
+        else
+        {
+            _window!.BringToFront(); // the message of the backup is there, with its answer
+        }
+    }
+
+    private void AskWhenOpen()
+    {
+        if (IsWindowOpen)
+        {
+            _ = AskAboutDrivesAsync(again: false);
+        }
+    }
+
+    /// <summary>Opens what BackSync remembers. Without it nothing is copied, and the window says why (R-DAT-001).</summary>
+    private HomeViewModel Remember(string original, string backup, Notifier notifier)
+    {
+        var opening = SqliteStore.Open(_data, TimeProvider.System);
         _store = opening.Store;
         StoredBackup? stored = null;
         if (_store is not null)
@@ -111,7 +239,8 @@ public partial class App : Application
                     TimeProvider.System, Texts.TaskName, original, backup);
                 Watch(places, partitions, probe, removal);
                 _places = new PlacesViewModel(
-                    new PlaceList(_store, _drives, places, room).Read, SignInAndLook, TimeProvider.System, drive => Unplug(work, drive));
+                    new PlaceList(_store, _drives, places, room).Read, SignInAndLook, TimeProvider.System, notifier,
+                    drive => Unplug(work, drive));
                 _places.Refused += (_, _) => OpenPlaces(); // the card says why; that is no notification (UXR-GEN-004.C1)
             }
             catch (Exception e)
@@ -122,13 +251,13 @@ public partial class App : Application
 
         if (opening.State != StoreState.Ready)
         {
-            log.Write($"Opening {opening.Path}: {opening.State}. {opening.Error}");
+            _log.Write($"Opening the data: {opening.State}.", opening.Error);
         }
 
         var notice = HomeViewModel.NoticeFor(opening);
         if (stored is null)
         {
-            return new HomeViewModel(null, null, original, backup, notice: notice);
+            return new HomeViewModel(null, null, original, backup, notice: notice, notifier: notifier);
         }
 
         // Asked every hour, because the backup may be away when a day is over; it is done once a day (R-CPY-002.C3).
@@ -137,7 +266,7 @@ public partial class App : Application
             Run, Facts, stored.OriginalFolder, backup, notice: notice,
             reminded: link => Try("Remembering the reminder", () => stored.Reminded(link)),
             makeRoom: (link, files) => Try("Deleting files that were set aside to make room", () => stored.MakeRoom(link, files)),
-            agree: stored.Agree, signIn: SignIn);
+            agree: stored.Agree, signIn: SignIn, notifier: notifier);
 
         void DeleteExpired() => Try("Deleting old files that were set aside", stored.DeleteExpired);
 
@@ -149,7 +278,7 @@ public partial class App : Application
             }
             catch (Exception e)
             {
-                log.Write($"{what} failed. {e}");
+                _log.Write($"{what} failed.", e);
             }
         }
 
@@ -161,7 +290,7 @@ public partial class App : Application
             }
             catch (Exception e)
             {
-                log.Write($"Working out the status failed. {e}");
+                _log.Write("Working out the status failed.", e);
                 throw;
             }
             finally
@@ -182,7 +311,7 @@ public partial class App : Application
                 {
                     if (run.Error is { } error)
                     {
-                        log.Write($"The backup to {run.Folder} failed. {error}");
+                        _log.Write("The backup to one folder failed.", error);
                     }
 
                     ended(run);
@@ -190,7 +319,7 @@ public partial class App : Application
             }
             catch (Exception e)
             {
-                log.Write($"The backup failed. {e}");
+                _log.Write("The backup failed.", e);
                 throw;
             }
             finally
@@ -218,10 +347,10 @@ public partial class App : Application
         _messages = new HwndSource(new HwndSourceParameters("BackSync") { Width = 0, Height = 0, WindowStyle = 0 });
         _messages.AddHook(OnMessage);
         removal.Window = _messages.Handle;
-        removal.Reported += text => _log?.Write(text);
+        removal.Reported += (text, e) => _log.Write(text, e);
         removal.Cancelled += _ => _watcher?.LookNow();
         _watcher = new PlaceWatcher(_store!, places, _drives!, partitions, notices, probe, TimeProvider.System);
-        _watcher.Failed += e => _log?.Write($"Looking for drives and places failed. {e}");
+        _watcher.Failed += e => _log.Write("Looking for drives and places failed.", e);
         _watcher.DrivesChanged += () => Dispatcher.BeginInvoke(() =>
         {
             RefreshPlaces();
@@ -249,7 +378,7 @@ public partial class App : Application
         if (_placesWindow is null)
         {
             _placesWindow = new PlacesWindow(_places!);
-            if (_window is { IsVisible: true } && _window.WindowState != WindowState.Minimized)
+            if (IsWindowOpen)
             {
                 _placesWindow.Owner = _window; // otherwise it would be hidden with it
             }
@@ -274,7 +403,7 @@ public partial class App : Application
         }
         catch (Exception e)
         {
-            _log?.Write($"Letting go of a drive failed. {e}");
+            _log.Write("Letting go of a drive failed.", e);
             throw;
         }
         finally
@@ -287,7 +416,7 @@ public partial class App : Application
     {
         if (NetworkSignIn.Ask(folder, _windowHandle) is { } error)
         {
-            _log?.Write($"The sign-in to a NAS ended with error {error}.");
+            _log.Write($"The sign-in to a NAS ended with error {error}.");
         }
     }
 
@@ -299,7 +428,8 @@ public partial class App : Application
 
     /// <summary>
     /// Asks what only the user can tell about the drives that are connected (DLG-PLACE-01, R-PLC-002.C4 to C6). With
-    /// again it also asks what was left unanswered before.
+    /// again it also asks what was left unanswered before. Without it nothing opens while the window is closed: the user is
+    /// told beside the clock, and a click asks (R-UI-002.C4).
     /// </summary>
     private async Task AskAboutDrivesAsync(bool again)
     {
@@ -317,6 +447,17 @@ public partial class App : Application
             while (true)
             {
                 var open = await Task.Run(drives.Questions);
+                if (!again && !IsWindowOpen)
+                {
+                    var untold = open.Where(q => !_shown.Contains(q.Key)).ToList();
+                    if (Notification.ForDrives(untold) is { } told)
+                    {
+                        _notifier?.Tell(told, [.. untold.Select(q => q.Key)]);
+                    }
+
+                    return;
+                }
+
                 if (open.FirstOrDefault(q => q.Key == retry || (!cancelled.Contains(q.Key) && (again || !_shown.Contains(q.Key))))
                     is not { } question)
                 {
@@ -326,9 +467,12 @@ public partial class App : Application
                 _shown.Add(question.Key);
                 var asked = new DriveDialogViewModel(question)
                 {
-                    Problem = hasFailed && question.Key == retry ? Texts.DriveProblem : null,
+                    Problem = hasFailed && question.Key == retry ? Texts.DriveProblem.With(question.Drive.Name) : null,
                 };
-                if (!Ask(new DriveDialog(asked)))
+                _question = new DriveDialog(asked);
+                var isAnswered = Ask(_question);
+                _question = null;
+                if (!isAnswered)
                 {
                     cancelled.Add(question.Key);
                     retry = null;
@@ -344,7 +488,7 @@ public partial class App : Application
         }
         catch (Exception e)
         {
-            _log?.Write($"Asking about a drive failed. {e}");
+            _log.Write("Asking about a drive failed.", e);
         }
         finally
         {
@@ -355,7 +499,7 @@ public partial class App : Application
     /// <summary>Shows the dialog over the window, or alone when the window is hidden.</summary>
     private bool Ask(Window dialog)
     {
-        if (_window is { IsVisible: true } && _window.WindowState != WindowState.Minimized)
+        if (IsWindowOpen)
         {
             dialog.Owner = _window;
             dialog.WindowStartupLocation = WindowStartupLocation.CenterOwner;

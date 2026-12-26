@@ -1,12 +1,8 @@
 using System.ComponentModel;
-using System.Globalization;
 using System.Windows.Input;
 using BackSync.Core;
 
 namespace BackSync.Presentation;
-
-/// <summary>That the backup is late, as a notification (SCR-HOME-02.E3).</summary>
-public sealed record Reminder(string Title, string Text);
 
 /// <summary>Runs the backup to every destination, on a thread of its own, and tells of each when it is done.</summary>
 public delegate IReadOnlyList<DestinationRun> BackupRun(
@@ -44,6 +40,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     /// <param name="makeRoom">Deletes files set aside before their time; without it that is not offered.</param>
     /// <param name="agree">Told when the user agrees to what a held run asked about; without it that is not offered.</param>
     /// <param name="signIn">Lets the user sign in to the computer of a folder; without it that is not offered.</param>
+    /// <param name="notifier">Tells the user beside the clock; one of its own without it.</param>
     public HomeViewModel(
         BackupRun? run,
         Func<bool, IReadOnlyList<DestinationFacts>>? facts,
@@ -54,13 +51,15 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         Action<Guid>? reminded = null,
         Action<Guid, IReadOnlyList<SetAsideFile>>? makeRoom = null,
         Action<Guid, HeldChanges>? agree = null,
-        Action<string>? signIn = null)
+        Action<string>? signIn = null,
+        Notifier? notifier = null)
     {
         _run = run;
         _read = facts;
         _reminded = reminded;
         _time = time ?? TimeProvider.System;
         _storeNotice = notice;
+        Notifier = notifier ?? new Notifier(_time);
         OriginalFolder = originalFolder;
         DeleteKept = makeRoom;
         AgreeTo = agree;
@@ -74,8 +73,11 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    /// <summary>The backup to one destination is late, and the user is to be told now; at most once a day for each.</summary>
-    public event EventHandler<Reminder>? ReminderDue;
+    /// <summary>
+    /// Told when a backup is late, at most once a day for each, and what a run ended with, if that is on the list of
+    /// UXR-GEN-004.C1.
+    /// </summary>
+    public Notifier Notifier { get; }
 
     public string OriginalFolder { get; }
 
@@ -122,16 +124,16 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 
     internal bool CanRun => _run is not null && !IsRunning && !_stop.IsCancellationRequested;
 
-    internal string Progress => _progress is { } files ? Format(Texts.StatusCopying, files.Done, files.Total) : Texts.StatusChecking;
+    internal string Progress => _progress is { } files ? Texts.Format(Texts.StatusCopying, files.Done, files.Total) : Texts.StatusChecking;
 
     internal DateTime Now => _time.GetUtcNow().UtcDateTime;
 
     /// <summary>What the user must know about how BackSync's data was found (R-DAT-001.C3, C8).</summary>
     public static string? NoticeFor(StoreOpening opening) => opening.State switch
     {
-        StoreState.StartedAgain => Format(Texts.NoticeStartedAgain, opening.DamagedCopy ?? opening.Path),
-        StoreState.TooNew => Format(Texts.NoticeTooNew, opening.Path),
-        StoreState.Unavailable => Format(Texts.NoticeUnavailable, opening.Path),
+        StoreState.StartedAgain => Texts.NoticeStartedAgain.With(opening.DamagedCopy ?? opening.Path),
+        StoreState.TooNew => Texts.NoticeTooNew.With(opening.Path),
+        StoreState.Unavailable => Texts.NoticeUnavailable.With(opening.Path),
         _ => null,
     };
 
@@ -190,7 +192,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     }
 
     /// <summary>Reads what is known now and shows it. Whoever reads last also shows last.</summary>
-    private void Publish(bool isReadable = true, bool mayRemind = false, Action? before = null)
+    private void Publish(bool isReadable = true, bool mayRemind = false, Action? before = null, Action? after = null)
     {
         lock (_reading)
         {
@@ -217,8 +219,10 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
                 Show();
                 foreach (var line in Backups.Where(b => late.Contains(b.Id)))
                 {
-                    ReminderDue?.Invoke(this, new Reminder(Texts.ReminderTitle, line.ReminderText()));
+                    Notifier.Tell(new Notification(NotificationKind.LateOrProblem, Texts.ReminderTitle, line.ReminderText(), line.Id));
                 }
+
+                after?.Invoke();
             });
         }
     }
@@ -290,7 +294,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
                 // Shown as a problem with a next step.
             }
 
-            Publish(before: () => EndRun(runs));
+            Publish(before: () => EndRun(runs), after: () => TellEnd(runs));
         });
         await _running;
     }
@@ -315,6 +319,32 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         }
 
         _retries.RunEnded(runs?.Select(r => r.Result).FirstOrDefault(r => r?.Skipped.Any(s => s.Reason == SkipReason.InUse) == true));
+    }
+
+    /// <summary>What the user is told beside the clock when a run has ended (R-UI-002.C3); its questions are told as one.</summary>
+    /// <param name="runs">Null when an error ended all of them.</param>
+    private void TellEnd(IReadOnlyList<DestinationRun>? runs)
+    {
+        var ended = runs ?? [];
+        var asked = ended.SelectMany(r => (r.Result?.Questions ?? []).Select(q => (r.LinkId, Question: q))).ToList();
+        var held = ended.Where(r => r.Result?.Outcome == RunOutcome.Held).ToList();
+        if (Notification.ForQuestions([.. asked.Select(a => a.Question)], held) is { } questions)
+        {
+            Notifier.Tell(questions, [.. asked.Select(a => (a.LinkId, a.Question.Path)), .. held.Select(r => (r.LinkId, ""))]);
+        }
+
+        foreach (var line in Backups)
+        {
+            var run = ended.FirstOrDefault(r => r.LinkId == line.Id);
+            if (run is null ? runs is null && !line.HasEnded : run.Result is null or { Outcome: RunOutcome.Failed })
+            {
+                Notifier.Tell(Notification.ForProblem(line.Id, line.Folder), line.Id);
+            }
+            else if (run is not null && line.HasCaughtUp(run))
+            {
+                Notifier.Tell(Notification.ForCaughtUp(line.Id, line.Folder));
+            }
+        }
     }
 
     private void ShowProgress(RunProgress progress)
@@ -374,9 +404,6 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     }
 
     internal DateTime Local(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(utc, _time.LocalTimeZone);
-
-    internal static string Format(string text, params object[] values) =>
-        string.Format(CultureInfo.CurrentCulture, text, values);
 
     /// <summary>Reports at once, and only when a whole percent more is done.</summary>
     private sealed class PercentProgress(Action<RunProgress> show) : IProgress<RunProgress>

@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:p="clr-namespace:BackSync.Presentation;assembly=BackSync.Presentation"
         Title="{x:Static p:Texts.PlacesTitle}" Width="760" Height="460" MinWidth="420" MinHeight="280"
-        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontSize="14"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontSize="{DynamicResource TextSize}"
         Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
         Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}">
     <Window.Resources>
@@ -20,7 +20,7 @@
     </Window.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="24">
-            <TextBlock Text="{x:Static p:Texts.PlacesTitle}" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap"
+            <TextBlock Text="{x:Static p:Texts.PlacesTitle}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" TextWrapping="Wrap"
                        AutomationProperties.HeadingLevel="Level1" />
             <TextBlock Text="{Binding Message}" Style="{StaticResource WhenThere}" />
 

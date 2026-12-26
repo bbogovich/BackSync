@@ -22,49 +22,76 @@
   <data name="StatusExceptMany" xml:space="preserve"><value>Up to date except {0} items</value></data>
   <data name="StatusProblem" xml:space="preserve"><value>Problem</value></data>
   <data name="StatusAway" xml:space="preserve"><value>Away</value></data>
-  <data name="MessageSkippedOne" xml:space="preserve"><value>“{0}” was left as it is in the backup. It may be open in another program, be a link, be kept online only, or not be allowed to be read. Close programs that use it, or choose “Always keep on this device” for it in File Explorer, then click Update now.</value></data>
-  <data name="MessageSkippedMany" xml:space="preserve"><value>{0} items were left as they are in the backup, among them “{1}”. They may be open in another program, be links, be kept online only, or not be allowed to be read. Close programs that use them, or choose “Always keep on this device” for them in File Explorer, then click Update now.</value></data>
-  <data name="MessageInUseOne" xml:space="preserve"><value>“{0}” could not be updated in the backup, because it is open in another program. {1}</value></data>
-  <data name="MessageInUseMany" xml:space="preserve"><value>{0} files could not be updated in the backup, among them “{1}”, because they are open in another program. {2}</value></data>
+  <data name="MessageSkippedOne.What" xml:space="preserve"><value>{about} was left as it is in the backup. It may be open in another program, be a link, be kept online only, or not be allowed to be read.</value></data>
+  <data name="MessageSkippedOne.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageSkippedOne.Do" xml:space="preserve"><value>Close programs that use it, or choose “Always keep on this device” for it in File Explorer, then click Update now.</value></data>
+  <data name="MessageSkippedMany.What" xml:space="preserve"><value>{0} items were left as they are in the backup, among them {about}. They may be open in another program, be links, be kept online only, or not be allowed to be read.</value></data>
+  <data name="MessageSkippedMany.About" xml:space="preserve"><value>“{1}”</value></data>
+  <data name="MessageSkippedMany.Do" xml:space="preserve"><value>Close programs that use them, or choose “Always keep on this device” for them in File Explorer, then click Update now.</value></data>
+  <data name="MessageInUseOne.What" xml:space="preserve"><value>{about} could not be updated in the backup, because it is open in another program.</value></data>
+  <data name="MessageInUseOne.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageInUseOne.Do" xml:space="preserve"><value>Close the program, then click Update now.</value></data>
+  <data name="MessageInUseMany.What" xml:space="preserve"><value>{0} files could not be updated in the backup, among them {about}, because they are open in another program.</value></data>
+  <data name="MessageInUseMany.About" xml:space="preserve"><value>“{1}”</value></data>
+  <data name="MessageInUseMany.Do" xml:space="preserve"><value>Close the program, then click Update now.</value></data>
   <data name="InUseTriedAgain" xml:space="preserve"><value>BackSync tries again by itself for 15 minutes, and with each later update. Close the program so that it can.</value></data>
-  <data name="InUseNextStep" xml:space="preserve"><value>Close the program, then click Update now.</value></data>
-  <data name="MessageNoRoomOne" xml:space="preserve"><value>“{0}” was not copied, because there is too little room left on the drive with “{1}”. Free some space there, then click Update now.</value></data>
-  <data name="MessageNoRoomMany" xml:space="preserve"><value>{0} files were not copied, among them “{1}”, because there is too little room left on the drive with “{2}”. Free some space there, then click Update now.</value></data>
-  <data name="MessageNameOne" xml:space="preserve"><value>“{0}” was not copied, because {1}. Rename it in the original, then click Update now.</value></data>
-  <data name="MessageNameMany" xml:space="preserve"><value>{0} items were not copied because of their names, among them “{1}”: {2}. Rename them in the original, then click Update now.</value></data>
+  <data name="MessageNoRoomOne.What" xml:space="preserve"><value>{about} was not copied, because there is too little room left on the drive with “{1}”.</value></data>
+  <data name="MessageNoRoomOne.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageNoRoomOne.Do" xml:space="preserve"><value>Free some space there, then click Update now.</value></data>
+  <data name="MessageNoRoomMany.What" xml:space="preserve"><value>{0} files were not copied, among them {about}, because there is too little room left on the drive with “{2}”.</value></data>
+  <data name="MessageNoRoomMany.About" xml:space="preserve"><value>“{1}”</value></data>
+  <data name="MessageNoRoomMany.Do" xml:space="preserve"><value>Free some space there, then click Update now.</value></data>
+  <data name="MessageNameOne.What" xml:space="preserve"><value>{about} was not copied, because {1}.</value></data>
+  <data name="MessageNameOne.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageNameOne.Do" xml:space="preserve"><value>Rename it in the original, then click Update now.</value></data>
+  <data name="MessageNameMany.What" xml:space="preserve"><value>{0} items were not copied because of their names, among them {about}: {2}.</value></data>
+  <data name="MessageNameMany.About" xml:space="preserve"><value>“{1}”</value></data>
+  <data name="MessageNameMany.Do" xml:space="preserve"><value>Rename them in the original, then click Update now.</value></data>
   <data name="NameFaultCharacter" xml:space="preserve"><value>Windows does not allow “{0}” in a name</value></data>
   <data name="NameFaultInvisible" xml:space="preserve"><value>Windows does not allow the invisible character in its name</value></data>
   <data name="NameFaultReserved" xml:space="preserve"><value>Windows keeps the name “{0}” for itself</value></data>
   <data name="NameFaultEnding" xml:space="preserve"><value>Windows does not allow a name that ends with a space or a full stop</value></data>
-  <data name="MessageTooLargeOne" xml:space="preserve"><value>“{0}” was not copied, because the drive with “{1}” cannot hold files of 4 GB or more. An earlier version that is there stays. Use a drive with the format exFAT or NTFS for this backup.</value></data>
-  <data name="MessageTooLargeMany" xml:space="preserve"><value>{0} files were not copied, among them “{1}”, because the drive with “{2}” cannot hold files of 4 GB or more. Earlier versions that are there stay. Use a drive with the format exFAT or NTFS for this backup.</value></data>
-  <data name="MessageNoRoomToStart" xml:space="preserve"><value>Nothing was copied, because the drive with “{0}” has too little room: {1} more is needed. Free some space there, then click Update now.</value></data>
+  <data name="MessageTooLargeOne.What" xml:space="preserve"><value>{about} was not copied, because the drive with “{1}” cannot hold files of 4 GB or more. An earlier version that is there stays.</value></data>
+  <data name="MessageTooLargeOne.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageTooLargeOne.Do" xml:space="preserve"><value>Use a drive with the format exFAT or NTFS for this backup.</value></data>
+  <data name="MessageTooLargeMany.What" xml:space="preserve"><value>{0} files were not copied, among them {about}, because the drive with “{2}” cannot hold files of 4 GB or more. Earlier versions that are there stay.</value></data>
+  <data name="MessageTooLargeMany.About" xml:space="preserve"><value>“{1}”</value></data>
+  <data name="MessageTooLargeMany.Do" xml:space="preserve"><value>Use a drive with the format exFAT or NTFS for this backup.</value></data>
+  <data name="MessageNoRoomToStart.What" xml:space="preserve"><value>Nothing was copied, because the drive with {about} has too little room: {1} more is needed.</value></data>
+  <data name="MessageNoRoomToStart.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageNoRoomToStart.Do" xml:space="preserve"><value>Free some space there, then click Update now.</value></data>
   <data name="MakeRoomOffer" xml:space="preserve"><value>Or let BackSync delete the oldest of the files it has kept there after they were replaced or removed: {0}, {1} in all. This cannot be undone.</value></data>
   <data name="MakeRoomFilesOne" xml:space="preserve"><value>1 file</value></data>
   <data name="MakeRoomFilesMany" xml:space="preserve"><value>{0} files</value></data>
   <data name="MakeRoomButton" xml:space="preserve"><value>Delete {0} kept there and update</value></data>
-  <data name="StatusNeedsYou" xml:space="preserve">
-    <value>Needs you</value>
-  </data>
-  <data name="MessageHeld" xml:space="preserve">
-    <value>The backup folder “{0}” already holds files. To make it equal to the original, BackSync has to replace or remove {1} there ({2} to replace, {3} to remove). Nothing has been changed yet. Replaced and removed files are kept for 30 days in the hidden folder “.backsync\removed” of the backup. If you need them for longer, move them somewhere else first.</value>
-  </data>
-  <data name="HeldFilesOne" xml:space="preserve">
-    <value>1 file</value>
-  </data>
-  <data name="HeldFilesMany" xml:space="preserve">
-    <value>{0} files</value>
-  </data>
-  <data name="HeldButton" xml:space="preserve">
-    <value>Replace or remove {0} and update</value>
-  </data>
-  <data name="MessageFolderMissing" xml:space="preserve"><value>Nothing was copied, because a folder could not be opened. Check that the folder “{0}” exists and that “{1}” can be written to, then click Update now.</value></data>
-  <data name="MessageAwayOne" xml:space="preserve"><value>Nothing is copied while “{0}” is away: it cannot be opened, or what is there now is not the folder BackSync knows. Connect it or put it back, then click Update now.</value></data>
-  <data name="MessageAwayBoth" xml:space="preserve"><value>Nothing is copied while “{0}” and “{1}” are away: they cannot be opened, or what is there now is not the folders BackSync knows. Connect them or put them back, then click Update now.</value></data>
-  <data name="MessageUnexpected" xml:space="preserve"><value>The backup to “{0}” could not be finished because of an unexpected error. Click Update now to try again; files already copied are kept.</value></data>
-  <data name="NoticeStartedAgain" xml:space="preserve"><value>What BackSync remembers was damaged, so it has started again from nothing. Your own files were not touched. The folders must be compared again: click Update now. The damaged data was kept as “{0}”.</value></data>
-  <data name="NoticeTooNew" xml:space="preserve"><value>Nothing is copied, because a newer version of BackSync has been used on this computer and this one cannot read its data. Install the newest version of BackSync. The data in “{0}” was not changed.</value></data>
-  <data name="NoticeUnavailable" xml:space="preserve"><value>Nothing is copied, because BackSync could not open its data in “{0}”. Check that the disk is not full and that no other program uses this file, then stop BackSync and start it again.</value></data>
+  <data name="StatusNeedsYou" xml:space="preserve"><value>Needs you</value></data>
+  <data name="MessageHeld.What" xml:space="preserve"><value>The backup folder {about} already holds files. To make it equal to the original, BackSync has to replace or remove {1} there ({2} to replace, {3} to remove). Nothing has been changed yet. Replaced and removed files are kept for 30 days in the hidden folder “.backsync\removed” of the backup.</value></data>
+  <data name="MessageHeld.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageHeld.Do" xml:space="preserve"><value>If you need them for longer, move them somewhere else first.</value></data>
+  <data name="HeldFilesOne" xml:space="preserve"><value>1 file</value></data>
+  <data name="HeldFilesMany" xml:space="preserve"><value>{0} files</value></data>
+  <data name="HeldButton" xml:space="preserve"><value>Replace or remove {0} and update</value></data>
+  <data name="MessageFolderMissing.What" xml:space="preserve"><value>Nothing was copied, because {about} could not be opened.</value></data>
+  <data name="MessageFolderMissing.About" xml:space="preserve"><value>“{0}” or “{1}”</value></data>
+  <data name="MessageFolderMissing.Do" xml:space="preserve"><value>Check that “{0}” exists and that “{1}” can be written to, then click Update now.</value></data>
+  <data name="MessageAwayOne.What" xml:space="preserve"><value>Nothing is copied while {about} is away: it cannot be opened, or what is there now is not the folder BackSync knows.</value></data>
+  <data name="MessageAwayOne.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageAwayOne.Do" xml:space="preserve"><value>Connect it or put it back, then click Update now.</value></data>
+  <data name="MessageAwayBoth.What" xml:space="preserve"><value>Nothing is copied while {about} are away: they cannot be opened, or what is there now is not the folders BackSync knows.</value></data>
+  <data name="MessageAwayBoth.About" xml:space="preserve"><value>“{0}” and “{1}”</value></data>
+  <data name="MessageAwayBoth.Do" xml:space="preserve"><value>Connect them or put them back, then click Update now.</value></data>
+  <data name="MessageUnexpected.What" xml:space="preserve"><value>The backup to {about} could not be finished because of an unexpected error. Files already copied are kept.</value></data>
+  <data name="MessageUnexpected.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageUnexpected.Do" xml:space="preserve"><value>Click Update now to try again.</value></data>
+  <data name="NoticeStartedAgain.What" xml:space="preserve"><value>What {about} remembers was damaged, so it has started again from nothing. Your own files were not touched. The damaged data was kept as “{0}”.</value></data>
+  <data name="NoticeStartedAgain.About" xml:space="preserve"><value>BackSync</value></data>
+  <data name="NoticeStartedAgain.Do" xml:space="preserve"><value>The folders must be compared again: click Update now.</value></data>
+  <data name="NoticeTooNew.What" xml:space="preserve"><value>Nothing is copied, because a newer version of {about} has been used on this computer and this one cannot read its data. The data in “{0}” was not changed.</value></data>
+  <data name="NoticeTooNew.About" xml:space="preserve"><value>BackSync</value></data>
+  <data name="NoticeTooNew.Do" xml:space="preserve"><value>Install the newest version of BackSync.</value></data>
+  <data name="NoticeUnavailable.What" xml:space="preserve"><value>Nothing is copied, because BackSync could not open its data in {about}.</value></data>
+  <data name="NoticeUnavailable.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="NoticeUnavailable.Do" xml:space="preserve"><value>Check that the disk is not full and that no other program uses this file, then stop BackSync and start it again.</value></data>
   <data name="MenuOpen" xml:space="preserve"><value>Open BackSync</value></data>
   <data name="MenuUpdateAll" xml:space="preserve"><value>Update everything now</value></data>
   <data name="MenuStop" xml:space="preserve"><value>Stop BackSync</value></data>
@@ -78,16 +105,29 @@
   <data name="StatusLate" xml:space="preserve"><value>Late</value></data>
   <data name="StatusNoBackupYet" xml:space="preserve"><value>No backup yet</value></data>
   <data name="StatusPaused" xml:space="preserve"><value>Paused</value></data>
-  <data name="MessageNeverRun" xml:space="preserve"><value>Nothing has been copied to “{0}” yet. Click Update now to make the first backup.</value></data>
-  <data name="MessageStopped" xml:space="preserve"><value>The last update was stopped before it was finished. Files already copied are kept. Click Update now to finish it.</value></data>
-  <data name="MessageFailedBefore" xml:space="preserve"><value>The last update of “{0}” could not be finished. Click Update now to try again and to see why.</value></data>
-  <data name="MessageHeldBefore" xml:space="preserve"><value>The backup folder “{0}” already holds files that BackSync would have to replace or remove. Nothing has been changed yet. Click Update now to see how many.</value></data>
-  <data name="MessageSkippedBefore" xml:space="preserve"><value>The last update left some items as they are in “{0}”. Click Update now to try them again and to see which.</value></data>
-  <data name="LateBackup" xml:space="preserve"><value>“{0}” was last backed up to “{1}” {2} ago. {3}</value></data>
-  <data name="LateNever" xml:space="preserve"><value>“{0}” has never been backed up to “{1}”, for {2} now. {3}</value></data>
+  <data name="MessageNeverRun.What" xml:space="preserve"><value>Nothing has been copied to {about} yet.</value></data>
+  <data name="MessageNeverRun.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageNeverRun.Do" xml:space="preserve"><value>Click Update now to make the first backup.</value></data>
+  <data name="MessageStopped.What" xml:space="preserve"><value>The last update of {about} was stopped before it was finished. Files already copied are kept.</value></data>
+  <data name="MessageStopped.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageStopped.Do" xml:space="preserve"><value>Click Update now to finish it.</value></data>
+  <data name="MessageFailedBefore.What" xml:space="preserve"><value>The last update of {about} could not be finished.</value></data>
+  <data name="MessageFailedBefore.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageFailedBefore.Do" xml:space="preserve"><value>Click Update now to try again and to see why.</value></data>
+  <data name="MessageHeldBefore.What" xml:space="preserve"><value>The backup folder {about} already holds files that BackSync would have to replace or remove. Nothing has been changed yet.</value></data>
+  <data name="MessageHeldBefore.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageHeldBefore.Do" xml:space="preserve"><value>Click Update now to see how many.</value></data>
+  <data name="MessageSkippedBefore.What" xml:space="preserve"><value>The last update left some items as they are in {about}.</value></data>
+  <data name="MessageSkippedBefore.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageSkippedBefore.Do" xml:space="preserve"><value>Click Update now to try them again and to see which.</value></data>
+  <data name="LateBackup.What" xml:space="preserve"><value>{about} was last backed up to “{1}” {2} ago.</value></data>
+  <data name="LateBackup.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="LateBackup.Do" xml:space="preserve"><value>Click Update now in BackSync.</value></data>
+  <data name="LateNever.What" xml:space="preserve"><value>{about} has never been backed up to “{1}”, for {2} now.</value></data>
+  <data name="LateNever.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="LateNever.Do" xml:space="preserve"><value>Click Update now in BackSync.</value></data>
   <data name="DaysOne" xml:space="preserve"><value>1 day</value></data>
   <data name="DaysMany" xml:space="preserve"><value>{0} days</value></data>
-  <data name="LateNextStep" xml:space="preserve"><value>Click Update now in BackSync.</value></data>
   <data name="LateNextStepOriginal" xml:space="preserve"><value>The original folder is away: connect it or put it back, then click Update now.</value></data>
   <data name="LateNextStepBackup" xml:space="preserve"><value>The backup folder is away: connect it or put it back, then click Update now.</value></data>
   <data name="LateNextStepBoth" xml:space="preserve"><value>Both folders are away: connect them or put them back, then click Update now.</value></data>
@@ -116,34 +156,87 @@
   <data name="DriveContinue" xml:space="preserve"><value>Continue</value></data>
   <data name="DriveCheckAgain" xml:space="preserve"><value>Check again</value></data>
   <data name="DriveCancel" xml:space="preserve"><value>Cancel</value></data>
-  <data name="DriveProblem" xml:space="preserve"><value>That did not work. BackSync could not write to the drive, or a folder on it already belongs to another backup. Check that the drive isn't write-protected, then try again.</value></data>
+  <data name="DriveProblem.What" xml:space="preserve"><value>That did not work. BackSync could not write to {about}, or a folder on it already belongs to another backup.</value></data>
+  <data name="DriveProblem.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="DriveProblem.Do" xml:space="preserve"><value>Check that the drive isn't write-protected, then try again.</value></data>
   <data name="PlacesTitle" xml:space="preserve"><value>Drives and places</value></data>
   <data name="PlacesNone" xml:space="preserve"><value>BackSync does not use an external drive or a NAS yet.</value></data>
-  <data name="PlacesProblem" xml:space="preserve"><value>BackSync could not read which drives and places it knows. Close this window and open it again.</value></data>
+  <data name="PlacesProblem.What" xml:space="preserve"><value>{about} could not read which drives and places it knows.</value></data>
+  <data name="PlacesProblem.About" xml:space="preserve"><value>BackSync</value></data>
+  <data name="PlacesProblem.Do" xml:space="preserve"><value>Close this window and open it again.</value></data>
   <data name="PlaceConnected" xml:space="preserve"><value>Connected</value></data>
   <data name="PlaceAway" xml:space="preserve"><value>Away</value></data>
   <data name="PlaceAwaySince" xml:space="preserve"><value>Away since {0:d MMMM}</value></data>
   <data name="PlaceAwaySinceYear" xml:space="preserve"><value>Away since {0:d MMMM yyyy}</value></data>
-  <data name="PlaceLocked" xml:space="preserve"><value>Locked. Unlock it in Windows and BackSync carries on.</value></data>
-  <data name="PlaceSignIn" xml:space="preserve"><value>The NAS did not accept the user name or password.</value></data>
-  <data name="PlaceBlocked" xml:space="preserve"><value>This NAS uses an older kind of connection that Windows blocks, because others could read or change what is sent. Look for an update of the NAS, and turn on the newer kind of connection (SMB 3) in its settings.</value></data>
-  <data name="PlaceUnsure" xml:space="preserve"><value>BackSync is not sure whether the drive that is connected now is this one. Click Update now and BackSync asks you.</value></data>
+  <data name="PlaceLocked.What" xml:space="preserve"><value>{about} is locked.</value></data>
+  <data name="PlaceLocked.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="PlaceLocked.Do" xml:space="preserve"><value>Unlock it in Windows and BackSync carries on.</value></data>
+  <data name="PlaceSignIn.What" xml:space="preserve"><value>The NAS {about} did not accept the user name or password.</value></data>
+  <data name="PlaceSignIn.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="PlaceSignIn.Do" xml:space="preserve"><value>Sign in, or ask whoever looks after the NAS.</value></data>
+  <data name="PlaceBlocked.What" xml:space="preserve"><value>The NAS {about} uses an older kind of connection that Windows blocks, because others could read or change what is sent.</value></data>
+  <data name="PlaceBlocked.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="PlaceBlocked.Do" xml:space="preserve"><value>Look for an update of the NAS, and turn on the newer kind of connection (SMB 3) in its settings.</value></data>
+  <data name="PlaceUnsure.What" xml:space="preserve"><value>BackSync is not sure whether the drive that is connected now is {about}.</value></data>
+  <data name="PlaceUnsure.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="PlaceUnsure.Do" xml:space="preserve"><value>Click Update now and BackSync asks you.</value></data>
   <data name="PlaceReleasing" xml:space="preserve"><value>BackSync finishes the current file and lets go of the drive. Wait until it says that the drive can be unplugged.</value></data>
   <data name="PlaceReleased" xml:space="preserve"><value>Can be unplugged</value></data>
-  <data name="PlaceInUse" xml:space="preserve"><value>Another program is using this drive, so do not unplug it yet. Close what is open on it, then click Unplug again.</value></data>
+  <data name="PlaceInUse.What" xml:space="preserve"><value>Another program is using {about}, so do not unplug it yet.</value></data>
+  <data name="PlaceInUse.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="PlaceInUse.Do" xml:space="preserve"><value>Close what is open on it, then click Unplug again.</value></data>
   <data name="UnplugButton" xml:space="preserve"><value>Unplug</value></data>
   <data name="UnplugDrive" xml:space="preserve"><value>Unplug {0}</value></data>
   <data name="UnplugDone" xml:space="preserve"><value>The drive can be unplugged now.</value></data>
-  <data name="MessageReleased" xml:space="preserve"><value>BackSync has let go of the drive with “{0}”, so nothing is copied. Connect it again, then click Update now.</value></data>
+  <data name="MessageReleased.What" xml:space="preserve"><value>BackSync has let go of the drive with {about}, so nothing is copied.</value></data>
+  <data name="MessageReleased.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageReleased.Do" xml:space="preserve"><value>Connect it again, then click Update now.</value></data>
   <data name="PlacePartition" xml:space="preserve"><value>Partition “{0}” · serial number {1}</value></data>
   <data name="PlaceRoom" xml:space="preserve"><value>{0} free of {1}</value></data>
   <data name="PlaceOffSite" xml:space="preserve"><value>kept somewhere else</value></data>
   <data name="PlaceUsedBy" xml:space="preserve"><value>Used by: {0}</value></data>
   <data name="PlaceUnused" xml:space="preserve"><value>Not used by any backup</value></data>
   <data name="SignInButton" xml:space="preserve"><value>Sign in…</value></data>
-  <data name="MessageAwayPart" xml:space="preserve"><value>“{0}” is away: it cannot be opened, or what is there now is not the folder BackSync knows. Connect it or put it back, then click Update now.</value></data>
-  <data name="MessageLocked" xml:space="preserve"><value>“{0}” is locked. Unlock the drive in Windows, then click Update now.</value></data>
-  <data name="MessageSignIn" xml:space="preserve"><value>“{0}” cannot be opened, because the NAS did not accept the user name or password. Sign in, or ask whoever looks after the NAS.</value></data>
-  <data name="MessageBlocked" xml:space="preserve"><value>“{0}” cannot be opened, because the NAS uses an older kind of connection that Windows blocks. Look for an update of the NAS, and turn on the newer kind of connection (SMB 3) in its settings, then click Update now.</value></data>
-  <data name="MessageUnsure" xml:space="preserve"><value>BackSync is not sure whether the drive that is connected now is the one with “{0}”. Click Update now and BackSync asks you.</value></data>
+  <data name="MessageAwayPart.What" xml:space="preserve"><value>{about} is away: it cannot be opened, or what is there now is not the folder BackSync knows.</value></data>
+  <data name="MessageAwayPart.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageAwayPart.Do" xml:space="preserve"><value>Connect it or put it back, then click Update now.</value></data>
+  <data name="MessageLocked.What" xml:space="preserve"><value>{about} is locked.</value></data>
+  <data name="MessageLocked.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageLocked.Do" xml:space="preserve"><value>Unlock the drive in Windows, then click Update now.</value></data>
+  <data name="MessageSignIn.What" xml:space="preserve"><value>{about} cannot be opened, because the NAS did not accept the user name or password.</value></data>
+  <data name="MessageSignIn.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageSignIn.Do" xml:space="preserve"><value>Sign in, or ask whoever looks after the NAS.</value></data>
+  <data name="MessageBlocked.What" xml:space="preserve"><value>{about} cannot be opened, because the NAS uses an older kind of connection that Windows blocks.</value></data>
+  <data name="MessageBlocked.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageBlocked.Do" xml:space="preserve"><value>Look for an update of the NAS, and turn on the newer kind of connection (SMB 3) in its settings, then click Update now.</value></data>
+  <data name="MessageUnsure.What" xml:space="preserve"><value>BackSync is not sure whether the drive that is connected now is the one with {about}.</value></data>
+  <data name="MessageUnsure.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageUnsure.Do" xml:space="preserve"><value>Click Update now and BackSync asks you.</value></data>
+  <data name="PlaceInUseByBackSync.What" xml:space="preserve"><value>BackSync has not let go of {about} yet, so do not unplug it.</value></data>
+  <data name="PlaceInUseByBackSync.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="PlaceInUseByBackSync.Do" xml:space="preserve"><value>Wait a moment, then click Unplug again.</value></data>
+  <data name="NotifyProblem.What" xml:space="preserve"><value>The backup to {about} could not be finished.</value></data>
+  <data name="NotifyProblem.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="NotifyProblem.Do" xml:space="preserve"><value>Open BackSync to see why and what to do.</value></data>
+  <data name="ErrorProblem.What" xml:space="preserve"><value>{about} ran into an unexpected error in its window, and goes on running.</value></data>
+  <data name="ErrorProblem.About" xml:space="preserve"><value>BackSync</value></data>
+  <data name="ErrorProblem.Do" xml:space="preserve"><value>Look at Home to see whether your backups are up to date. If this happens again, stop BackSync and start it again.</value></data>
+  <data name="ErrorStopProblem.What" xml:space="preserve"><value>{about} ran into an unexpected error and has to stop. Nothing is copied until it is started again.</value></data>
+  <data name="ErrorStopProblem.About" xml:space="preserve"><value>BackSync</value></data>
+  <data name="ErrorStopProblem.Do" xml:space="preserve"><value>Start BackSync again.</value></data>
+  <data name="NotifyProblemTitle" xml:space="preserve"><value>Your backup has a problem</value></data>
+  <data name="NotifyTwoVersionsTitle" xml:space="preserve"><value>{0} has two versions</value></data>
+  <data name="NotifyTwoVersions" xml:space="preserve"><value>“{0}” was changed in both places. Choose which one to keep.</value></data>
+  <data name="NotifyChangedAndDeletedTitle" xml:space="preserve"><value>{0} was changed and deleted</value></data>
+  <data name="NotifyChangedAndDeleted" xml:space="preserve"><value>“{0}” was changed in one place and deleted in the other. Choose whether to keep it.</value></data>
+  <data name="NotifyHeldTitle" xml:space="preserve"><value>Your backup needs an answer</value></data>
+  <data name="NotifyHeld" xml:space="preserve"><value>The backup folder “{0}” already holds files. Open BackSync to see what would be replaced or removed.</value></data>
+  <data name="NotifyDrive" xml:space="preserve"><value>Nothing is copied to or from “{0}” until you have answered. Open BackSync to answer.</value></data>
+  <data name="NotifyManyTitle" xml:space="preserve"><value>{0} questions are waiting</value></data>
+  <data name="NotifyMany" xml:space="preserve"><value>The first is about “{0}”. Open BackSync to answer them.</value></data>
+  <data name="NotifyCaughtUp" xml:space="preserve"><value>It was away, and is up to date again.</value></data>
+  <data name="ErrorTitle" xml:space="preserve"><value>Something went wrong</value></data>
+  <data name="ErrorDetails" xml:space="preserve"><value>Technical details</value></data>
+  <data name="ErrorLog" xml:space="preserve"><value>More for finding the cause is in “{0}”.</value></data>
+  <data name="ErrorClose" xml:space="preserve"><value>Close this message</value></data>
 </root>

@@ -86,10 +86,10 @@ public partial class HomeViewModelTests
         var time = new FakeTime(Now);
         var backup = new BackupFacts(time);
         backup.Facts = backup.Facts with { LastSuccessUtc = Now.UtcDateTime.AddDays(-7), LastRun = backup.Ended(RunOutcome.Complete) };
-        List<Reminder> told = [];
+        List<Notification> told = [];
         using (var model = Model((_, _) => Clean, backup, time))
         {
-            model.ReminderDue += (_, e) => told.Add(e);
+            model.Notifier.Due += (_, e) => told.Add(e);
             model.Start();
             time.Advance(TimeSpan.FromHours(30));
         }
@@ -99,11 +99,12 @@ public partial class HomeViewModelTests
         // A restart does not tell it again on the same day.
         backup.Facts = backup.Facts with { Away = [new("/backup")] };
         using var again = Model((_, _) => Clean, backup, time);
-        again.ReminderDue += (_, e) => told.Add(e);
+        again.Notifier.Due += (_, e) => told.Add(e);
         again.Start();
         time.Advance(TimeSpan.FromHours(42));
 
         Assert.Equal(3, told.Count);
+        Assert.All(told, t => Assert.Equal((NotificationKind.LateOrProblem, Texts.ReminderTitle), (t.Kind, t.Title)));
         Assert.All(told, t => Assert.Contains("“/original”", t.Text, StringComparison.Ordinal));
         Assert.All(told, t => Assert.Contains("“/backup”", t.Text, StringComparison.Ordinal));
         Assert.All(told, t => Assert.Contains("Update now", t.Text, StringComparison.Ordinal));
@@ -119,11 +120,11 @@ public partial class HomeViewModelTests
         var backup = new BackupFacts(time);
         backup.Facts = backup.Facts with { CreatedUtc = Now.UtcDateTime.AddDays(-400), Away = [new("a"), new("b")] };
         var (original, copy) = (@"C:\" + new string('x', 300) + "Photos", @"E:\" + new string('y', 300) + "Copies");
-        Reminder? told = null;
+        Notification? told = null;
         using var model = WithoutContext(() => new HomeViewModel(
             backup.Record((_, _) => Clean), look => [backup.Read(look) with { Folder = copy }], original, copy, time, null,
             _ => backup.Reminded()));
-        model.ReminderDue += (_, e) => told = e;
+        model.Notifier.Due += (_, e) => told = e;
 
         model.Start();
         time.Advance(TimeSpan.Zero);
@@ -164,8 +165,8 @@ public partial class HomeViewModelTests
         await model.UpdateAsync();
         using var looking = new ManualResetEventSlim();
         using var answer = new ManualResetEventSlim();
-        List<Reminder> told = [];
-        model.ReminderDue += (_, e) => told.Add(e);
+        List<Notification> told = [];
+        model.Notifier.Due += (_, e) => told.Add(e);
         backup.Looking = () =>
         {
             looking.Set();

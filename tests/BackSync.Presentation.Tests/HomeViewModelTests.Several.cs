@@ -116,7 +116,7 @@ public partial class HomeViewModelTests
         office.Facts = office.Facts with { RemindDays = 45 };
         List<string> told = [];
         using var model = Several(time, [home, office], [(_, _) => Clean, (_, _) => Clean]);
-        model.ReminderDue += (_, e) => told.Add(e.Text);
+        model.Notifier.Due += (_, e) => told.Add(e.Text);
 
         model.Start();
         time.Advance(TimeSpan.Zero);

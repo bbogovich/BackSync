@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Globalization;
 using BackSync.Core;
 
 namespace BackSync.Presentation;
@@ -22,12 +21,12 @@ public sealed class DriveDialogViewModel : INotifyPropertyChanged
     public DriveDialogViewModel(DriveQuestion question)
         : this(
             question, question.Partitions,
-            Format(question.Kind == DriveQuestionKind.Twins ? Texts.DriveTitleTwins : Texts.DriveTitleUnsure, question.Drive.Name),
+            Texts.Format(question.Kind == DriveQuestionKind.Twins ? Texts.DriveTitleTwins : Texts.DriveTitleUnsure, question.Drive.Name),
             ReasonFor(question))
     {
         if (question is { Kind: DriveQuestionKind.Unsure, PartitionMatches: false })
         {
-            SerialNumber = Format(Texts.DriveSerialChanged, SerialNumber, question.Drive.Name, question.Drive.PartitionSerial);
+            SerialNumber = Texts.Format(Texts.DriveSerialChanged, SerialNumber, question.Drive.Name, question.Drive.PartitionSerial);
         }
 
         _name = question.Drive.Name;
@@ -93,9 +92,9 @@ public sealed class DriveDialogViewModel : INotifyPropertyChanged
     /// <summary>False when the known drive itself is connected too.</summary>
     public bool CanBeKnown => ShowsChoices && !_question!.IsElsewhere;
 
-    public string KnownText => Format(Texts.DriveKnown, _question?.Drive.Name);
+    public string KnownText => Texts.Format(Texts.DriveKnown, _question?.Drive.Name);
 
-    public string ReplacementText => Format(Texts.DriveReplacement, _question?.Drive.Name);
+    public string ReplacementText => Texts.Format(Texts.DriveReplacement, _question?.Drive.Name);
 
     public DriveAnswer Answer { get; private set; } = DriveAnswer.SomethingElse;
 
@@ -132,15 +131,12 @@ public sealed class DriveDialogViewModel : INotifyPropertyChanged
             { PartitionMatches: true } => Texts.DriveReasonNumber,
             _ => Texts.DriveReasonDevice,
         };
-        var reason = Format(text, question.Drive.Name);
-        return question.IsElsewhere ? $"{reason} {Format(Texts.DriveReasonElsewhere, question.Drive.Name)}" : reason;
+        var reason = Texts.Format(text, question.Drive.Name);
+        return question.IsElsewhere ? $"{reason} {Texts.Format(Texts.DriveReasonElsewhere, question.Drive.Name)}" : reason;
     }
 
     private static string Join(IReadOnlyList<Partition> partitions, Func<Partition, string> text) =>
         string.Join(", ", partitions.Select(text));
-
-    private static string Format(string text, params object?[] values) =>
-        string.Format(CultureInfo.CurrentCulture, text, values);
 
     // A radio button that is switched off says so too; the one that is switched on counts.
     private void Choose(bool isChosen, DriveAnswer answer)

@@ -1,0 +1,83 @@
+using BackSync.Core;
+
+namespace BackSync.Presentation;
+
+/// <summary>What the user may be told about beside the clock; nothing else is on the list (UXR-GEN-004.C1).</summary>
+public enum NotificationKind
+{
+    /// <summary>A question is waiting.</summary>
+    Question,
+
+    /// <summary>A backup is late or has a problem.</summary>
+    LateOrProblem,
+
+    /// <summary>A drive was away and is up to date again.</summary>
+    CaughtUp,
+
+    CanBeUnplugged,
+}
+
+/// <summary>One notification of Windows (SCR-HOME-02.E3).</summary>
+/// <param name="About">What a click opens: the first question, or the id of the backup or drive.</param>
+public sealed record Notification(NotificationKind Kind, string Title, string Text, object? About = null)
+{
+    // What a notification of Windows can hold.
+    internal const int LongestTitle = 63;
+    internal const int LongestText = 255;
+
+    /// <summary>All questions of one run together (C3), or null when there are none.</summary>
+    /// <param name="held">The backups whose first run waits for an answer.</param>
+    public static Notification? ForQuestions(IReadOnlyList<SyncQuestion> questions, IReadOnlyList<DestinationRun> held)
+    {
+        if (questions.Count + held.Count == 0)
+        {
+            return null;
+        }
+
+        var first = questions.Count > 0 ? NameOf(questions[0].Path) : held[0].Folder;
+        object about = questions.Count > 0 ? questions[0] : held[0].LinkId;
+        if (questions.Count + held.Count > 1)
+        {
+            return ForMany(questions.Count + held.Count, first, about);
+        }
+
+        var (title, text) = questions.Count == 0 ? (Texts.NotifyHeldTitle, Texts.NotifyHeld)
+            : questions[0].Kind == QuestionKind.TwoVersions ? (Texts.NotifyTwoVersionsTitle, Texts.NotifyTwoVersions)
+            : (Texts.NotifyChangedAndDeletedTitle, Texts.NotifyChangedAndDeleted);
+        return Of(NotificationKind.Question, title, text, first, about);
+    }
+
+    /// <summary>What only the user can tell about drives, or null when there is nothing to ask.</summary>
+    public static Notification? ForDrives(IReadOnlyList<DriveQuestion> questions) => questions switch
+    {
+        [] => null,
+        [var one] => Of(
+            NotificationKind.Question, one.Kind == DriveQuestionKind.Twins ? Texts.DriveTitleTwins : Texts.DriveTitleUnsure,
+            Texts.NotifyDrive, one.Drive.Name, one),
+        [var first, ..] => ForMany(questions.Count, first.Drive.Name, first),
+    };
+
+    public static Notification ForProblem(Guid link, string folder) =>
+        Of(NotificationKind.LateOrProblem, Texts.NotifyProblemTitle, Texts.NotifyProblem.Text, folder, link);
+
+    public static Notification ForCaughtUp(Guid link, string folder) =>
+        Of(NotificationKind.CaughtUp, "{0}", Texts.NotifyCaughtUp, folder, link);
+
+    public static Notification ForUnplugged(Guid drive, string name) =>
+        Of(NotificationKind.CanBeUnplugged, "{0}", Texts.UnplugDone, name, drive);
+
+    /// <summary>Shortens a path in its middle: the drive is at the start and the name at the end.</summary>
+    internal static string Shorten(string path, int longest) =>
+        path.Length <= longest ? path : $"{path[..3]}…{path[^(longest - 4)..]}";
+
+    private static Notification ForMany(int count, string first, object about) =>
+        Of(NotificationKind.Question, Texts.Format(Texts.NotifyManyTitle, count), Texts.NotifyMany, first, about);
+
+    private static Notification Of(NotificationKind kind, string title, string text, string name, object about) =>
+        new(kind, Fill(title, name, LongestTitle), Fill(text, name, LongestText), about);
+
+    private static string Fill(string text, string name, int longest) =>
+        Texts.Format(text, Shorten(name, longest - Texts.Format(text, "").Length));
+
+    private static string NameOf(string path) => path[(path.LastIndexOfAny(['/', '\\']) + 1)..];
+}

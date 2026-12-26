@@ -20,7 +20,7 @@ public class PlacesViewModelTests
     private static readonly PlaceCard Nas = new("backup", PlaceState.Present, null, ["Documents"]) { Address = @"\\nas\backup" };
 
     private static PlacesViewModel Model(Func<IReadOnlyList<PlaceCard>> read, Action<string>? signIn = null) =>
-        new(read, signIn ?? (_ => { }), new FakeTime(Now));
+        new(read, signIn ?? (_ => { }), new FakeTime(Now), new Notifier(new FakeTime(Now)));
 
     private static async Task<PlaceCardViewModel> Show(PlaceCard card)
     {
@@ -71,13 +71,13 @@ public class PlacesViewModelTests
     public async Task EachReasonIsToldApart()
     {
         Assert.Equal((@"\\nas\backup", Texts.PlaceConnected), ((await Show(Nas)).Details, (await Show(Nas)).StateText));
-        Assert.Equal(Texts.PlaceLocked, (await Show(Usb with { State = PlaceState.Locked })).Explanation);
-        Assert.Equal(Texts.PlaceUnsure, (await Show(Usb with { State = PlaceState.Unsure })).Explanation);
+        Assert.Equal(Texts.PlaceLocked.With("Home drive"), (await Show(Usb with { State = PlaceState.Locked })).Explanation);
+        Assert.Equal(Texts.PlaceUnsure.With("Home drive"), (await Show(Usb with { State = PlaceState.Unsure })).Explanation);
 
         var signIn = await Show(Nas with { State = PlaceState.SignInNeeded });
-        Assert.Equal((Texts.PlaceSignIn, true), (signIn.Explanation, signIn.CanSignIn));
+        Assert.Equal((Texts.PlaceSignIn.With("backup"), true), (signIn.Explanation, signIn.CanSignIn));
         var blocked = await Show(Nas with { State = PlaceState.Blocked });
-        Assert.Equal((Texts.PlaceBlocked, false), (blocked.Explanation, blocked.CanSignIn));
+        Assert.Equal((Texts.PlaceBlocked.With("backup"), false), (blocked.Explanation, blocked.CanSignIn));
         Assert.All([signIn, blocked], c => Assert.Equal((Texts.PlaceAway, false), (c.StateText, c.IsConnected)));
     }
 
@@ -104,23 +104,24 @@ public class PlacesViewModelTests
 
         var broken = Model(() => throw new InvalidOperationException());
         await broken.RefreshAsync();
-        Assert.Equal((Texts.PlacesProblem, 0), (broken.Message, broken.Cards.Count));
+        Assert.Equal((Texts.PlacesProblem.With(), 0), (broken.Message, broken.Cards.Count));
     }
 
     /// <summary>R-PLC-004.TC-1 (C3): the message follows the confirmation of Windows, and not the click.</summary>
     [Fact]
     public async Task ThatADriveCanBeUnpluggedIsSaidWhenWindowsHasConfirmedIt()
     {
+        var notifier = new Notifier(new FakeTime(Now));
         var card = Usb;
         var answer = new TaskCompletionSource<UnplugResult>();
         var asked = new List<Guid>();
-        var model = new PlacesViewModel(() => [card, Nas], _ => { }, new FakeTime(Now), id =>
+        var model = new PlacesViewModel(() => [card, Nas], _ => { }, new FakeTime(Now), notifier, id =>
         {
             asked.Add(id);
             return answer.Task.Result;
         });
-        var told = new List<Reminder>();
-        model.Released += (_, e) => told.Add(e);
+        var told = new List<Notification>();
+        notifier.Due += (_, e) => told.Add(e);
         await model.RefreshAsync();
         Assert.Equal([true, false], model.Cards.Select(c => c.CanUnplug));
 
@@ -136,7 +137,7 @@ public class PlacesViewModelTests
         await unplugging;
 
         Assert.Equal([card.Drive!.Id], asked);
-        Assert.Equal(new Reminder("Home drive", Texts.UnplugDone), Assert.Single(told));
+        Assert.Equal(new Notification(NotificationKind.CanBeUnplugged, "Home drive", Texts.UnplugDone, card.Drive!.Id), Assert.Single(told));
         Assert.Equal((Texts.PlaceReleased, null, false, false),
             (model.Cards[0].StateText, model.Cards[0].Explanation, model.Cards[0].IsConnected, model.Cards[0].CanUnplug));
     }
@@ -145,17 +146,23 @@ public class PlacesViewModelTests
     [Fact]
     public async Task ARefusedDriveIsUsedByAnotherProgram()
     {
+        var notifier = new Notifier(new FakeTime(Now));
         var card = Usb;
         var result = UnplugResult.InUse;
-        var model = new PlacesViewModel(() => [card], _ => { }, new FakeTime(Now), _ => result);
+        var model = new PlacesViewModel(() => [card], _ => { }, new FakeTime(Now), notifier, _ => result);
         var (told, refused) = (0, 0);
-        model.Released += (_, _) => told++;
+        notifier.Due += (_, _) => told++;
         model.Refused += (_, _) => refused++;
         await model.RefreshAsync();
 
         await model.UnplugAsync(card.Drive!.Id);
         Assert.Equal((0, 1), (told, refused));
-        Assert.Equal((Texts.PlaceConnected, Texts.PlaceInUse, true), (model.Cards[0].StateText, model.Cards[0].Explanation, model.Cards[0].CanUnplug));
+        Assert.Equal((Texts.PlaceConnected, Texts.PlaceInUse.With("Home drive"), true), (model.Cards[0].StateText, model.Cards[0].Explanation, model.Cards[0].CanUnplug));
+
+        // BackSync itself is told apart from another program.
+        result = UnplugResult.InUseByBackSync;
+        await model.UnplugAsync(card.Drive!.Id);
+        Assert.Equal((0, 2, Texts.PlaceInUseByBackSync.With("Home drive")), (told, refused, model.Cards[0].Explanation));
 
         // It is not said any more when the drive has been away.
         card = Usb with { State = PlaceState.Away };
@@ -167,20 +174,21 @@ public class PlacesViewModelTests
         // One that is away already needs no message.
         result = UnplugResult.NotConnected;
         await model.UnplugAsync(card.Drive!.Id);
-        Assert.Equal((0, 1), (told, refused));
+        Assert.Equal((0, 2), (told, refused));
     }
 
     /// <summary>An error is no confirmation.</summary>
     [Fact]
     public async Task AnErrorWhileUnpluggingIsNotTakenForARelease()
     {
-        var model = new PlacesViewModel(() => [Usb], _ => { }, new FakeTime(Now), _ => throw new IOException());
+        var notifier = new Notifier(new FakeTime(Now));
+        var model = new PlacesViewModel(() => [Usb], _ => { }, new FakeTime(Now), notifier, _ => throw new IOException());
         var told = 0;
-        model.Released += (_, _) => told++;
+        notifier.Due += (_, _) => told++;
         await model.RefreshAsync();
 
         await model.UnplugAsync(Usb.Drive!.Id);
 
-        Assert.Equal((0, Texts.PlaceInUse), (told, model.Cards[0].Explanation));
+        Assert.Equal((0, Texts.PlaceInUseByBackSync.With("Home drive")), (told, model.Cards[0].Explanation));
     }
 }

@@ -7,14 +7,12 @@ namespace BackSync.Presentation;
 /// <summary>One destination of the task on Home, with its own status, message and answer (SCR-HOME-01.E2, R-BAK-002.C1).</summary>
 public sealed class BackupLine : INotifyPropertyChanged
 {
-    // What a notification of Windows can hold.
-    private const int LongestReminder = 255;
-
     private readonly HomeViewModel _home;
     private readonly RelayCommand _answer;
     private DestinationFacts? _known;
     private RunResult? _result;
     private bool _hasBroken;
+    private bool _wasAway;
     private Action? _agree;
 
     internal BackupLine(HomeViewModel home, Guid id, string folder)
@@ -68,6 +66,15 @@ public sealed class BackupLine : INotifyPropertyChanged
     {
         _known = facts;
         Folder = facts?.Folder ?? Folder;
+        _wasAway |= facts?.Facts.Away.Any(a => a.Folder == Folder && a.State is PlaceState.Away or PlaceState.Released) == true;
+    }
+
+    /// <summary>Whether the folder was away and is up to date with this run; true only once.</summary>
+    internal bool HasCaughtUp(DestinationRun run)
+    {
+        var hasCaughtUp = _wasAway && run.Result?.Outcome == RunOutcome.Complete;
+        _wasAway &= !hasCaughtUp;
+        return hasCaughtUp;
     }
 
     internal void End(DestinationRun run)
@@ -113,7 +120,7 @@ public sealed class BackupLine : INotifyPropertyChanged
             {
                 null => Texts.StatusExceptSome,
                 1 => Texts.StatusExceptOne,
-                { } count => HomeViewModel.Format(Texts.StatusExceptMany, count),
+                { } count => Texts.Format(Texts.StatusExceptMany, count),
             },
             LinkStatus.Paused => Texts.StatusPaused,
             LinkStatus.Away => Texts.StatusAway,
@@ -123,10 +130,10 @@ public sealed class BackupLine : INotifyPropertyChanged
         if (status is LinkStatus.UpToDate or LinkStatus.UpToDateExcept && (facts?.LastRun?.EndedUtc ?? facts?.LastSuccessUtc) is { } ended)
         {
             var local = _home.Local(ended);
-            return HomeViewModel.Format(local.Date == _home.Local(_home.Now).Date ? Texts.StatusCheckedAt : Texts.StatusCheckedOn, word, local);
+            return Texts.Format(local.Date == _home.Local(_home.Now).Date ? Texts.StatusCheckedAt : Texts.StatusCheckedOn, word, local);
         }
 
-        return facts?.LastSuccessUtc is { } success ? HomeViewModel.Format(Texts.StatusLastSuccess, word, _home.Local(success)) : word;
+        return facts?.LastSuccessUtc is { } success ? Texts.Format(Texts.StatusLastSuccess, word, _home.Local(success)) : word;
     }
 
     /// <summary>What happened and what to do, with the answer that can be given to it.</summary>
@@ -134,7 +141,7 @@ public sealed class BackupLine : INotifyPropertyChanged
     {
         if (facts is null || facts.HasBroken)
         {
-            return (HomeViewModel.Format(Texts.MessageUnexpected, Folder), null, null);
+            return (Texts.MessageUnexpected.With(Folder), null, null);
         }
 
         if (facts.Away.Count > 0)
@@ -145,16 +152,16 @@ public sealed class BackupLine : INotifyPropertyChanged
         // The result of this session says more than what is stored of it.
         return (facts.LastRun?.Outcome, _result) switch
         {
-            (null, _) => (facts.LastSuccessUtc is null ? HomeViewModel.Format(Texts.MessageNeverRun, Folder) : null, null, null),
+            (null, _) => (facts.LastSuccessUtc is null ? Texts.MessageNeverRun.With(Folder) : null, null, null),
             (RunOutcome.Complete, _) => default,
             (RunOutcome.CompleteWithSkips, { Skipped.Count: > 0 } result) => (Explain(result.Skipped), null, null),
-            (RunOutcome.CompleteWithSkips, _) => (HomeViewModel.Format(Texts.MessageSkippedBefore, Folder), null, null),
+            (RunOutcome.CompleteWithSkips, _) => (Texts.MessageSkippedBefore.With(Folder), null, null),
             (RunOutcome.Held, { Held: { } held }) => ExplainHeld(held),
-            (RunOutcome.Held, _) => (HomeViewModel.Format(Texts.MessageHeldBefore, Folder), null, null),
+            (RunOutcome.Held, _) => (Texts.MessageHeldBefore.With(Folder), null, null),
             (RunOutcome.Failed, { MissingBytes: > 0 } result) => ExplainNoRoom(result),
-            (RunOutcome.Failed, { Outcome: RunOutcome.Failed }) => (HomeViewModel.Format(Texts.MessageFolderMissing, _home.OriginalFolder, Folder), null, null),
-            (RunOutcome.Failed, _) => (HomeViewModel.Format(Texts.MessageFailedBefore, Folder), null, null),
-            _ => (Texts.MessageStopped, null, null),
+            (RunOutcome.Failed, { Outcome: RunOutcome.Failed }) => (Texts.MessageFolderMissing.With(_home.OriginalFolder, Folder), null, null),
+            (RunOutcome.Failed, _) => (Texts.MessageFailedBefore.With(Folder), null, null),
+            _ => (Texts.MessageStopped.With(Folder), null, null),
         };
     }
 
@@ -163,12 +170,12 @@ public sealed class BackupLine : INotifyPropertyChanged
         if (away.All(a => a.State == PlaceState.Away))
         {
             return (away.Count > 1
-                ? HomeViewModel.Format(Texts.MessageAwayBoth, away[0].Folder, away[1].Folder)
-                : HomeViewModel.Format(Texts.MessageAwayOne, away[0].Folder), null, null);
+                ? Texts.MessageAwayBoth.With(away[0].Folder, away[1].Folder)
+                : Texts.MessageAwayOne.With(away[0].Folder), null, null);
         }
 
-        var message = string.Join("\n\n", away.Select(a => HomeViewModel.Format(
-            a.State switch
+        var message = string.Join("\n\n", away.Select(a =>
+            (a.State switch
             {
                 PlaceState.Locked => Texts.MessageLocked,
                 PlaceState.SignInNeeded => Texts.MessageSignIn,
@@ -176,8 +183,7 @@ public sealed class BackupLine : INotifyPropertyChanged
                 PlaceState.Unsure => Texts.MessageUnsure,
                 PlaceState.Released => Texts.MessageReleased,
                 _ => Texts.MessageAwayPart,
-            },
-            a.Folder)));
+            }).With(a.Folder)));
         return _home.SignIn is not null && away.FirstOrDefault(a => a.State == PlaceState.SignInNeeded) is { } refused
             ? (message, Texts.SignInButton, () => _home.SignIn(refused.Folder))
             : (message, null, null);
@@ -187,25 +193,22 @@ public sealed class BackupLine : INotifyPropertyChanged
     {
         var days = LinkHealth.DaysWithoutSuccess(facts, _home.Now);
         var next = facts.IsRunning ? Texts.LateNextStepRunning
-            : facts.Away.Any(a => a.State is not (PlaceState.Away or PlaceState.Released)) ? Texts.LateNextStep // the message of the task says more
+            : facts.Away.Any(a => a.State is not (PlaceState.Away or PlaceState.Released)) ? null // the message of the task says more
             : facts.Away.Count > 1 ? Texts.LateNextStepBoth
             : facts.Away.Any(a => a.Folder == _home.OriginalFolder) ? Texts.LateNextStepOriginal
             : facts.Away.Count > 0 ? Texts.LateNextStepBackup
-            : Texts.LateNextStep;
-        return HomeViewModel.Format(
-            facts.LastSuccessUtc is null ? Texts.LateNever : Texts.LateBackup, original, backup,
-            days == 1 ? Texts.DaysOne : HomeViewModel.Format(Texts.DaysMany, days), next);
+            : null;
+        var text = facts.LastSuccessUtc is null ? Texts.LateNever : Texts.LateBackup;
+        return (next is null ? text : text with { Do = next }).With(
+            original, backup, days == 1 ? Texts.DaysOne : Texts.Format(Texts.DaysMany, days));
     }
 
     /// <summary>The sentence of the attention bar, with long folder names shortened so that the next step is not cut off.</summary>
     internal string ReminderText()
     {
         var facts = Facts!;
-        var longest = (LongestReminder - LateText(facts, "", "").Length) / 2;
-        return LateText(facts, Shorten(_home.OriginalFolder), Shorten(Folder));
-
-        // The drive is at the start and the folder's own name at the end.
-        string Shorten(string path) => path.Length <= longest ? path : $"{path[..3]}…{path[^(longest - 4)..]}";
+        var longest = (Notification.LongestText - LateText(facts, "", "").Length) / 2;
+        return LateText(facts, Notification.Shorten(_home.OriginalFolder, longest), Notification.Shorten(Folder, longest));
     }
 
     /// <summary>Why items were skipped: exactly when all have one reason that is known, otherwise what it may be.</summary>
@@ -221,63 +224,62 @@ public sealed class BackupLine : INotifyPropertyChanged
         var first = skipped[0].Path;
         if (skipped.All(s => s.Reason == SkipReason.InUse))
         {
-            var next = _home.IsRetrying ? Texts.InUseTriedAgain : Texts.InUseNextStep;
-            return skipped.Count == 1
-                ? HomeViewModel.Format(Texts.MessageInUseOne, first, next)
-                : HomeViewModel.Format(Texts.MessageInUseMany, skipped.Count, first, next);
+            var text = skipped.Count == 1 ? Texts.MessageInUseOne : Texts.MessageInUseMany;
+            text = _home.IsRetrying ? text with { Do = Texts.InUseTriedAgain } : text;
+            return skipped.Count == 1 ? text.With(first) : text.With(skipped.Count, first);
         }
 
         if (skipped.All(s => s.Reason == SkipReason.NoRoom))
         {
             return skipped.Count == 1
-                ? HomeViewModel.Format(Texts.MessageNoRoomOne, first, Folder)
-                : HomeViewModel.Format(Texts.MessageNoRoomMany, skipped.Count, first, Folder);
+                ? Texts.MessageNoRoomOne.With(first, Folder)
+                : Texts.MessageNoRoomMany.With(skipped.Count, first, Folder);
         }
 
         if (skipped[0].Reason == SkipReason.TooLarge)
         {
             return skipped.Count == 1
-                ? HomeViewModel.Format(Texts.MessageTooLargeOne, first, Folder)
-                : HomeViewModel.Format(Texts.MessageTooLargeMany, skipped.Count, first, Folder);
+                ? Texts.MessageTooLargeOne.With(first, Folder)
+                : Texts.MessageTooLargeMany.With(skipped.Count, first, Folder);
         }
 
         if (skipped[0].Reason == SkipReason.NameNotAllowed)
         {
             return skipped.Count == 1
-                ? HomeViewModel.Format(Texts.MessageNameOne, first, NameFaultOf(first))
-                : HomeViewModel.Format(Texts.MessageNameMany, skipped.Count, first, NameFaultOf(first));
+                ? Texts.MessageNameOne.With(first, NameFaultOf(first))
+                : Texts.MessageNameMany.With(skipped.Count, first, NameFaultOf(first));
         }
 
         return skipped.Count == 1
-            ? HomeViewModel.Format(Texts.MessageSkippedOne, first)
-            : HomeViewModel.Format(Texts.MessageSkippedMany, skipped.Count, first);
+            ? Texts.MessageSkippedOne.With(first)
+            : Texts.MessageSkippedMany.With(skipped.Count, first);
     }
 
     private static string NameFaultOf(string path) => WindowsNames.Find(path) switch
     {
-        { Fault: NameFault.Character } problem => HomeViewModel.Format(Texts.NameFaultCharacter, problem.Detail),
-        { Fault: NameFault.Reserved } problem => HomeViewModel.Format(Texts.NameFaultReserved, problem.Detail),
+        { Fault: NameFault.Character } problem => Texts.Format(Texts.NameFaultCharacter, problem.Detail),
+        { Fault: NameFault.Reserved } problem => Texts.Format(Texts.NameFaultReserved, problem.Detail),
         { Fault: NameFault.Invisible } => Texts.NameFaultInvisible,
         _ => Texts.NameFaultEnding,
     };
 
     private (string? Message, string? AnswerText, Action? Agree) ExplainNoRoom(RunResult result)
     {
-        var message = HomeViewModel.Format(Texts.MessageNoRoomToStart, Folder, SizeText.Of(result.MissingBytes));
+        var message = Texts.MessageNoRoomToStart.With(Folder, SizeText.Of(result.MissingBytes));
         if (_home.DeleteKept is not { } delete || result.Offer.Count == 0)
         {
             return (message, null, null);
         }
 
-        var files = result.Offer.Count == 1 ? Texts.MakeRoomFilesOne : HomeViewModel.Format(Texts.MakeRoomFilesMany, result.Offer.Count);
-        message += " " + HomeViewModel.Format(Texts.MakeRoomOffer, files, SizeText.Of(result.Offer.Sum(f => f.Size)));
-        return (message, HomeViewModel.Format(Texts.MakeRoomButton, files), () => delete(Id, result.Offer));
+        var files = result.Offer.Count == 1 ? Texts.MakeRoomFilesOne : Texts.Format(Texts.MakeRoomFilesMany, result.Offer.Count);
+        message += " " + Texts.Format(Texts.MakeRoomOffer, files, SizeText.Of(result.Offer.Sum(f => f.Size)));
+        return (message, Texts.Format(Texts.MakeRoomButton, files), () => delete(Id, result.Offer));
     }
 
     private (string? Message, string? AnswerText, Action? Agree) ExplainHeld(HeldChanges held)
     {
-        var files = held.Count == 1 ? Texts.HeldFilesOne : HomeViewModel.Format(Texts.HeldFilesMany, held.Count);
-        var message = HomeViewModel.Format(Texts.MessageHeld, Folder, files, held.Replaced.Count, held.Removed.Count);
-        return (message, _home.AgreeTo is null ? null : HomeViewModel.Format(Texts.HeldButton, files), () => _home.AgreeTo?.Invoke(Id, held));
+        var files = held.Count == 1 ? Texts.HeldFilesOne : Texts.Format(Texts.HeldFilesMany, held.Count);
+        var message = Texts.MessageHeld.With(Folder, files, held.Replaced.Count, held.Removed.Count);
+        return (message, _home.AgreeTo is null ? null : Texts.Format(Texts.HeldButton, files), () => _home.AgreeTo?.Invoke(Id, held));
     }
 }
