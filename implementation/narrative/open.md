@@ -69,8 +69,10 @@ code is behind them.
 - **Several destinations (R-BAK-002) are written and tested, but the app cannot reach them yet**: nothing adds a second
   destination (DLG-SETUP-02.E3), and nothing marks a drive as kept somewhere else (DLG-SETUP-03.E3). Their limits:
   - A destination cannot be removed from a task, and the order of the task cannot be changed.
-  - A destination inside another one, or inside the original, is not refused yet (R-SAF-003).
   - A slow drive makes the next one wait.
+- **The refusal of folders that cannot work together (R-SAF-003) is written and tested with made-up places, but the app
+  cannot reach it yet**: nothing chooses a folder, and the reasons have no sentences (DLG-SETUP-02.S2). What it cannot tell
+  apart, and what setup has to call, is under [Places](architecture/places.md#folders-that-cannot-work-together-r-saf-003).
 - **The refusal of a drive that cannot hold the largest file (R-CPY-003.C2, C3) is written and tested, but the app cannot
   reach it yet**: nothing chooses a destination, and no window names the file (DLG-SETUP-02.S3). Limits:
   - A destination in a folder where another drive is mounted is judged by the drive with the letter.
@@ -223,4 +225,12 @@ R-PLC-002.TC-M1 and R-PLC-004.TC-M1 have not been run. To check:
 72. The drives are still listed with their serial numbers, and a locked one as locked: the question to Windows moved to
     `Volumes`.
 
-Points 14 to 16, 28 to 30 and 43 to 70 need a small test program, or the dialog in which a folder is chosen.
+73. A folder on the real NAS is recognised as one when it is chosen by name and by mapped letter (R-SAF-003.C1). By IP
+    address it is recognised once it has its marker. Note what Windows names as the address behind each letter.
+74. The root of a USB drive, of a mapped letter and of a share is refused, and the suggested folder can be used
+    (R-SAF-003.C5). Try a letter that leads to a folder of a share too: it is accepted.
+75. A folder reached through a junction, a symbolic link or a letter made with `subst` is recognised by the marker in it or
+    above it (R-SAF-003.C1, C2).
+76. How long the check takes with a NAS that sleeps or is away: it looks for markers in the folders above and below.
+
+Points 14 to 16, 28 to 30, 43 to 70 and 73 to 76 need a small test program, or the dialog in which a folder is chosen.

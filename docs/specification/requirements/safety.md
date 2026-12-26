@@ -1,8 +1,8 @@
 ---
 title: "Requirements: Conflicts and guards"
-spec_version: 0.2.0
+spec_version: 0.4.15
 status: draft
-updated: 2026-12-25
+updated: 2026-12-26
 page_id: REQ.SAF
 ---
 
@@ -64,7 +64,22 @@ page_id: REQ.SAF
 
 **Rationale.** The same folder may be known as `N:\Docs` and as `\\nas\docs`; the marker shows that it is one.
 
-**Verification.** Core tests with a table of arrangements.
+A backup makes its destination like its original, so anything else that is written there would be removed again. That
+is so whichever of the two tasks was there first (C2, C6). Two checkpoints may share a folder. The other task is named
+in the reason.
+
+A circle can also be closed by backups, or by a folder inside another one (C7). A chain is no circle: A–B and B–C are
+accepted.
+
+The folder that is suggested instead of a whole drive has the name of the task, or "BackSync" when Windows does not allow
+that name (C5). The original may be a whole drive.
+
+**Limit.** Folders are told to be one by their drive, their network address or their marker. Two folders without a
+marker, reached under addresses that Windows does not connect, such as the name and the IP address of a NAS, look like
+two. Once one of them has its marker, a second check notices it.
+
+**Verification.** Core tests with tables of arrangements, on drives and a NAS that exist only in memory, and a test with
+the real store that a refused destination stays as it was. Real drives, a real NAS and links were not tried.
 
 | | Statement |
 |---|---|
@@ -73,10 +88,15 @@ page_id: REQ.SAF
 | C3 | A-PLACE-1 MUST refuse a "same" task that would connect two folders that other "same" tasks already connect. |
 | C4 | A-PLACE-1 MUST allow the destination of one "same" task to be the original of a backup or a checkpoint. |
 | C5 | A-PLACE-1 MUST refuse the whole of a drive or network share as a destination, and suggest a folder on it. |
+| C6 | A-PLACE-1 MUST refuse any task that would write to a folder a backup writes to, to a folder in it or to a folder above it. |
+| C7 | A-PLACE-1 MUST refuse a task when a change could come back through other tasks, of any kind and also through folders inside one another, to the folder where it was made. |
+| C8 | A refused folder MUST be left as it was: nothing is written to it, and its drive is not set up. |
 | V1 | No accepted set of tasks makes a change travel in a circle. |
 
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.15 | 2026-12-26 | as built (#15): order of tasks, circles of any kind, and a refused folder stays as it was |
+| 0.2.0 | 2026-12-25 | Page created |
 | 0.2.0 | 2026-12-25 | Page created |

@@ -188,8 +188,8 @@ ends only its own run.
 - **A drive that returns** needs nothing special: a backup is planned from two scans, not from what the other drive
   received (C3).
 - **`StoredBackup.AddDestination`** adds a link and leaves the others alone (C4). It refuses a folder that the task has
-  already (`PlaceRefusal.AlreadyUsed`, C8). It does not yet notice a folder inside another one (R-SAF-003). **Nothing in
-  the app calls it yet.**
+  already (`PlaceRefusal.AlreadyUsed`, C8), and one that [cannot work](places.md#folders-that-cannot-work-together-r-saf-003)
+  with the folders of this or another task, before anything is written to it. **Nothing in the app calls it yet.**
 - **The reminder time** starts at 7 days, or 45 when the drive is known as kept somewhere else (`Drive.OffSite`, C5).
 - **A link is changed alone.** What a run writes to its link is put into the task as it is stored at that moment, so a
   destination added during the run is not lost.

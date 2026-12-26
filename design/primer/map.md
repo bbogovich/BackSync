@@ -8,7 +8,7 @@ DLG-PLACE-01 | screens | active | 0.3.8 r1 | - | What is this drive?
 DLG-SAFE-01 | screens | active | 0.1.0 r0 | - | Two versions of a file
 DLG-SAFE-02 | screens | active | 0.1.0 r0 | - | An unusually large change
 DLG-SETUP-01 | screens | active | 0.1.0 r0 | - | Add a task: what do you want to do?
-DLG-SETUP-02 | screens | active | 0.3.1 r1 | - | Add a task: which folders?
+DLG-SETUP-02 | screens | active | 0.3.13 r2 | - | Add a task: which folders?
 DLG-SETUP-03 | screens | active | 0.1.0 r0 | - | Add a task: when?
 DLG-SETUP-04 | screens | active | 0.1.0 r0 | - | Add a task: both folders contain files
 DLG-SETUP-05 | screens | active | 0.2.0 r1 | - | Add a task: summary

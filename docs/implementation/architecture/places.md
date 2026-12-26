@@ -1,12 +1,15 @@
 # Places
 
-Realizes A-PLACE-1 in `src/BackSync.Core`, with one part of A-WIN-1 in `src/BackSync.Windows`; implements R-PLC-001 and
-R-PLC-002.C17. External drives have [a page of their own](drives.md), and so has
+Realizes A-PLACE-1 in `src/BackSync.Core`, with one part of A-WIN-1 in `src/BackSync.Windows`; implements R-PLC-001,
+R-PLC-002.C17 and R-SAF-003. External drives have [a page of their own](drives.md), and so has
 [how it is noticed that a place comes or goes](watching.md).
 
 ```mermaid
 flowchart LR
   T[StoredBackup] -->|Choose, Resolve| R[PlaceRegistry]
+  T -->|Check| P[FolderPairs]
+  P -->|Spot, IsIn| R
+  P -->|tasks, places| S
   R -->|Look| F[PlaceFolders]
   R -->|CanWrite, WriteMarker| M[FileMover]
   R -->|NetworkAddress, IsNetwork| L[DriveLetters]
@@ -18,6 +21,7 @@ flowchart LR
 |---|---|
 | `PlaceRegistry.Choose` | makes a folder a place, or finds the place it already is. It refuses a folder that cannot be opened, that must be written to and cannot be (C5), or that is a copy of a place still present (C7) |
 | `PlaceRegistry.Resolve` | the path of a place for the run that starts now, or null when it is away (C4, C6). Nothing else hands a path to the engine (A-PLACE-1.K1) |
+| `FolderPairs.Check` | says why a new task, or one more destination of a stored one, cannot work with its folders, or null (R-SAF-003). It writes nothing |
 | `PlaceFolders.Look` | whether a folder can be read, whether it is empty, and the placeId in its marker |
 | `PlaceMarker` | the name and the contents of `.backsync/place.json` |
 | `FileMover.CanWrite`, `WriteMarker` | the writing, because only the file mover writes to the user's folders (A-COPY-1.K1) |
@@ -33,6 +37,45 @@ flowchart LR
 
 `StoredBackup` resolves the original and each destination before a run. If one of the two is away that run does not start, none is recorded, and Home shows
 "Away" with the name of the folder (V1), or the reason when the drive is locked or the NAS refuses.
+
+## Folders that cannot work together (R-SAF-003)
+
+`FolderPairs.Check` returns a `FolderRefusal`: the reason, which of the two folders it is about, and the name of the other
+task or a folder to take instead. The first that applies is returned:
+
+| Reason (`PlaceRefusal`) | When |
+|---|---|
+| `CannotOpen`, `DriveUnsure` | the folder cannot be judged |
+| `AlreadyUsed`, `Overlaps` | it is the original or another destination of the task, or one is inside the other (C1) |
+| `WholeDrive` | it is all of a drive or share; `Suggestion` is a folder on it (C5) |
+| `UsedByTask` | it meets a folder that another task writes to, and one of the two tasks is a backup (C2, C6) |
+| `Circle` | a change could come back through other tasks (C3, C7) |
+
+**How two folders are compared**, in this order:
+
+1. The marker: the same id is the same place.
+2. The drive with the path below its root, or the address with the path, without upper and lower case and in one
+   Unicode form. A letter is replaced by its network address when Windows names one.
+3. The markers of the folders above the chosen one, and the markers of known places looked for below it.
+
+**What cannot be told apart**
+
+- Two folders without markers under addresses that Windows does not connect: a NAS by name and by IP address, or
+  through a letter without an address. An original that cannot be written to never gets a marker.
+- Links, and shares inside other shares, unless a marker shows it.
+- Two known places that lie in each other under different addresses: only their stored addresses are compared.
+- `..` in a path is not resolved, so the caller passes a full path.
+- A copy, made by the user, of a folder that has a marked folder in it is refused as if it were the original one.
+
+**What setup has to call** (not built yet)
+
+1. While folders are chosen: `Check(name, purpose, original, destination)`, not on the thread of the user interface,
+   because it opens folders.
+2. At "Start": `PlaceRegistry.Choose` for the original, which gives it its marker; `Check` again, because the marker may now
+   show that the two are one; then `Choose` for the destination, and the task is stored. `Choose` does not check pairs
+   by itself. If the second check refuses, the original has its marker already.
+3. For one more destination of a stored backup: `StoredBackup.AddDestination`, which checks before it writes anything
+   (C8). Two calls at the same moment are not checked against each other, except for the same folder.
 
 ## Decisions in the code
 

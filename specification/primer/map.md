@@ -51,7 +51,7 @@ R-RUN-002 | requirements | active | 0.2.0 r0 | REQ.RUN | What runs and when
 R-RUN-003 | requirements | active | 0.2.0 r0 | REQ.RUN | Show me first
 R-SAF-001 | requirements | active | 0.2.0 r0 | REQ.SAF | Two versions of a file
 R-SAF-002 | requirements | active | 0.2.0 r0 | REQ.SAF | Holding a large change
-R-SAF-003 | requirements | active | 0.2.0 r0 | REQ.SAF | Folder pairs that cannot work
+R-SAF-003 | requirements | active | 0.4.15 r1 | REQ.SAF | Folder pairs that cannot work
 R-SCN-001 | requirements | active | 0.4.5 r1 | REQ.SCN | Listing a folder
 R-SCN-002 | requirements | active | 0.2.0 r0 | REQ.SCN | When to look again
 R-SYN-001 | requirements | active | 0.4.7 r1 | REQ.SYN | Planning a two-way sync

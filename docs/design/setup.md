@@ -256,7 +256,7 @@ Wizard(step: "Step 2 of 4 · Keep a backup up to date", title: "Which folders?")
 **States.**
 
 - state does not fit: → "Home drive has 90 GB free and 212 GB are needed"; Next is off
-- state impossible: one folder is inside the other, or the same place is used by another task as a destination → the reason; Next is off
+- state impossible: the folders are one or one is inside the other, a backup would share its destination with another task, tasks would lead in a circle, or the place is a whole drive or share → the reason, with the name of the other task or a folder to take instead; Next is off
 - state large files: the place cannot hold files of 4 GB or more → names the largest file; Next is off
 - state online-only files: OneDrive keeps files online only → "38 files are not on this laptop and cannot be backed up", with how to change that
 
