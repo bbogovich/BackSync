@@ -12,6 +12,8 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.4.19 | 2026-12-26 | `REQ.SAF` | Test cases for the hold on large changes (#18) |
+| 0.4.18 | 2026-12-26 | `ARCH.2`, `REQ.BAK`, `REQ.SAF` | Unusually large changes are held until the user goes ahead or puts them back (#18) |
 | 0.4.17 | 2026-12-26 | `REQ.CPY`, `REQ.SYN` | The first match, as built (#17) |
 | 0.4.16 | 2026-12-26 | `REQ.UI` | What the log leaves out, as built (#16) |
 | 0.4.15 | 2026-12-26 | `REQ.SAF` | As built (#15): folder pairs that cannot work |

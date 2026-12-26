@@ -7,7 +7,7 @@ DLG-HOME-01 | screens | active | 0.3.2 r0 | - | Stop BackSync?
 DLG-HOME-02 | screens | active | 0.3.14 r0 | - | Something went wrong
 DLG-PLACE-01 | screens | active | 0.3.14 r2 | - | What is this drive?
 DLG-SAFE-01 | screens | active | 0.1.0 r0 | - | Two versions of a file
-DLG-SAFE-02 | screens | active | 0.1.0 r0 | - | An unusually large change
+DLG-SAFE-02 | screens | active | 0.3.15 r1 | - | An unusually large change
 DLG-SETUP-01 | screens | active | 0.1.0 r0 | - | Add a task: what do you want to do?
 DLG-SETUP-02 | screens | active | 0.3.13 r2 | - | Add a task: which folders?
 DLG-SETUP-03 | screens | active | 0.1.0 r0 | - | Add a task: when?
@@ -20,8 +20,8 @@ FL-REST-01 | flows | active | 0.1.0 r0 | - | Getting files back
 FL-SAFE-01 | flows | active | 0.1.0 r0 | - | Two versions
 FL-SETUP-01 | flows | active | 0.1.0 r0 | - | Which kind of task
 SCR-HIST-01 | screens | active | 0.1.0 r0 | - | History
-SCR-HOME-01 | screens | active | 0.3.12 r9 | - | Home
-SCR-HOME-02 | screens | active | 0.3.10 r2 | - | The icon beside the clock
+SCR-HOME-01 | screens | active | 0.3.15 r10 | - | Home
+SCR-HOME-02 | screens | active | 0.3.15 r3 | - | The icon beside the clock
 SCR-PLACE-01 | screens | active | 0.3.14 r3 | - | Drives and places
 SCR-REST-01 | screens | active | 0.1.0 r0 | - | Get files back
 SCR-SET-01 | screens | active | 0.1.0 r0 | - | Settings
@@ -35,7 +35,7 @@ UC-PLACE-03 | usecases | active | 0.1.0 r0 | - | Come home and catch up
 UC-REST-01 | usecases | active | 0.1.0 r0 | - | Get files back from a checkpoint
 UC-REST-02 | usecases | active | 0.1.0 r0 | - | Bring back a recently removed file
 UC-SAFE-01 | usecases | active | 0.1.0 r0 | - | Choose between two versions
-UC-SAFE-02 | usecases | active | 0.1.0 r0 | - | Be asked about a large change
+UC-SAFE-02 | usecases | active | 0.3.15 r1 | - | Be asked about a large change
 UC-SET-01 | usecases | active | 0.1.0 r0 | - | Move to a new computer
 UC-SETUP-01 | usecases | active | 0.1.0 r0 | - | Set up two folders to be the same
 UC-SETUP-02 | usecases | active | 0.1.0 r0 | - | Set up a backup to one or more drives

@@ -4,8 +4,9 @@ import "backsync/shell"
 
 VStack(alignment: .leading, spacing: 14) {
   Text("Did you mean to remove 340 files?").font(.title2).bold()
-  InfoBar("340 of 500 files are gone from Family photos on the laptop", message: "The backup on Home drive still has them. BackSync has not changed it.", severity: .warning, isClosable: false).frame(width: 672).id("E1")
+  InfoBar("340 of 500 files are gone from “C:\\Users\\Anna\\Family photos”.", message: "The backup “Home drive” still has them. BackSync has not changed it.", severity: .warning, isClosable: false).frame(width: 672).id("E1")
   Table(columns: ["Folder", "Files gone"], rows: [["2024", "212"], ["2025", "120"], ["Scans", "8"]]).frame(width: 672).id("E2")
+  Text("If you go ahead, removed and replaced files are kept for 30 days in the hidden folder “.backsync\\removed” of the backup.").foregroundStyle(.secondary).frame(width: 672).id("E6")
   HStack(spacing: 8) {
     Button("Remove 340 files from the backup").id("E3")
     Spacer()

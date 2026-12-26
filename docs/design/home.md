@@ -92,7 +92,7 @@ VStack(alignment: .trailing, spacing: 10) {
 |---|---|---|
 | Icon | the most serious status of any task that is not paused (ST-1) | tick, circling arrows, question mark, triangle, cross, moon or, when all are paused, two bars; the tooltip says it in words |
 | Menu | — | the status in words, "Open BackSync", "Update everything now", "Pause everything", one "Unplug …" entry for each connected drive, disabled while that drive is being released, "Stop BackSync" |
-| Notification | see UXR-GEN-004 | title, one sentence, and a click opens the question; "Your backup is late" names the original, the backup, the days and the next step, and a click opens SCR-HOME-01; "The drive can be unplugged now." has the name of the drive as its title, and a click opens SCR-PLACE-01 |
+| Notification | see UXR-GEN-004 | title, one sentence, and a click opens the question; "Your backup is late" names the original, the backup, the days and the next step, and a click opens SCR-HOME-01; "The drive can be unplugged now." has the name of the drive as its title, and a click opens SCR-PLACE-01; a large change names the original and how many files would be removed or replaced, with "Nothing was changed yet.", once for each change, and a click opens DLG-SAFE-02 |
 
 **Entry and exit.**
 
@@ -210,7 +210,7 @@ VStack(alignment: .leading, spacing: 14) {
 
 Answers one question: are my files safe?
 
-The picture shows Home on an ordinary day. The states S5 to S14 and the buttons of I3 to I6 are described only by their clauses.
+The picture shows Home on an ordinary day. The states S5 to S16 and the buttons of I3 to I7 are described only by their clauses.
 
 <div class="mock" style="--w:1034;--h:636" markdown="1">
 
@@ -285,13 +285,15 @@ Shell(page: "Home") {
 - state late: the last success, or the making of the task when there was none, is longer ago than the reminder time → the attention bar names the original, the backup and the days, and says what to do, by whether a folder is away or a run is going on
 - state after a restart: the last run was skipped, held, stopped or failed before BackSync was started → the status is as before, and a sentence says what is still known and that "Update now" shows the rest
 - state unsure: BackSync is not certain which drive is connected → the status is "Needs you", and a sentence says that "Update now" asks
+- state large change: a run is held (F-SAF-2) → the status is "Needs you", and a sentence says how many files are gone or changed and that nothing was changed in the backup; after a restart it says so without the number, until BackSync has looked again
+- state not put back: "Put them back" could not restore every file → a sentence says how many, names one, and says what to do
 
 **Elements.**
 
 | Element | Content source | Behaviour |
 |---|---|---|
 | Attention bar | the most serious thing that needs the user | one sentence with what to do; a click opens it; further items are counted, "and 2 more"; what S6 says and each late backup (S12) are all shown, one under the other |
-| Task card | one per task | name, purpose in words, and one line per folder or drive; a click opens SCR-TASK-01; with several destinations each has its own status in its line, and the sentence and the button of S8 to S11, S13 and S14 are in the line they concern; a button answers for that destination alone |
+| Task card | one per task | name, purpose in words, and one line per folder or drive; a click opens SCR-TASK-01; with several destinations each has its own status in its line, and the sentence and the button of S8 to S11 and S13 to S16 are in the line they concern; a button answers for that destination alone |
 | Task status | ST-1; with several destinations the most serious of theirs, and of equal ones that with the oldest last success | icon and word; for "Up to date" and "Up to date except …" also when the last check ended, "checked at 18:38" or, when that was not today, with the date; for every other status when the task was last up to date, if it ever was; it is the same after a restart |
 | Progress | the running task | files done of files to do, and the time left once it can be estimated; when the status stays more serious than "Copying" during a run (ST-1.V2), they are on a line of their own under it |
 | Add a task | — | opens DLG-SETUP-01 |
@@ -305,3 +307,4 @@ Shell(page: "Home") {
 - "Replace or remove 12 files and update", only in S11 → starts the run with this answer; without the click nothing is changed, and "Update now" asks again
 - "Sign in…", only when the NAS refused the sign-in → opens the Windows sign-in, then starts the run
 - "Drives and places" → opens SCR-PLACE-01
+- "See what changed…", in the attention bar and in the line of the destination, only in S15 once the number is known → opens DLG-SAFE-02 for that destination

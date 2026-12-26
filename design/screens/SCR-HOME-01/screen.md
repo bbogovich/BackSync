@@ -2,23 +2,23 @@
 id: SCR-HOME-01
 title: Home
 status: active
-version: 0.3.12
-rev: 9
+version: 0.3.15
+rev: 10
 maturity: draft
 area: HOME
 order: 270
 kind: screen
-serves: [F-HLT-1, F-RUN-1, F-RUN-3, F-SAF-1 (E1 S4), F-SAF-3 (S9 I3)]
+serves: [F-HLT-1, F-RUN-1, F-RUN-3, F-SAF-1 (E1 S4), F-SAF-2 (S4 S15 S16 I7), F-SAF-3 (S9 I3)]
 satisfies: [F-HLT-1.AC1, F-HLT-1.AC4, F-RUN-3.AC4, F-SAF-1.AC4]
 w: 1034
 h: 636
-hash: 309fa247440e
+hash: 24fe076eabbf
 pins: [definition@0.4.1]
-refs: [DLG-SAFE-01, DLG-SAFE-02, DLG-SETUP-01, SCR-PLACE-01, SCR-TASK-01]
+refs: [DLG-SAFE-01, DLG-SAFE-02, DLG-SETUP-01, F-SAF-2, SCR-PLACE-01, SCR-TASK-01]
 ---
 
 E1: Attention bar | the most serious thing that needs the user | one sentence with what to do; a click opens it; further items are counted, "and 2 more"; what S6 says and each late backup (S12) are all shown, one under the other
-E2: Task card | one per task | name, purpose in words, and one line per folder or drive; a click opens SCR-TASK-01; with several destinations each has its own status in its line, and the sentence and the button of S8 to S11, S13 and S14 are in the line they concern; a button answers for that destination alone
+E2: Task card | one per task | name, purpose in words, and one line per folder or drive; a click opens SCR-TASK-01; with several destinations each has its own status in its line, and the sentence and the button of S8 to S11 and S13 to S16 are in the line they concern; a button answers for that destination alone
 E3: Task status | ST-1; with several destinations the most serious of theirs, and of equal ones that with the oldest last success | icon and word; for "Up to date" and "Up to date except …" also when the last check ended, "checked at 18:38" or, when that was not today, with the date; for every other status when the task was last up to date, if it ever was; it is the same after a restart
 E4: Progress | the running task | files done of files to do, and the time left once it can be estimated; when the status stays more serious than "Copying" during a run (ST-1.V2), they are on a line of their own under it
 E5: Add a task | — | opens DLG-SETUP-01
@@ -37,10 +37,13 @@ S11: state first match: the backup folder already holds files that differ from t
 S12: state late: the last success, or the making of the task when there was none, is longer ago than the reminder time → the attention bar names the original, the backup and the days, and says what to do, by whether a folder is away or a run is going on
 S13: state after a restart: the last run was skipped, held, stopped or failed before BackSync was started → the status is as before, and a sentence says what is still known and that "Update now" shows the rest
 S14: state unsure: BackSync is not certain which drive is connected → the status is "Needs you", and a sentence says that "Update now" asks
+S15: state large change: a run is held (F-SAF-2) → the status is "Needs you", and a sentence says how many files are gone or changed and that nothing was changed in the backup; after a restart it says so without the number, until BackSync has looked again
+S16: state not put back: "Put them back" could not restore every file → a sentence says how many, names one, and says what to do
 I1: entry: click on the icon beside the clock, or start BackSync
 I2: "Save one now" on a checkpoint card starts a checkpoint at once
 I3: "Delete 12 files kept there and update", only in S9 with an offer → deletes the files named, then starts the run; nothing is deleted without this click
 I4: "Replace or remove 12 files and update", only in S11 → starts the run with this answer; without the click nothing is changed, and "Update now" asks again
 I5: "Sign in…", only when the NAS refused the sign-in → opens the Windows sign-in, then starts the run
 I6: "Drives and places" → opens SCR-PLACE-01
+I7: "See what changed…", in the attention bar and in the line of the destination, only in S15 once the number is known → opens DLG-SAFE-02 for that destination
 A1: each card is announced as one sentence: name, purpose, status

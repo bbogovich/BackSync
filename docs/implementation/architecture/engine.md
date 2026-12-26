@@ -1,8 +1,8 @@
 # Engine
 
 Realizes A-CORE-1, A-SCAN-1 and A-COPY-1 in `src/BackSync.Core`; implements R-SCN-001, R-CPY-001,
-R-CPY-002 except its warning (C4), R-CPY-003 except its screen (C3), R-SYN-001, R-SYN-002 except its screen (C4), R-SYN-003, R-BAK-001
-and R-BAK-002. The app only starts backups so far: nothing in it calls the two-way sync or its first match yet.
+R-CPY-002 except its warning (C4), R-CPY-003 except its screen (C3), R-SYN-001, R-SYN-002 except its screen (C4), R-SYN-003, R-BAK-001,
+R-BAK-002 and R-SAF-002. The app only starts backups so far: nothing in it calls the two-way sync, its first match or its hold yet.
 
 ```mermaid
 flowchart LR
@@ -26,6 +26,8 @@ flowchart LR
 | `SyncPlanner.Plan` | a pure function of two scans and the baseline. Its steps name the side they change. See [two-way sync](#two-way-sync-r-syn-001-r-syn-003) |
 | `SyncEngine.RunSync` | scans both sides, plans, and carries the steps out one by one; the baseline follows each. Until the [first match](#first-match-r-syn-002) is completed it asks first |
 | `SyncMatch` | what a run needs to know about the first match: whether it is done, the name of the second place, and the answer, if there is one. `MatchComparison` is the question, `MatchAnswer` the choice with the comparison it was made on, `MatchRules` what the planner does with them |
+| `LargeChangeCheck` | whether a planned run removes or replaces unusually much, and what waits for the user. `LargeChange` is the question, and also the answer to go ahead. See [large changes](#large-changes-r-saf-002) |
+| `SyncEngine.PutBack` | copies the files of such a question back to where they are gone or changed |
 | `StoredBackup` | the fixed task until tasks can be set up: keeps it in [the store](store.md), makes its two folders and has them marked, and at each run asks for [the places](places.md), runs the engine for [each destination](#several-destinations-r-bak-002) and records the start, each copy and the result. Once a day it has old set-aside files deleted, and it works out which to offer when a drive is full |
 | `FileMover` | the only code that changes a user's files or reads their contents. See [copying](#copying-r-cpy-001). It also writes the markers |
 | `SetAsideStore` | the files that were replaced or removed: keep, list, bring back, delete. See [setting aside](#setting-aside-r-cpy-002) |
@@ -128,11 +130,12 @@ flowchart LR
 1. Both sides are scanned. If one is absent, the run fails and nothing is planned.
 2. On the first run only: files of the same size with different times are read and compared, then the run may be
    [held](#the-first-run-c7-c9).
-3. Leftovers are deleted in the backup, and the room is checked.
-4. Whatever is in the way because it is a file on one side and a folder on the other is cleared (C11).
-5. Folders are made, files are copied and replaced, then files that the original lacks are removed, and their folders
+3. A [large change](#large-changes-r-saf-002) is held.
+4. Leftovers are deleted in the backup, and the room is checked.
+5. Whatever is in the way because it is a file on one side and a folder on the other is cleared (C11).
+6. Folders are made, files are copied and replaced, then files that the original lacks are removed, and their folders
    from the deepest up (C4).
-6. Folders get the original's times last, because each change in a folder changes its time (C13). If a time cannot be
+7. Folders get the original's times last, because each change in a folder changes its time (C13). If a time cannot be
    set, nothing is reported and the next run tries again. The time of the chosen folder itself is not set.
 
 **Before each action** the path is looked at again on both sides. If it differs from the scan, it is skipped as
@@ -146,9 +149,7 @@ task keeps nothing. A file that cannot be moved there stays and is reported.
 differing only in case or Unicode form. The folders above it stay too. So a `Thumbs.db` keeps its folder in the backup when the
 original no longer has that folder.
 
-**No limit on removals yet.** When the original is emptied but still has its marker, a backup that was matched before
-has all its files moved to the set-aside files by the next run, without a question (R-SAF-002 is not built). With several
-destinations this happens in each one, see [below](#several-destinations-r-bak-002).
+**Many removals at once** are held until the user answers, see [large changes](#large-changes-r-saf-002).
 
 ### The first run (C7, C9)
 
@@ -197,12 +198,12 @@ ends only its own run.
   destination added during the run is not lost.
 - **The first run** asks for each destination, and the answer counts for that one only (C7).
 
-**An original that was emptied but keeps its marker** (tested, because nothing holds it back yet):
+**An original that was emptied but keeps its marker** (R-SAF-002):
 
 | Drive | What happens |
 |---|---|
-| present, matched before | all its files are moved to its own `.backsync/removed` in this run, without a question |
-| away, matched before | it keeps its files until the first run after it is back; then the same |
+| present, matched before | nothing is changed; the run is held, with a question of its own |
+| away, matched before | it keeps its files; the first run after it is back is held, whatever was answered for another drive |
 | present, never matched, with files in it | nothing; the question of the first run |
 
 ## Two-way sync (R-SYN-001, R-SYN-003)
@@ -224,7 +225,8 @@ no harm.
 **Order of a run**
 
 1. Both sides are scanned. If one is absent, the run fails and nothing is planned.
-2. Entries that are gone from both sides leave the baseline. Only then are leftovers deleted, on both sides.
+2. Entries that are gone from both sides leave the baseline. A [large change](#large-changes-r-saf-002) on either side
+   holds the whole run. Only then are leftovers deleted, on both sides.
 3. The room is checked for each side. If one lacks room, nothing is copied to either.
 4. Folders that both sides already have go into the baseline.
 5. The steps: make folders, compare, copy, remove files, remove folders from the deepest up (R-SYN-003.C6).
@@ -295,6 +297,49 @@ copied and then deleted by the user on one side would be taken for a deletion.
 The tests end a match before each of its changes, for each choice and with a task that keeps nothing, and go through
 5,000 random pairs of folders with files that cannot be read. As for the two-way sync they do so inside one process.
 
+## Large changes (R-SAF-002)
+
+```mermaid
+flowchart LR
+  P[Plan] --> C{Unusually much on one side?}
+  C -->|no| R[Run]
+  C -->|yes, and the answer covers it| R
+  C -->|yes| H[Held: nothing changed, files marked as waiting]
+  H -->|go ahead| P
+  H -->|put them back| B[PutBack] --> P
+  H -->|hourly look: it is gone| W[Question withdrawn]
+```
+
+The check looks at a plan, so it is the same for a backup and for both directions of a two-way sync. It holds a side when
+one of these is true and the run would remove or replace at least one file there:
+
+- the other side has no file any more (C2), so one file is enough in a small folder;
+- the files of this run and those of the last hour are at least 20, and at least a quarter of the files in the baseline
+  (C1, C3);
+- one of the files already waits for an answer (C9).
+
+| Case | What happens |
+|---|---|
+| files changed only in the backup | restored without a question, and not counted (R-BAK-001.C5) |
+| files only the backup has | counted as removed (C11) |
+| the backup is empty, the original full | filled again without a question |
+| 15 files on each side of a two-way sync | not added up; neither side is held |
+| the first match | has its own question; what it covers is not counted |
+
+- **What is stored** is a list of the files of the last hour and one of those that wait (M-LNK-1.F8, F9), in
+  [the store](store.md). So the count and the hold survive a restart. The question itself is worked out from the folders.
+- **The answer** (`StoredBackup.Agree`) is in memory, for one destination, and used up by the next run that reaches its
+  end or is held. It covers a file as it was shown; if more than a tenth are others, or the side is empty since, the run
+  asks again (C6).
+- **The hourly look** (`SyncEngine.LookAtBackup`) scans and plans but changes no file. It is done only for a destination
+  that is held, and what it finds is dropped when a run has started meanwhile.
+- **Put them back** copies through `FileMover`, so each file is checked before it gets its name, and a present version is
+  set aside in the original for at least 30 days. A file that is already back is passed over; one that changed on either
+  side since the question is left and reported. The baseline follows each file. When it is stopped, or a file fails, the
+  next run is held for what is missing (C13).
+- **Files of the last hour that are already gone** from the backup are not put back. They are in its set-aside files (C12).
+- **An interrupted first run** that still has many files to replace can be asked about once more, as a large change.
+
 ## Decisions in the code
 
 - **The engine never makes the root of a backup.** One that is missing at the start of a run ends the run as failed.
@@ -302,7 +347,7 @@ The tests end a match before each of its changes, for each choice and with a tas
   store times less exactly. Upper and lower case are the same path, and so are the two Unicode forms.
 - **Leftovers** of a backup are deleted in the backup only. A file named `*.backsync-part` in the original is not touched, and not copied.
 - **The baseline** is written after each copy, so a run that is cut off loses nothing it did. A removal
-  takes the file out of it. A backup is planned without it; a two-way sync needs it.
+  takes the file out of it. A backup is planned without it, but its number of files is what a large change is measured by; a two-way sync needs it.
 - **A path that is a file on one side and a folder on the other** changes places in a backup, and is a question in a
   two-way sync.
 - **Folders have no size or time in the baseline**, only the fact that both sides had them.

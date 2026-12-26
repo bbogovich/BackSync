@@ -2,8 +2,8 @@
 id: R-BAK-001
 title: Planning a live backup
 status: active
-version: 0.4.8
-rev: 1
+version: 0.4.18
+rev: 2
 page: REQ.BAK
 slot: reqs
 order: 130
@@ -11,12 +11,12 @@ source: [F-BAK-1.C1, F-BAK-1.C2, F-BAK-1.C3, F-BAK-1.AC1, F-BAK-1.AC2, F-BAK-1.A
 constrained_by: [A-CORE-1]
 design: [DLG-SETUP-01.E2, DLG-SETUP-05.E3]
 requires: [R-SYN-003, R-CPY-002]
-hash: 18f8e8a33062
-refs: [A-CORE-1, R-SCN-001]
+hash: 05546d69d139
+refs: [A-CORE-1, R-SAF-002, R-SCN-001]
 ---
 
 C1: A-CORE-1 MUST plan actions of a backup only for the destination.
-C2: No component MUST change, rename or remove a file of a backup's original; writing the marker folder is the only exception.
+C2: No component MUST change, rename or remove a file of a backup's original; writing the marker folder is the only exception, besides "Put them back" (R-SAF-002.C7), which the user asks for, and the expiry of what it set aside there.
 C3: A-CORE-1 MUST plan to copy each file that is missing from the destination or differs from the original there.
 C4: A-CORE-1 MUST plan to remove each file and folder from the destination that the original does not have, except what C10 leaves alone.
 C5: A-CORE-1 MUST restore from the original each file that was changed in the destination, and MUST NOT raise a question about it.

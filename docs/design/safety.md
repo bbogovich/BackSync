@@ -51,7 +51,7 @@ Nothing on the other side changes until the question is answered.
 
 1. Many files disappeared or changed at once.
 
-**Trigger.** A notification says "Family photos: 340 files would be removed from the backup".
+**Trigger.** A notification says "“Family photos”: 340 files would be removed from the backup. Nothing was changed yet."
 
 **Main success scenario.**
 
@@ -61,6 +61,7 @@ Nothing on the other side changes until the question is answered.
 **Alternatives and exceptions.**
 
 - **2a** it was a mistake → the user clicks "Put them back" and the files return from the backup to the original
+- X1 — some files cannot be put back → SCR-HOME-01 names how many and one of them, and the task keeps waiting for them
 - **2b** the user is not sure → "Leave everything as it is" keeps the task waiting
 
 **Outcome.** The change was made on purpose, or was undone.
@@ -194,8 +195,9 @@ import "backsync/shell"
 
 VStack(alignment: .leading, spacing: 14) {
   Text("Did you mean to remove 340 files?").font(.title2).bold()
-  InfoBar("340 of 500 files are gone from Family photos on the laptop", message: "The backup on Home drive still has them. BackSync has not changed it.", severity: .warning, isClosable: false).frame(width: 672).id("E1")
+  InfoBar("340 of 500 files are gone from “C:\\Users\\Anna\\Family photos”.", message: "The backup “Home drive” still has them. BackSync has not changed it.", severity: .warning, isClosable: false).frame(width: 672).id("E1")
   Table(columns: ["Folder", "Files gone"], rows: [["2024", "212"], ["2025", "120"], ["Scans", "8"]]).frame(width: 672).id("E2")
+  Text("If you go ahead, removed and replaced files are kept for 30 days in the hidden folder “.backsync\\removed” of the backup.").foregroundStyle(.secondary).frame(width: 672).id("E6")
   HStack(spacing: 8) {
     Button("Remove 340 files from the backup").id("E3")
     Spacer()
@@ -211,20 +213,25 @@ VStack(alignment: .leading, spacing: 14) {
 
 **States.**
 
-- state many changed: files were replaced rather than removed → "340 files were changed at once. If you did not do this, do not go ahead and have the laptop checked."
-- state original empty: → "Family photos is empty. BackSync has stopped to make sure this is intended."
+- state many changed: files were changed, alone or besides others that are gone → "340 of 500 files were changed in “…”.", and "If you did not do this, do not go ahead and have the computer checked."; E3 reads "Replace 340 files in the backup"
+- state original empty: → "“C:\Users\Anna\Family photos” is empty. BackSync has stopped to make sure this is intended."
+- state gone and changed: both at once → E1 has both numbers, and E3 reads "Remove 300 and replace 40 files in the backup"
+- state earlier changes: runs of the last hour had removed or replaced other files already → E6 says how many, that "Put them back" does not bring them back, and where they are
 
 **Elements.**
 
 | Element | Content source | Behaviour |
 |---|---|---|
-| What happened | the held run | "340 of 500 files are gone from Family photos on the laptop" |
-| Examples | the held run | the folders concerned with their numbers; "Show all" |
+| What happened | the held run | "340 of 500 files are gone from “C:\Users\Anna\Family photos”.", then that the backup still has them and was not changed |
+| Examples | the held run | the folders concerned with their numbers, the most files first; the first five, then "Show all 13 folders"; files directly in the chosen folder are "Not in a folder" |
 | Go ahead | — | "Remove 340 files from the backup" |
-| Put them back | — | copies the files from the other side to where they are missing or changed |
+| Put them back | — | copies the files from the backup to where they are missing or changed |
 | Leave everything as it is | — | default; the task keeps waiting |
+| What else to know | the held run | that removed and replaced files are kept for 30 days and where; in S4 also what cannot be put back here |
 
 **Entry and exit.**
 
-- entry: the notification, or the attention bar on SCR-HOME-01
-- after "Put them back" the task continues normally
+- entry: the notification, or "See what changed…" on SCR-HOME-01
+- after "Put them back" the task continues normally; when a file could not be put back, SCR-HOME-01 says so and the task keeps waiting
+- E3 starts the run; when more has changed meanwhile, it can ask again
+- an answer that is given during a run waits for its end

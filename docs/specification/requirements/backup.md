@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Live backup"
-spec_version: 0.4.13
+spec_version: 0.4.18
 status: draft
 updated: 2026-12-26
 page_id: REQ.BAK
@@ -23,7 +23,7 @@ Restoring with "Put them back" (R-SAF-002) is a separate action that the user st
 | | Statement |
 |---|---|
 | C1 | A-CORE-1 MUST plan actions of a backup only for the destination. |
-| C2 | No component MUST change, rename or remove a file of a backup's original; writing the marker folder is the only exception. |
+| C2 | No component MUST change, rename or remove a file of a backup's original; writing the marker folder is the only exception, besides "Put them back" (R-SAF-002.C7), which the user asks for, and the expiry of what it set aside there. |
 | C3 | A-CORE-1 MUST plan to copy each file that is missing from the destination or differs from the original there. |
 | C4 | A-CORE-1 MUST plan to remove each file and folder from the destination that the original does not have, except what C10 leaves alone. |
 | C5 | A-CORE-1 MUST restore from the original each file that was changed in the destination, and MUST NOT raise a question about it. |
@@ -49,7 +49,7 @@ Restoring with "Put them back" (R-SAF-002) is a separate action that the user st
 
 One after the other (C6), because all read the same original. The cost is that a slow drive makes the next one wait.
 
-What happens in one drive happens in each of them. While nothing holds back large removals (R-SAF-002), an original that was emptied empties every drive that was matched, each into its own set-aside files: the present ones in this run, an absent one in the first run after it is back.
+What happens in one drive happens in each of them, but not without a question when it is unusually much (R-SAF-002): an original that was emptied is held for every drive that was matched, the present ones in this run, an absent one in the first run after it is back. Each drive has its own question, and the answer for one does not count for another.
 
 **Verification.** Tests with the real store and engine, where folders stand for the drives, and tests of the state of Home with two drives. Real drives are not part of them.
 
@@ -69,8 +69,10 @@ What happens in one drive happens in each of them. While nothing holds back larg
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.18 | 2026-12-26 | as built (#18): unusually large changes are held, answered for each drive, and can be put back |
 | 0.4.13 | 2026-12-26 | as built (#13): destinations run one after the other, and each has its own first run, status, sentence and button |
 | 0.4.8 | 2026-12-26 | as built (#8): the first-run answer, conflicts, what stays, folder times, and the state on Home |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.13 | 2026-12-26 | as built (#13): destinations run one after the other, and each has its own first run, status, sentence and button |
 | 0.4.8 | 2026-12-26 | as built (#8): the first-run answer, conflicts, what stays, folder times, and the state on Home |
 | 0.2.0 | 2026-12-25 | Page created |

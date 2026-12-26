@@ -1,6 +1,6 @@
 ---
 title: "Data model"
-spec_version: 0.4.10
+spec_version: 0.4.18
 status: draft
 updated: 2026-12-26
 page_id: ARCH.2
@@ -52,6 +52,8 @@ erDiagram
     boolean matched
     datetime created
     datetime lastReminded
+    list recentChanges
+    list waitingFiles
   }
   Place {
     guid placeId PK
@@ -192,6 +194,8 @@ A source and one destination. Two backup drives are two links with separate memo
 | R1 | destination: → M-PLC-1 (1) |
 | R2 | baseline: → M-FIL-1 (0..*) |
 | R3 | runs: → M-RUN-1 (0..*) |
+| F8 | recentChanges: list — path, side and time of each file that runs of the last hour have removed or replaced |
+| F9 | waitingFiles: list — path and side of each file that waits for the answer to a large change |
 | I1 | Each link MUST have its own baseline |
 
 ---
@@ -237,6 +241,7 @@ drives with the same marker are one question of this kind; unplugging one of the
 | R1 | link: → M-LNK-1 (0..1) |
 | I1 | There MUST be at most one open question for each link and path |
 | I2 | A question of kind unsureDrive MUST be worked out from the drives that are connected, and not stored |
+| I3 | A question of kind largeChange MUST be worked out from the folders and M-LNK-1.F9, and neither it nor its answer is stored |
 
 ---
 
@@ -299,11 +304,13 @@ Stored as `checkpoint.json` beside the checkpoint's folder of files.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.18 | 2026-12-26 | as built (#18): unusually large changes are held, answered for each drive, and can be put back |
 | 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |
 | 0.4.9 | 2026-12-26 | as built (#9): the status is worked out from stored facts and the clock, also during a run and after a restart; a late backup is named and notified |
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |
 | 0.4.9 | 2026-12-26 | as built (#9): the status is worked out from stored facts and the clock, also during a run and after a restart; a late backup is named and notified |
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |

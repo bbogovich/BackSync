@@ -18,10 +18,9 @@ code is behind them.
 ## Not built yet
 
 - R-RUN-001: C1 (start with Windows), C5 (measured with scheduling) and C6 (battery).
-- **Nothing holds back unusually large removals** (R-SAF-002). When the original is emptied but still has its marker, the
-  next run of a matched backup moves all its files to the hidden folder `.backsync\removed`, without a question. They stay
-  there for 30 days; no screen brings them back yet. With several destinations this happens in each: in the present ones
-  at once, in one that is away at the first run after it is back.
+- **Large changes are held (R-SAF-002), with these limits:** the hourly look and the dialog exist only for a backup, because
+  the app has no two-way task; "Put them back" does not bring back files that runs of the last hour had already removed,
+  and no screen does yet (R-RST-002); and the limits of 20 files and a quarter cannot be set (ADR-8.C1).
 - The answer to the first run (R-BAK-001.C9) is not stored, and the files it concerns are only counted, not listed.
 - The history does not store how many files a run removed (M-RUN-1.F7), for a backup and for a two-way sync.
 - R-CPY-002: replaced files are set aside, and the code can bring them back, but **no screen lists them or brings them back
@@ -33,16 +32,16 @@ code is behind them.
     files of the same size in question are read again at each run.
   - The first match (R-SYN-002) is written and tested, but **nothing shows its comparison or takes the choice** (C4,
     DLG-SETUP-04). It is asked again when it was not completed: the answer is not stored.
-  - The hold on large changes (R-SAF-002) is missing. Without it, a side whose
-    files are all gone but whose marker is there has them removed on the other side too, into the set-aside files.
-  - Files set aside on the source side do not expire yet: `StoredBackup` deletes old ones in the backup only.
+  - A large change (R-SAF-002) is held in both directions, and "proceed" and "putBack" are written and tested in the engine,
+    but nothing shows the question (C5) or looks every hour (C8). Without an answer the run stays held.
+  - Files set aside by a two-way sync do not expire yet: only `StoredBackup` deletes old ones, in the folders of its task.
   - A folder that holds only left-out files, such as `Thumbs.db`, stays when it is deleted on the other side.
 - Reading a copy back from the drive to check it (R-HLT-003). What is compared now is what was read and what was handed to
   the drive.
 - R-DAT-001: C4, C5 and C6 (the copy of the settings on drives, and loading it); they follow once drives are known.
   TC-2 is therefore not tested. The questions and the history have no tables yet.
 - The store can keep the state of the last run (the baseline), and the two-way sync plans from it, but
-  **a backup only writes it**.
+  **a backup only counts its files**, to know what a large change is.
 - R-PLC-001: the dialog in which a folder is chosen (DLG-SETUP-02), so nobody can yet choose a folder or see why one is
   refused.
 - R-PLC-002 is written and tested, but **the app cannot reach it yet**: its only task uses two folders of the user profile,
@@ -262,4 +261,20 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1 and R-UI-002.TC-M1 have not been run. To check:
 87. A first match that is ended by pulling the cable or by sleep is completed by the next one, and every version is still
     there (R-SYN-002.C13, V1).
 
-Points 14 to 16, 28 to 30, 43 to 70, 73 to 76, 85 to 87 and part of 83 and 84 need a small test program, or the dialog in which a folder is chosen.
+88. The dialog about a large change opens from the button in the attention bar, from the one in the line, and with a click on
+    the notification, also when the window was closed or minimised (DLG-SAFE-02.I1). Empty the original by hand, but keep
+    its `.backsync` folder, then click "Update now": the backup keeps every file.
+89. In that dialog the focus is on "Leave everything as it is"; Enter, Esc and closing the window change nothing
+    (DLG-SAFE-02.E5, A1). Narrator reads the title, the numbers and the table with its headers.
+90. The dialog fits, and scrolls, with a long path, with "Show all" for more than 100 folders, and with the text size of
+    Windows at 225%.
+91. "Put them back" returns the files to the original on NTFS, with their times, and those present before are in the hidden folder
+    of the original. With one of them open in another program, Home names it, and the next run is held for it (R-SAF-002.C13).
+92. The question goes away by itself, within an hour, when the files are copied back by hand (R-SAF-002.C8), and is still
+    there after BackSync or Windows was restarted (C9).
+93. A drive that was away while the original was emptied is held when it is back, and the answer given for another drive does
+    not count for it (R-SAF-002.C10).
+94. "Put them back" that is ended by pulling the cable or by sleep leaves no half file, and the next run is held for the
+    rest (R-SAF-002.C13).
+
+Points 14 to 16, 28 to 30, 43 to 70, 73 to 76, 85 to 87, 93, 94 and part of 83 and 84 need a small test program, or the dialog in which a folder is chosen.

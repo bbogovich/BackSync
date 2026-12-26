@@ -4,7 +4,7 @@
 
 Specification .. A requirement is **outdated** when the specification changed it after the version recorded here; `vio-docs ledger diff <ID>` shows the clauses to apply.
 
-## Partly implemented (7)
+## Partly implemented (8)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -12,11 +12,12 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-CPY-003 | Names, sizes and formats | 0.4.14 | 0.4.14 | 2026-12-26 | #14 |
 | R-DAT-001 | What is stored, and where | 0.2.0 | 0.2.0 | 2026-12-26 | #3 |
 | R-RUN-001 | In the background | 0.2.0 | 0.2.0 | 2026-12-26 | #2 |
+| R-SAF-002 | Holding a large change | 0.4.19 | 0.4.19 | 2026-12-26 | #18 |
 | R-SAF-003 | Folder pairs that cannot work | 0.4.15 | 0.4.15 | 2026-12-26 | #15 |
 | R-SYN-002 | The first match | 0.4.17 | 0.4.17 | 2026-12-26 | #17 |
 | R-UI-002 | Words, messages and access | 0.4.16 | 0.4.16 | 2026-12-26 | #16 |
 
-## Not started (12)
+## Not started (11)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -29,7 +30,6 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-RUN-002 | What runs and when | — | 0.2.0 |  |  |
 | R-RUN-003 | Show me first | — | 0.2.0 |  |  |
 | R-SAF-001 | Two versions of a file | — | 0.2.0 |  |  |
-| R-SAF-002 | Holding a large change | — | 0.2.0 |  |  |
 | R-SCN-002 | When to look again | — | 0.2.0 |  |  |
 | R-UI-001 | Setting up a task | — | 0.4.1 |  |  |
 
@@ -37,8 +37,8 @@ Specification .. A requirement is **outdated** when the specification changed it
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
-| R-BAK-001 | Planning a live backup | 0.4.8 | 0.4.8 | 2026-12-26 | #8 |
-| R-BAK-002 | Several destinations | 0.4.13 | 0.4.13 | 2026-12-26 | #13 |
+| R-BAK-001 | Planning a live backup | 0.4.18 | 0.4.18 | 2026-12-26 | #18 |
+| R-BAK-002 | Several destinations | 0.4.18 | 0.4.18 | 2026-12-26 | #18 |
 | R-CPY-001 | Copying a file safely | 0.4.6 | 0.4.6 | 2026-12-26 | #6 |
 | R-HLT-001 | Status and lateness | 0.4.9 | 0.4.9 | 2026-12-26 | #9 |
 | R-PLC-001 | Places and their markers | 0.4.4 | 0.4.4 | 2026-12-26 | #4 |

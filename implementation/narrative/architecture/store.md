@@ -27,7 +27,7 @@ Each change is one transaction in a write-ahead log, and `synchronous = FULL` ma
 before it returns. A test ends a writing process at 200 random moments and finds every entry it had reported. That
 cannot show what reached the disk, so another test checks the setting itself.
 
-The baseline of a file is written after each copy, in a transaction of its own (R-CPY-001.C3). The two-way sync plans from it and writes it after each step; a backup only writes it. `SaveTask` deletes the baseline of a link whose destination, or whose original folder, becomes another place (R-SYN-002.C9).
+The baseline of a file is written after each copy, in a transaction of its own (R-CPY-001.C3). The two-way sync plans from it and writes it after each step; a backup writes it, and reads it only to know what a [large change](engine.md#large-changes-r-saf-002) is. `SaveTask` deletes the baseline of a link whose destination, or whose original folder, becomes another place (R-SYN-002.C9).
 
 A run is recorded as stopped when it starts and gets its result when it ends, so one that is cut off reads as stopped
 (M-RUN-1.I1).
@@ -54,6 +54,7 @@ never changed; the next version is a new step at the end of the list.
 | 3 | when a link was made and when the user was last told that it is late (M-LNK-1.F6, F7), and how many items a run skipped (M-RUN-1.F8). An older link counts from its first run, or from the upgrade when it had none; the number of an older run stays unknown |
 | 4 | the known drives, what was left alone (M-DRV-1), and the drive of a place. Places of an older version have none; they are given one as [Places](places.md#decisions-in-the-code) says |
 | 5 | nothing; the key of each path in a baseline is written again, now also in Unicode form C (R-CPY-003.C4). Of two entries that become one, one stays |
+| 6 | what runs have removed or replaced lately, and which files wait for the answer to a [large change](engine.md#large-changes-r-saf-002) (`recent_change`, `waiting_change`; M-LNK-1.F8, F9). A database of an older version starts with neither |
 
 ## Decisions in the code
 

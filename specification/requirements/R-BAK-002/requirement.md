@@ -2,8 +2,8 @@
 id: R-BAK-002
 title: Several destinations
 status: active
-version: 0.4.13
-rev: 1
+version: 0.4.18
+rev: 2
 page: REQ.BAK
 slot: reqs
 order: 140
@@ -11,7 +11,7 @@ source: [F-BAK-2.C1, F-BAK-2.C2, F-BAK-2.C3, F-BAK-2.AC1, F-BAK-2.AC2, F-BAK-2.A
 constrained_by: [A-RUN-1, M-LNK-1]
 design: [DLG-SETUP-02.E3, DLG-SETUP-03.E3, SCR-HOME-01.E2, SCR-HOME-01.E3, SCR-TASK-01.E2, SCR-TASK-01.E7]
 requires: [R-BAK-001, R-PLC-002]
-hash: 226d6e5e73de
+hash: f9ee39b82700
 refs: [A-RUN-1, A-STORE-1, R-BAK-001]
 ---
 

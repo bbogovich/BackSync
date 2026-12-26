@@ -2,14 +2,14 @@
 id: M-QUE-1
 title: Question
 status: active
-version: 0.4.10
-rev: 1
+version: 0.4.18
+rev: 2
 page: ARCH.2
 slot: entities
 order: 60
 level: entity
 realizes: [F-SAF-1, F-SAF-2]
-hash: edac08a5ea30
+hash: 77482f8aef50
 refs: [M-LNK-1]
 ---
 
@@ -23,3 +23,4 @@ F7: answer: enum · optional — first, second, both, delete, proceed or putBack
 R1: link: → M-LNK-1 (0..1)
 I1: There MUST be at most one open question for each link and path
 I2: A question of kind unsureDrive MUST be worked out from the drives that are connected, and not stored
+I3: A question of kind largeChange MUST be worked out from the folders and M-LNK-1.F9, and neither it nor its answer is stored

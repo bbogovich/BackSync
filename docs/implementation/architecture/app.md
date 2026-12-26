@@ -13,7 +13,8 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 | `DriveDialog`, `DriveDialogViewModel` | "What is this drive?" (DLG-PLACE-01), in its three states |
 | `PlacesWindow`, `PlacesViewModel` | "Drives and places" (SCR-PLACE-01), opened with a button on Home; Esc closes it. "Unplug" is described in [Unplugging](unplugging.md) |
 | `HomeViewModel` | the status of the task, which is the most serious one of its destinations, the attention bar, the hourly look, what there is to [notify](#notifications-r-ui-002c3-c4), the progress and the command "Update now" for both the window and the icon; the tries again for files in use |
-| `BackupLine` | one [destination](#several-destinations-r-bak-002) on Home: its status, the words, the sentence, and the one button that answers: make room, go on with the first run, or sign in to the NAS |
+| `BackupLine` | one [destination](#several-destinations-r-bak-002) on Home: its status, the words, the sentence, and the one button that answers: make room, go on with the first run, see a large change, or sign in to the NAS |
+| `LargeChangeDialog`, `LargeChangeViewModel` | "An unusually large change" (DLG-SAFE-02), for one [destination](#a-large-change-dlg-safe-02) |
 | `Texts`, `ProblemText` | every visible text, from `Texts.resx`; see [Texts](#texts-r-ui-002c1-c2) |
 | `Notification`, `Notifier` | what may be told beside the clock, and one after the other |
 | `ErrorDialog`, `ErrorViewModel` | "Something went wrong" (DLG-HOME-02), for an [unexpected error](#unexpected-errors-r-ui-002c6-c7) |
@@ -46,7 +47,7 @@ The log and the console program `tools/BackSync.Drives` are not part of the cata
 
 | Kind | Told when | A click opens |
 |---|---|---|
-| `Question` | a run left questions (one notification for all of them), the first run waits for an answer, or a drive has to be identified while the window is closed or minimised | the dialog about the drive, otherwise Home |
+| `Question` | a run left questions (one notification for all of them), the first run waits for an answer, a large change is held, or a drive has to be identified while the window is closed or minimised | the dialog about the drive or the large change, otherwise Home |
 | `LateOrProblem` | a backup is late, or could not be finished | Home |
 | `CaughtUp` | a backup that was away is up to date again | Home |
 | `CanBeUnplugged` | Windows has released a drive | "Drives and places" |
@@ -159,6 +160,22 @@ the window and beside the clock. The sentence says how many files it concerns, t
 they are kept for 30 days. The button (I4) passes the answer to `StoredBackup.Agree` and starts the run. "Update now"
 without it asks again.
 
+## A large change (DLG-SAFE-02)
+
+When a run is held for a [large change](engine.md#large-changes-r-saf-002), the status is "Needs you" and the sentence
+gives the numbers (SCR-HOME-01.S15). "See what changed…" in the line and in the attention bar, and a click on the
+notification, open the dialog. "Leave everything as it is" is the default and cancel button and has the focus.
+
+- **Go ahead** passes the change that is shown to `StoredBackup.Agree` and starts the run.
+- **Put them back** runs `StoredBackup.PutBack`, then the backup. When files could not be put back, Home says how many
+  and names one, and all of them are in the log.
+- **During a run** an answer waits for the end of the run.
+- **After a restart** the store knows that files wait, but not how many are concerned now. Home says so without a number and
+  without the button until the hourly look, or "Update now", has found them.
+- **After an answer** `Notifier` forgets the question, so that a new large change is told at once and not the next day.
+
+`OptionalButton` in `App.xaml` is the style of every button that is there only when it has a text.
+
 ## Too little room (SCR-HOME-01.S9)
 
 When the backup's drive has too little room for a run, the status is "Problem" and the sentence names the drive and the
@@ -180,4 +197,4 @@ The backup runs on a thread of the pool (A-UI-1.K2). Progress returns to the win
 The timer of the tries again posts to the window's thread too, which then starts a run like "Update now" does.
 
 A second timer in `App` asks `StoredBackup` every hour, first after a minute, to delete set-aside files whose days are
-over. It does so once a day for each destination, when it is present; each run asks as well. An error goes to the log.
+over. It does so once a day for each folder of the task, the original included, when it is present; each run asks as well. An error goes to the log.

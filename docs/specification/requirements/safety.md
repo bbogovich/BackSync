@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Conflicts and guards"
-spec_version: 0.4.15
+spec_version: 0.4.19
 status: draft
 updated: 2026-12-26
 page_id: REQ.SAF
@@ -36,22 +36,33 @@ page_id: REQ.SAF
 
 **Requires:** R-SYN-003, R-BAK-001
 
-**Requirement.** Both limits must be reached: 20 files *and* a quarter of the folder. An empty side is always held.
+**Requirement.** Both limits must be reached: 20 files *and* a quarter of the folder. A side that has become empty is always held, however small the folder: one file is enough. A backup that is empty while the original is full is filled again without a question, because nothing is lost.
 
-**Rationale.** An encrypting virus or a failing disk changes files in many small steps, so an hour is looked at together. "Put them back" is the only case in which a backup's original is written to, and only because the user asked for it.
+Where the first wording left a case open, the reading that asks was built: a question stays until each of its files is back (C9), an answer counts for one drive and one run (C10), and files that only the backup has count as removed (C11). The share is taken of the files that both sides have now. That number shrinks while files disappear, so a slow loss is held a little earlier than a quarter of the first number.
 
-**Verification.** Core tests at and around the limits.
+**Rationale.** An encrypting virus or a failing disk changes files in many small steps, so an hour is looked at together. "Put them back" is the only case in which a backup's original is written to, and only because the user asked for it. The versions that were there are set aside in the original, in its own hidden folder, and expire there like those of the backup.
+
+The look of C8 only reads. When the change is gone, the question is withdrawn, and the next run does the rest.
+
+**Built so far.** The engine holds, goes ahead and puts back for a backup and for two folders that are kept the same, in both directions. The app has no two-way task yet, so the question, the look of C8 and the answer reach the user only for a backup.
+
+**Verification.** Core tests at and around the limits, store tests with several drives, a restart and a drive that comes back, and tests of the texts. The dialog itself was compiled, not opened.
 
 | | Statement |
 |---|---|
-| C1 | A-CORE-1 MUST hold a run when it would remove or replace, on one side, at least 20 files that are at least 25% of the files in the baseline. |
-| C2 | A-CORE-1 MUST hold a run when one side is empty and the baseline holds at least one file. |
-| C3 | A-CORE-1 MUST add up removals and replacements over all runs of the last hour for C1. |
+| C1 | A-CORE-1 MUST hold a run when it would remove or replace, on one side, at least 20 files that are at least 25% of the files in the baseline; the two sides are counted apart, and one side that is held holds the whole run. |
+| C2 | A-CORE-1 MUST hold a run that would remove or replace at least one file because the other side holds no file any more; folders that are left there do not count as files. |
+| C3 | A-CORE-1 MUST add up removals and replacements over all runs of the last hour for C1, each path once; what a first match (R-BAK-001.C7) or an answer to this question covered is not counted again. |
 | C4 | A held run MUST change nothing on either side. |
-| C5 | A-UI-1 MUST show the numbers, the folders concerned and the side on which the change arose. |
-| C6 | On "proceed", A-CORE-1 MUST plan again and go ahead when no more than 10% further files are concerned, and ask again otherwise. |
-| C7 | On "putBack", A-CORE-1 MUST copy the removed and replaced files from the other side to where the change arose, setting present versions aside. |
-| C8 | While a run is held, A-RUN-1 MUST look every hour whether the change is still there, and withdraw the question when it is not. |
+| C5 | A-UI-1 MUST show the numbers, the folders concerned and the folder in which the change arose. |
+| C6 | On "proceed", A-CORE-1 MUST plan again and go ahead when the files that were not in the question, or have changed since, are no more than 10% of those that were, and ask again otherwise; it also asks again when the side has become empty since. |
+| C7 | On "putBack", A-CORE-1 MUST copy the removed and replaced files from the other side to where the change arose, setting present versions aside; a file that has changed on either side since the question is left as it is and reported. |
+| C8 | While a run is held, A-RUN-1 MUST look every hour whether the change is still there, and withdraw the question when it is not; this look MUST NOT change a file, and a folder that is away leaves the question as it is. |
+| C9 | A file that a question named MUST NOT be removed or replaced without an answer until it is back, also when fewer files than in C1 are left, when more than an hour has passed, after a restart of BackSync and after a "putBack" that did not finish; a file that cannot be seen because its folder is skipped goes on waiting. |
+| C10 | An answer MUST cover only the destination it was given for. It is used once, for the next run that reaches its end; it is not stored, so after a restart of BackSync the question is asked again. |
+| C11 | In a backup, files that only the backup has MUST count as removed for C1, and files that were changed only in the backup MUST NOT count (R-BAK-001.C5). |
+| C12 | "putBack" MUST copy only the files of the question. Files that runs of the last hour had already removed or replaced stay in the set-aside files, and A-UI-1 MUST say how many they are. |
+| C13 | A "putBack" that is stopped, or cannot put back a file, MUST keep what it has put back, and A-UI-1 MUST name how many files are missing and one of them. |
 | V1 | Deleting 500 files one by one within an hour is held after a part of them. |
 
 ---
@@ -97,6 +108,10 @@ the real store that a refused destination stays as it was. Real drives, a real N
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.19 | 2026-12-26 | as built (#18): test cases for waiting files, answers for each drive, and an incomplete put back |
+| 0.4.18 | 2026-12-26 | as built (#18): unusually large changes are held, answered for each drive, and can be put back |
 | 0.4.15 | 2026-12-26 | as built (#15): order of tasks, circles of any kind, and a refused folder stays as it was |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.18 | 2026-12-26 | as built (#18): unusually large changes are held, answered for each drive, and can be put back |
+| 0.4.15 | 2026-12-26 | as built (#15): order of tasks, circles of any kind, and a refused folder stays as it was |
 | 0.2.0 | 2026-12-25 | Page created |
