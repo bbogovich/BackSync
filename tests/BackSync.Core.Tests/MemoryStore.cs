@@ -52,6 +52,26 @@ internal sealed class MemoryStore : IStore
         }
     }
 
+    private readonly Dictionary<(Guid, Side, string), DateTime> _recent = [];
+    private readonly Dictionary<Guid, List<SidePath>> _waiting = [];
+
+    public IReadOnlyList<SidePath> GetRecentChanges(Guid linkId, DateTime sinceUtc) =>
+        [.. _recent.Where(r => r.Key.Item1 == linkId && r.Value >= sinceUtc).Select(r => new SidePath(r.Key.Item2, r.Key.Item3))];
+
+    public void AddRecentChange(Guid linkId, SidePath change, DateTime nowUtc) => _recent[(linkId, change.Arose, change.Path)] = nowUtc;
+
+    public void ForgetRecentChanges(Guid linkId)
+    {
+        foreach (var key in _recent.Keys.Where(k => k.Item1 == linkId).ToList())
+        {
+            _recent.Remove(key);
+        }
+    }
+
+    public IReadOnlyList<SidePath> GetWaiting(Guid linkId) => _waiting.GetValueOrDefault(linkId, []);
+
+    public void SetWaiting(Guid linkId, IEnumerable<SidePath> files) => _waiting[linkId] = [.. files];
+
     public void StartRun(Guid runId, Guid linkId, DateTime startedUtc) => throw new NotSupportedException();
 
     public void FinishRun(Guid runId, DateTime endedUtc, RunResult result) => throw new NotSupportedException();

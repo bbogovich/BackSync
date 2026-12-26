@@ -78,6 +78,35 @@ public sealed class SqliteStoreTests : TempFolder
             store.GetLastRun(link));
     }
 
+    /// <summary>R-SAF-002.C3: what the last hour removed and what waits is known after a restart, for each link by itself.</summary>
+    [Fact]
+    public void RecentAndWaitingChangesOutliveARestart()
+    {
+        Guid link;
+        SidePath old = new(Side.A, "old"), a = new(Side.A, "a"), b = new(Side.B, "a");
+        using (var store = Open())
+        {
+            link = Samples.AddTask(store).Links[0].Id;
+            store.AddRecentChange(link, old, Samples.Noon);
+            store.AddRecentChange(link, a, Samples.Noon.AddMinutes(30));
+            store.AddRecentChange(link, a, Samples.Noon.AddMinutes(50));
+            store.AddRecentChange(link, b, Samples.Noon.AddMinutes(50));
+            store.SetWaiting(link, [old, a]);
+            store.SetWaiting(link, [a, b]);
+        }
+
+        using var again = Open();
+        Assert.Equal([a, b], again.GetRecentChanges(link, Samples.Noon.AddMinutes(40)).OrderBy(c => c.Arose));
+        Assert.Equal([a, b], again.GetWaiting(link).OrderBy(c => c.Arose));
+        Assert.Empty(again.GetRecentChanges(Guid.NewGuid(), Samples.Noon));
+        Assert.Empty(again.GetWaiting(Guid.NewGuid()));
+
+        again.ForgetRecentChanges(link);
+        again.SetWaiting(link, []);
+        Assert.Empty(again.GetRecentChanges(link, DateTime.UnixEpoch));
+        Assert.Empty(again.GetWaiting(link));
+    }
+
     /// <summary>R-HLT-001.C6: neither a restart nor a change of the task makes BackSync forget that it has told the user.</summary>
     [Fact]
     public void TheTimeOfTheLastReminderIsRemembered()

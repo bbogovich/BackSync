@@ -19,7 +19,7 @@ public sealed class FolderBackupTests : IDisposable
 
     private RunResult Run() =>
         new SyncEngine(new FolderScanner(), new FileMover(), new FakeRoom())
-            .RunBackup(_original, _backup, new MemoryStore(), Guid.Empty, new(Guid.NewGuid(), "Photos", DateTime.UtcNow, 30), null, null, default);
+            .RunBackup(_original, _backup, new MemoryStore(), Guid.Empty, new(Guid.NewGuid(), "Photos", DateTime.UtcNow, 30), null, null, null, default);
 
     private static void Write(string root, string path, string contents, DateTime modifiedUtc)
     {
@@ -78,7 +78,7 @@ public sealed class FolderBackupTests : IDisposable
         Write(_backup, "x/in", "older", DateTime.UtcNow);
 
         var result = new SyncEngine(new FolderScanner(), new FileMover(new KeepsFolders()), new FakeRoom())
-            .RunBackup(_original, _backup, new MemoryStore(), Guid.Empty, new(Guid.NewGuid(), "Photos", DateTime.UtcNow, 30), null, null, default);
+            .RunBackup(_original, _backup, new MemoryStore(), Guid.Empty, new(Guid.NewGuid(), "Photos", DateTime.UtcNow, 30), null, null, null, default);
 
         Assert.Equal(new SkippedPath("x", SkipReason.RemoveFailed), Assert.Single(result.Skipped));
         Assert.Equal((1, 1), (result.Copied, result.Removed));

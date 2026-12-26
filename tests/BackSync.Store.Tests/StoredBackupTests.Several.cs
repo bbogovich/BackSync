@@ -210,43 +210,6 @@ public sealed partial class StoredBackupTests
         Assert.Equal(2, backup.Run(null, CancellationToken.None).Count);
     }
 
-    /// <summary>
-    /// What happens today when the original is emptied but keeps its marker, until large changes are held (R-SAF-002):
-    /// each drive that was matched and is present is emptied into its own set-aside files, the one that is away at its
-    /// next run. One that was never matched asks.
-    /// </summary>
-    [Fact]
-    public void AnEmptiedOriginalEmptiesEachMatchedDriveIntoItsOwnSetAsideFiles()
-    {
-        var (partitions, first, second) = TwoDrives();
-        var third = AddDrive(partitions, "Third", "P3");
-        using var store = Open();
-        var mover = new FileMover();
-        var backup = Create(store, Original, first, mover: mover, partitions: partitions);
-        Assert.Null(backup.AddDestination(second));
-        Write(A, "a");
-        _ = backup.Run(null, CancellationToken.None);
-        Assert.Null(backup.AddDestination(third));
-        File.WriteAllText(Path.Combine(third, A), "a");
-        var away = partitions.Connected[1];
-        partitions.Connected.Remove(away);
-
-        File.Delete(Path.Combine(Original, A));
-        var runs = backup.Run(null, CancellationToken.None);
-
-        Assert.Equal([RunOutcome.Complete, RunOutcome.NotStarted, RunOutcome.Held], runs.Select(r => r.Result!.Outcome));
-        Assert.Empty(Contents(first));
-        Assert.Equal(A, Assert.Single(mover.SetAside.List(first)).Path);
-        Assert.Single(Contents(second));
-        Assert.Single(Contents(third));
-
-        partitions.Connected.Add(away);
-        _ = backup.Run(null, CancellationToken.None);
-        Assert.Empty(Contents(second));
-        Assert.Equal(A, Assert.Single(mover.SetAside.List(second)).Path);
-        Assert.Single(Contents(third));
-    }
-
     /// <summary>R-CPY-002.C3 for each drive: one that was away has its old files deleted when it is back.</summary>
     [Fact]
     public void OldFilesAreDeletedOnEachDrive()

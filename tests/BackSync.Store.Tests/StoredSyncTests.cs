@@ -39,7 +39,7 @@ public sealed class StoredSyncTests : TempFolder
         Assert.False(Directory.Exists(Path.Combine(a, "Été")));
 
         RunResult Run(IStore store, MatchAnswer? answer = null) => new SyncEngine(new FolderScanner(), new FileMover(), new NoRoomKnown())
-            .RunSync(a, b, store, link, new SetAsideRule(link, "Papers", Samples.Noon, 30), new SyncMatch(isMatched, "B", answer, done => isMatched = done), null, default);
+            .RunSync(a, b, store, link, new SetAsideRule(link, "Papers", Samples.Noon, 30), new SyncMatch(isMatched, "B", answer, done => isMatched = done), null, null, default);
     }
 
     private IStore Open() => SqliteStore.Open(Path.Combine(Folder, "data"), TimeProvider.System).Store!;

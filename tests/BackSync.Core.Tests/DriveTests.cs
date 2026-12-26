@@ -199,7 +199,7 @@ public sealed class DriveTests : IDisposable
             Assert.Equal(letter + "Backup", folder);
             var result = engine.RunBackup(
                 $@"C:\Task {i}", folder!, _store, Guid.NewGuid(), new SetAsideRule(Guid.NewGuid(), "t", DateTime.UnixEpoch, 30),
-                null, null, CancellationToken.None);
+                null, null, null, CancellationToken.None);
 
             Assert.Equal((RunOutcome.Complete, 1), (result.Outcome, result.Copied));
             Assert.All(_folders.WrittenRoots, r => Assert.Equal(folder, r));

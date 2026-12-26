@@ -70,14 +70,12 @@ public sealed class LayoutTests : TempFolder
     [Fact]
     public void NamesOfAnOlderVersionGetOneForm()
     {
-        SyncTask task;
-        using (var store = SqliteStore.Open(Folder, TimeProvider.System, [.. Layout.Steps.Take(4)]).Store!)
-        {
-            task = Samples.AddTask(store);
-        }
-
-        var link = task.Links[0].Id;
+        SqliteStore.Open(Folder, TimeProvider.System, [.. Layout.Steps.Take(4)]).Store!.Dispose();
+        var link = Guid.NewGuid();
         _ = Ask($"""
+            INSERT INTO place (id, name, kind, location) VALUES ('p', 'p', 'Computer', 'p');
+            INSERT INTO task VALUES ('t', 't', 'Backup', 'OnRequest', NULL, 30, '[]', 0, 'p');
+            INSERT INTO link (id, task_id, position, destination_id, remind_days, matched) VALUES ('{link}', 't', 0, 'p', 7, 1);
             INSERT INTO baseline VALUES ('{link}', '{"U\u0308.TXT"}', '{"u\u0308.txt"}', 0, 1, 1, 1, 1, NULL);
             INSERT INTO baseline VALUES ('{link}', '{"O\u0308.TXT"}', '{"o\u0308.txt"}', 0, 1, 1, 1, 1, NULL);
             INSERT INTO baseline VALUES ('{link}', '{"\u00D6.TXT"}', '{"\u00F6.txt"}', 0, 1, 1, 1, 1, NULL);

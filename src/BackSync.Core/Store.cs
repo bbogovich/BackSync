@@ -40,6 +40,20 @@ public interface IStore : IDisposable
 
     void RemoveFromBaseline(Guid linkId, IEnumerable<string> paths);
 
+    /// <summary>The files that runs have removed or replaced since then without a question, each path once (R-SAF-002.C3).</summary>
+    IReadOnlyList<SidePath> GetRecentChanges(Guid linkId, DateTime sinceUtc);
+
+    void AddRecentChange(Guid linkId, SidePath change, DateTime nowUtc);
+
+    /// <summary>Starts the count again, because the user has been asked.</summary>
+    void ForgetRecentChanges(Guid linkId);
+
+    /// <summary>The files of a large change that wait for the user, also after a restart; none when nothing waits.</summary>
+    IReadOnlyList<SidePath> GetWaiting(Guid linkId);
+
+    /// <summary>Takes the place of all that waited before.</summary>
+    void SetWaiting(Guid linkId, IEnumerable<SidePath> files);
+
     void StartRun(Guid runId, Guid linkId, DateTime startedUtc);
 
     /// <summary>Records the result, and the times of the link: the last run, and the last success if it was one.</summary>

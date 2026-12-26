@@ -355,6 +355,6 @@ public static class SyncPlanner
     /// <summary>What the baseline holds of a folder: only that it is one.</summary>
     internal static BaselineEntry FolderEntry(string path) => new(path, true, 0, DateTime.UnixEpoch, 0, DateTime.UnixEpoch);
 
-    private static bool IsSame(FileEntry now, long size, DateTime timeUtc) =>
+    internal static bool IsSame(FileEntry now, long size, DateTime timeUtc) =>
         now.Size == size && (now.ModifiedUtc - timeUtc).Duration() <= BackupPlanner.TimeTolerance;
 }

@@ -10,7 +10,14 @@ public sealed record DestinationRun(Guid LinkId, string Folder, RunResult? Resul
 /// <summary>What the status of one destination is worked out from.</summary>
 /// <param name="LinkId">Empty while the folders could not be set up.</param>
 /// <param name="Folder">What to call the destination, as <see cref="PlaceRegistry.Describe"/> does.</param>
-public sealed record DestinationFacts(Guid LinkId, string Folder, LinkFacts Facts);
+public sealed record DestinationFacts(Guid LinkId, string Folder, LinkFacts Facts)
+{
+    /// <summary>Whether the last run is held for a large change, rather than because it is the first (R-SAF-002).</summary>
+    public bool IsLargeHeld { get; init; }
+
+    /// <summary>What is held; null after a restart, until BackSync has looked again.</summary>
+    public LargeChange? Large { get; init; }
+}
 
 /// <summary>
 /// The one backup there is until tasks can be set up, kept in the store like any other task, with its results. It can
@@ -42,7 +49,9 @@ public sealed class StoredBackup
 
     // By link, and only until a restart.
     private readonly ConcurrentDictionary<Guid, HeldChanges> _agreed = [];
-    private readonly Dictionary<Guid, DateTime> _lastExpiredUtc = []; // guarded by _expiring
+    private readonly ConcurrentDictionary<Guid, LargeChange> _agreedLarge = [];
+    private readonly ConcurrentDictionary<Guid, LargeChange> _large = []; // what is held, for the user to see
+    private readonly Dictionary<Guid, DateTime> _lastExpiredUtc = []; // by place, guarded by _expiring
 
     // Guarded by _recording, with what is written about a run.
     private readonly Dictionary<Guid, DateTime> _remindedUtc = [];
@@ -112,6 +121,14 @@ public sealed class StoredBackup
         var task = _store.GetTasks()[0];
         var original = Find(task.SourceId);
         var found = task.Links.ToDictionary(l => l.Id, l => Find(l.DestinationId));
+        if (look)
+        {
+            foreach (var link in task.Links)
+            {
+                LookAtLarge(link, original?.Path, found[link.Id]?.Path);
+            }
+        }
+
         lock (_recording)
         {
             task = _store.GetTasks()[0]; // a run may have ended during the look
@@ -220,7 +237,7 @@ public sealed class StoredBackup
             DestinationRun run;
             try
             {
-                DeleteExpired(link);
+                DeleteExpired(link.DestinationId);
 
                 // It can go away between two runs. One that is away is not looked for again, which can take long.
                 original = original is { Path: null } ? original : _places.Look(task.SourceId);
@@ -283,8 +300,10 @@ public sealed class StoredBackup
         {
             result = _engine.RunBackup(
                 original, backup, _store, link.Id, new SetAsideRule(task.Id, task.Name, started, task.KeepDays),
-                link.Matched ? null : new FirstMatch(_agreed.GetValueOrDefault(link.Id), Matched), progress, stop.Token,
+                link.Matched ? null : new FirstMatch(_agreed.GetValueOrDefault(link.Id), Matched),
+                _agreedLarge.TryGetValue(link.Id, out var large) ? [large] : null, progress, stop.Token,
                 job.NoNewFile);
+            Remember(link.Id, result);
             _store.FinishRun(runId, Now, result);
         }
         finally
@@ -349,32 +368,134 @@ public sealed class StoredBackup
     public void Agree(Guid linkId, HeldChanges changes) => _agreed[linkId] = changes;
 
     /// <summary>
+    /// The same for a large change (R-SAF-002.C6). It counts for this destination alone, until a run has reached its end
+    /// or asks again.
+    /// </summary>
+    public void Agree(Guid linkId, LargeChange change) => _agreedLarge[linkId] = change;
+
+    /// <summary>Copies the files of a large change from this destination back to the original (R-SAF-002.C7).</summary>
+    /// <remarks>What could not be put back goes on waiting: the next run is held for it.</remarks>
+    public RunResult PutBack(Guid linkId, LargeChange change, CancellationToken cancellationToken)
+    {
+        _agreedLarge.TryRemove(linkId, out _);
+        var task = _store.GetTasks()[0];
+        if (task.Links.FirstOrDefault(l => l.Id == linkId) is not { } link)
+        {
+            return NotStarted([]);
+        }
+
+        var (foundOriginal, foundBackup) = (_places.Look(task.SourceId), _places.Look(link.DestinationId));
+        if (foundOriginal.Path is not { } original || foundBackup.Path is not { } backup)
+        {
+            return NotStarted(FindAway(foundOriginal, NameOf(link), foundBackup));
+        }
+
+        using var job = _work.Begin(original, backup);
+        if (job is null)
+        {
+            return NotStarted([]);
+        }
+
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, job.Now);
+        return _engine.PutBack(
+            original, backup, _store, linkId, new SetAsideRule(task.Id, task.Name, Now, task.KeepDays), change, stop.Token,
+            job.NoNewFile);
+    }
+
+    /// <summary>What a run found out about large changes: the question that waits now, and whether the answer has been used.</summary>
+    private void Remember(Guid linkId, RunResult result)
+    {
+        if (result.Outcome is RunOutcome.Complete or RunOutcome.CompleteWithSkips or RunOutcome.Held)
+        {
+            _agreedLarge.TryRemove(linkId, out _);
+            Show(linkId, result.Large);
+        }
+    }
+
+    // A backup has one side on which a change can arise.
+    private void Show(Guid linkId, IReadOnlyList<LargeChange> large)
+    {
+        if (large is [var change, ..])
+        {
+            _large[linkId] = change;
+        }
+        else
+        {
+            _large.TryRemove(linkId, out _);
+        }
+    }
+
+    /// <summary>
+    /// Looks whether the large change for which the last run is held is still there, and withdraws the question when it is
+    /// not (R-SAF-002.C8). What cannot be read now changes nothing.
+    /// </summary>
+    private void LookAtLarge(Link link, string? original, string? backup)
+    {
+        StoredRun? held;
+        lock (_recording)
+        {
+            held = _store.GetLastRun(link.Id);
+            if (!link.Matched || held?.Outcome != RunOutcome.Held || _runningLink is not null || original is null || backup is null)
+            {
+                return;
+            }
+        }
+
+        using var job = _work.Begin(original, backup);
+        if (job is null)
+        {
+            return;
+        }
+
+        LargeChangeLook? seen;
+        try
+        {
+            seen = _engine.LookAtBackup(original, backup, _store, link.Id, job.NoNewFile);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or OperationCanceledException)
+        {
+            return;
+        }
+
+        lock (_recording)
+        {
+            // A run that has started meanwhile knows better.
+            if (seen is not null && _store.GetLastRun(link.Id)?.Id == held.Id)
+            {
+                _store.SetWaiting(link.Id, seen.Waiting);
+                Show(link.Id, seen.Large);
+            }
+        }
+    }
+
+    /// <summary>
     /// Deletes the files set aside whose days are over (R-CPY-002.C3). It may be called at any time: it does so once
-    /// a day for each destination, and only while that is present.
+    /// a day for each folder, and only while that is present. In the original there are some after "Put them back".
     /// </summary>
     public void DeleteExpired()
     {
         if (_isSetUp)
         {
-            foreach (var link in _store.GetTasks()[0].Links)
+            var task = _store.GetTasks()[0];
+            foreach (var place in task.Links.Select(l => l.DestinationId).Prepend(task.SourceId))
             {
-                DeleteExpired(link);
+                DeleteExpired(place);
             }
         }
     }
 
-    private void DeleteExpired(Link link)
+    private void DeleteExpired(Guid place)
     {
         lock (_expiring)
         {
             var now = Now;
-            if ((_lastExpiredUtc.TryGetValue(link.Id, out var last) && now - last < TimeSpan.FromDays(1))
-                || _places.Resolve(link.DestinationId) is not { } backup)
+            if ((_lastExpiredUtc.TryGetValue(place, out var last) && now - last < TimeSpan.FromDays(1))
+                || _places.Resolve(place) is not { } folder)
             {
                 return;
             }
 
-            using var job = _work.Begin(backup);
+            using var job = _work.Begin(folder);
             if (job is null)
             {
                 return;
@@ -383,8 +504,8 @@ public sealed class StoredBackup
             var days = _store.GetTasks().ToDictionary(t => t.Id, t => t.KeepDays);
             try
             {
-                _setAside.Expire(backup, now, id => days.TryGetValue(id, out var keep) ? keep : null, job.NoNewFile);
-                _lastExpiredUtc[link.Id] = now;
+                _setAside.Expire(folder, now, id => days.TryGetValue(id, out var keep) ? keep : null, job.NoNewFile);
+                _lastExpiredUtc[place] = now;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or OperationCanceledException)
             {
@@ -454,15 +575,26 @@ public sealed class StoredBackup
     {
         var id = link?.Id ?? Guid.Empty;
         var isRunning = _runningLink == id;
+        var last = isRunning ? _runBefore : link is null ? null : _store.GetLastRun(id);
+        var isLarge = link is { Matched: true } && last?.Outcome == RunOutcome.Held;
+        if (isLarge && _store.GetWaiting(id).Count == 0)
+        {
+            (isLarge, last) = (false, null); // the question was withdrawn; how it stands is up to the last success
+        }
+
         return new(id, folder, new LinkFacts(link?.CreatedUtc ?? _startedUtc, link?.RemindDays ?? RemindDays)
         {
             LastSuccessUtc = link?.LastSuccessUtc,
-            LastRun = isRunning ? _runBefore : link is null ? null : _store.GetLastRun(id),
+            LastRun = last,
             LastRemindedUtc = _remindedUtc.TryGetValue(id, out var reminded) ? reminded : link?.LastRemindedUtc,
             IsRunning = isRunning,
             IsPaused = task?.Paused ?? false,
             Away = away,
-        });
+        })
+        {
+            IsLargeHeld = isLarge,
+            Large = isLarge ? _large.GetValueOrDefault(id) : null,
+        };
     }
 
     /// <summary>A folder that nobody has looked for yet is not counted.</summary>

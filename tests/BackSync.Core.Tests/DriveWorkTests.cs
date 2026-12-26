@@ -299,13 +299,13 @@ public sealed class DriveWorkTests : IDisposable
         var engine = new SyncEngine(_files, _files, new FakeRoom());
         var rule = new SetAsideRule(Guid.NewGuid(), "Photos", Noon.UtcDateTime, 30);
 
-        var backup = engine.RunBackup("original", "backup", _store, Guid.NewGuid(), rule, null, null, default, stop.Token);
+        var backup = engine.RunBackup("original", "backup", _store, Guid.NewGuid(), rule, null, null, null, default, stop.Token);
         Assert.Equal((RunOutcome.Stopped, 1), (backup.Outcome, backup.Copied));
         Assert.Single(_files["backup"]);
 
         using var second = new CancellationTokenSource();
         _files.BeforeCopy = _ => second.Cancel();
-        var sync = engine.RunSync("a", "b", _store, Guid.NewGuid(), rule, Matches.New, null, default, second.Token);
+        var sync = engine.RunSync("a", "b", _store, Guid.NewGuid(), rule, Matches.New, null, null, default, second.Token);
         Assert.Equal((RunOutcome.Stopped, 1), (sync.Outcome, sync.Copied));
         Assert.Single(_files["b"]);
     }

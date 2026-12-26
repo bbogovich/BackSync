@@ -82,6 +82,8 @@ public sealed class SqliteStore : IStore
             Save(run, drive);
             run($"DELETE FROM baseline WHERE link_id IN ({Links})", [replacedId]);
             run($"DELETE FROM run WHERE link_id IN ({Links})", [replacedId]);
+            run($"DELETE FROM recent_change WHERE link_id IN ({Links})", [replacedId]);
+            run($"DELETE FROM waiting_change WHERE link_id IN ({Links})", [replacedId]);
             run(
                 $"""
                 UPDATE link SET matched = 0, last_run = NULL, last_success = NULL, reminded = NULL, created = $2
@@ -147,13 +149,16 @@ public sealed class SqliteStore : IStore
             // What was agreed on with another folder says nothing about this one; without it the first match is needed (R-SYN-002.C9).
             foreach (var link in task.Links)
             {
-                run(
-                    """
-                    DELETE FROM baseline WHERE link_id = $1 AND EXISTS (
-                        SELECT 1 FROM link l JOIN task t ON t.id = l.task_id
-                        WHERE l.id = $1 AND (l.destination_id <> $2 OR t.source_id <> $3))
-                    """,
-                    [link.Id, link.DestinationId, task.SourceId]);
+                foreach (var table in (string[])["baseline", "recent_change", "waiting_change"])
+                {
+                    run(
+                        $"""
+                        DELETE FROM {table} WHERE link_id = $1 AND EXISTS (
+                            SELECT 1 FROM link l JOIN task t ON t.id = l.task_id
+                            WHERE l.id = $1 AND (l.destination_id <> $2 OR t.source_id <> $3))
+                        """,
+                        [link.Id, link.DestinationId, task.SourceId]);
+                }
             }
 
             run(
@@ -216,6 +221,41 @@ public sealed class SqliteStore : IStore
             foreach (var path in paths)
             {
                 run("DELETE FROM baseline WHERE link_id = $1 AND path_key = $2", [linkId, PathNames.Key(path)]);
+            }
+        });
+
+    public IReadOnlyList<SidePath> GetRecentChanges(Guid linkId, DateTime sinceUtc) =>
+        Read(
+            "SELECT arose, path FROM recent_change WHERE link_id = $1 AND changed >= $2 ORDER BY arose, path_key",
+            r => new SidePath(Name<Side>(r, 0), r.GetString(1)), linkId, sinceUtc);
+
+    // Older ones no longer count; they go with the next one, so that the table stays small.
+    public void AddRecentChange(Guid linkId, SidePath change, DateTime nowUtc) =>
+        Write(run =>
+        {
+            run("DELETE FROM recent_change WHERE link_id = $1 AND changed < $2", [linkId, nowUtc - LargeChange.Together]);
+            run(
+                "INSERT OR REPLACE INTO recent_change (link_id, arose, path_key, path, changed) VALUES ($1, $2, $3, $4, $5)",
+                [linkId, change.Arose, PathNames.Key(change.Path), change.Path, nowUtc]);
+        });
+
+    public void ForgetRecentChanges(Guid linkId) =>
+        Write(run => run("DELETE FROM recent_change WHERE link_id = $1", [linkId]));
+
+    public IReadOnlyList<SidePath> GetWaiting(Guid linkId) =>
+        Read(
+            "SELECT arose, path FROM waiting_change WHERE link_id = $1 ORDER BY arose, path_key",
+            r => new SidePath(Name<Side>(r, 0), r.GetString(1)), linkId);
+
+    public void SetWaiting(Guid linkId, IEnumerable<SidePath> files) =>
+        Write(run =>
+        {
+            run("DELETE FROM waiting_change WHERE link_id = $1", [linkId]);
+            foreach (var file in files)
+            {
+                run(
+                    "INSERT OR REPLACE INTO waiting_change (link_id, arose, path_key, path) VALUES ($1, $2, $3, $4)",
+                    [linkId, file.Arose, PathNames.Key(file.Path), file.Path]);
             }
         });
 

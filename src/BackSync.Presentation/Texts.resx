@@ -71,6 +71,43 @@
   <data name="HeldFilesOne" xml:space="preserve"><value>1 file</value></data>
   <data name="HeldFilesMany" xml:space="preserve"><value>{0} files</value></data>
   <data name="HeldButton" xml:space="preserve"><value>Replace or remove {0} and update</value></data>
+  <data name="MessageLarge.What" xml:space="preserve"><value>{0} Nothing was changed in {about}, and nothing will be until you have answered.</value></data>
+  <data name="MessageLarge.About" xml:space="preserve"><value>“{1}”</value></data>
+  <data name="MessageLarge.Do" xml:space="preserve"><value>Look at the changes and choose what to do.</value></data>
+  <data name="MessageLargeBefore.What" xml:space="preserve"><value>Many files were removed or changed at once in {about}. The backup is waiting for your answer, and nothing was changed in it.</value></data>
+  <data name="MessageLargeBefore.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageLargeBefore.Do" xml:space="preserve"><value>Click Update now to see how many.</value></data>
+  <data name="MessageNotPutBack.What" xml:space="preserve"><value>BackSync could not put back {0}, for example {about}.</value></data>
+  <data name="MessageNotPutBack.About" xml:space="preserve"><value>“{1}”</value></data>
+  <data name="MessageNotPutBack.Do" xml:space="preserve"><value>Close programs that may have files open there, make sure there is enough free space, then try again.</value></data>
+  <data name="LargeOpen" xml:space="preserve"><value>See what changed…</value></data>
+  <data name="LargeTitleGone" xml:space="preserve"><value>Did you mean to remove {0}?</value></data>
+  <data name="LargeTitleChanged" xml:space="preserve"><value>Did you mean to change {0}?</value></data>
+  <data name="LargeTitleBoth" xml:space="preserve"><value>Did you mean to remove or change {0}?</value></data>
+  <data name="LargeGoneOne" xml:space="preserve"><value>{1} of {2} files is gone from “{0}”.</value></data>
+  <data name="LargeGoneMany" xml:space="preserve"><value>{1} of {2} files are gone from “{0}”.</value></data>
+  <data name="LargeChangedOne" xml:space="preserve"><value>{1} of {2} files was changed in “{0}”.</value></data>
+  <data name="LargeChangedMany" xml:space="preserve"><value>{1} of {2} files were changed in “{0}”.</value></data>
+  <data name="LargeGoneAndChanged" xml:space="preserve"><value>{1} of {2} files are gone from “{0}”, and {3} were changed.</value></data>
+  <data name="LargeEmpty" xml:space="preserve"><value>“{0}” is empty. BackSync has stopped to make sure this is intended.</value></data>
+  <data name="LargeStillThere" xml:space="preserve"><value>The backup “{0}” still has them. BackSync has not changed it.</value></data>
+  <data name="LargeWarning" xml:space="preserve"><value>If you did not do this, do not go ahead and have the computer checked.</value></data>
+  <data name="LargeEarlier" xml:space="preserve"><value>{0} had already been removed or replaced in the backup during the last hour. “Put them back” does not undo that; what was there before is in the hidden folder named below.</value></data>
+  <data name="LargeKept" xml:space="preserve"><value>If you go ahead, removed and replaced files are kept for 30 days in the hidden folder “.backsync\removed” of the backup.</value></data>
+  <data name="LargeFolder" xml:space="preserve"><value>Folder</value></data>
+  <data name="LargeFilesGone" xml:space="preserve"><value>Files gone</value></data>
+  <data name="LargeFilesChanged" xml:space="preserve"><value>Files changed</value></data>
+  <data name="LargeFilesBoth" xml:space="preserve"><value>Files gone or changed</value></data>
+  <data name="LargeNoFolder" xml:space="preserve"><value>Not in a folder</value></data>
+  <data name="LargeShowAll" xml:space="preserve"><value>Show all {0} folders</value></data>
+  <data name="LargeProceedGone" xml:space="preserve"><value>Remove {0} from the backup</value></data>
+  <data name="LargeProceedChanged" xml:space="preserve"><value>Replace {0} in the backup</value></data>
+  <data name="LargeProceedBoth" xml:space="preserve"><value>Remove {0} and replace {1} files in the backup</value></data>
+  <data name="LargePutBack" xml:space="preserve"><value>Put them back</value></data>
+  <data name="LargeLeave" xml:space="preserve"><value>Leave everything as it is</value></data>
+  <data name="NotifyLargeGone" xml:space="preserve"><value>“{0}”: {1} would be removed from the backup. Nothing was changed yet.</value></data>
+  <data name="NotifyLargeChanged" xml:space="preserve"><value>“{0}”: {1} would be replaced in the backup. Nothing was changed yet.</value></data>
+  <data name="NotifyLargeBoth" xml:space="preserve"><value>“{0}”: {1} would be removed from the backup or replaced in it. Nothing was changed yet.</value></data>
   <data name="MessageFolderMissing.What" xml:space="preserve"><value>Nothing was copied, because {about} could not be opened.</value></data>
   <data name="MessageFolderMissing.About" xml:space="preserve"><value>“{0}” or “{1}”</value></data>
   <data name="MessageFolderMissing.Do" xml:space="preserve"><value>Check that “{0}” exists and that “{1}” can be written to, then click Update now.</value></data>

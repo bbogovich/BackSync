@@ -42,6 +42,9 @@ public sealed record RunResult(RunOutcome Outcome, int Copied, int Replaced, IRe
     /// <summary>What the user is asked about; only when the run is held.</summary>
     public HeldChanges? Held { get; init; }
 
+    /// <summary>What is held because it is unusually large, for each side where it arose; only when the run is held for that (R-SAF-002).</summary>
+    public IReadOnlyList<LargeChange> Large { get; init; } = [];
+
     /// <summary>What the first match of a two-way sync found; only when the run is held for the user's choice.</summary>
     public MatchComparison? Comparison { get; init; }
 }
@@ -76,8 +79,10 @@ public sealed record FirstMatch(HeldChanges? Agreed, Action Matched);
 public readonly record struct RunProgress(int Done, int Total);
 
 /// <summary>Scans, plans and copies (A-CORE-1).</summary>
-public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom room)
+public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom room, TimeProvider? time = null)
 {
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
+
     /// <summary>The largest file of the original when the drive of the backup cannot hold it, or null (R-CPY-003.C2).</summary>
     /// <remarks>It is asked when a backup is set up, so nothing is written, and neither folder has to be there.</remarks>
     public FileEntry? TooLargeFor(string originalRoot, string backupRoot, CancellationToken cancellationToken)
@@ -91,13 +96,15 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
     /// <summary>Makes the backup equal to the original, which is only read (R-BAK-001).</summary>
     /// <param name="rule">How files that are replaced or removed are set aside.</param>
     /// <param name="first">For the first run between the two folders; null once they have been matched.</param>
+    /// <param name="agreed">The large changes that the user has agreed to, if any (R-SAF-002.C6).</param>
     /// <param name="noNewFile">Ends the run as well, but the current file is finished first (R-PLC-004.C1).</param>
     /// <remarks>What cannot be done is part of the result; an error of the store ends the run. Stopping discards an unfinished copy.</remarks>
     public RunResult RunBackup(
         string originalRoot, string backupRoot, IStore store, Guid linkId, SetAsideRule rule, FirstMatch? first,
-        IProgress<RunProgress>? progress, CancellationToken cancellationToken, CancellationToken noNewFile = default)
+        IReadOnlyList<LargeChange>? agreed, IProgress<RunProgress>? progress, CancellationToken cancellationToken, CancellationToken noNewFile = default)
     {
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, noNewFile);
+        LargeChangeCheck? large = null;
         int copied = 0, replaced = 0, removed = 0;
         List<SkippedPath> skipped = [];
         try
@@ -122,6 +129,16 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                 if (!changes.IsCoveredBy(first.Agreed))
                 {
                     return new RunResult(RunOutcome.Held, 0, 0, []) { Held = changes };
+                }
+            }
+            else
+            {
+                large = new LargeChangeCheck(store, linkId, _time);
+                var baseline = store.GetBaseline(linkId);
+                large.Look(baseline, plan.Skipped, PlannedChanges.Of(plan, original, baseline));
+                if (!large.MayGoAhead(agreed))
+                {
+                    return new RunResult(RunOutcome.Held, 0, 0, []) { Large = large.Large };
                 }
             }
 
@@ -171,6 +188,8 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                     // Nothing is lost, and the next run tries again.
                 }
             }
+
+            large?.End();
 
             void CarryOut(IEnumerable<PlanAction> actions)
             {
@@ -271,7 +290,7 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                         var copy = mover.CopyFile(
                             originalRoot, backupRoot, action.Path, action.Kind == ActionKind.Replace ? rule : null, cancellationToken,
                             action.Target);
-                        agreed = new(action.Path, false, copy.Size, copy.OriginalModifiedUtc, copy.Size, copy.CopyModifiedUtc, copy.Hash);
+                        agreed = EntryOf(Side.B, action.Path, copy);
                         _ = action.Kind == ActionKind.Replace ? replaced++ : copied++;
                         break;
                 }
@@ -294,6 +313,7 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                 store.SaveBaseline(linkId, [agreed]);
             }
 
+            large?.Count(Side.A, action.Path);
             return null;
         }
     }
@@ -301,6 +321,7 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
     /// <summary>Brings both sides to the same state, compared with the one they last agreed on (R-SYN-001, R-SYN-002, R-SYN-003).</summary>
     /// <param name="rule">How files that are replaced or removed are set aside, on either side.</param>
     /// <param name="match">Until the first match is completed nothing is removed (R-SYN-002).</param>
+    /// <param name="agreed">The large changes that the user has agreed to, if any (R-SAF-002.C6).</param>
     /// <param name="noNewFile">Ends the run as well, but the current file is finished first (R-PLC-004.C1).</param>
     /// <remarks>
     /// It can end after any step: the baseline follows each step, and the next run plans from what it finds. What
@@ -308,9 +329,10 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
     /// </remarks>
     public RunResult RunSync(
         string rootA, string rootB, IStore store, Guid linkId, SetAsideRule rule, SyncMatch match,
-        IProgress<RunProgress>? progress, CancellationToken cancellationToken, CancellationToken noNewFile = default)
+        IReadOnlyList<LargeChange>? agreed, IProgress<RunProgress>? progress, CancellationToken cancellationToken, CancellationToken noNewFile = default)
     {
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, noNewFile);
+        LargeChangeCheck? large = null;
         int copied = 0, replaced = 0, removed = 0;
         List<SkippedPath> skipped = [];
         List<SyncQuestion> questions = [];
@@ -340,7 +362,16 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
 
             StopIfGone(rootA, rootB);
             var plan = SyncPlanner.Plan(a, b, first is null ? baseline : [], LargestOn(rootA), LargestOn(rootB), first);
-            if (first is not null)
+            if (first is null)
+            {
+                large = new LargeChangeCheck(store, linkId, _time);
+                large.Look(baseline, plan.Skipped, PlannedChanges.Of(plan, Side.A, a), PlannedChanges.Of(plan, Side.B, b));
+                if (!large.MayGoAhead(agreed))
+                {
+                    return new RunResult(RunOutcome.Held, 0, 0, []) { Large = large.Large };
+                }
+            }
+            else
             {
                 if (match.Answer is null && HoldsFiles(a) && HoldsFiles(b))
                 {
@@ -416,6 +447,8 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                 store.SaveBaseline(linkId, [Completed]);
                 match.SetDone(true);
             }
+
+            large?.End();
         }
         catch (OperationCanceledException)
         {
@@ -506,6 +539,7 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                 store.SaveBaseline(linkId, [agreed]);
             }
 
+            large?.Count(step.Target == Side.A ? Side.B : Side.A, step.Path);
             return null;
         }
 
@@ -514,9 +548,7 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
             var (from, to) = step.Target == Side.A ? (rootB, rootA) : (rootA, rootB);
             var copy = mover.CopyFile(from, to, step.Path, step.Old is null ? null : rule, cancellationToken, step.TargetPath);
             _ = step.Old is null ? copied++ : replaced++;
-            return step.Target == Side.B
-                ? new(step.Path, false, copy.Size, copy.OriginalModifiedUtc, copy.Size, copy.CopyModifiedUtc, copy.Hash)
-                : new(step.Path, false, copy.Size, copy.CopyModifiedUtc, copy.Size, copy.OriginalModifiedUtc, copy.Hash);
+            return EntryOf(step.Target, step.Path, copy);
         }
 
         // Side B's version gets its new name on both sides before anything takes its place.
@@ -546,6 +578,11 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
 
     /// <summary>What the baseline of a link holds, besides its paths, once the first match is completed.</summary>
     private static BaselineEntry Completed { get; } = SyncPlanner.FolderEntry("");
+
+    /// <summary>What both sides hold after a copy to <paramref name="target"/>.</summary>
+    private static BaselineEntry EntryOf(Side target, string path, CopiedFile copy) => target == Side.B
+        ? new(path, false, copy.Size, copy.OriginalModifiedUtc, copy.Size, copy.CopyModifiedUtc, copy.Hash)
+        : new(path, false, copy.Size, copy.CopyModifiedUtc, copy.Size, copy.OriginalModifiedUtc, copy.Hash);
 
     private static bool HoldsFiles(ScanResult side) => side.Skipped.Count > 0 || side.Entries.Any(e => !e.IsFolder);
 

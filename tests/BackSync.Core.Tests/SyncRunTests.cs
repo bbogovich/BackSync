@@ -20,8 +20,9 @@ public sealed class SyncRunTests : IDisposable
 
     public void Dispose() => _store.Dispose();
 
-    private RunResult Run(IProgress<RunProgress>? progress = null, IDriveRoom? room = null) =>
-        new SyncEngine(_places, _places, room ?? new FakeRoom()).RunSync(A, B, _store, _link, Rule, Matches.Done, progress, default);
+    private RunResult Run(
+        IProgress<RunProgress>? progress = null, IDriveRoom? room = null, IReadOnlyList<LargeChange>? agreed = null) =>
+        new SyncEngine(_places, _places, room ?? new FakeRoom()).RunSync(A, B, _store, _link, Rule, Matches.Done, agreed, progress, default);
 
     private SyncPlan Plan() => SyncPlanner.Plan(_places.Scan(A, default), _places.Scan(B, default), _store.GetBaseline(_link));
 
@@ -205,8 +206,14 @@ public sealed class SyncRunTests : IDisposable
 
             _places.Aside.Clear();
             var before = Versions();
+            var both = _places.Describe(A) + _places.Describe(B);
 
             var result = Run();
+            if (result.Outcome == RunOutcome.Held)
+            {
+                Assert.Equal(both, _places.Describe(A) + _places.Describe(B)); // R-SAF-002.C4
+                result = Run(agreed: result.Large);
+            }
 
             var kept = _places.Aside.Select(f => (f.Root, f.Path.ToUpperInvariant(), f.File)).ToHashSet();
             Assert.All(before.Except(Versions()), lost => Assert.Contains(lost, kept));

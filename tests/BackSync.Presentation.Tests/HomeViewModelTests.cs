@@ -16,13 +16,14 @@ public partial class HomeViewModelTests
     private static HomeViewModel Model(
         OneRun run, BackupFacts? backup = null, TimeProvider? time = null, string? notice = null,
         Action<IReadOnlyList<SetAsideFile>>? makeRoom = null, Action<HeldChanges>? agree = null,
-        Action<string>? signIn = null)
+        Action<string>? signIn = null, Action<LargeChange>? agreeLarge = null, Func<LargeChange, RunResult>? putBack = null)
     {
         time ??= new FakeTime(Now);
         backup ??= new BackupFacts(time);
         return WithoutContext(() => new HomeViewModel(
             backup.Record(run), look => [backup.Read(look)], "/original", "/backup", time, notice, _ => backup.Reminded(),
-            makeRoom is null ? null : (_, files) => makeRoom(files), agree is null ? null : (_, held) => agree(held), signIn));
+            makeRoom is null ? null : (_, files) => makeRoom(files), agree is null ? null : (_, held) => agree(held), signIn,
+            large: new((_, change) => agreeLarge?.Invoke(change), (_, change, _) => putBack?.Invoke(change) ?? Clean)));
     }
 
     /// <summary>The test's own context would show changes later, on another thread; without one they are shown at once.</summary>
@@ -677,6 +678,12 @@ public partial class HomeViewModelTests
 
         public Action? Looking { get; set; }
 
+        /// <summary>What the last run was held for.</summary>
+        public LargeChange? Large { get; set; }
+
+        /// <summary>It was held before a restart, and nobody has looked yet.</summary>
+        public bool IsLargeBefore { get; init; }
+
         public DestinationFacts Read(bool look)
         {
             if (look)
@@ -685,7 +692,8 @@ public partial class HomeViewModelTests
                 Facts = Facts with { Away = Leaves ?? Facts.Away };
             }
 
-            return new(Id, folder, Facts);
+            var isHeld = Facts.LastRun?.Outcome == RunOutcome.Held && Large is not null;
+            return new(Id, folder, Facts) { IsLargeHeld = isHeld || IsLargeBefore, Large = isHeld ? Large : null };
         }
 
         public void Reminded() => Facts = Facts with { LastRemindedUtc = time.GetUtcNow().UtcDateTime };
@@ -713,6 +721,7 @@ public partial class HomeViewModelTests
                 return new(Id, folder, null, e);
             }
 
+            Large = result.Large is [var large, ..] ? large : null;
             Facts = result.Outcome == RunOutcome.NotStarted ? Facts with { Away = result.Away } : Facts with
             {
                 Away = [],

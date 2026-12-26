@@ -32,6 +32,7 @@ public partial class App : Application
     private MainWindow? _window;
     private TrayIcon? _icon;
     private StopDialog? _stopDialog;
+    private LargeChangeDialog? _changeDialog;
     private DeviceNotices? _notices;
     private HwndSource? _messages;
     private PlaceWatcher? _watcher;
@@ -69,6 +70,7 @@ public partial class App : Application
         _windowHandle = new WindowInteropHelper(_window).EnsureHandle();
         _icon = new TrayIcon(_home, _places, _window.BringToFront, AskToStop);
         notifier.Opened += (_, e) => Open(e);
+        _home.QuestionOpened += (_, e) => AskAboutChange(e);
         _instance.Listen(() => Dispatcher.BeginInvoke(_window.BringToFront));
         _window.BringToFront();
 
@@ -204,6 +206,10 @@ public partial class App : Application
         else
         {
             _window!.BringToFront(); // the message of the backup is there, with its answer
+            if (notification is { Kind: NotificationKind.Question, About: Guid link })
+            {
+                _home!.OpenQuestion(link);
+            }
         }
     }
 
@@ -235,7 +241,7 @@ public partial class App : Application
                 var work = new DriveWork(_drives, removal, TimeProvider.System);
                 stored = new StoredBackup(
                     _store, places, work, mover, mover.SetAside,
-                    new SyncEngine(new FolderScanner(new WindowsFolderLister()), mover, room),
+                    new SyncEngine(new FolderScanner(new WindowsFolderLister()), mover, room, TimeProvider.System),
                     TimeProvider.System, Texts.TaskName, original, backup);
                 Watch(places, partitions, probe, removal);
                 _places = new PlacesViewModel(
@@ -266,7 +272,26 @@ public partial class App : Application
             Run, Facts, stored.OriginalFolder, backup, notice: notice,
             reminded: link => Try("Remembering the reminder", () => stored.Reminded(link)),
             makeRoom: (link, files) => Try("Deleting files that were set aside to make room", () => stored.MakeRoom(link, files)),
-            agree: stored.Agree, signIn: SignIn, notifier: notifier);
+            agree: stored.Agree, signIn: SignIn, notifier: notifier, large: new(stored.Agree, PutBack));
+
+        RunResult PutBack(Guid link, LargeChange change, CancellationToken cancel)
+        {
+            try
+            {
+                var result = stored.PutBack(link, change, cancel);
+                foreach (var left in result.Skipped)
+                {
+                    _log.Write($"Not put back: {left.Reason}, {left.Path}");
+                }
+
+                return result;
+            }
+            catch (Exception e)
+            {
+                _log.Write("Putting files back failed.", e);
+                throw;
+            }
+        }
 
         void DeleteExpired() => Try("Deleting old files that were set aside", stored.DeleteExpired);
 
@@ -506,6 +531,25 @@ public partial class App : Application
         }
 
         return dialog.ShowDialog() == true;
+    }
+
+    /// <summary>Asks about a large change. Whatever closes the dialog, only its two answers change anything (R-SAF-002.C4).</summary>
+    private void AskAboutChange(LargeChangeViewModel change)
+    {
+        if (_changeDialog is not null)
+        {
+            _changeDialog.Activate(); // a notification can be clicked while the question is open
+            return;
+        }
+
+        _changeDialog = new LargeChangeDialog(change);
+        var isAnswered = Ask(_changeDialog);
+        var putsBack = _changeDialog.PutsBack;
+        _changeDialog = null;
+        if (isAnswered)
+        {
+            _ = putsBack ? change.PutBackAsync() : change.ProceedAsync();
+        }
     }
 
     private void AskToStop()

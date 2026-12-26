@@ -34,6 +34,9 @@ internal static class Paths
     /// <summary>The last name in the path.</summary>
     public static string NameOf(string path) => path[(path.LastIndexOf('/') + 1)..];
 
+    /// <summary>The path of the folder that holds it; empty for what is in the place itself.</summary>
+    public static string FolderOf(string path) => path[..Math.Max(0, path.LastIndexOf('/'))];
+
     /// <summary>The path of another name in the same folder.</summary>
     public static string Beside(string path, string name) => path[..(path.LastIndexOf('/') + 1)] + name;
 

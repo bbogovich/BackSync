@@ -21,7 +21,7 @@ public sealed class FirstMatchTests : IDisposable
 
     private RunResult Run(MatchAnswer? answer = null, string name = "NAS", FakeRoom? room = null, CancellationToken stop = default) =>
         new SyncEngine(_places, _places, room ?? new FakeRoom()).RunSync(
-            A, B, _store, _link, Rule, new SyncMatch(_isDone, name, answer, done => _isDone = done), null, stop);
+            A, B, _store, _link, Rule, new SyncMatch(_isDone, name, answer, done => _isDone = done), null, null, stop);
 
     /// <summary>Asks, checks that nothing was changed for it, and gives the choice.</summary>
     private RunResult Match(MatchChoice choice, string name = "NAS")
@@ -354,7 +354,7 @@ public sealed class FirstMatchTests : IDisposable
 
         new SyncEngine(_places, _places, new FakeRoom()).RunSync(
             A, B, _store, _link, Rule with { KeepDays = 0 },
-            new SyncMatch(false, "NAS", new MatchAnswer(MatchChoice.First, shown), _ => { }), null, default);
+            new SyncMatch(false, "NAS", new MatchAnswer(MatchChoice.First, shown), _ => { }), null, null, default);
 
         Assert.Equal(30, Assert.Single(_places.Rules)!.KeepDays);
     }

@@ -52,7 +52,10 @@
                 </Border.Style>
                 <DockPanel>
                     <Image Width="24" Height="24" Margin="0,0,8,0" VerticalAlignment="Top" Source="Assets/attention.png" />
-                    <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" />
+                        <Button Content="{Binding QuestionText}" Command="{Binding OpenQuestionCommand}" Style="{StaticResource OptionalButton}" />
+                    </StackPanel>
                 </DockPanel>
             </Border>
 
@@ -143,18 +146,7 @@
 
                                     <!-- shown with the message that asks (R-CPY-002.C5, R-BAK-001.C7); never the default button -->
                                     <Button Content="{Binding AnswerText}" Command="{Binding AnswerCommand}"
-                                            AutomationProperties.HelpText="{Binding Folder}"
-                                            Margin="0,8,0,0" Padding="16,6" HorizontalAlignment="Left">
-                                        <Button.Style>
-                                            <Style TargetType="Button">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding AnswerText}" Value="{x:Null}">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Button.Style>
-                                    </Button>
+                                            AutomationProperties.HelpText="{Binding Folder}" Style="{StaticResource OptionalButton}" />
                                 </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

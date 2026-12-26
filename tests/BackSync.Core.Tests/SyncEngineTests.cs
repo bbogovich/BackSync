@@ -18,11 +18,11 @@ public sealed class SyncEngineTests : IDisposable
 
     public void Dispose() => _store.Dispose();
 
-    private RunResult Run(CancellationToken cancellationToken = default) =>
-        new SyncEngine(_places, _places, new FakeRoom()).RunBackup(Original, Backup, _store, Link, Rule, null, null, cancellationToken);
+    private RunResult Run(IReadOnlyList<LargeChange>? agreed = null, CancellationToken cancellationToken = default) =>
+        new SyncEngine(_places, _places, new FakeRoom()).RunBackup(Original, Backup, _store, Link, Rule, null, agreed, null, cancellationToken);
 
     private RunResult RunFirst(HeldChanges? agreed = null) => new SyncEngine(_places, _places, new FakeRoom()).RunBackup(
-        Original, Backup, _store, Link, Rule, new FirstMatch(agreed, () => _matched++), null, default);
+        Original, Backup, _store, Link, Rule, new FirstMatch(agreed, () => _matched++), null, null, default);
 
     /// <summary>R-BAK-001.TC-2: 1,000 random runs only read the original.</summary>
     [Fact]
@@ -52,7 +52,13 @@ public sealed class SyncEngineTests : IDisposable
             }
 
             var before = _places.Describe(Original);
+            var backup = _places.Describe(Backup);
             var result = Run();
+            if (result.Outcome == RunOutcome.Held)
+            {
+                Assert.Equal((before, backup), (_places.Describe(Original), _places.Describe(Backup)));
+                result = Run(result.Large);
+            }
 
             Assert.Equal(RunOutcome.Complete, result.Outcome);
             Assert.Equal(before, _places.Describe(Original));
@@ -281,7 +287,7 @@ public sealed class SyncEngineTests : IDisposable
             }
         };
 
-        var result = Run(stop.Token);
+        var result = Run(cancellationToken: stop.Token);
 
         Assert.Equal(RunOutcome.Stopped, result.Outcome);
         Assert.Equal(["a"], _places[Backup].Keys);
@@ -294,7 +300,7 @@ public sealed class SyncEngineTests : IDisposable
         _places[Original]["d/a"] = _places[Original]["d/b"] = new("x", Noon);
         var seen = new Recorder();
 
-        new SyncEngine(_places, _places, new FakeRoom()).RunBackup(Original, Backup, _store, Link, Rule, null, seen, default);
+        new SyncEngine(_places, _places, new FakeRoom()).RunBackup(Original, Backup, _store, Link, Rule, null, null, seen, default);
 
         Assert.Equal([new(0, 2), new(1, 2), new(2, 2)], seen.Values);
     }

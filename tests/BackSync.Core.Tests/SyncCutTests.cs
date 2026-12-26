@@ -100,7 +100,7 @@ public sealed class SyncCutTests : IDisposable
         return state;
 
         RunResult Run(IFileMover mover) =>
-            new SyncEngine(new FolderScanner(), mover, new FakeRoom()).RunSync(a, b, store, _link, rule, Matches.Done, null, default);
+            new SyncEngine(new FolderScanner(), mover, new FakeRoom()).RunSync(a, b, store, _link, rule, Matches.Done, null, null, default);
     }
 
     /// <summary>R-SYN-002.C1, C7, V1: a first match that ends anywhere, asks again and ends the same. The task keeps nothing.</summary>
@@ -174,7 +174,7 @@ public sealed class SyncCutTests : IDisposable
             [.. Directory.EnumerateFiles(home, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 }).Select(File.ReadAllText)];
 
         RunResult Run(IFileMover mover, MatchAnswer? answer) => new SyncEngine(new FolderScanner(), mover, new FakeRoom()).RunSync(
-            a, b, store, _link, Rule with { KeepDays = 0 }, new SyncMatch(isDone, "NAS", answer, SetDone), null, default);
+            a, b, store, _link, Rule with { KeepDays = 0 }, new SyncMatch(isDone, "NAS", answer, SetDone), null, null, default);
 
         void SetDone(bool done)
         {
@@ -210,7 +210,7 @@ public sealed class SyncCutTests : IDisposable
         using var stop = new CancellationTokenSource();
         var started = new TaskCompletionSource();
         var run = Task.Run(() => new SyncEngine(new FolderScanner(), new FileMover(), new FakeRoom())
-            .RunSync(a, b, store, _link, Rule, Matches.Done, new Started(started), stop.Token));
+            .RunSync(a, b, store, _link, Rule, Matches.Done, null, new Started(started), stop.Token));
         await Task.WhenAny(started.Task, run);
         await Task.Delay(100);
         Assert.False(run.IsCompleted);

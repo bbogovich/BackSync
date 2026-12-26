@@ -24,8 +24,8 @@ public sealed class LostPlaceTests : IDisposable
     {
         var engine = new SyncEngine(_places, _places, new FakeRoom());
         return twoWay
-            ? engine.RunSync(A, B, _store, _link, Rule, Matches.Done, progress, default)
-            : engine.RunBackup(A, B, _store, _link, Rule, null, progress, default);
+            ? engine.RunSync(A, B, _store, _link, Rule, Matches.Done, null, progress, default)
+            : engine.RunBackup(A, B, _store, _link, Rule, null, null, progress, default);
     }
 
     [Theory]

@@ -178,6 +178,7 @@ public sealed partial class StoredBackupTests : TempFolder
         using var store = Open();
         _ = Create(store, Original, Backup);
         File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
+        File.WriteAllText(Path.Combine(Original, "b.txt"), "b");
         File.WriteAllText(Path.Combine(Backup, "extra.txt"), "extra");
         var mover = new FileMover();
         var backup = Create(store, Original, Backup, mover: mover);
@@ -199,11 +200,11 @@ public sealed partial class StoredBackupTests : TempFolder
         Assert.True(store.GetTasks()[0].Links[0].Matched);
         Assert.Equal("extra.txt", Assert.Single(mover.SetAside.List(Backup)).Path);
 
-        // From now on the backup follows the original without asking.
+        // From now on the backup follows the original without asking, unless a change is unusually large.
         File.Delete(Path.Combine(Original, "a.txt"));
         Assert.Equal(1, Create(store, Original, Backup, mover: mover).RunOne(null, CancellationToken.None).Removed);
         Assert.Equal(2, mover.SetAside.List(Backup).Count);
-        Assert.Empty(store.GetBaseline(store.GetTasks()[0].Links[0].Id));
+        Assert.Equal("b.txt", Assert.Single(store.GetBaseline(store.GetTasks()[0].Links[0].Id)).Path);
     }
 
     /// <summary>R-CPY-002.TC-2 (C3): old files go once a day, and only while the place is present.</summary>
@@ -580,7 +581,7 @@ public sealed partial class StoredBackupTests : TempFolder
         var places = new PlaceRegistry(store, new PlaceFolders(), mover, new NoLetters(), drives, time);
         var work = new DriveWork(drives, removal ?? new Removal(), time);
         return (new(
-            store, places, work, mover, mover.SetAside, new SyncEngine(scanner ?? new FolderScanner(), mover, room ?? new Room(() => null)),
+            store, places, work, mover, mover.SetAside, new SyncEngine(scanner ?? new FolderScanner(), mover, room ?? new Room(() => null), time),
             time, "First backup", original, backup), work, drives);
     }
 

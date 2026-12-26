@@ -29,8 +29,8 @@ public sealed class NamesAndSizesTests : IDisposable
     private static MemoryPlaces.StoredFile File(string contents = "1", int hours = 0, long? size = null) => new(contents, Noon.AddHours(hours), size);
 
     private RunResult Run(bool isSync) => isSync
-        ? Engine().RunSync(A, B, _store, _link, Rule, Matches.Done, null, default)
-        : Engine().RunBackup(A, B, _store, _link, Rule, null, null, default);
+        ? Engine().RunSync(A, B, _store, _link, Rule, Matches.Done, null, null, default)
+        : Engine().RunBackup(A, B, _store, _link, Rule, null, null, null, default);
 
     private SyncEngine Engine() => new(_places, _places, new FakeRoom(format: folder => folder == B ? _format : "NTFS"));
 
@@ -150,12 +150,13 @@ public sealed class NamesAndSizesTests : IDisposable
     public void ANameThatTheDestinationHasIsNoProblem(bool isSync)
     {
         _places[A]["etc."] = _places[B]["etc."] = File();
+        _places[A]["other"] = _places[B]["other"] = File(); // an empty side would be held (R-SAF-002.C2)
         _ = Run(isSync);
         _places[A]["etc."] = File("22", 1);
         Assert.Equal((RunOutcome.Complete, 1), (Run(isSync).Outcome, _places.Aside.Count));
 
         _places[A].Remove("etc.");
-        Assert.Equal((RunOutcome.Complete, 0), (Run(isSync).Outcome, _places[B].Count));
+        Assert.Equal((RunOutcome.Complete, "other"), (Run(isSync).Outcome, Assert.Single(_places[B]).Key));
     }
 
     /// <summary>TC-1 (C4, V1): one file, at each run.</summary>

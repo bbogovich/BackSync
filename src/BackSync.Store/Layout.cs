@@ -112,5 +112,26 @@ internal static class Layout
 
         // The key is in Unicode form C as well since R-CPY-003.C4. Two names that are one now become one entry.
         "UPDATE OR REPLACE baseline SET path_key = path_key_of(path) WHERE path_key <> path_key_of(path);",
+
+        // Large changes (R-SAF-002): what runs have removed or replaced lately, and what waits for the user. The side is
+        // the one on which the change arose.
+        """
+        CREATE TABLE recent_change (
+            link_id TEXT NOT NULL REFERENCES link (id) ON DELETE CASCADE,
+            arose TEXT NOT NULL,
+            path_key TEXT NOT NULL,
+            path TEXT NOT NULL,
+            changed INTEGER NOT NULL,
+            PRIMARY KEY (link_id, arose, path_key)
+        ) STRICT, WITHOUT ROWID;
+
+        CREATE TABLE waiting_change (
+            link_id TEXT NOT NULL REFERENCES link (id) ON DELETE CASCADE,
+            arose TEXT NOT NULL,
+            path_key TEXT NOT NULL,
+            path TEXT NOT NULL,
+            PRIMARY KEY (link_id, arose, path_key)
+        ) STRICT, WITHOUT ROWID;
+        """,
     ];
 }

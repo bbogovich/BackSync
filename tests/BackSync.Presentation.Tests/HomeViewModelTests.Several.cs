@@ -7,7 +7,7 @@ namespace BackSync.Presentation.Tests;
 public partial class HomeViewModelTests
 {
     private static HomeViewModel Several(
-        FakeTime time, BackupFacts[] backups, OneRun[] runs, Action<Guid, HeldChanges>? agree = null)
+        FakeTime time, BackupFacts[] backups, OneRun[] runs, Action<Guid, HeldChanges>? agree = null, LargeChangeAnswers? large = null)
     {
         return WithoutContext(() => new HomeViewModel(
             (progress, cancel, ended) =>
@@ -22,7 +22,7 @@ public partial class HomeViewModelTests
                 return all;
             },
             look => [.. backups.Select(b => b.Read(look))], "/original", "/backup", time, null,
-            id => backups.Single(b => b.Id == id).Reminded(), null, agree));
+            id => backups.Single(b => b.Id == id).Reminded(), null, agree, large: large));
     }
 
     private static BackupFacts Drive(FakeTime time, string folder, int daysAgo)

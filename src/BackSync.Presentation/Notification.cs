@@ -26,8 +26,9 @@ public sealed record Notification(NotificationKind Kind, string Title, string Te
     internal const int LongestText = 255;
 
     /// <summary>All questions of one run together (C3), or null when there are none.</summary>
-    /// <param name="held">The backups whose first run waits for an answer.</param>
-    public static Notification? ForQuestions(IReadOnlyList<SyncQuestion> questions, IReadOnlyList<DestinationRun> held)
+    /// <param name="held">The backups that wait for an answer, for their first run or a large change.</param>
+    /// <param name="original">The folder where a large change arose.</param>
+    public static Notification? ForQuestions(IReadOnlyList<SyncQuestion> questions, IReadOnlyList<DestinationRun> held, string original = "")
     {
         if (questions.Count + held.Count == 0)
         {
@@ -39,6 +40,13 @@ public sealed record Notification(NotificationKind Kind, string Title, string Te
         if (questions.Count + held.Count > 1)
         {
             return ForMany(questions.Count + held.Count, first, about);
+        }
+
+        if (held is [{ Result.Large: [var change, ..] }])
+        {
+            var what = change.Changed == 0 ? Texts.NotifyLargeGone : change.Gone == 0 ? Texts.NotifyLargeChanged : Texts.NotifyLargeBoth;
+            var files = LargeChangeViewModel.FilesOf(change.Files.Count);
+            return Of(NotificationKind.Question, Texts.NotifyHeldTitle, what.Replace("{1}", files, StringComparison.Ordinal), original, about);
         }
 
         var (title, text) = questions.Count == 0 ? (Texts.NotifyHeldTitle, Texts.NotifyHeld)

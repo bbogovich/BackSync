@@ -51,6 +51,9 @@ public sealed class Notifier : IDisposable
         }
     }
 
+    /// <summary>It was answered: when it comes up again it is a new question, and is told at once.</summary>
+    public void Forget(object key) => _told.Remove(key);
+
     /// <summary>The notification that is shown was clicked.</summary>
     public void Click()
     {

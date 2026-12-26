@@ -14,6 +14,7 @@ public sealed class BackupLine : INotifyPropertyChanged
     private bool _hasBroken;
     private bool _wasAway;
     private Action? _agree;
+    private bool _hasPutBack;
 
     internal BackupLine(HomeViewModel home, Guid id, string folder)
     {
@@ -41,14 +42,14 @@ public sealed class BackupLine : INotifyPropertyChanged
     /// <summary>
     /// What the button under the message does, or null when there is nothing to answer: it deletes files set aside
     /// (R-CPY-002.C5), replaces and removes files of the backup folder on the first run (R-BAK-001.C7), or opens the
-    /// sign-in of Windows (R-PLC-003.C6).
+    /// sign-in of Windows (R-PLC-003.C6). Of a large change it opens the question (R-SAF-002).
     /// </summary>
     public string? AnswerText { get; private set; }
 
     public ICommand AnswerCommand => _answer;
 
     /// <summary>The link, or empty while the folders could not be set up.</summary>
-    internal Guid Id { get; }
+    public Guid Id { get; }
 
     /// <summary>What is shown is worked out from; null when it cannot be read.</summary>
     internal LinkFacts? Facts { get; private set; }
@@ -59,8 +60,31 @@ public sealed class BackupLine : INotifyPropertyChanged
     /// <summary>What the attention bar says while the backup is late, otherwise null.</summary>
     internal string? LateNotice { get; private set; }
 
-    /// <summary>Does what the button under the message says, then runs the backup.</summary>
-    public Task AnswerAsync() => _answer.CanExecute(null) ? _home.RunAsync(_agree) : Task.CompletedTask;
+    /// <summary>What a run would remove or replace, while that waits for the user and can be answered.</summary>
+    internal LargeChange? Large { get; private set; }
+
+    /// <summary>What the attention bar says about it, otherwise null.</summary>
+    internal string? LargeNotice => Large is null ? null
+        : $"{LargeChangeViewModel.WhatOf(Large, _home.OriginalFolder)} {Texts.Format(Texts.LargeStillThere, Folder)}";
+
+    /// <summary>
+    /// Does what the button under the message says, then runs the backup. A question about a large change is only opened.
+    /// </summary>
+    public Task AnswerAsync()
+    {
+        if (!_answer.CanExecute(null))
+        {
+            return Task.CompletedTask;
+        }
+
+        return _home.OpenQuestion(Id) ? Task.CompletedTask : _home.RunAsync(_agree);
+    }
+
+    /// <summary>A run starts.</summary>
+    internal void Begin() => (HasEnded, _hasPutBack) = (false, false);
+
+    /// <summary>The run that starts puts files back first; what is left then could not be put back.</summary>
+    internal void PutsBack() => _hasPutBack = true;
 
     internal void Take(DestinationFacts? facts)
     {
@@ -100,6 +124,7 @@ public sealed class BackupLine : INotifyPropertyChanged
         StatusText = Status == LinkStatus.Working ? _home.Progress : TextOf(Status, facts);
 
         // While it waits for its turn there is nothing to do about the run before.
+        Large = null;
         (Message, AnswerText, _agree) = !_home.HasRun || (_home.IsRunning && !HasEnded) ? default : Explain(facts);
         LateNotice = facts is not null && !facts.IsPaused && LinkHealth.IsLate(facts, _home.Now)
             ? LateText(facts, _home.OriginalFolder, Folder) : null;
@@ -156,6 +181,7 @@ public sealed class BackupLine : INotifyPropertyChanged
             (RunOutcome.Complete, _) => default,
             (RunOutcome.CompleteWithSkips, { Skipped.Count: > 0 } result) => (Explain(result.Skipped), null, null),
             (RunOutcome.CompleteWithSkips, _) => (Texts.MessageSkippedBefore.With(Folder), null, null),
+            (RunOutcome.Held, _) when _known!.IsLargeHeld => ExplainLarge(_known.Large),
             (RunOutcome.Held, { Held: { } held }) => ExplainHeld(held),
             (RunOutcome.Held, _) => (Texts.MessageHeldBefore.With(Folder), null, null),
             (RunOutcome.Failed, { MissingBytes: > 0 } result) => ExplainNoRoom(result),
@@ -274,6 +300,25 @@ public sealed class BackupLine : INotifyPropertyChanged
         var files = result.Offer.Count == 1 ? Texts.MakeRoomFilesOne : Texts.Format(Texts.MakeRoomFilesMany, result.Offer.Count);
         message += " " + Texts.Format(Texts.MakeRoomOffer, files, SizeText.Of(result.Offer.Sum(f => f.Size)));
         return (message, Texts.Format(Texts.MakeRoomButton, files), () => delete(Id, result.Offer));
+    }
+
+    /// <param name="change">Null after a restart, until BackSync has looked.</param>
+    private (string? Message, string? AnswerText, Action? Agree) ExplainLarge(LargeChange? change)
+    {
+        if (change is null || _home.Large is null)
+        {
+            return (Texts.MessageLargeBefore.With(_home.OriginalFolder), null, null);
+        }
+
+        Large = change;
+        var message = Texts.MessageLarge.With(LargeChangeViewModel.WhatOf(change, _home.OriginalFolder), Folder);
+        if (_hasPutBack)
+        {
+            var files = LargeChangeViewModel.FilesOf(change.Files.Count);
+            message = $"{Texts.MessageNotPutBack.With(files, change.Files[0].Old.Path)}\n\n{message}";
+        }
+
+        return (message, Texts.LargeOpen, null);
     }
 
     private (string? Message, string? AnswerText, Action? Agree) ExplainHeld(HeldChanges held)

@@ -19,6 +19,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     private readonly TimeProvider _time;
     private readonly string? _storeNotice;
     private readonly RelayCommand _update;
+    private readonly RelayCommand _openQuestion;
     private readonly InUseRetries _retries;
     private readonly CancellationTokenSource _stop = new();
     private readonly SynchronizationContext? _context = SynchronizationContext.Current;
@@ -41,6 +42,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     /// <param name="agree">Told when the user agrees to what a held run asked about; without it that is not offered.</param>
     /// <param name="signIn">Lets the user sign in to the computer of a folder; without it that is not offered.</param>
     /// <param name="notifier">Tells the user beside the clock; one of its own without it.</param>
+    /// <param name="large">Carries out the answers about a large change; without it they are not offered.</param>
     public HomeViewModel(
         BackupRun? run,
         Func<bool, IReadOnlyList<DestinationFacts>>? facts,
@@ -52,7 +54,8 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         Action<Guid, IReadOnlyList<SetAsideFile>>? makeRoom = null,
         Action<Guid, HeldChanges>? agree = null,
         Action<string>? signIn = null,
-        Notifier? notifier = null)
+        Notifier? notifier = null,
+        LargeChangeAnswers? large = null)
     {
         _run = run;
         _read = facts;
@@ -64,6 +67,8 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         DeleteKept = makeRoom;
         AgreeTo = agree;
         SignIn = signIn;
+        Large = large;
+        _openQuestion = new RelayCommand(() => OpenQuestion(), () => QuestionText is not null && CanRun);
         _update = new RelayCommand(() => _ = UpdateAsync(), () => CanRun);
         _retries = new InUseRetries(_time, () => Post(() => _ = RunAsync(null, isRetry: true)));
         Backups = [new BackupLine(this, Guid.Empty, backupFolder)];
@@ -72,6 +77,9 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>A question about a large change is to be shown (DLG-SAFE-02).</summary>
+    public event EventHandler<LargeChangeViewModel>? QuestionOpened;
 
     /// <summary>
     /// Told when a backup is late, at most once a day for each, and what a run ended with, if that is on the list of
@@ -96,6 +104,9 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>The text of the attention bar (SCR-HOME-01.E1), or null when there is none.</summary>
     public string? Notice { get; private set; }
 
+    /// <summary>What the button of the attention bar says, or null when no large change waits.</summary>
+    public string? QuestionText { get; private set; }
+
     public bool IsRunning { get; private set; }
 
     public int ProgressPercent { get; private set; }
@@ -110,11 +121,16 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 
     public ICommand UpdateCommand => _update;
 
+    /// <summary>Opens the question of the first backup that has one.</summary>
+    public ICommand OpenQuestionCommand => _openQuestion;
+
     internal Action<Guid, IReadOnlyList<SetAsideFile>>? DeleteKept { get; }
 
     internal Action<Guid, HeldChanges>? AgreeTo { get; }
 
     internal Action<string>? SignIn { get; }
+
+    internal LargeChangeAnswers? Large { get; }
 
     /// <summary>Whether BackSync can work at all.</summary>
     internal bool HasRun => _run is not null;
@@ -148,6 +164,41 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>Runs the backup, unless it is running or the app is ending.</summary>
     public Task UpdateAsync() => RunAsync(null);
+
+    /// <summary>Shows the question about a large change of this backup, or of the first that has one.</summary>
+    /// <returns>Whether there was one that can be answered now.</returns>
+    public bool OpenQuestion(Guid? link = null)
+    {
+        if (Backups.FirstOrDefault(b => b.Large is not null && (link is null || b.Id == link)) is not { Large: { } change } line
+            || Large is not { } answers || !CanRun)
+        {
+            return false;
+        }
+
+        QuestionOpened?.Invoke(this, new LargeChangeViewModel(
+            OriginalFolder, line.Folder, change,
+            () => AnswerAsync(line, () => answers.Agree(line.Id, change)),
+            () => AnswerAsync(line, () =>
+            {
+                line.PutsBack();
+                _ = answers.PutBack(line.Id, change, _stop.Token);
+            })));
+        return true;
+    }
+
+    /// <summary>A run may have started since the question was opened: the answer waits for its end.</summary>
+    private async Task AnswerAsync(BackupLine line, Action answer)
+    {
+        while (IsRunning && _running is { } running)
+        {
+            await running;
+        }
+
+        Notifier.Forget(LargeKey(line.Id));
+        await RunAsync(answer);
+    }
+
+    private static object LargeKey(Guid link) => (link, "large change");
 
     /// <summary>
     /// Stops the run, allows no other, and waits until an unfinished copy is discarded.
@@ -268,7 +319,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         _progress = null;
         foreach (var line in Backups)
         {
-            line.HasEnded = false;
+            line.Begin();
         }
 
         Show();
@@ -328,9 +379,14 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         var ended = runs ?? [];
         var asked = ended.SelectMany(r => (r.Result?.Questions ?? []).Select(q => (r.LinkId, Question: q))).ToList();
         var held = ended.Where(r => r.Result?.Outcome == RunOutcome.Held).ToList();
-        if (Notification.ForQuestions([.. asked.Select(a => a.Question)], held) is { } questions)
+        if (Notification.ForQuestions([.. asked.Select(a => a.Question)], held, OriginalFolder) is { } questions)
         {
-            Notifier.Tell(questions, [.. asked.Select(a => (a.LinkId, a.Question.Path)), .. held.Select(r => (r.LinkId, ""))]);
+            Notifier.Tell(
+                questions,
+                [
+                    .. asked.Select(a => (a.LinkId, a.Question.Path)),
+                    .. held.Select(r => r.Result!.Large.Count > 0 ? LargeKey(r.LinkId) : (r.LinkId, "")),
+                ]);
         }
 
         foreach (var line in Backups)
@@ -387,8 +443,10 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
             : LinkHealth.Overall(Backups.Select(b => b.Facts!), Now) ?? LinkStatus.Problem;
         ProgressPercent = _progress is { } p && IsRunning ? (int)(100L * p.Done / p.Total) : 0;
         ProgressText = IsRunning && Status != LinkStatus.Working ? Progress : null;
-        string?[] notices = [_storeNotice, .. Backups.Select(b => b.LateNotice)];
+        string?[] notices = [_storeNotice, .. Backups.Select(b => b.LargeNotice), .. Backups.Select(b => b.LateNotice)];
         Notice = notices.Any(n => n is not null) ? string.Join("\n\n", notices.Where(n => n is not null)) : null;
+
+        QuestionText = Backups.Any(b => b.Large is not null) ? Texts.LargeOpen : null;
 
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // every property
         RaiseCanExecuteChanged();
@@ -397,6 +455,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     private void RaiseCanExecuteChanged()
     {
         _update.RaiseCanExecuteChanged();
+        _openQuestion.RaiseCanExecuteChanged();
         foreach (var line in Backups)
         {
             line.RaiseCanExecuteChanged();

@@ -8,5 +8,16 @@
         <s:Double x:Key="TextSize">14</s:Double>
         <s:Double x:Key="DialogTitleSize">20</s:Double>
         <s:Double x:Key="TitleSize">24</s:Double>
+        <!-- a button with an answer that is not always there -->
+        <Style x:Key="OptionalButton" TargetType="Button">
+            <Setter Property="Padding" Value="16,6" />
+            <Setter Property="Margin" Value="0,8,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Style.Triggers>
+                <Trigger Property="Content" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
     </Application.Resources>
 </Application>
