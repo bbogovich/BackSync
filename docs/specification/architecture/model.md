@@ -1,8 +1,8 @@
 ---
 title: "Data model"
-spec_version: 0.3.0
+spec_version: 0.4.4
 status: draft
-updated: 2026-12-25
+updated: 2026-12-26
 page_id: ARCH.2
 ---
 
@@ -56,6 +56,7 @@ erDiagram
     enum kind
     string location
     datetime lastSeen
+    bool hasMarker
   }
   Question {
     guid questionId PK
@@ -104,7 +105,7 @@ erDiagram
 
 #### M-PLC-1 — Place
 
-A folder with an identity. The marker is the file `.backsync/place.json` in the folder.
+A folder with an identity. The marker is the file `.backsync/place.json` in the folder. An original that cannot be written to has none, and is known by its path alone.
 
 **Level.** entity · **Realizes.** F-PLC-1
 
@@ -115,6 +116,7 @@ A folder with an identity. The marker is the file `.backsync/place.json` in the 
 | F3 | kind: enum — computer, network or drive |
 | F4 | location: string — a path for computer and network; for a drive, the path below its root |
 | F5 | lastSeen: datetime · optional — when it was last present |
+| F6 | hasMarker: bool — false for an original that cannot be written to |
 | R1 | drive: → M-DRV-1 (0..1) — for kind drive |
 | I1 | A location MUST NOT contain a drive letter when kind is drive |
 | I2 | A location on a mapped drive letter MUST be stored as the network address when Windows can name it |
@@ -283,6 +285,8 @@ Stored as `checkpoint.json` beside the checkpoint's folder of files.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |

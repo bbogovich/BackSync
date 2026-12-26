@@ -12,7 +12,7 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-DAT-001 | What is stored, and where | 0.2.0 | 0.2.0 | 2026-12-26 | #3 |
 | R-RUN-001 | In the background | 0.2.0 | 0.2.0 | 2026-12-26 | #2 |
 
-## Not started (27)
+## Not started (26)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -25,7 +25,6 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-HLT-001 | Status and lateness | — | 0.2.0 |  |  |
 | R-HLT-002 | History | — | 0.2.0 |  |  |
 | R-HLT-003 | Checking a drive | — | 0.3.0 |  |  |
-| R-PLC-001 | Places and their markers | — | 0.2.0 |  |  |
 | R-PLC-002 | Recognising a drive | — | 0.4.0 |  |  |
 | R-PLC-003 | Noticing arrivals and departures | — | 0.2.0 |  |  |
 | R-PLC-004 | Unplugging safely | — | 0.2.0 |  |  |
@@ -43,3 +42,9 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-SYN-003 | Carrying out a plan | — | 0.2.0 |  |  |
 | R-UI-001 | Setting up a task | — | 0.4.1 |  |  |
 | R-UI-002 | Words, messages and access | — | 0.2.0 |  |  |
+
+## Implemented (1)
+
+| Requirement | Title | Implemented | Specification | Date | Issue |
+|---|---|---|---|---|---|
+| R-PLC-001 | Places and their markers | 0.4.4 | 0.4.4 | 2026-12-26 | #4 |

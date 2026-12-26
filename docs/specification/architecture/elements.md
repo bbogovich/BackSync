@@ -1,6 +1,6 @@
 ---
 title: "Architecture elements"
-spec_version: 0.4.2
+spec_version: 0.4.4
 status: draft
 updated: 2026-12-26
 page_id: ARCH.1
@@ -32,6 +32,7 @@ flowchart LR
   A_HLT_1 -->|"run results"| A_STORE_1
   A_PLACE_1 -->|"connected partitions, device notices…"| A_WIN_1
   A_PLACE_1 -->|"known places and drives"| A_STORE_1
+  A_PLACE_1 -->|"writing the marker, and trying whether…"| A_COPY_1
   A_RUN_1 -->|"runs"| A_CORE_1
   A_RUN_1 -->|"repeating checkpoints"| A_CHK_1
   A_RUN_1 -->|"arrivals and departures"| A_PLACE_1
@@ -122,6 +123,7 @@ Drive letters end here.
 | P2 | provides: events — arrived, left, unsure, locked, sign-in needed |
 | U1 | uses A-WIN-1 — connected partitions, device notices and network probes |
 | U2 | uses A-STORE-1 — known places and drives |
+| U3 | uses A-COPY-1 — writing the marker, and trying whether a folder can be written to |
 | K1 | No other component MUST be given a path that this component has not resolved for the current run |
 
 ---
@@ -209,8 +211,10 @@ WPF, with view models that can be tested without a window.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.4.2 | 2026-12-26 | The Windows layer also provides the single running instance (#2) |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.2 | 2026-12-26 | The Windows layer also provides the single running instance (#2) |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |

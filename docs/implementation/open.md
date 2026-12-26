@@ -7,7 +7,7 @@ code is behind them.
 
 | Now | Until |
 |---|---|
-| One fixed task copies `%USERPROFILE%\BackSync\Original` to `%USERPROFILE%\BackSync\Backup`. Both are BackSync's own folders, so that no other file can be replaced. The original must be made by hand | tasks can be set up |
+| One fixed task copies `%USERPROFILE%\BackSync\Original` to `%USERPROFILE%\BackSync\Backup`. Both are BackSync's own folders, so that no other file can be replaced. Both are made and marked at the first start | tasks can be set up |
 | "Update now" is on the card of Home | the task has its own screen (SCR-TASK-01) |
 | After a start the status is "Not checked since BackSync started" (amber), with the time it was last up to date | the status is worked out again (R-HLT-001); then the words of ST-1 apply |
 | The fixed task is in the store like any other | tasks can be set up; it can then be removed |
@@ -24,13 +24,17 @@ code is behind them.
 - R-DAT-001: C4, C5 and C6 (the copy of the settings on drives, and loading it); they follow once drives are known.
   TC-2 is therefore not tested. The questions, the history and the drives have no tables yet.
 - The store can keep the state of the last run (the baseline), but **the engine neither writes nor uses it yet**.
-- Files to leave out, and the marker folder.
+- R-PLC-001: the dialog in which a folder is chosen (DLG-SETUP-02), so nobody can yet choose a folder or see why one is
+  refused. An external drive is accepted, but known by its letter until drives are recognised (R-PLC-002).
+- **A folder whose marker was deleted stays away**, and the app has no way yet to choose it again.
+- Nothing notices that a folder left or came back; it is looked for when "Update now" is clicked.
+- Files to leave out, except for the marker folder.
 - The navigation, "Pause everything", "Unplug", notifications, settings and the assistant for a new task.
 
 ## Not yet checked on Windows
 
 The code was written and compiled on macOS. The engine and the states of the window have automated tests; the window,
-the icon, the dialog and the single instance have only been compiled. R-RUN-001.TC-M1 and
+the icon, the dialog, the single instance and the question for the address behind a drive letter have only been compiled. R-RUN-001.TC-M1 and
 R-DAT-001.TC-M1 (a day of recording the network) have not been run. To check:
 
 1. Closing and minimising the window leave the icon, and a click on it opens the window (C2).
@@ -45,3 +49,13 @@ R-DAT-001.TC-M1 (a day of recording the network) have not been run. To check:
 9. The tests of the store pass on Windows too, where a file in use cannot be renamed.
 10. The power is cut during a backup (R-DAT-001.C2): the automated test ends the process, not the computer.
 11. The window and the menu are sharp at 150% and readable in a contrast theme.
+12. `.backsync` is hidden in Explorer, on NTFS and on the real NAS. On the Mac every name with a dot counts as hidden,
+    so the test there does not show it (R-PLC-001.C2).
+13. With `.backsync` deleted from the folder `Backup`, "Update now" copies nothing and shows "Away" with the moon, in
+    the window and beside the clock; putting it back makes the backup work again (R-PLC-001.V1).
+14. `DriveLetters` names the address behind a letter mapped in Explorer, also when the letter shows as disconnected,
+    and names none for a local disk or a letter that another program made without an address (R-PLC-001.C3).
+15. A folder on the real NAS is marked, found again, and away when the NAS is off (R-PLC-001.C2, C4).
+16. A read-only share is refused as a destination and accepted as an original (R-PLC-001.C5, C6).
+
+Points 14 to 16 need a small test program, or the dialog in which a folder is chosen.

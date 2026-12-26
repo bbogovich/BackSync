@@ -92,6 +92,7 @@ nav:
       - Architecture:
           - Overview: implementation/architecture/index.md
           - Engine: implementation/architecture/engine.md
+          - Places: implementation/architecture/places.md
           - Store: implementation/architecture/store.md
           - App: implementation/architecture/app.md
       - Not built yet: implementation/open.md

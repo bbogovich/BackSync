@@ -45,6 +45,11 @@ The version is SQLite's `user_version`. The steps an older database lacks run in
 leaves the older version. A newer version is recognised before anything is written, and refused. A released step is
 never changed; the next version is a new step at the end of the list.
 
+| Version | Adds |
+|---|---|
+| 1 | places, tasks, links, baselines and runs |
+| 2 | whether a place has a marker (M-PLC-1.F6). Places from version 1 have none; the fixed task marks its two folders at the next start |
+
 ## Decisions in the code
 
 - **The key of a path** is the path in upper case, because SQLite's own comparison without case knows only A to Z.

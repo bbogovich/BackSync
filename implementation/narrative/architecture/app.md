@@ -25,6 +25,11 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 
 The error itself is never shown; it goes to the log, as does an unexpected error of a backup.
 
+## Away (SCR-HOME-01.S8)
+
+When "Update now" finds a folder away, the status is "Away", grey with a moon as in ST-1, and the sentence under it
+names the folder. The status changes only with the next "Update now"; nothing watches the folders yet.
+
 ## Stopping (R-RUN-001.C3)
 
 "Stop BackSync" asks first. Then the run is cancelled and the app waits, for at most 10 seconds, until the unfinished

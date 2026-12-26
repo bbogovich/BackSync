@@ -218,6 +218,7 @@ Shell(page: "Home") {
 - state paused: → a grey bar "Paused. Changes are not being copied."
 - state memory damaged: what BackSync remembers was damaged and started again → the attention bar says so, that no file was touched, where the damaged data is kept, and that the folders must be compared again; it stays until BackSync is stopped
 - state memory unusable: a newer BackSync wrote it, or it could not be opened → the attention bar says which, where the data is and what to do; the status is "Problem" and nothing can be started
+- state away: a folder is away when a task is started by hand → the status is "Away", and a sentence names the folder, says that nothing was copied and asks to connect it or put it back
 
 **Elements.**
 

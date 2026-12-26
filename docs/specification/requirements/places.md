@@ -1,8 +1,8 @@
 ---
 title: "Requirements: Places and drives"
-spec_version: 0.4.0
+spec_version: 0.4.4
 status: draft
-updated: 2026-12-25
+updated: 2026-12-26
 page_id: REQ.PLC
 ---
 
@@ -14,6 +14,8 @@ page_id: REQ.PLC
 
 **Rationale.** An empty mount point, a different NAS at a hotel or a newly formatted drive can all answer under the old address. Without a marker they would look like a folder whose files were deleted.
 
+A folder copied by hand in Explorer takes its marker along. Two folders would then claim to be the same place, so the copy is refused while the first is there. When the first is gone, the folder was moved, and the place follows it.
+
 **Verification.** Core tests use made-up places; a manual test covers the real NAS.
 
 | | Statement |
@@ -24,6 +26,8 @@ page_id: REQ.PLC
 | C4 | A-PLACE-1 MUST treat a place as present only when its folder can be read and its marker holds the expected placeId. |
 | C5 | A-PLACE-1 MUST refuse a destination, and either folder of a purpose "same" task, that cannot be written to. |
 | C6 | A-PLACE-1 MUST accept an original that cannot be written to for a backup or a checkpoint, and MUST then treat it as present only when it can be read and is not empty. |
+| C7 | A-PLACE-1 MUST refuse a folder whose marker belongs to a known place that is still present at another path. |
+| C8 | A-PLACE-1 MUST treat a marker that holds no valid placeId as missing, and MUST treat a place whose marker cannot be read for another reason as away. |
 | V1 | With the marker removed from a folder, the place is reported as away and no run starts. |
 
 ---
@@ -112,6 +116,8 @@ For a drive letter mapped by other software there is no address to probe; there 
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.4.0 | 2026-12-25 | NAS by network path; every order of attachment tested (#33) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.0 | 2026-12-25 | NAS by network path; every order of attachment tested (#33) |
 | 0.2.0 | 2026-12-25 | Page created |
