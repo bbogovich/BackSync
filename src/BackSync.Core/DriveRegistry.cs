@@ -8,6 +8,7 @@ public sealed class DriveRegistry(
     private const string NoName = "USB drive";
 
     private readonly Lock _lock = new();
+    private volatile IReadOnlyList<DriveMatch> _last = [];
 
     /// <summary>What only the user can tell about the drives that are connected now.</summary>
     public IReadOnlyList<DriveQuestion> Questions() =>
@@ -92,7 +93,13 @@ public sealed class DriveRegistry(
     }
 
     /// <summary>The root of the drive, or null when it is away or not certain to be it.</summary>
-    public string? Find(Guid driveId) => Look().FirstOrDefault(m => m.Drive?.Id == driveId)?.Partition.Root;
+    public string? Find(Guid driveId) => Locate(driveId).Root;
+
+    /// <summary>The root of the drive, or why it cannot be used now.</summary>
+    internal (PlaceState State, string? Root) Locate(Guid driveId) => LocateIn(Look(), driveId);
+
+    /// <summary>What the last look found, without asking the disks again.</summary>
+    internal (PlaceState State, string? Root) Last(Guid driveId) => LocateIn(_last, driveId);
 
     /// <summary>
     /// What each connected partition is. A drive that is recognised without its marker gets it again (C3).
@@ -102,7 +109,7 @@ public sealed class DriveRegistry(
         lock (_lock)
         {
             var matches = DriveRecognition.Recognise(
-                [.. partitions.GetExternal().Select(p => (p, folders.LookAtDrive(p.Root)))],
+                [.. partitions.GetExternal().Select(p => (p, p.IsLocked ? new DriveMarkerLook(false) : folders.LookAtDrive(p.Root)))],
                 store.GetDrives(), store.GetLeftAlone());
             foreach (var match in matches)
             {
@@ -123,8 +130,30 @@ public sealed class DriveRegistry(
                 }
             }
 
-            return matches;
+            return _last = matches;
         }
+    }
+
+    /// <summary>
+    /// A locked drive shows nothing but the serial number of the device. That is enough to say that it is locked, and
+    /// nothing else is done with it: when it is unlocked it is recognised like any other.
+    /// </summary>
+    private (PlaceState State, string? Root) LocateIn(IReadOnlyList<DriveMatch> connected, Guid driveId)
+    {
+        if (connected.FirstOrDefault(m => m.Drive?.Id == driveId) is { } match)
+        {
+            return (PlaceState.Present, match.Partition.Root);
+        }
+
+        if (connected.Any(m => m.Question?.Drive.Id == driveId))
+        {
+            return (PlaceState.Unsure, null);
+        }
+
+        var serial = store.GetDrives().FirstOrDefault(d => d.Id == driveId)?.HardwareSerial;
+        var isLocked = !string.IsNullOrEmpty(serial)
+            && connected.Any(m => m.State == DriveState.Locked && m.Partition.HardwareSerial == serial);
+        return (isLocked ? PlaceState.Locked : PlaceState.Away, null);
     }
 
     /// <summary>

@@ -109,4 +109,26 @@
   <data name="DriveCheckAgain" xml:space="preserve"><value>Check again</value></data>
   <data name="DriveCancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="DriveProblem" xml:space="preserve"><value>That did not work. BackSync could not write to the drive, or a folder on it already belongs to another backup. Check that the drive isn't write-protected, then try again.</value></data>
+  <data name="PlacesTitle" xml:space="preserve"><value>Drives and places</value></data>
+  <data name="PlacesNone" xml:space="preserve"><value>BackSync does not use an external drive or a NAS yet.</value></data>
+  <data name="PlacesProblem" xml:space="preserve"><value>BackSync could not read which drives and places it knows. Close this window and open it again.</value></data>
+  <data name="PlaceConnected" xml:space="preserve"><value>Connected</value></data>
+  <data name="PlaceAway" xml:space="preserve"><value>Away</value></data>
+  <data name="PlaceAwaySince" xml:space="preserve"><value>Away since {0:d MMMM}</value></data>
+  <data name="PlaceAwaySinceYear" xml:space="preserve"><value>Away since {0:d MMMM yyyy}</value></data>
+  <data name="PlaceLocked" xml:space="preserve"><value>Locked. Unlock it in Windows and BackSync carries on.</value></data>
+  <data name="PlaceSignIn" xml:space="preserve"><value>The NAS did not accept the user name or password.</value></data>
+  <data name="PlaceBlocked" xml:space="preserve"><value>This NAS uses an older kind of connection that Windows blocks, because others could read or change what is sent. Look for an update of the NAS, and turn on the newer kind of connection (SMB 3) in its settings.</value></data>
+  <data name="PlaceUnsure" xml:space="preserve"><value>BackSync is not sure whether the drive that is connected now is this one. Click Update now and BackSync asks you.</value></data>
+  <data name="PlacePartition" xml:space="preserve"><value>Partition “{0}” · serial number {1}</value></data>
+  <data name="PlaceRoom" xml:space="preserve"><value>{0} free of {1}</value></data>
+  <data name="PlaceOffSite" xml:space="preserve"><value>kept somewhere else</value></data>
+  <data name="PlaceUsedBy" xml:space="preserve"><value>Used by: {0}</value></data>
+  <data name="PlaceUnused" xml:space="preserve"><value>Not used by any backup</value></data>
+  <data name="SignInButton" xml:space="preserve"><value>Sign in…</value></data>
+  <data name="MessageAwayPart" xml:space="preserve"><value>“{0}” is away: it cannot be opened, or what is there now is not the folder BackSync knows. Connect it or put it back, then click Update now.</value></data>
+  <data name="MessageLocked" xml:space="preserve"><value>“{0}” is locked. Unlock the drive in Windows, then click Update now.</value></data>
+  <data name="MessageSignIn" xml:space="preserve"><value>“{0}” cannot be opened, because the NAS did not accept the user name or password. Sign in, or ask whoever looks after the NAS.</value></data>
+  <data name="MessageBlocked" xml:space="preserve"><value>“{0}” cannot be opened, because the NAS uses an older kind of connection that Windows blocks. Look for an update of the NAS, and turn on the newer kind of connection (SMB 3) in its settings, then click Update now.</value></data>
+  <data name="MessageUnsure" xml:space="preserve"><value>BackSync is not sure whether the drive that is connected now is the one with “{0}”. Click Update now and BackSync asks you.</value></data>
 </root>

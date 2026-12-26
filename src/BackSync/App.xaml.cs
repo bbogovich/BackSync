@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Windows;
+using System.Windows.Interop;
 using BackSync.Core;
 using BackSync.Presentation;
 using BackSync.Store;
@@ -26,6 +27,12 @@ public partial class App : Application
     private MainWindow? _window;
     private TrayIcon? _icon;
     private StopDialog? _stopDialog;
+    private DeviceNotices? _notices;
+    private HwndSource? _messages;
+    private PlaceWatcher? _watcher;
+    private PlacesViewModel? _places;
+    private PlacesWindow? _placesWindow;
+    private nint _windowHandle;
 
     // The questions about drives that were shown since the start. Each is shown by itself only once.
     private readonly HashSet<string> _shown = [];
@@ -46,13 +53,15 @@ public partial class App : Application
         var original = Path.Combine(folder, "Original");
         var backup = Path.Combine(folder, "Backup");
         _home = Remember(original, backup);
-        _window = new MainWindow(_home);
+        _window = new MainWindow(_home, _places is null ? null : OpenPlaces);
+        _windowHandle = new WindowInteropHelper(_window).EnsureHandle();
         _icon = new TrayIcon(_home, _window.BringToFront, AskToStop);
         _instance.Listen(() => Dispatcher.BeginInvoke(_window.BringToFront));
         _window.BringToFront();
 
         // Last, so that the icon is there to tell that the backup is late. Timers stand still while the computer sleeps.
         _home.Start();
+        _watcher?.Start();
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
     }
 
@@ -65,6 +74,9 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         SystemEvents.PowerModeChanged -= OnPowerModeChanged; // it would keep the app in memory
+        _watcher?.Dispose();
+        _messages?.Dispose();
+        _notices?.Dispose();
         _home?.Dispose();
         _icon?.Dispose();
         _cleaning?.Dispose();
@@ -86,13 +98,17 @@ public partial class App : Application
             try
             {
                 var mover = new FileMover();
-                var folders = new PlaceFolders();
-                _drives = new DriveRegistry(_store, new WindowsPartitions(), folders, mover, TimeProvider.System);
-                var places = new PlaceRegistry(_store, folders, mover, new DriveLetters(), _drives, TimeProvider.System);
+                var (letters, probe, partitions, room) =
+                    (new DriveLetters(), new NetworkProbe(), new WindowsPartitions(), new WindowsDriveRoom());
+                var folders = new NetworkFolders(new PlaceFolders(), letters, probe, TimeProvider.System);
+                _drives = new DriveRegistry(_store, partitions, folders, mover, TimeProvider.System);
+                var places = new PlaceRegistry(_store, folders, mover, letters, _drives, TimeProvider.System);
                 stored = new StoredBackup(
                     _store, places, mover, mover.SetAside,
-                    new SyncEngine(new FolderScanner(new WindowsFolderLister()), mover, new WindowsDriveRoom()),
+                    new SyncEngine(new FolderScanner(new WindowsFolderLister()), mover, room),
                     TimeProvider.System, Texts.TaskName, original, backup);
+                Watch(places, partitions, probe);
+                _places = new PlacesViewModel(new PlaceList(_store, _drives, places, room).Read, SignInAndLook, TimeProvider.System);
             }
             catch (Exception e)
             {
@@ -114,7 +130,8 @@ public partial class App : Application
         // Asked every hour, because the backup may be away when a day is over; it is done once a day (R-CPY-002.C3).
         _cleaning = TimeProvider.System.CreateTimer(_ => DeleteExpired(), null, TimeSpan.FromMinutes(1), TimeSpan.FromHours(1));
         return new HomeViewModel(
-            Run, Facts, stored.OriginalFolder, stored.BackupFolder, notice: notice, reminded: Reminded, makeRoom: stored.MakeRoom, agree: stored.Agree);
+            Run, Facts, stored.OriginalFolder, stored.BackupFolder, notice: notice, reminded: Reminded, makeRoom: stored.MakeRoom, agree: stored.Agree,
+            signIn: SignIn);
 
         void DeleteExpired()
         {
@@ -182,8 +199,74 @@ public partial class App : Application
     {
         if (e.Mode == PowerModes.Resume)
         {
+            _watcher?.LookNow();
             _home?.Refresh();
         }
+    }
+
+    /// <summary>Notices drives and network places that come and go, once it is started (R-PLC-003).</summary>
+    private void Watch(PlaceRegistry places, IPartitions partitions, INetworkProbe probe)
+    {
+        var notices = _notices = new DeviceNotices();
+
+        // Windows tells about partitions only to windows at the top level. This one is never shown.
+        _messages = new HwndSource(new HwndSourceParameters("BackSync") { Width = 0, Height = 0, WindowStyle = 0 });
+        _messages.AddHook(OnMessage);
+        _watcher = new PlaceWatcher(_store!, places, _drives!, partitions, notices, probe, TimeProvider.System);
+        _watcher.Failed += e => _log?.Write($"Looking for drives and places failed. {e}");
+        _watcher.DrivesChanged += () => Dispatcher.BeginInvoke(() =>
+        {
+            RefreshPlaces();
+            _ = AskAboutDrivesAsync(again: false);
+        });
+
+        // Told by whoever looked, possibly while a run holds its own data: Home reads on another thread.
+        places.Changed += _ =>
+        {
+            Task.Run(() => _home?.ReadAgain());
+            Dispatcher.BeginInvoke(RefreshPlaces);
+        };
+
+        nint OnMessage(nint window, int message, nint wParam, nint lParam, ref bool handled)
+        {
+            notices.Take(message, wParam, lParam);
+            return 0;
+        }
+    }
+
+    private void OpenPlaces()
+    {
+        if (_placesWindow is null)
+        {
+            _placesWindow = new PlacesWindow(_places!) { Owner = _window };
+            _placesWindow.Closed += (_, _) => _placesWindow = null;
+            _placesWindow.Show();
+            RefreshPlaces();
+        }
+
+        _placesWindow.Activate();
+    }
+
+    private void RefreshPlaces()
+    {
+        if (_placesWindow is not null)
+        {
+            _ = _places!.RefreshAsync();
+        }
+    }
+
+    private void SignIn(string folder)
+    {
+        if (NetworkSignIn.Ask(folder, _windowHandle) is { } error)
+        {
+            _log?.Write($"The sign-in to a NAS ended with error {error}.");
+        }
+    }
+
+    private void SignInAndLook(string folder)
+    {
+        SignIn(folder);
+        _watcher?.LookNow();
     }
 
     /// <summary>
@@ -228,6 +311,7 @@ public partial class App : Application
                 retry = question.Key;
                 hasFailed = question.Kind == DriveQuestionKind.Unsure
                     && !await Task.Run(() => drives.Answer(question, asked.Answer, asked.Name, asked.OffSite));
+                _watcher?.LookNow();
             }
         }
         catch (Exception e)

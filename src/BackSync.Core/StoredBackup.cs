@@ -19,7 +19,7 @@ public sealed class StoredBackup
     private readonly Lock _recording = new();
     private volatile SyncTask? _task;
     private volatile HeldChanges? _agreed;
-    private volatile IReadOnlyList<string> _away = [];
+    private volatile IReadOnlyList<AwayFolder> _away = []; // only until the task is set up
     private DateTime? _lastExpiredUtc;
 
     // Guarded by _recording, with what is written about a run.
@@ -60,7 +60,7 @@ public sealed class StoredBackup
         }
 
         // There is no task yet, or it is from before places were marked: a destination always has a marker since.
-        _away = SetUp() is { } failed ? [failed] : [];
+        _away = SetUp() is { } failed ? [new(failed)] : [];
     }
 
     public string OriginalFolder { get; }
@@ -77,10 +77,10 @@ public sealed class StoredBackup
     /// </param>
     public LinkFacts Facts(bool look)
     {
-        if (look && _task is { } task)
-        {
-            _away = FindAway(_places.Resolve(task.SourceId), _places.Resolve(task.Links[0].DestinationId));
-        }
+        var task = _task;
+        var away = task is null ? _away
+            : look ? LookForAway(task)
+            : FindAway(_places.Last(task.SourceId), _places.Last(task.Links[0].DestinationId));
 
         lock (_recording)
         {
@@ -94,7 +94,7 @@ public sealed class StoredBackup
                 LastRemindedUtc = _remindedUtc ?? link?.LastRemindedUtc,
                 IsRunning = _isRunning,
                 IsPaused = known?.Paused ?? false,
-                Away = _away,
+                Away = away,
             };
         }
     }
@@ -120,21 +120,21 @@ public sealed class StoredBackup
     {
         if (_task is null && SetUp() is { } failed)
         {
-            return NotStarted([failed]);
+            _away = [new(failed)];
+            return NotStarted(_away);
         }
 
         DeleteExpired();
         // Read again, because a drive may have been replaced: its link then starts without history.
         var task = _task = _store.GetTasks()[0];
         var link = task.Links[0];
-        var original = _places.Resolve(task.SourceId);
-        var backup = _places.Resolve(link.DestinationId);
-        if (original is null || backup is null)
+        var foundOriginal = _places.Look(task.SourceId);
+        var foundBackup = _places.Look(link.DestinationId);
+        if (foundOriginal.Path is not { } original || foundBackup.Path is not { } backup)
         {
-            return NotStarted(FindAway(original, backup));
+            return NotStarted(FindAway(foundOriginal, foundBackup));
         }
 
-        _away = [];
         var runId = Guid.NewGuid();
         var started = Now;
         lock (_recording)
@@ -145,22 +145,46 @@ public sealed class StoredBackup
         }
 
         RunResult result;
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        _places.Changed += StopWhenAway;
         try
         {
             result = _engine.RunBackup(
                 original, backup, _store, link.Id, new SetAsideRule(task.Id, task.Name, started, task.KeepDays),
-                link.Matched ? null : new FirstMatch(_agreed, Matched), progress, cancellationToken);
+                link.Matched ? null : new FirstMatch(_agreed, Matched), progress, stop.Token);
             _store.FinishRun(runId, Now, result);
         }
         finally
         {
+            _places.Changed -= StopWhenAway;
             lock (_recording)
             {
                 _isRunning = false;
             }
         }
 
+        if (result.Outcome == RunOutcome.Stopped && !cancellationToken.IsCancellationRequested)
+        {
+            return result with { Away = LookForAway(task) };
+        }
+
         return result.MissingBytes > 0 ? result with { Offer = OldestFor(backup, result.MissingBytes) } : result;
+
+        // The run would find out by itself, but on a network only after a long time (R-PLC-003.C8).
+        void StopWhenAway(Guid place)
+        {
+            if ((place == task.SourceId || place == link.DestinationId) && _places.Last(place)?.State != PlaceState.Present)
+            {
+                try
+                {
+                    stop.Cancel();
+                }
+                catch (ObjectDisposedException)
+                {
+                    // The run has just ended.
+                }
+            }
+        }
 
         void Matched()
         {
@@ -240,14 +264,16 @@ public sealed class StoredBackup
 
     private DateTime Now => _time.GetUtcNow().UtcDateTime;
 
-    private RunResult NotStarted(IReadOnlyList<string> away)
-    {
-        _away = away;
-        return new(RunOutcome.NotStarted, 0, 0, []) { Away = away };
-    }
+    private static RunResult NotStarted(IReadOnlyList<AwayFolder> away) => new(RunOutcome.NotStarted, 0, 0, []) { Away = away };
 
-    private string[] FindAway(string? original, string? backup) =>
-        [.. original is null ? [OriginalFolder] : (string[])[], .. backup is null ? [BackupFolder] : (string[])[]];
+    private AwayFolder[] LookForAway(SyncTask task) =>
+        FindAway(_places.Look(task.SourceId), _places.Look(task.Links[0].DestinationId));
+
+    /// <summary>A folder that nobody has looked for yet is not counted.</summary>
+    private AwayFolder[] FindAway(PlaceFound? original, PlaceFound? backup) =>
+        [.. new[] { (OriginalFolder, original), (BackupFolder, backup) }
+            .Where(f => f.Item2 is { State: not PlaceState.Present })
+            .Select(f => new AwayFolder(f.Item1, f.Item2!.State, f.Item2.LastSeenUtc))];
 
     /// <summary>Makes the two folders places, and the task that uses them. Returns the folder with which that failed.</summary>
     private string? SetUp()

@@ -111,4 +111,7 @@ public sealed class FolderScanner(IFolderLister lister) : IScanner
             return null;
         }
     }
+
+    /// <inheritdoc/>
+    public bool IsPresent(string root) => Directory.Exists(root);
 }

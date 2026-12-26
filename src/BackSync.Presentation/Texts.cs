@@ -104,6 +104,28 @@ public static class Texts
     public static string DriveCheckAgain => Get();
     public static string DriveCancel => Get();
     public static string DriveProblem => Get();
+    public static string PlacesTitle => Get();
+    public static string PlacesNone => Get();
+    public static string PlacesProblem => Get();
+    public static string PlaceConnected => Get();
+    public static string PlaceAway => Get();
+    public static string PlaceAwaySince => Get();
+    public static string PlaceAwaySinceYear => Get();
+    public static string PlaceLocked => Get();
+    public static string PlaceSignIn => Get();
+    public static string PlaceBlocked => Get();
+    public static string PlaceUnsure => Get();
+    public static string PlacePartition => Get();
+    public static string PlaceRoom => Get();
+    public static string PlaceOffSite => Get();
+    public static string PlaceUsedBy => Get();
+    public static string PlaceUnused => Get();
+    public static string SignInButton => Get();
+    public static string MessageAwayPart => Get();
+    public static string MessageLocked => Get();
+    public static string MessageSignIn => Get();
+    public static string MessageBlocked => Get();
+    public static string MessageUnsure => Get();
 
     private static string Get([CallerMemberName] string name = "") =>
         Catalogue.GetString(name, CultureInfo.CurrentUICulture) ?? throw new MissingManifestResourceException(name);

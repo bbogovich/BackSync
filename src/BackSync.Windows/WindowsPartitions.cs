@@ -20,6 +20,7 @@ public sealed class WindowsPartitions : IPartitions
     private const uint QueryProperty = 0x2D1400; // IOCTL_STORAGE_QUERY_PROPERTY
     private const uint GetHotplugInfo = 0x2D0C14; // IOCTL_STORAGE_GET_HOTPLUG_INFO
     private const int DeviceHotplugField = 6; // in STORAGE_HOTPLUG_INFO
+    private const int LockedByBitLocker = unchecked((int)0x80310000); // FVE_E_LOCKED_VOLUME
     private const uint ShareReadAndWrite = 3;
     private const uint OpenExisting = 3;
 
@@ -30,9 +31,18 @@ public sealed class WindowsPartitions : IPartitions
     public IReadOnlyList<Partition> GetExternal() =>
         [.. Inspect().Where(l => l.IsExternal).Select(l => l.Partition).OfType<Partition>()];
 
+    /// <inheritdoc/>
+    /// <remarks>
+    /// Windows gives each partition a new device name when it is connected. A card put into a reader that has its letter
+    /// already changes nothing here; only the notice of Windows tells that.
+    /// </remarks>
+    public IReadOnlyList<string> GetMounted() => [.. Disks().Select(d => $"{d.Name} {DeviceOf(d.Name.TrimEnd('\\'))}")];
+
     /// <summary>All letters of disks, also of those in the computer.</summary>
-    public static IReadOnlyList<LetterDetails> Inspect() =>
-        [.. DriveInfo.GetDrives().Where(d => d.DriveType is DriveType.Fixed or DriveType.Removable).Select(Inspect)];
+    public static IReadOnlyList<LetterDetails> Inspect() => [.. Disks().Select(Inspect)];
+
+    private static IEnumerable<DriveInfo> Disks() =>
+        DriveInfo.GetDrives().Where(d => d.DriveType is DriveType.Fixed or DriveType.Removable);
 
     private static LetterDetails Inspect(DriveInfo drive)
     {
@@ -73,7 +83,12 @@ public sealed class WindowsPartitions : IPartitions
         {
             if (!drive.IsReady)
             {
-                errors.Add("It is empty, locked or not ready.");
+                var isLocked = Serial(root) is null && Marshal.GetLastPInvokeError() == LockedByBitLocker;
+                errors.Add(isLocked ? "BitLocker has locked it." : "It is empty or not ready: " + LastError());
+                if (isLocked)
+                {
+                    partition = new Partition(root, "", "", device?.SerialNumber, device?.Model, "", 0) { IsLocked = true };
+                }
             }
             else if (Serial(root) is { } serial)
             {
@@ -100,6 +115,13 @@ public sealed class WindowsPartitions : IPartitions
             ? $"{serial >> 16:X4}-{serial & 0xFFFF:X4}"
             : null;
 
+    /// <summary>The name of the device behind a letter such as E:, or nothing.</summary>
+    private static string DeviceOf(string letter)
+    {
+        var name = new char[1024];
+        return QueryDosDevice(letter, name, name.Length) == 0 ? "" : new string(name).Split('\0', 2)[0];
+    }
+
     private static byte[]? Ask(SafeFileHandle device, uint question, byte[] input, int size)
     {
         var answer = new byte[size];
@@ -121,6 +143,10 @@ public sealed class WindowsPartitions : IPartitions
     private static extern bool DeviceIoControl(
         SafeFileHandle device, uint code, byte[] input, int inputSize, [Out] byte[] output, int outputSize, out int length,
         nint overlapped);
+
+    [DllImport("kernel32.dll", EntryPoint = "QueryDosDeviceW", CharSet = CharSet.Unicode, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int QueryDosDevice(string letter, [Out] char[] name, int nameSize);
 
     [DllImport("kernel32.dll", EntryPoint = "GetVolumeInformationW", CharSet = CharSet.Unicode, SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 namespace BackSync.Core;
 
 /// <summary>What Windows knows about a drive letter (A-WIN-1.K1).</summary>
@@ -41,7 +43,14 @@ public sealed class PlaceRegistry(
     IStore store, IPlaceFolders folders, IFileMover mover, IDriveLetters letters, DriveRegistry drives,
     TimeProvider time)
 {
-    private const string NetworkStart = @"\\";
+    private readonly ConcurrentDictionary<Guid, PlaceFound> _last = [];
+    private readonly Lock _saving = new();
+
+    /// <summary>
+    /// The place is there now, or not any more, or for another reason. It is told on the thread that found out, and
+    /// <see cref="Last"/> then says the same.
+    /// </summary>
+    public event Action<Guid>? Changed;
 
     /// <summary>
     /// Makes the folder a place and marks it, or finds the place it already is. A folder that is refused is left as it was.
@@ -76,7 +85,7 @@ public sealed class PlaceRegistry(
             ? places.FirstOrDefault(p => p.Id == found)
             : places.FirstOrDefault(p => !p.HasMarker
                 && (IsSame(p.Location, path) || (p.DriveId is { } d && d == on?.Drive?.Id && IsSame(p.Location, location))));
-        if (look.MarkerId is not null && known is not null && Find(known) is { } other && !IsSame(other, path))
+        if (look.MarkerId is not null && known is not null && Find(known).Path is { } other && !IsSame(other, path))
         {
             return new PlaceChoice(null, PlaceRefusal.KnownElsewhere);
         }
@@ -103,21 +112,46 @@ public sealed class PlaceRegistry(
         var name = known?.Name ?? (location.Length == 0 ? drive!.Name : NameOf(location));
         var place = new Place(
             id, name, drive is null ? kind : PlaceKind.Drive, location, time.GetUtcNow().UtcDateTime, hasMarker, drive?.Id);
-        store.SavePlace(place);
+        lock (_saving)
+        {
+            store.SavePlace(place);
+        }
+
+        Remember(id, new PlaceFound(PlaceState.Present, path, place.LastSeenUtc));
         return new PlaceChoice(place);
     }
 
     /// <summary>The path of the place for a run that starts now, or null when it is away.</summary>
-    public string? Resolve(Guid placeId)
+    public string? Resolve(Guid placeId) => Look(placeId).Path;
+
+    /// <summary>What the last look found, without looking again; null when there was none since the start.</summary>
+    public PlaceFound? Last(Guid placeId) => _last.GetValueOrDefault(placeId);
+
+    /// <summary>
+    /// Looks where the place is now. That can take 22 seconds for one on a network, so it is not for the thread of
+    /// the user interface.
+    /// </summary>
+    public PlaceFound Look(Guid placeId)
     {
-        if (store.GetPlaces().FirstOrDefault(p => p.Id == placeId) is not { } stored
-            || GiveDrive(stored) is not { } place || Find(place) is not { } folder)
+        if (store.GetPlaces().FirstOrDefault(p => p.Id == placeId) is not { } stored)
         {
-            return null;
+            return new PlaceFound(PlaceState.Away);
         }
 
-        store.SavePlace(place with { LastSeenUtc = time.GetUtcNow().UtcDateTime });
-        return folder;
+        var place = GiveDrive(stored);
+        var (state, path) = place is null ? (PlaceState.Away, null) : Find(place);
+        var lastSeen = stored.LastSeenUtc;
+
+        // Also when it has just gone away: it was there until now, though nobody had a reason to look at it.
+        if (state == PlaceState.Present || Last(placeId)?.State == PlaceState.Present)
+        {
+            lastSeen = time.GetUtcNow().UtcDateTime;
+            Save(placeId, place != stored ? place : null, lastSeen.Value);
+        }
+
+        var found = new PlaceFound(state, path, lastSeen);
+        Remember(placeId, found);
+        return found;
     }
 
     /// <summary>What to call the folder of the place: its path, with the name of the drive in place of a letter.</summary>
@@ -126,22 +160,54 @@ public sealed class PlaceRegistry(
             : place.Location.Length == 0 ? drive.Name
             : drive.Name + '\\' + place.Location;
 
-    private string? Find(Place place)
+    private (PlaceState State, string? Path) Find(Place place)
     {
         var path = place.Location;
         if (place.Kind == PlaceKind.Drive)
         {
-            if (place.DriveId is not { } drive || drives.Find(drive) is not { } root)
+            var (state, root) = place.DriveId is { } drive ? drives.Locate(drive) : (PlaceState.Away, null);
+            if (root is null)
             {
-                return null;
+                return (state, null);
             }
 
             path = root + place.Location;
         }
 
         var look = folders.Look(path);
-        var isPresent = look.CanBeRead && (place.HasMarker ? look.MarkerId == place.Id : !look.IsEmpty);
-        return isPresent ? path : null;
+        if (!look.CanBeRead)
+        {
+            return (look.Refusal, null);
+        }
+
+        var isPresent = place.HasMarker ? look.MarkerId == place.Id : !look.IsEmpty;
+        return isPresent ? (PlaceState.Present, path) : (PlaceState.Away, null);
+    }
+
+    /// <summary>The place is read again, because a look can take long and its drive may have been replaced meanwhile.</summary>
+    private void Save(Guid placeId, Place? changed, DateTime lastSeenUtc)
+    {
+        lock (_saving)
+        {
+            if ((changed ?? store.GetPlaces().FirstOrDefault(p => p.Id == placeId)) is { } place)
+            {
+                store.SavePlace(place with { LastSeenUtc = lastSeenUtc });
+            }
+        }
+    }
+
+    private void Remember(Guid placeId, PlaceFound found)
+    {
+        PlaceFound? before = null;
+        _last.AddOrUpdate(placeId, found, (_, last) =>
+        {
+            before = last;
+            return found;
+        });
+        if (before?.State != found.State)
+        {
+            Changed?.Invoke(placeId);
+        }
     }
 
     /// <summary>
@@ -194,7 +260,7 @@ public sealed class PlaceRegistry(
     /// <summary>The path of the folder, with the network address in place of a letter that stands for one (C3).</summary>
     private (string Location, PlaceKind Kind) Locate(string folder)
     {
-        if (folder.StartsWith(NetworkStart, StringComparison.Ordinal))
+        if (folder.StartsWith(NetworkPath.Start, StringComparison.Ordinal))
         {
             return (folder.TrimEnd('\\'), PlaceKind.Network);
         }
@@ -206,7 +272,7 @@ public sealed class PlaceRegistry(
 
         var letter = folder[..2];
         var below = folder[2..].TrimEnd('\\');
-        if (letters.NetworkAddress(letter) is { } address && address.StartsWith(NetworkStart, StringComparison.Ordinal))
+        if (letters.NetworkAddress(letter) is { } address && address.StartsWith(NetworkPath.Start, StringComparison.Ordinal))
         {
             return (address.TrimEnd('\\') + below, PlaceKind.Network);
         }

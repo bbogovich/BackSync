@@ -7,6 +7,8 @@ public enum RunOutcome
 
     /// <summary>The run reached its end, but left files as they are: skipped, or in question.</summary>
     CompleteWithSkips,
+
+    /// <summary>The user stopped it, BackSync was cut off, or one of the two places went away (R-PLC-003.C8).</summary>
     Stopped,
 
     /// <summary>One of the two places could not be used, or the backup has too little room; nothing was copied.</summary>
@@ -28,8 +30,8 @@ public sealed record RunResult(RunOutcome Outcome, int Copied, int Replaced, IRe
     /// <summary>The files that the user must decide about; they were left as they are on both sides.</summary>
     public IReadOnlyList<SyncQuestion> Questions { get; init; } = [];
 
-    /// <summary>The folders that are away; only when the run was not started.</summary>
-    public IReadOnlyList<string> Away { get; init; } = [];
+    /// <summary>The folders that are away; only when the run was not started, or stopped because of that.</summary>
+    public IReadOnlyList<AwayFolder> Away { get; init; } = [];
 
     /// <summary>How much room the backup, or one side of a two-way sync, lacks; only when the run failed because of that.</summary>
     public long MissingBytes { get; init; }
@@ -93,6 +95,7 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
             }
 
             var compared = first is null ? [] : CompareContents(original, backup, first.Agreed);
+            StopIfGone(originalRoot, backupRoot);
             var equal = compared.Where(c => c.Hash is not null).ToDictionary(c => c.Original.Path, c => c.Hash);
             var plan = BackupPlanner.Plan(original, backup, equal.Keys.ToHashSet());
             if (first is not null)
@@ -148,6 +151,8 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
+                    StopIfGone(originalRoot, backupRoot);
+
                     // Nothing is lost, and the next run tries again.
                 }
             }
@@ -178,7 +183,23 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                     return action.Original is null ? null : SkipReason.FileAndFolder;
                 }
 
-                return WhyUndone(action.Path) ?? Do(action);
+                if (WhyUndone(action.Path) is { } above)
+                {
+                    return above;
+                }
+
+                if (action.Kind is ActionKind.RemoveFile or ActionKind.RemoveFolder)
+                {
+                    StopIfGone(originalRoot, backupRoot);
+                }
+
+                var reason = Do(action);
+                if (reason is not null)
+                {
+                    StopIfGone(originalRoot, backupRoot);
+                }
+
+                return reason;
             }
 
             // Nothing can be done below a folder that is not there.
@@ -313,6 +334,7 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                 return new RunResult(RunOutcome.Failed, 0, 0, []);
             }
 
+            StopIfGone(rootA, rootB);
             var plan = SyncPlanner.Plan(a, b, store.GetBaseline(linkId));
 
             // Before the leftovers are deleted: they are the only sign that a missing file was not deleted by anyone.
@@ -358,8 +380,14 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
                     continue; // what is left in it has been reported
                 }
 
+                if (step.Kind is StepKind.RemoveFile or StepKind.RemoveFolder)
+                {
+                    StopIfGone(rootA, rootB);
+                }
+
                 if (Do(step) is { } reason)
                 {
+                    StopIfGone(rootA, rootB);
                     skipped.Add(new SkippedPath(step.Path, reason));
                 }
 
@@ -455,6 +483,18 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover, IDriveRoom ro
             }
 
             return null;
+        }
+    }
+
+    /// <summary>
+    /// Ends the run as stopped when one of the places is not there any more (R-PLC-003.C8): what cannot be found in it
+    /// is then neither changed nor deleted. Asked after a scan, before each removal and after each failure.
+    /// </summary>
+    private void StopIfGone(string rootA, string rootB)
+    {
+        if (!scanner.IsPresent(rootA) || !scanner.IsPresent(rootB))
+        {
+            throw new OperationCanceledException("A place went away during the run.");
         }
     }
 

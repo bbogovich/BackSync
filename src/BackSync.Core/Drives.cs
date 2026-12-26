@@ -8,6 +8,11 @@ namespace BackSync.Core;
 public sealed record Partition(
     string Root, string Name, string Serial, string? HardwareSerial, string? Model, string Format, long Size)
 {
+    /// <summary>
+    /// BitLocker has locked it (R-PLC-003.C5). Only its root and what the device says of itself are known then.
+    /// </summary>
+    public bool IsLocked { get; init; }
+
     /// <summary>The path of the folder below the root, or null when the folder is not on this partition.</summary>
     internal string? PathBelow(string folder)
     {
@@ -25,8 +30,14 @@ public sealed record Partition(
 /// <summary>Lists what is connected (A-WIN-1.K1).</summary>
 public interface IPartitions
 {
-    /// <summary>The partitions of external drives that have a letter and can be read now.</summary>
+    /// <summary>The partitions of external drives that have a letter and can be read now, or are locked.</summary>
     IReadOnlyList<Partition> GetExternal();
+
+    /// <summary>
+    /// What stands behind each letter of a disk now, in a form that is only good for comparing. No disk is asked for
+    /// it, so that one that sleeps goes on sleeping.
+    /// </summary>
+    IReadOnlyList<string> GetMounted();
 }
 
 /// <summary>A drive that BackSync knows (M-DRV-1).</summary>

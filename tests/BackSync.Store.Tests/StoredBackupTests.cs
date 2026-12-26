@@ -43,7 +43,7 @@ public sealed class StoredBackupTests : TempFolder
         var result = backup.Run(null, CancellationToken.None);
 
         Assert.Equal(RunOutcome.NotStarted, result.Outcome);
-        Assert.Equal([Path.Combine(Folder, folder)], result.Away);
+        Assert.Equal([Path.Combine(Folder, folder)], result.Away.Select(a => a.Folder));
         Assert.Null(store.GetLastRun(store.GetTasks()[0].Links[0].Id));
         Assert.False(File.Exists(Path.Combine(Backup, "a.txt")));
         Assert.False(Directory.Exists(marker));
@@ -60,7 +60,7 @@ public sealed class StoredBackupTests : TempFolder
         var backup = Create(store, Original, Backup);
         Directory.Delete(Backup, true);
 
-        Assert.Equal([Backup], backup.Run(null, CancellationToken.None).Away);
+        Assert.Equal([Backup], backup.Run(null, CancellationToken.None).Away.Select(a => a.Folder));
         Assert.False(Directory.Exists(Backup));
     }
 
@@ -111,7 +111,7 @@ public sealed class StoredBackupTests : TempFolder
         File.WriteAllText(Backup, "in the way");
         var backup = Create(store, Original, Backup);
 
-        Assert.Equal([Backup], backup.Run(null, CancellationToken.None).Away);
+        Assert.Equal([Backup], backup.Run(null, CancellationToken.None).Away.Select(a => a.Folder));
         Assert.Empty(store.GetTasks());
 
         File.Delete(Backup);
@@ -312,15 +312,78 @@ public sealed class StoredBackupTests : TempFolder
         Directory.Move(Backup, Backup + "2");
 
         Assert.Empty(backup.Facts(look: false).Away);
-        Assert.Equal([Backup], backup.Facts(look: true).Away);
-        Assert.Equal([Backup], backup.Facts(look: false).Away);
+        Assert.Equal([Backup], backup.Facts(look: true).Away.Select(a => a.Folder));
+        Assert.Equal([Backup], backup.Facts(look: false).Away.Select(a => a.Folder));
 
         Directory.Move(Backup + "2", Backup);
         Assert.Empty(backup.Facts(look: true).Away);
 
         Directory.Move(Original, Original + "2");
         Assert.Equal(RunOutcome.NotStarted, backup.Run(null, CancellationToken.None).Outcome);
-        Assert.Equal([Original], backup.Facts(look: false).Away);
+        Assert.Equal([Original], backup.Facts(look: false).Away.Select(a => a.Folder));
+    }
+
+    /// <summary>R-PLC-003.V1 (C8): the backup folder goes away during a run; nothing is recorded as deleted.</summary>
+    [Fact]
+    public void ARunThatLosesTheBackupStopsAndForgetsNothing()
+    {
+        using var store = Open();
+        var backup = Create(store, Original, Backup);
+        File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
+        Assert.Equal(RunOutcome.Complete, backup.Run(null, CancellationToken.None).Outcome);
+        var link = store.GetTasks()[0].Links[0].Id;
+        var before = store.GetBaseline(link);
+
+        File.Delete(Path.Combine(Original, "a.txt"));
+        File.WriteAllText(Path.Combine(Original, "b.txt"), "b");
+        var result = backup.Run(
+            new Watch(() =>
+            {
+                if (Directory.Exists(Backup))
+                {
+                    Directory.Move(Backup, Backup + "2");
+                }
+            }),
+            CancellationToken.None);
+
+        Assert.Equal(RunOutcome.Stopped, result.Outcome);
+        Assert.Equal([Backup], result.Away.Select(a => a.Folder));
+        Assert.Equal(before, store.GetBaseline(link).Where(e => e.Path == "a.txt"));
+
+        Directory.Move(Backup + "2", Backup);
+        Assert.Equal(RunOutcome.Complete, backup.Run(null, CancellationToken.None).Outcome);
+        Assert.Equal(["b.txt"], store.GetBaseline(link).Select(e => e.Path));
+    }
+
+    /// <summary>R-PLC-003.C8: what the watcher notices stops the run, before the run finds out by itself.</summary>
+    [Fact]
+    public void ARunStopsWhenItsPlaceIsNoticedToBeAway()
+    {
+        using var store = Open();
+        var (time, mover) = (TimeProvider.System, new FileMover());
+        var places = new PlaceRegistry(
+            store, new PlaceFolders(), mover, new NoLetters(),
+            new DriveRegistry(store, new Partitions(), new PlaceFolders(), mover, time), time);
+        var backup = new StoredBackup(
+            store, places, mover, mover.SetAside, new SyncEngine(new FolderScanner(), mover, new Room(() => null)), time,
+            "First backup", Original, Backup);
+        File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
+        var place = store.GetTasks()[0].Links[0].DestinationId;
+
+        var result = backup.Run(
+            new Watch(() =>
+            {
+                if (Directory.Exists(Path.Combine(Backup, ".backsync")))
+                {
+                    Directory.Delete(Path.Combine(Backup, ".backsync"), true);
+                }
+
+                places.Look(place);
+            }),
+            CancellationToken.None);
+
+        Assert.Equal((RunOutcome.Stopped, Backup), (result.Outcome, Assert.Single(result.Away).Folder));
+        Assert.Equal([Backup], backup.Facts(look: false).Away.Select(a => a.Folder));
     }
 
     /// <summary>R-HLT-001.C3: a backup that could not be set up ages as well, from the start of BackSync.</summary>
@@ -335,7 +398,7 @@ public sealed class StoredBackupTests : TempFolder
         var facts = backup.Facts(look: true);
         backup.Reminded();
 
-        Assert.Equal([Backup], facts.Away);
+        Assert.Equal([Backup], facts.Away.Select(a => a.Folder));
         Assert.Equal(LinkStatus.NoBackupYet, LinkHealth.StatusOf(facts, time.Now.UtcDateTime));
         Assert.True(LinkHealth.IsLate(facts, time.Now.UtcDateTime.AddDays(31)));
     }
@@ -488,6 +551,8 @@ public sealed class StoredBackupTests : TempFolder
         public List<Partition> Connected { get; } = [];
 
         public IReadOnlyList<Partition> GetExternal() => Connected;
+
+        public IReadOnlyList<string> GetMounted() => [.. Connected.Select(p => p.Root)];
     }
 
     private sealed class NoLetters : IDriveLetters

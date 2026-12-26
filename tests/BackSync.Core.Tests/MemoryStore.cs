@@ -26,9 +26,11 @@ internal sealed class MemoryStore : IStore
 
     public void LeaveAlone(DriveEvidence evidence) => _leftAlone.Add(evidence);
 
-    public IReadOnlyList<SyncTask> GetTasks() => throw new NotSupportedException();
+    private readonly List<SyncTask> _tasks = [];
 
-    public void SaveTask(SyncTask task) => throw new NotSupportedException();
+    public IReadOnlyList<SyncTask> GetTasks() => _tasks;
+
+    public void SaveTask(SyncTask task) => _tasks.Add(task);
 
     public IReadOnlyList<BaselineEntry> GetBaseline(Guid linkId) => [.. Of(linkId).Values];
 

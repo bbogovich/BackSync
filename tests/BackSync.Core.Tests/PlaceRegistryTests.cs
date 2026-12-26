@@ -8,10 +8,11 @@ public sealed class PlaceRegistryTests : IDisposable
     private readonly FakeLetters _letters = new();
     private readonly PlaceRegistry _registry;
 
-    public PlaceRegistryTests() =>
-        _registry = new PlaceRegistry(
-            _store, _folders, _folders, _letters,
-            new DriveRegistry(_store, new FakePartitions(), _folders, _folders, TimeProvider.System), TimeProvider.System);
+    public PlaceRegistryTests() => _registry = StartBackSync();
+
+    private PlaceRegistry StartBackSync() => new(
+        _store, _folders, _folders, _letters,
+        new DriveRegistry(_store, new FakePartitions(), _folders, _folders, TimeProvider.System), TimeProvider.System);
 
     public void Dispose() => _store.Dispose();
 
@@ -51,12 +52,14 @@ public sealed class PlaceRegistryTests : IDisposable
         var place = Destination(@"C:\Letters").Place!;
         _store.SavePlace(place with { LastSeenUtc = DateTime.UnixEpoch });
 
+        // It went away while BackSync was not running, so nobody knows when.
         _folders.Markers.Remove(@"C:\Letters");
-        _registry.Resolve(place.Id);
+        var registry = StartBackSync();
+        registry.Resolve(place.Id);
         Assert.Equal(DateTime.UnixEpoch, Assert.Single(_store.GetPlaces()).LastSeenUtc);
 
         _folders.Markers[@"C:\Letters"] = place.Id;
-        _registry.Resolve(place.Id);
+        registry.Resolve(place.Id);
         Assert.True(Assert.Single(_store.GetPlaces()).LastSeenUtc > DateTime.UnixEpoch);
     }
 

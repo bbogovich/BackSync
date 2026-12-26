@@ -12,12 +12,13 @@ public class HomeViewModelTests
     /// <summary>A model on a backup that keeps the facts as the real one does.</summary>
     private static HomeViewModel Model(
         BackupRun run, BackupFacts? backup = null, TimeProvider? time = null, string? notice = null,
-        Action<IReadOnlyList<SetAsideFile>>? makeRoom = null, Action<HeldChanges>? agree = null)
+        Action<IReadOnlyList<SetAsideFile>>? makeRoom = null, Action<HeldChanges>? agree = null,
+        Action<string>? signIn = null)
     {
         time ??= new FakeTime(Now);
         backup ??= new BackupFacts(time);
         return WithoutContext(() => new HomeViewModel(
-            backup.Record(run), backup.Read, "/original", "/backup", time, notice, backup.Reminded, makeRoom, agree));
+            backup.Record(run), backup.Read, "/original", "/backup", time, notice, backup.Reminded, makeRoom, agree, signIn));
     }
 
     /// <summary>The test's own context would show changes later, on another thread; without one they are shown at once.</summary>
@@ -92,7 +93,7 @@ public class HomeViewModelTests
         Assert.Equal(2, told.Count);
 
         // A restart does not tell it again on the same day.
-        backup.Facts = backup.Facts with { Away = ["/backup"] };
+        backup.Facts = backup.Facts with { Away = [new("/backup")] };
         using var again = Model((_, _) => Clean, backup, time);
         again.ReminderDue += (_, e) => told.Add(e);
         again.Start();
@@ -112,7 +113,7 @@ public class HomeViewModelTests
     {
         var time = new FakeTime(Now);
         var backup = new BackupFacts(time);
-        backup.Facts = backup.Facts with { CreatedUtc = Now.UtcDateTime.AddDays(-400), Away = ["a", "b"] };
+        backup.Facts = backup.Facts with { CreatedUtc = Now.UtcDateTime.AddDays(-400), Away = [new("a"), new("b")] };
         var (original, copy) = (@"C:\" + new string('x', 300) + "Photos", @"E:\" + new string('y', 300) + "Copies");
         Reminder? told = null;
         using var model = WithoutContext(() => new HomeViewModel(
@@ -140,7 +141,7 @@ public class HomeViewModelTests
         model.Start();
         time.Advance(TimeSpan.Zero);
 
-        backup.Leaves = ["/backup"];
+        backup.Leaves = [new("/backup")];
         model.Refresh();
         time.Advance(TimeSpan.Zero);
 
@@ -279,13 +280,82 @@ public class HomeViewModelTests
         Assert.Contains("/original", model.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>R-PLC-003.C5, C6: each reason has its own message, and names the folder.</summary>
+    [Fact]
+    public void EachReasonHasItsOwnMessage()
+    {
+        PlaceState[] reasons =
+            [PlaceState.Away, PlaceState.Locked, PlaceState.SignInNeeded, PlaceState.Blocked, PlaceState.Unsure];
+        var messages = reasons.Select(reason =>
+        {
+            var backup = Succeeded();
+            backup.Facts = backup.Facts with { Away = [new("/backup", reason)] };
+            using var model = Model((_, _) => Clean, backup);
+            Assert.Null(model.AnswerText);
+            return model.Message!;
+        }).ToList();
+
+        Assert.Equal(reasons.Length, messages.Distinct().Count());
+        Assert.All(messages, m => Assert.Contains("/backup", m, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TwoReasonsAreBothTold()
+    {
+        var backup = Succeeded();
+        backup.Facts = backup.Facts with { Away = [new("/original", PlaceState.Locked), new("/backup")] };
+        using var model = Model((_, _) => Clean, backup);
+
+        Assert.Contains("“/original” is locked", model.Message, StringComparison.Ordinal);
+        Assert.Contains("“/backup” is away", model.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>SCR-PLACE-01.S3 on Home: the sign-in of Windows is opened, and the backup runs after it.</summary>
+    [Fact]
+    public async Task ARefusedSignInOffersTheSignInOfWindows()
+    {
+        var backup = Succeeded();
+        backup.Facts = backup.Facts with { Away = [new("/original"), new("/backup", PlaceState.SignInNeeded)] };
+        List<string> done = [];
+        using var model = Model(
+            (_, _) =>
+            {
+                done.Add("run");
+                return Clean;
+            },
+            backup, signIn: done.Add);
+
+        Assert.Equal(Texts.SignInButton, model.AnswerText);
+        await model.AnswerAsync();
+
+        Assert.Equal(["/backup", "run"], done);
+        Assert.Equal(LinkStatus.UpToDate, model.Status);
+    }
+
+    /// <summary>R-PLC-003: a folder that comes back is shown without a look and without a run.</summary>
+    [Fact]
+    public void WhatWasNoticedIsShown()
+    {
+        var backup = Succeeded();
+        using var model = Model((_, _) => Clean, backup);
+        backup.Looking = () => Assert.Fail("The watcher has looked already.");
+
+        backup.Facts = backup.Facts with { Away = [new("/backup")] };
+        model.ReadAgain();
+        Assert.Equal(LinkStatus.Away, model.Status);
+
+        backup.Facts = backup.Facts with { Away = [] };
+        model.ReadAgain();
+        Assert.Equal((LinkStatus.UpToDate, null), (model.Status, model.Message));
+    }
+
     /// <summary>R-PLC-001.V1: a place that is away is named, with what to do; it is no problem of the backup.</summary>
     [Fact]
     public async Task AFolderThatIsAwayIsNamed()
     {
         var run = new RunResult(RunOutcome.NotStarted, 0, 0, []);
-        using var one = Model((_, _) => run with { Away = ["/backup"] }, Succeeded());
-        using var both = Model((_, _) => run with { Away = ["/original", "/backup"] }, Succeeded());
+        using var one = Model((_, _) => run with { Away = [new("/backup")] }, Succeeded());
+        using var both = Model((_, _) => run with { Away = [new("/original"), new("/backup")] }, Succeeded());
 
         await one.UpdateAsync();
         await both.UpdateAsync();
@@ -556,7 +626,7 @@ public class HomeViewModelTests
         public LinkFacts Facts { get; set; } = new(time.GetUtcNow().UtcDateTime, 7);
 
         /// <summary>What the next look finds away.</summary>
-        public IReadOnlyList<string>? Leaves { get; set; }
+        public IReadOnlyList<AwayFolder>? Leaves { get; set; }
 
         public Action? Looking { get; set; }
 

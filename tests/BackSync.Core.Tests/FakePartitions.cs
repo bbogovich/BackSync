@@ -5,5 +5,21 @@ internal sealed class FakePartitions : IPartitions
 {
     public List<Partition> Connected { get; } = [];
 
-    public IReadOnlyList<Partition> GetExternal() => [.. Connected];
+    /// <summary>How often the disks themselves were asked.</summary>
+    public int Asked { get; private set; }
+
+    public Exception? Error { get; set; }
+
+    public IReadOnlyList<Partition> GetExternal()
+    {
+        if (Error is not null)
+        {
+            throw Error;
+        }
+
+        Asked++;
+        return [.. Connected];
+    }
+
+    public IReadOnlyList<string> GetMounted() => [.. Connected.Select(p => p.Root)];
 }

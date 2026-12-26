@@ -11,9 +11,14 @@ public partial class MainWindow : Window
 {
     private LinkStatus _announced;
 
-    public MainWindow(HomeViewModel home)
+    private readonly Action? _openPlaces;
+
+    /// <param name="openPlaces">Opens "Drives and places"; null when BackSync cannot work.</param>
+    public MainWindow(HomeViewModel home, Action? openPlaces)
     {
         InitializeComponent();
+        _openPlaces = openPlaces;
+        PlacesButton.IsEnabled = openPlaces is not null;
         DataContext = home;
         _announced = home.Status;
         home.PropertyChanged += (_, _) =>
@@ -38,6 +43,8 @@ public partial class MainWindow : Window
 
         Activate();
     }
+
+    private void OnPlaces(object sender, RoutedEventArgs e) => _openPlaces?.Invoke();
 
     protected override void OnClosing(CancelEventArgs e)
     {

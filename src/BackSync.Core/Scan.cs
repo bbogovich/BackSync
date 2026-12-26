@@ -68,4 +68,7 @@ public interface IScanner
     /// <summary>What is at the path now, without opening it; null when nothing is. For a folder only that it is one.</summary>
     /// <remarks>It throws an <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/> when that is not known.</remarks>
     FileEntry? Find(string root, string path);
+
+    /// <summary>Whether the place can be reached now.</summary>
+    bool IsPresent(string root);
 }

@@ -131,9 +131,11 @@ internal sealed class MemoryPlaces : IScanner, IFileMover, IPlaceFolders
     }
 
     public FileEntry? Find(string root, string path) =>
-        !this[root].TryGetValue(path, out var file) ? null
+        !_places.TryGetValue(root, out var place) || !place.TryGetValue(path, out var file) ? null
         : OnlineOnly.GetValueOrDefault(root, []).Contains(path) ? Entry(path, file) with { Attributes = FileAttributes.Offline }
         : Entry(path, file);
+
+    public bool IsPresent(string root) => _places.ContainsKey(root);
 
     private static FileEntry Entry(string path, StoredFile? file) =>
         new(path, file is null, file?.Contents.Length ?? 0, file?.ModifiedUtc ?? default);
@@ -155,6 +157,11 @@ internal sealed class MemoryPlaces : IScanner, IFileMover, IPlaceFolders
     {
         BeforeCopy?.Invoke(path);
         cancellationToken.ThrowIfCancellationRequested();
+        if (!_places.ContainsKey(fromRoot) || !_places.ContainsKey(toRoot))
+        {
+            throw new DirectoryNotFoundException();
+        }
+
         WrittenRoots.Add(toRoot);
         if (replace is null && this[toRoot].ContainsKey(path))
         {

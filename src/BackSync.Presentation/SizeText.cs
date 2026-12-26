@@ -4,8 +4,10 @@ namespace BackSync.Presentation;
 
 internal static class SizeText
 {
-    /// <summary>A size as Windows writes it, rounded up so that what is asked for is enough.</summary>
-    public static string Of(long bytes)
+    /// <summary>
+    /// A size as Windows writes it, rounded up so that what is asked for is enough; what is available is rounded down.
+    /// </summary>
+    public static string Of(long bytes, bool isAvailable = false)
     {
         string[] units = ["KB", "MB", "GB", "TB"];
         var size = bytes / 1024.0;
@@ -16,7 +18,8 @@ internal static class SizeText
             unit++;
         }
 
-        size = unit == 0 ? Math.Ceiling(size) : Math.Ceiling(size * 10) / 10;
+        var steps = unit == 0 ? 1 : 10;
+        size = (isAvailable ? Math.Floor(size * steps) : Math.Ceiling(size * steps)) / steps;
         return $"{size.ToString("0.#", CultureInfo.CurrentCulture)} {units[unit]}";
     }
 }

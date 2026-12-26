@@ -28,6 +28,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     private readonly RelayCommand _answer;
     private readonly Action<IReadOnlyList<SetAsideFile>>? _deleteKept;
     private readonly Action<HeldChanges>? _agreeTo;
+    private readonly Action<string>? _signIn;
     private readonly InUseRetries _retries;
     private readonly CancellationTokenSource _stop = new();
     private readonly SynchronizationContext? _context = SynchronizationContext.Current;
@@ -53,6 +54,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     /// <param name="reminded">Told when the user has been told that the backup is late.</param>
     /// <param name="makeRoom">Deletes files set aside before their time; without it that is not offered.</param>
     /// <param name="agree">Told when the user agrees to what a held run asked about; without it that is not offered.</param>
+    /// <param name="signIn">Lets the user sign in to the computer of a folder; without it that is not offered.</param>
     public HomeViewModel(
         BackupRun? run,
         Func<bool, LinkFacts>? facts,
@@ -62,7 +64,8 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         string? notice = null,
         Action? reminded = null,
         Action<IReadOnlyList<SetAsideFile>>? makeRoom = null,
-        Action<HeldChanges>? agree = null)
+        Action<HeldChanges>? agree = null,
+        Action<string>? signIn = null)
     {
         _run = run;
         _read = facts;
@@ -73,6 +76,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         BackupFolder = backupFolder;
         _deleteKept = makeRoom;
         _agreeTo = agree;
+        _signIn = signIn;
         _update = new RelayCommand(() => _ = UpdateAsync(), CanRun);
         _answer = new RelayCommand(() => _ = AnswerAsync(), () => AnswerText is not null && CanRun());
         _retries = new InUseRetries(_time, () => Post(() => _ = RunAsync(null, isRetry: true)));
@@ -119,7 +123,8 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>
     /// What the button under the message does, or null when there is nothing to answer: it deletes files set aside
-    /// (R-CPY-002.C5), or replaces and removes files of the backup folder on the first run (R-BAK-001.C7).
+    /// (R-CPY-002.C5), replaces and removes files of the backup folder on the first run (R-BAK-001.C7), or opens the
+    /// sign-in of Windows (R-PLC-003.C6).
     /// </summary>
     public string? AnswerText { get; private set; }
 
@@ -139,6 +144,9 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>Works the status out now, for example after the computer has slept. It returns at once.</summary>
     public void Refresh() => _clock?.Change(TimeSpan.Zero, LookEvery);
+
+    /// <summary>Shows what was noticed meanwhile, without looking for the folders. Not for the thread of the user interface.</summary>
+    public void ReadAgain() => Publish(isReadable: true);
 
     /// <summary>Runs the backup, unless it is running or the app is ending.</summary>
     public Task UpdateAsync() => RunAsync(null);
@@ -367,10 +375,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 
         if (facts.Away.Count > 0)
         {
-            var text = facts.Away.Count > 1
-                ? Format(Texts.MessageAwayBoth, facts.Away[0], facts.Away[1])
-                : Format(Texts.MessageAwayOne, facts.Away[0]);
-            return (text, null, null);
+            return ExplainAway(facts.Away);
         }
 
         // The result of this session says more than what is stored of it.
@@ -389,12 +394,37 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         };
     }
 
+    private (string? Message, string? AnswerText, Action? Agree) ExplainAway(IReadOnlyList<AwayFolder> away)
+    {
+        if (away.All(a => a.State == PlaceState.Away))
+        {
+            return (away.Count > 1
+                ? Format(Texts.MessageAwayBoth, away[0].Folder, away[1].Folder)
+                : Format(Texts.MessageAwayOne, away[0].Folder), null, null);
+        }
+
+        var message = string.Join("\n\n", away.Select(a => Format(
+            a.State switch
+            {
+                PlaceState.Locked => Texts.MessageLocked,
+                PlaceState.SignInNeeded => Texts.MessageSignIn,
+                PlaceState.Blocked => Texts.MessageBlocked,
+                PlaceState.Unsure => Texts.MessageUnsure,
+                _ => Texts.MessageAwayPart,
+            },
+            a.Folder)));
+        return _signIn is not null && away.FirstOrDefault(a => a.State == PlaceState.SignInNeeded) is { } refused
+            ? (message, Texts.SignInButton, () => _signIn(refused.Folder))
+            : (message, null, null);
+    }
+
     private string LateText(LinkFacts facts, string original, string backup)
     {
         var days = LinkHealth.DaysWithoutSuccess(facts, Now);
         var next = facts.IsRunning ? Texts.LateNextStepRunning
+            : facts.Away.Any(a => a.State != PlaceState.Away) ? Texts.LateNextStep // the message of the task says more
             : facts.Away.Count > 1 ? Texts.LateNextStepBoth
-            : facts.Away.Contains(OriginalFolder) ? Texts.LateNextStepOriginal
+            : facts.Away.Any(a => a.Folder == OriginalFolder) ? Texts.LateNextStepOriginal
             : facts.Away.Count > 0 ? Texts.LateNextStepBackup
             : Texts.LateNextStep;
         return Format(

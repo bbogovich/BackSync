@@ -4,7 +4,11 @@ namespace BackSync.Core;
 /// <param name="CanBeRead">False when it is missing or cannot be opened, or when its marker cannot be read now.</param>
 /// <param name="IsEmpty">Whether it holds nothing but, perhaps, BackSync's own folders.</param>
 /// <param name="MarkerId">The placeId in its marker; null when there is no marker, or one that makes no sense.</param>
-public sealed record FolderLook(bool CanBeRead, bool IsEmpty = true, Guid? MarkerId = null);
+public sealed record FolderLook(bool CanBeRead, bool IsEmpty = true, Guid? MarkerId = null)
+{
+    /// <summary>Why it cannot be read, as far as Windows says so.</summary>
+    public PlaceState Refusal { get; init; } = PlaceState.Away;
+}
 
 /// <summary>What the root of a drive says about the drive.</summary>
 /// <param name="CanBeRead">False when the drive is away, or when its marker cannot be read now.</param>
@@ -33,7 +37,9 @@ public sealed class PlaceFolders : IPlaceFolders
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            return new FolderLook(false);
+            // A letter without an address counts as none: "access denied" there can have any reason.
+            var isNetwork = folder.StartsWith(NetworkPath.Start, StringComparison.Ordinal);
+            return new FolderLook(false) { Refusal = AccessErrors.StateOf(e, isNetwork) };
         }
     }
 

@@ -4,6 +4,7 @@ namespace BackSync.Core.Tests;
 internal sealed class FakeTime(DateTimeOffset start) : TimeProvider
 {
     private readonly List<Timer> _timers = [];
+    private int _made;
     private DateTimeOffset _now = start;
 
     public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
@@ -14,20 +15,57 @@ internal sealed class FakeTime(DateTimeOffset start) : TimeProvider
     {
         var timer = new Timer(this, () => callback(state));
         timer.Change(dueTime, period);
-        _timers.Add(timer);
+        lock (_timers)
+        {
+            _timers.Add(timer);
+            _made++;
+            Monitor.PulseAll(_timers);
+        }
+
         return timer;
+    }
+
+    /// <summary>Forgets the timers made so far, for <see cref="WaitForTimer"/>.</summary>
+    public void ForgetTimers()
+    {
+        lock (_timers)
+        {
+            _made = 0;
+        }
+    }
+
+    /// <summary>Waits until another thread has made a timer, so that moving the clock reaches it.</summary>
+    public void WaitForTimer()
+    {
+        lock (_timers)
+        {
+            while (_made == 0)
+            {
+                Assert.True(Monitor.Wait(_timers, TimeSpan.FromSeconds(30)));
+            }
+
+            _made--;
+        }
     }
 
     public void Advance(TimeSpan by)
     {
         var end = _now + by;
-        while (_timers.Where(t => t.Due <= end).MinBy(t => t.Due) is { } next)
+        while (Next(end) is { } next)
         {
             _now = next.Due!.Value > _now ? next.Due.Value : _now;
             next.Call();
         }
 
         _now = end;
+    }
+
+    private Timer? Next(DateTimeOffset end)
+    {
+        lock (_timers)
+        {
+            return _timers.Where(t => t.Due <= end).MinBy(t => t.Due);
+        }
     }
 
     private sealed class Timer(FakeTime time, Action call) : ITimer

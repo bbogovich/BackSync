@@ -145,6 +145,10 @@
                             Margin="0,16,0,0" Padding="16,6" HorizontalAlignment="Left" />
                 </StackPanel>
             </GroupBox>
+
+            <!-- the way to SCR-PLACE-01 (I1) -->
+            <Button x:Name="PlacesButton" Content="{x:Static p:Texts.PlacesTitle}" Click="OnPlaces"
+                    Margin="0,16,0,0" Padding="16,6" HorizontalAlignment="Left" />
         </StackPanel>
     </ScrollViewer>
 </Window>

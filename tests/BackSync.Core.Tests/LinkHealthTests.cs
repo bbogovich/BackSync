@@ -20,7 +20,7 @@ public class LinkHealthTests
         [LinkStatus.UpToDateExcept] = l => l with { LastRun = Ended(RunOutcome.CompleteWithSkips) },
         [LinkStatus.Working] = l => l with { IsRunning = true },
         [LinkStatus.Paused] = l => l with { IsPaused = true },
-        [LinkStatus.Away] = l => l with { Away = ["/backup"] },
+        [LinkStatus.Away] = l => l with { Away = [new("/backup")] },
         [LinkStatus.UpToDate] = l => l,
     };
 
@@ -30,6 +30,17 @@ public class LinkHealthTests
     {
         Assert.Equal(Enum.GetValues<LinkStatus>(), Causes.Keys);
         Assert.All(Causes, c => Assert.Equal(c.Key, LinkHealth.StatusOf(c.Value(Well), Now)));
+    }
+
+    /// <summary>ST-1.S4: a drive that only the user can tell apart needs the user, but not while a run is going on.</summary>
+    [Fact]
+    public void AnUnsureDriveNeedsTheUser()
+    {
+        var unsure = Well with { Away = [new("/backup", PlaceState.Unsure)] };
+
+        Assert.Equal(LinkStatus.NeedsYou, LinkHealth.StatusOf(unsure, Now));
+        Assert.Equal(LinkStatus.Working, LinkHealth.StatusOf(unsure with { IsRunning = true }, Now));
+        Assert.Equal(LinkStatus.Away, LinkHealth.StatusOf(Well with { Away = [new("/backup", PlaceState.Locked)] }, Now));
     }
 
     /// <summary>R-HLT-001.TC-1 (C1): of two statuses that apply together, the one that ST-1.V1 names first is shown.</summary>

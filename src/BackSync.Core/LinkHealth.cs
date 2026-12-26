@@ -38,8 +38,8 @@ public sealed record LinkFacts(DateTime CreatedUtc, int RemindDays)
     /// <summary>When the user was last told that the link is late.</summary>
     public DateTime? LastRemindedUtc { get; init; }
 
-    /// <summary>The folders that are away.</summary>
-    public IReadOnlyList<string> Away { get; init; } = [];
+    /// <summary>The folders that cannot be used now, each with the reason.</summary>
+    public IReadOnlyList<AwayFolder> Away { get; init; } = [];
 
     public bool IsPaused { get; init; }
 
@@ -62,7 +62,7 @@ public static class LinkHealth
         }
 
         // The next run asks again, so nothing waits for an answer while it is going on.
-        if (outcome == RunOutcome.Held && !link.IsRunning)
+        if (!link.IsRunning && (outcome == RunOutcome.Held || link.Away.Any(a => a.State == PlaceState.Unsure)))
         {
             return LinkStatus.NeedsYou;
         }

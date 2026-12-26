@@ -5,6 +5,9 @@ internal enum DriveState
     /// <summary>Its marker cannot be read now, so nothing can be said about it.</summary>
     Unreadable,
 
+    /// <summary>BitLocker has locked it, so its marker cannot be read either.</summary>
+    Locked,
+
     /// <summary>It has nothing in common with a known drive.</summary>
     Unknown,
 
@@ -39,6 +42,11 @@ internal static class DriveRecognition
         // Null when it is none of the clear cases.
         DriveMatch? Certain(Partition partition, DriveMarkerLook marker)
         {
+            if (partition.IsLocked)
+            {
+                return new DriveMatch(partition, null, DriveState.Locked);
+            }
+
             if (!marker.CanBeRead)
             {
                 return new DriveMatch(partition, null, DriveState.Unreadable);
