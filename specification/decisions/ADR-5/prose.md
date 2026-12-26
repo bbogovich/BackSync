@@ -1,5 +1,5 @@
-**Context.** The user must be able to rely on the files even when the app is gone.
+**Context.** The user must be able to rely on the files even when the app is gone. The drives are exFAT and the folders hold a couple of GB (SRC-2).
 
-**Decision.** The method of `rsync --link-dest`. The link limit is from [CreateHardLink](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createhardlinkw) (checked 2026-12-25).
+**Decision.** Full copies. Hard links are an [NTFS feature](https://learn.microsoft.com/en-us/windows/win32/fileio/hard-links-and-junctions) (checked 2026-12-25), so they would not work on these drives.
 
-**Consequences.** A damaged stored file is damaged in every checkpoint that shares it; checking a drive finds this.
+**Consequences.** Twelve monthly checkpoints of 2 GB take 24 GB. If much larger folders are ever frozen, this decision needs another look.

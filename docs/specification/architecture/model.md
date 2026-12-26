@@ -1,6 +1,6 @@
 ---
 title: "Data model"
-spec_version: 0.2.0
+spec_version: 0.3.0
 status: draft
 updated: 2026-12-25
 page_id: ARCH.2
@@ -19,7 +19,6 @@ erDiagram
     boolean finished
     integer fileCount
     integer totalSize
-    integer newSize
     list files
     list skipped
   }
@@ -276,7 +275,6 @@ Stored as `checkpoint.json` beside the checkpoint's folder of files.
 | F4 | finished: boolean — written last |
 | F5 | fileCount: integer |
 | F6 | totalSize: integer — bytes |
-| F7 | newSize: integer — bytes that were really written |
 | F8 | files: list — path, size, time and SHA-256 of each file |
 | F9 | skipped: list — path and reason of each file left out |
 | I1 | The list MUST be stored with the checkpoint on the drive, and MUST be sufficient to restore without the local store |
@@ -285,4 +283,6 @@ Stored as `checkpoint.json` beside the checkpoint's folder of files.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
+| 0.2.0 | 2026-12-25 | Page created |
 | 0.2.0 | 2026-12-25 | Page created |

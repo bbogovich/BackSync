@@ -5,7 +5,8 @@ A copy of your files on a USB drive that always shows the folder as it is now. I
 ## Before you start
 
 - Connect the drive. It should have clearly more free room than the folder needs.
-- NTFS is the best format for a backup drive in Windows. BackSync warns when a drive cannot hold large files.
+- exFAT and NTFS drives both work. BackSync warns when a drive cannot hold large files.
+- Before you pull out a drive, choose **Unplug** in BackSync. This matters most for exFAT drives.
 
 ## Steps
 

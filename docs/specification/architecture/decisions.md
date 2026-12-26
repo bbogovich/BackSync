@@ -1,6 +1,6 @@
 ---
 title: "Technical decisions"
-spec_version: 0.2.0
+spec_version: 0.3.0
 status: draft
 updated: 2026-12-25
 page_id: ARCH.3
@@ -81,23 +81,23 @@ page_id: ARCH.3
 
 ---
 
-#### ADR-5 — Checkpoints as ordinary folders with hard links
+#### ADR-5 — Checkpoints as complete ordinary folders
 
-**Context.** The user must be able to rely on the files even when the app is gone.
+**Context.** The user must be able to rely on the files even when the app is gone. The drives are exFAT and the folders hold a couple of GB (SRC-2).
 
-**Decision.** The method of `rsync --link-dest`. The link limit is from [CreateHardLink](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createhardlinkw) (checked 2026-12-25).
+**Decision.** Full copies. Hard links are an [NTFS feature](https://learn.microsoft.com/en-us/windows/win32/fileio/hard-links-and-junctions) (checked 2026-12-25), so they would not work on these drives.
 
-**Consequences.** A damaged stored file is damaged in every checkpoint that shares it; checking a drive finds this.
+**Consequences.** Twelve monthly checkpoints of 2 GB take 24 GB. If much larger folders are ever frozen, this decision needs another look.
 
 | | Statement |
 |---|---|
-| D1 | A checkpoint is a dated folder of real files; on NTFS, unchanged files are hard links to the previous checkpoint |
+| D1 | A checkpoint is a dated folder with a real copy of every file |
 | O1 | rejected: an archive or block store — smaller, but unreadable without BackSync |
 | O2 | rejected: only the changed files — no checkpoint would be complete by itself |
 | O3 | rejected: Windows shadow copies — tied to one disk and need administrator rights |
-| C1 | Formats without hard links need full copies, which setup announces |
-| C2 | Editing a file in one checkpoint would change it in others, so files are marked read-only |
-| C3 | Windows allows 1023 further links to a file; the engine makes a fresh copy before that |
+| O4 | rejected: hard links to unchanged files, the method of `rsync --link-dest` — exFAT has none, and for a couple of GB they save nothing worth the risk of one damaged file in every checkpoint |
+| C1 | Each checkpoint needs the full space, which setup says |
+| C2 | Damage to one checkpoint cannot reach another; files are marked read-only against edits by accident |
 
 ---
 
@@ -152,4 +152,6 @@ page_id: ARCH.3
 
 | Version | Date | Change |
 |---|---|---|
+| 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
+| 0.2.0 | 2026-12-25 | Page created |
 | 0.2.0 | 2026-12-25 | Page created |

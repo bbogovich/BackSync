@@ -1,6 +1,6 @@
 ---
 title: "Architecture elements"
-spec_version: 0.2.0
+spec_version: 0.3.0
 status: draft
 updated: 2026-12-25
 page_id: ARCH.1
@@ -24,7 +24,7 @@ flowchart LR
   A_WIN_1["Windows layer<br/><small>A-WIN-1 · component</small>"]
   A_CHK_1 -->|"the present state"| A_SCAN_1
   A_CHK_1 -->|"all copying"| A_COPY_1
-  A_COPY_1 -->|"free space, attributes and hard links"| A_WIN_1
+  A_COPY_1 -->|"free space and attributes"| A_WIN_1
   A_CORE_1 -->|"the state of each side"| A_SCAN_1
   A_CORE_1 -->|"every change to a file"| A_COPY_1
   A_CORE_1 -->|"baselines, questions and results"| A_STORE_1
@@ -89,7 +89,7 @@ Everything dangerous goes through one door.
 |---|---|
 | P1 | provides: copy, replace and remove — each checked, and each recoverable |
 | P2 | provides: set-aside store — list, bring back and expire |
-| U1 | uses A-WIN-1 — free space, attributes and hard links |
+| U1 | uses A-WIN-1 — free space and attributes |
 | K1 | It MUST be the only component that writes to, or removes from, the user's folders |
 
 ---
@@ -181,7 +181,7 @@ All calls to Windows are in one place, behind interfaces.
 |---|---|
 | P1 | provides: partitions with name, serial numbers, format, size and present path |
 | P2 | provides: device arrival and removal, release and eject, power and sign-in state |
-| P3 | provides: change notices, file attributes, free space, hard links and a network probe |
+| P3 | provides: change notices, file attributes, free space and a network probe |
 | K1 | It MUST implement interfaces that A-CORE-1's library defines, so that tests can replace it |
 | K2 | It MUST work without administrator rights |
 
@@ -208,4 +208,6 @@ WPF, with view models that can be tested without a window.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
+| 0.2.0 | 2026-12-25 | Page created |
 | 0.2.0 | 2026-12-25 | Page created |

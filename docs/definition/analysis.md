@@ -28,7 +28,7 @@ CISA describes the [3-2-1 rule](https://www.cisa.gov/back-government-data) as a 
 | 4 | Second drive, off-site, live backup | Fire, theft |
 | + | Checkpoints on either drive | Mistakes noticed late, damaged files |
 
-Files that exist **only on the NAS** start with one copy, so backing up those folders is the most urgent task of all.
+Files that exist **only on the NAS** start with one copy, so backing up those folders is the most urgent task of all. BackSync covers the chosen folders, a couple of GB. The full dump of the NAS, about 500 GB, is made by the WD tools to a drive on the NAS and is outside BackSync.
 
 ## Findings that shaped the product
 
@@ -61,10 +61,10 @@ Together, marker and partition serial number tell all likely cases apart, with t
 
 | Risk | Why it matters | What to do |
 |---|---|---|
-| **Private folders on a My Cloud Home are not ordinary network storage** | WD states that the private space can be mapped only [through its WD Discovery app](https://support.wdc.com/knowledgebase/answer.aspx?ID=20565); the Public share is open to everyone on the network | Find out where the files are. BackSync accepts both, but WD Discovery adds a dependency on old software. **Test this first.** |
+| **The NAS is reached through a drive letter** | The private shares are mapped as network drives (SRC-2). [WD's article](https://support.wdc.com/knowledgebase/answer.aspx?ID=20565) describes this differently, but what the user sees counts. A letter can change or be missing after a restart | BackSync remembers the network address behind the letter when Windows can name it, and recognises the folder by its marker |
 | **Windows 11 (24H2 and later) refuses some older NAS connections** | It [requires signed connections by default, and guest access is off on Pro](https://techcommunity.microsoft.com/blog/filecab/accessing-a-third-party-nas-with-smb-in-windows-11-24h2/4154300) | Prefer an account with a password on the NAS. BackSync never weakens Windows security settings; it explains the problem |
-| **The NAS is old and holds the only copy of some files** | Its next failure may be its last | Copy those folders to a USB drive now, by hand, without waiting for BackSync |
-| **The USB drive may be formatted as exFAT or FAT32** | Hard links are an [NTFS feature](https://learn.microsoft.com/en-us/windows/win32/fileio/hard-links-and-junctions), so on other formats each checkpoint needs full space; FAT32 cannot hold files of 4 GB or more | BackSync says so during setup |
+| **The full copy of the NAS relies on the WD software** | About 500 GB are dumped by the WD tools to a drive on the NAS. These are the tools that silently stopped for nearly four years, and files that are not in a BackSync task have no other copy | After each dump, and once a month, open that drive and look for a file changed this week. Put everything that cannot be replaced into a BackSync task as well |
+| **The USB drives are formatted as exFAT** | exFAT holds large files and works on both Windows and the Mac, but it has no [hard links](https://learn.microsoft.com/en-us/windows/win32/fileio/hard-links-and-junctions) and is less forgiving when a drive is pulled out while writing | Each checkpoint is a full copy, about 2 GB. Always use **Unplug** first |
 | **The Mac leaves its own small files on the NAS** | `.DS_Store` and `._` files would travel everywhere | Left out by default |
 
 ## Existing tools
@@ -101,15 +101,18 @@ These were not asked for. Each can be dropped without affecting the rest.
 | Check a backup by reading it (F-HLT-2) | Drives fail slowly |
 | Careful first match (F-MIR-2) | The copies have already drifted |
 
-## Open questions
+## Questions answered
 
-1. Are the NAS files in the **Public** share or in a **private** space reached through WD Discovery?
-2. Is the off-site "external network drive" a USB drive carried back and forth, or a drive with its own network connection? BackSync handles both when it is on the home network; reaching it over the internet is outside the scope.
-3. How much data is there, and how many files? This decides how often the NAS can be compared.
-4. How are the USB drives formatted (NTFS or exFAT)?
+| Question | Answer (SRC-2) | Effect |
+|---|---|---|
+| How is the NAS reached? | Private shares are mapped as network drives with a letter | Works as designed |
+| Is the off-site drive USB or network? | USB | Works as designed |
+| How are the drives formatted? | exFAT | Checkpoints are full copies, without hard links |
+| How much data? | A couple of GB in BackSync; 500 GB in a separate dump by the WD tools | Runs and checks are short |
 
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.3.0 | 2026-12-25 | Answers of SRC-2 taken in |

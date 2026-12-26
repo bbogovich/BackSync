@@ -6,6 +6,7 @@ This puts the earlier tutorials together into full protection: two copies at hom
 
 - About an hour of your time, spread over a few days. The first copies run by themselves.
 - Two USB drives, named here "Home drive" and "Off-site drive".
+- The drive on the NAS that holds the full copy made by the WD software is separate. BackSync neither uses nor checks it.
 
 ## Steps
 
@@ -22,6 +23,7 @@ This puts the earlier tutorials together into full protection: two copies at hom
 2. The laptop folders are backed up straight from the laptop, not by way of the NAS. If the NAS fails, that backup goes on.
 3. The NAS-only folders are backed up from the NAS through the laptop.
 4. Each drive has its own memory and its own reminder.
+5. The full copy of the NAS is not watched by BackSync. Once a month, open its drive and look for a file you changed recently. If it is missing, the WD software has stopped again.
 
 ## How you know it worked
 

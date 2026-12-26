@@ -1,6 +1,6 @@
 ---
 title: "Features: Live backup"
-def_version: 0.2.0
+def_version: 0.3.0
 status: draft
 updated: 2026-12-25
 page_id: FEAT.BAK
@@ -55,7 +55,7 @@ A backup that always equals the original also repeats mistakes: delete a folder 
 
 **Problem.** One backup beside the computer does not survive a burglary or a fire.
 
-**Change.** The same task feeds a drive that stays at home and one that lives elsewhere. Each has its own memory of where it was, so nobody has to track which drive has what. The off-site one may be a USB drive or a network drive that is brought home now and then.
+**Change.** The same task feeds a drive that stays at home and one that lives elsewhere. Each has its own memory of where it was, so nobody has to track which drive has what. The off-site one is a USB drive that is brought home now and then.
 
 **F-BAK-2.UC-1 — Alternate between two backup drives**
 
@@ -71,7 +71,7 @@ A backup that always equals the original also repeats mistakes: delete a folder 
 
 **Actor:** the user.
 
-**Precondition:** the off-site drive was brought home or is reachable on the network.
+**Precondition:** the off-site drive was brought home.
 
 **Goal:** bring it up to date and take it away again.
 
@@ -92,4 +92,6 @@ A backup that always equals the original also repeats mistakes: delete a folder 
 
 | Version | Date | Change |
 |---|---|---|
+| 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
+| 0.2.0 | 2026-12-25 | Page created |
 | 0.2.0 | 2026-12-25 | Page created |

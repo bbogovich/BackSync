@@ -5,7 +5,7 @@ A checkpoint freezes a folder as it is today. Whatever happens to the files late
 ## Before you start
 
 - Connect the drive for the checkpoint.
-- On a drive formatted as NTFS, later checkpoints take little room, because unchanged files are shared between them. On other formats each one needs the full space. BackSync tells you which applies.
+- Each checkpoint is a full copy and needs the full space: 2 GB of files need 2 GB every time. BackSync shows the amount before you start.
 
 ## Steps
 
@@ -18,7 +18,7 @@ A checkpoint freezes a folder as it is today. Whatever happens to the files late
 ## What BackSync is doing
 
 1. It makes a new folder on the drive, named after the date and time, such as `BackSync Checkpoints\Family photos\2026-12-01 2015`.
-2. Files that have not changed since the last checkpoint are not copied again. Windows can let two folders share one stored file; each folder still looks complete.
+2. It copies every file, also those that have not changed. Each checkpoint is complete by itself, so damage to one never affects another.
 3. It writes a list of all files with a fingerprint of each, and only then marks the checkpoint as finished.
 4. It never touches a finished checkpoint again. It does not delete old ones, not even when the drive is full; that is your decision.
 5. With **Every month**, it saves the next one when a month has passed and the drive is connected.

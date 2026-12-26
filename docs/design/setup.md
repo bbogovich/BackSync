@@ -79,7 +79,7 @@ Backing up the NAS is the same task with a NAS folder as the original. Nothing i
 
 **Serves.** [F-CHK-1](../definition/features/checkpoints.md#f-chk-1-save-a-checkpoint) · **Satisfies.** F-CHK-1.AC3, F-CHK-1.AC4
 
-The first checkpoint takes as long as copying the folder. Later ones are much quicker on a drive formatted as NTFS.
+The first checkpoint takes as long as copying the folder. So does each later one, because every checkpoint is complete by itself.
 
 **Goal.** A complete dated copy exists that nothing will change.
 
@@ -98,7 +98,7 @@ The first checkpoint takes as long as copying the folder. Later ones are much qu
 
 **Alternatives and exceptions.**
 
-- **2a** the drive cannot share unchanged files between checkpoints → the user is told that each checkpoint needs the full space
+- **2a** the drive has too little room for one checkpoint → the missing amount is shown and Next stays off
 - **4a** the drive is removed → the checkpoint is marked unfinished and is completed or removed next time
 
 **Outcome.** The checkpoint is listed with its date, number of files and size.
@@ -432,7 +432,7 @@ Wizard(step: "Step 4 of 4 · Keep a backup up to date", title: "Is this what you
 
 **States.**
 
-- state checkpoint without sharing: → "Each checkpoint on this drive needs the full 212 GB"
+- state checkpoint: → "Each checkpoint needs the full 212 GB"
 
 **Elements.**
 

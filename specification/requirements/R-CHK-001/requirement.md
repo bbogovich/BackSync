@@ -2,8 +2,8 @@
 id: R-CHK-001
 title: Saving a checkpoint
 status: active
-version: 0.2.0
-rev: 0
+version: 0.3.0
+rev: 1
 page: REQ.CHK
 slot: reqs
 order: 10
@@ -11,12 +11,13 @@ source: [F-CHK-1.C1, F-CHK-1.C3, F-CHK-1.C4, F-CHK-1.AC1, F-CHK-1.AC2, F-CHK-1.A
 constrained_by: [A-CHK-1, M-CHK-1, ADR-5]
 design: [SCR-TASK-01.E6, DLG-SETUP-05.S1]
 requires: [R-CPY-001, R-CPY-003]
-hash: 81b71af9ceb6
+hash: 567d05f04ec7
+refs: [A-CHK-1, A-UI-1]
 ---
 
 C1: A-CHK-1 MUST write a checkpoint to `BackSync Checkpoints/<task name>/<yyyy-MM-dd HHmm>/` in the destination, with all files under their own names and paths.
-C2: Where hard links are supported, A-CHK-1 MUST link each file whose path, size and time equal those in the last finished checkpoint to the file stored there, and copy all others.
-C3: A-CHK-1 MUST copy a file afresh when its stored file already has 1,000 links, or when linking fails.
+C2: A-CHK-1 MUST copy every file into each checkpoint, and MUST NOT share stored files between checkpoints.
+C3: A-UI-1 MUST show how much room one checkpoint needs before the task is created.
 C4: A-CHK-1 MUST mark the files of a checkpoint as read-only.
 C5: A-CHK-1 MUST write the checkpoint's list, with the SHA-256 of each file, and set finished as the last step.
 C6: A-CHK-1 MUST complete or remove an unfinished checkpoint when its drive is next present, and MUST NOT offer it for restoring.

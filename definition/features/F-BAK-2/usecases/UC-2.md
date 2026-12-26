@@ -5,7 +5,7 @@ title: Refresh the off-site copy
 
 **Actor:** the user.
 
-**Precondition:** the off-site drive was brought home or is reachable on the network.
+**Precondition:** the off-site drive was brought home.
 
 **Goal:** bring it up to date and take it away again.
 

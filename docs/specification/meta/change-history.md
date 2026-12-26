@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.3.0 | 2026-12-25 | `ARCH.1`, `ARCH.2`, `ARCH.3`, `REQ.CHK`, `REQ.CPY`, `REQ.HLT` | Answers of SRC-2 taken in: exFAT, full-copy checkpoints, mapped NAS shares |
 | 0.2.0 | 2026-12-25 | `ARCH.1`, `ARCH.2`, `ARCH.3`, `REQ.BAK`, `REQ.CHK`, `REQ.CPY`, `REQ.DAT`, `REQ.HLT`, `REQ.PLC`, `REQ.RST`, `REQ.RUN`, `REQ.SAF`, `REQ.SCN`, `REQ.SYN`, `REQ.UI` | BackSync defined from SRC-1: specification |
 | 0.1.0 | 2026-01-01 | `index.md`, `meta/change-history.md` | Initialized. |
 

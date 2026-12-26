@@ -58,4 +58,4 @@ VStack {
 | Files you deleted long ago are back | At the first comparison BackSync cannot know that they were deleted. Delete them once more; from now on it remembers. |
 | "The NAS did not accept the user name or password" | Open **Drives and places** and use the button there to sign in again. |
 | "This NAS uses an older kind of connection that Windows blocks" | Recent versions of Windows 11 refuse connections without a password or signature. The help page explains the safe ways to solve it. BackSync does not change Windows security settings. |
-| The NAS folder does not appear in the list | On a WD My Cloud Home, private folders are visible only when the WD Discovery program is running and signed in. Start it, then choose the folder under its drive letter. |
+| The NAS folder does not appear in the list | Open File Explorer and check that the drive letter of the NAS opens. If not, connect it there first. Then choose the folder under that letter. |

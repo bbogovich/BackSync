@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Copying safely"
-spec_version: 0.2.0
+spec_version: 0.3.0
 status: draft
 updated: 2026-12-25
 page_id: REQ.CPY
@@ -64,7 +64,7 @@ page_id: REQ.CPY
 | | Statement |
 |---|---|
 | C1 | A-COPY-1 MUST skip a file whose name the destination does not allow, with a reason that says what to change. |
-| C2 | A-COPY-1 MUST find out at setup whether a destination supports files of 4 GB and hard links, by the format for a drive and by a trial in `.backsync` for a network place. |
+| C2 | A-COPY-1 MUST find out at setup whether a destination supports files of 4 GB or more, by the format for a drive and by asking Windows for a network place, and MUST accept NTFS and exFAT without a warning. |
 | C3 | A-UI-1 MUST name the largest file when the destination cannot hold it, and MUST NOT let the task be created. |
 | C4 | A-COPY-1 MUST compare names after bringing them to Unicode form C, and MUST keep the original's spelling when copying. |
 | C5 | A file that later grows beyond the destination's limit MUST be skipped with its reason. |
@@ -74,4 +74,6 @@ page_id: REQ.CPY
 
 | Version | Date | Change |
 |---|---|---|
+| 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
+| 0.2.0 | 2026-12-25 | Page created |
 | 0.2.0 | 2026-12-25 | Page created |

@@ -2,14 +2,15 @@
 id: F-BAK-2
 title: Back up to more than one drive
 status: active
-version: 0.2.0
-rev: 0
+version: 0.3.0
+rev: 1
 page: FEAT.BAK
 slot: features
 order: 70
 requires: [F-BAK-1, F-PLC-2]
 source: [SRC-1]
-hash: c0bb57f524c7
+hash: 03366e724d8e
+refs: [UC-1, UC-2]
 ---
 
 G1: One folder has several backups, usually with only one drive connected at a time.

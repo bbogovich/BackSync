@@ -1,6 +1,6 @@
 ---
 title: "Features: Checkpoints"
-def_version: 0.2.0
+def_version: 0.3.0
 status: draft
 updated: 2026-12-25
 page_id: FEAT.CHK
@@ -31,11 +31,11 @@ page_id: FEAT.CHK
 | G1 | Freeze a folder as it is at one moment, to go back to later. |
 | C1 | A checkpoint is a complete picture of a folder at a date and time and never changes afterwards. |
 | C2 | Checkpoints are saved on demand, or by a repeating reminder such as once a month when the drive is connected. |
-| C3 | Files that have not changed since the previous checkpoint take no extra room when the drive allows it. |
+| C3 | Each checkpoint has its own copy of every file, so damage to one checkpoint cannot reach another. |
 | C4 | Only the user deletes checkpoints. |
 | AC1 | Changing or deleting the original afterwards changes nothing in the checkpoint (UC-1). |
 | AC2 | Every checkpoint opens in File Explorer as an ordinary folder with all of its files (UC-1). |
-| AC3 | A second checkpoint with few changes takes little more room than the changed files, on a drive that supports it; otherwise the user is told beforehand how much room each one needs (UC-1). |
+| AC3 | The user is told beforehand how much room each checkpoint needs (UC-1). |
 | AC4 | A checkpoint that was interrupted is never shown as complete (UC-1). |
 | AC5 | When room runs out the user is told; no checkpoint is deleted to make room (UC-1). |
 
@@ -43,4 +43,6 @@ page_id: FEAT.CHK
 
 | Version | Date | Change |
 |---|---|---|
+| 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
+| 0.2.0 | 2026-12-25 | Page created |
 | 0.2.0 | 2026-12-25 | Page created |

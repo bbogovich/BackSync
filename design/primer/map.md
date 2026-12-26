@@ -10,7 +10,7 @@ DLG-SETUP-01 | screens | active | 0.1.0 r0 | - | Add a task: what do you want to
 DLG-SETUP-02 | screens | active | 0.1.0 r0 | - | Add a task: which folders?
 DLG-SETUP-03 | screens | active | 0.1.0 r0 | - | Add a task: when?
 DLG-SETUP-04 | screens | active | 0.1.0 r0 | - | Add a task: both folders contain files
-DLG-SETUP-05 | screens | active | 0.1.0 r0 | - | Add a task: summary
+DLG-SETUP-05 | screens | active | 0.2.0 r1 | - | Add a task: summary
 DLG-TASK-01 | screens | active | 0.1.0 r0 | - | Show me first
 FL-PLACE-01 | flows | active | 0.1.0 r0 | - | Is this a drive I know?
 FL-PLACE-02 | flows | active | 0.1.0 r0 | - | Coming home
@@ -37,7 +37,7 @@ UC-SAFE-02 | usecases | active | 0.1.0 r0 | - | Be asked about a large change
 UC-SET-01 | usecases | active | 0.1.0 r0 | - | Move to a new computer
 UC-SETUP-01 | usecases | active | 0.1.0 r0 | - | Set up two folders to be the same
 UC-SETUP-02 | usecases | active | 0.1.0 r0 | - | Set up a backup to one or more drives
-UC-SETUP-03 | usecases | active | 0.1.0 r0 | - | Save a checkpoint
+UC-SETUP-03 | usecases | active | 0.2.0 r1 | - | Save a checkpoint
 UC-TASK-01 | usecases | active | 0.1.0 r0 | - | Run a task by hand
 UXD-1 | decisions | active | 0.1.0 r0 | - | Three purposes instead of nine kinds of sync
 UXR-GEN-001 | requirements | active | 0.1.0 r0 | - | Obvious words

@@ -1,7 +1,7 @@
 ---
 id: TC-2
-title: Links that cannot be made
+title: Room for one checkpoint
 verifies: [C3]
 ---
 
-Given a stored file with 1,000 links, or a destination without links, then the file is copied and the checkpoint is complete.
+Given a folder of 2 GB and a new checkpoint task, then the summary names 2 GB for each checkpoint before "Start" can be clicked.

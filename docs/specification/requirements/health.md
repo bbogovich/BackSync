@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Status, history and checks"
-spec_version: 0.2.0
+spec_version: 0.3.0
 status: draft
 updated: 2026-12-25
 page_id: REQ.HLT
@@ -68,7 +68,7 @@ A file that is always in use, such as a mail archive, keeps a task from being fu
 | | Statement |
 |---|---|
 | C1 | A-HLT-1 MUST read every file of the live backups and checkpoints on a drive and compare its SHA-256 with the stored one. |
-| C2 | A stored file shared by several checkpoints MUST be read once. |
+| C2 | A-HLT-1 MUST show its progress in files and bytes, and the date of the last complete check. |
 | C3 | A-HLT-1 MUST report each file that is missing, unreadable or different, or the number of files that are fine. |
 | C4 | A check MUST be possible to stop, and MUST go on from there later, also after a restart. |
 | C5 | "Copy them again" MUST replace damaged files of a live backup from the original, when that is unchanged since; damaged files of a checkpoint MUST only be named. |
@@ -81,4 +81,6 @@ A file that is always in use, such as a mail archive, keeps a task from being fu
 
 | Version | Date | Change |
 |---|---|---|
+| 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
+| 0.2.0 | 2026-12-25 | Page created |
 | 0.2.0 | 2026-12-25 | Page created |

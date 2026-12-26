@@ -1,19 +1,19 @@
 ---
 id: ADR-5
-title: Checkpoints as ordinary folders with hard links
+title: Checkpoints as complete ordinary folders
 status: active
-version: 0.2.0
-rev: 0
+version: 0.3.0
+rev: 1
 page: ARCH.3
 slot: decisions
 order: 140
-hash: 289d1e37df96
+hash: 83487bd175df
 ---
 
-D1: A checkpoint is a dated folder of real files; on NTFS, unchanged files are hard links to the previous checkpoint
+D1: A checkpoint is a dated folder with a real copy of every file
 O1: rejected: an archive or block store — smaller, but unreadable without BackSync
 O2: rejected: only the changed files — no checkpoint would be complete by itself
 O3: rejected: Windows shadow copies — tied to one disk and need administrator rights
-C1: Formats without hard links need full copies, which setup announces
-C2: Editing a file in one checkpoint would change it in others, so files are marked read-only
-C3: Windows allows 1023 further links to a file; the engine makes a fresh copy before that
+O4: rejected: hard links to unchanged files, the method of `rsync --link-dest` — exFAT has none, and for a couple of GB they save nothing worth the risk of one damaged file in every checkpoint
+C1: Each checkpoint needs the full space, which setup says
+C2: Damage to one checkpoint cannot reach another; files are marked read-only against edits by accident
