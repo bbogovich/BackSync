@@ -1,7 +1,7 @@
 # Engine
 
 Realizes A-CORE-1, A-SCAN-1 and A-COPY-1 in `src/BackSync.Core`; implements R-SCN-001, R-CPY-001,
-R-CPY-002 except its warning (C4), R-SYN-001, R-SYN-003, R-BAK-001 and R-BAK-002. The app only starts backups so
+R-CPY-002 except its warning (C4), R-CPY-003 except its screen (C3), R-SYN-001, R-SYN-003, R-BAK-001 and R-BAK-002. The app only starts backups so
 far: nothing in it calls the two-way sync yet.
 
 ```mermaid
@@ -29,8 +29,11 @@ flowchart LR
 | `FileMover` | the only code that changes a user's files or reads their contents. See [copying](#copying-r-cpy-001). It also writes the markers |
 | `SetAsideStore` | the files that were replaced or removed: keep, list, bring back, delete. See [setting aside](#setting-aside-r-cpy-002) |
 | `DestinationFiles` | the changes that the two above make: create a file, set its time, move it, delete it, delete an empty folder. The tests replace it with one that fails after any number of bytes |
+| `PathNames` | which paths are one path, for the planners, the engine and [the store](store.md) |
+| `WindowsNames.Find` | the first name in a path that Windows does not allow, and why |
+| `DriveFormats.LargestFile` | the largest file that a format can hold |
 | `InUseRetries` | the timer that asks for another run after 1, 5 and 15 minutes while files are in use |
-| `IDriveRoom` | the free room and the size of a drive. `WindowsDriveRoom` in `src/BackSync.Windows` asks `GetDiskFreeSpaceExW`, which also answers for network addresses. Without an answer nothing is held back |
+| `IDriveRoom` | the free room and the size of a drive. `WindowsDriveRoom` in `src/BackSync.Windows` asks `GetDiskFreeSpaceExW`, which also answers for network addresses. Without an answer nothing is held back. `FormatOf` names the format of the drive, by `GetVolumeInformationW` |
 
 ## Listing (R-SCN-001)
 
@@ -70,6 +73,33 @@ others use the drive too (C7, C9).
 
 **Tries.** The times of C4 count from the end of the run that found the file. One that passes during a run is made up for
 right after it. Each try is a whole run, so it also copies what else has changed.
+
+## Names, sizes and formats (R-CPY-003)
+
+```mermaid
+flowchart LR
+  N[New name] --> W{Allowed by Windows?} -->|no| S[Skipped: NameNotAllowed]
+  W -->|yes| Z{Fits the format?}
+  C[Changed file] --> Z
+  Z -->|no| T[Skipped: TooLarge]
+  Z -->|yes| K[Copied, under the destination's spelling if it has one]
+```
+
+- **One path** (C4): `PathNames` compares in Unicode form C and without upper and lower case. Both planners, the engine
+  and the key in the store use it.
+- **Spelling** (C8): `PlanAction.Target` and `SyncStep.TargetPath` say how the destination spells the path. What is
+  there keeps its name, and a new file goes into the folder that is there under its own name (`Paths.SpelledIn`).
+- **Names** (C1): the [rules of Windows](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file) are
+  written out in `WindowsNames`. Only what is new at the destination is checked.
+- **Below a folder that is skipped** (C6) a backup reports each item, a two-way sync only the folder.
+- **Sizes** (C2, C5): a format that begins with "FAT" holds files up to 4 GB less one byte; every other one, and an
+  unknown one, has no limit. The page of Microsoft gives the limit of FAT32 as 4 GB; that it is one byte less was not
+  checked against a source.
+- **Never taken for deleted** (C7): a backup blocks the path, like one that a scan skipped. A two-way sync leaves its
+  baseline as it was, so the next run comes to the same result.
+- **At setup** (C3, C11): `StoredBackup.TooLargeFor` names the largest file, and `AddDestination` refuses the folder with
+  `PlaceRefusal.FileTooLarge` before the marker is written. The original is listed for it only when the format has a
+  limit. **Nothing in the app calls either yet.** For a task that does not exist yet there is `SyncEngine.TooLargeFor`.
 
 ## Setting aside (R-CPY-002)
 
@@ -111,7 +141,7 @@ short time between this look and the action is not noticed.
 task keeps nothing. A file that cannot be moved there stays and is reported.
 
 **What stays** (C10): anything at or below a path that either side skipped or left out, or that has two names on one side
-differing only in case. The folders above it stay too. So a `Thumbs.db` keeps its folder in the backup when the
+differing only in case or Unicode form. The folders above it stay too. So a `Thumbs.db` keeps its folder in the backup when the
 original no longer has that folder.
 
 **No limit on removals yet.** When the original is emptied but still has its marker, a backup that was matched before
@@ -220,14 +250,14 @@ of a set-aside file is not a point of its own.
 
 - **The engine never makes the root of a backup.** One that is missing at the start of a run ends the run as failed.
 - **The same or different** is decided by size and modified time, with 2 seconds of tolerance because FAT and exFAT
-  store times less exactly. Upper and lower case are the same path.
+  store times less exactly. Upper and lower case are the same path, and so are the two Unicode forms.
 - **Leftovers** of a backup are deleted in the backup only. A file named `*.backsync-part` in the original is not touched, and not copied.
 - **The baseline** is written after each copy, so a run that is cut off loses nothing it did. A removal
   takes the file out of it. A backup is planned without it; a two-way sync needs it.
 - **A path that is a file on one side and a folder on the other** changes places in a backup, and is a question in a
   two-way sync.
 - **Folders have no size or time in the baseline**, only the fact that both sides had them.
-- **A change of only upper or lower case** in a name is not carried over to the backup.
+- **A change of only upper or lower case**, or of only the Unicode form, in a name is not carried over to the backup.
 
 ## Status and lateness (R-HLT-001)
 

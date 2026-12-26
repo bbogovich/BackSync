@@ -100,6 +100,10 @@ possible ones: open in another program, a link, online only, or not allowed to b
 cover files that could not be replaced or removed as well as those not copied. For open files it says that
 BackSync tries again by itself, as long as it does. Names left out by a pattern are not mentioned (R-HLT-001.C7).
 
+Names that Windows does not allow and files that are too large for the drive have a sentence of their own, because waiting
+does not help (R-CPY-003.C1, C5). `BackupLine.Explain` puts up to three such sentences one under the other. For several
+names it says what is wrong with the first.
+
 ## The first run into a folder that holds files (SCR-HOME-01.S11)
 
 When the first run would replace or remove files in the backup, the status is "Needs you", blue with a question mark, in

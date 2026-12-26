@@ -71,11 +71,16 @@ code is behind them.
   - A destination cannot be removed from a task, and the order of the task cannot be changed.
   - A destination inside another one, or inside the original, is not refused yet (R-SAF-003).
   - A slow drive makes the next one wait.
+- **The refusal of a drive that cannot hold the largest file (R-CPY-003.C2, C3) is written and tested, but the app cannot
+  reach it yet**: nothing chooses a destination, and no window names the file (DLG-SETUP-02.S3). Limits:
+  - A destination in a folder where another drive is mounted is judged by the drive with the letter.
+  - A name is explained on Home for the first item only, until the list exists (SCR-TASK-01.E5).
+  - A rename that changes only upper or lower case, or only the Unicode form, is not carried over (R-BAK-001.C6).
 - The screen of a task with its list of skipped files (SCR-TASK-01.E5) is missing.
 - Files to leave out: the common patterns always apply. The switch and the list of own names (SCR-SET-01.E3,
   M-TSK-1.F7) are not built, and the scanner does not use a task's own patterns yet.
 - The number of online-only files before a task is made (DLG-SETUP-02.S4), and the list of skipped files with the reason
-  of each. Home names the first one, and one exact reason only when all are in use or all lack room.
+  of each. Home names the first one, and one exact reason only when all are in use or all lack room. Names that are not allowed and files that are too large have their own sentence.
 - Two computers that back up to the same folder at the same time can delete each other's unfinished copies. The file is
   then skipped and copied by a later run.
 - The navigation, "Pause everything", notifications other than that the backup is late and that a drive can be unplugged, settings and the assistant for a new task.
@@ -204,4 +209,18 @@ R-PLC-002.TC-M1 and R-PLC-004.TC-M1 have not been run. To check:
     (R-BAK-002.V1, F-BAK-2.AC1).
 66. Unplugging the drive that is being updated ends its run, and the other drive is still updated (R-BAK-002.C2).
 
-Points 14 to 16, 28 to 30 and 43 to 66 need a small test program, or the dialog in which a folder is chosen.
+67. `WindowsDriveRoom.FormatOf` names FAT32, exFAT and NTFS for real drives, also when the folder is not the root. Note
+    what it answers for the real NAS, by address and by mapped letter: it is not confirmed that the answer says what
+    the NAS can hold (R-CPY-003.C2).
+68. A file of 5 GB is refused at setup on a FAT32 stick, which then has no `.backsync`, and is accepted on exFAT. One that
+    grows to 5 GB later is named as too large, and its earlier version stays (R-CPY-003.C3, C5, C11).
+69. A file named by a Mac with "Ü" on the NAS is copied once, and a second run copies nothing, on NTFS, on exFAT and with
+    the NAS as the original (R-CPY-003.C4, V1).
+70. What Windows shows for a file on the NAS whose name a Mac wrote with ":" or with a full stop at the end. A NAS may give
+    such a name another form, and BackSync then sees that form (R-CPY-003.C1).
+71. The sentences on Home about names and sizes fit at 150%, also three one under the other (SCR-HOME-01.S10). This can be
+    tried with the fixed task only for a name that Windows lets into the original at all.
+72. The drives are still listed with their serial numbers, and a locked one as locked: the question to Windows moved to
+    `Volumes`.
+
+Points 14 to 16, 28 to 30 and 43 to 70 need a small test program, or the dialog in which a folder is chosen.

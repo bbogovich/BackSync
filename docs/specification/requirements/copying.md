@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Copying safely"
-spec_version: 0.4.6
+spec_version: 0.4.14
 status: draft
 updated: 2026-12-26
 page_id: REQ.CPY
@@ -72,7 +72,13 @@ The offer of C5 names how many files and how much, and says that it cannot be un
 
 **Rationale.** A Mac may write the same letter in two ways, and may allow characters that Windows does not.
 
-**Verification.** Core tests with fake destinations of each format.
+Names are judged by the rules of Windows wherever the destination is, because BackSync runs on Windows. The reason tells characters, invisible characters, names that Windows keeps for itself, such as "aux", and a space or full stop at the end apart. FAT and FAT32 are the formats with a limit.
+
+A name that is at the destination already is evidently possible there (C8). A format that is not known is no limit (C10), because a copy that fails is reported, while a drive refused wrongly could never be used.
+
+A change of only upper or lower case is not carried over (R-BAK-001.C6), and neither is one of only the Unicode form.
+
+**Verification.** Tests of the planners and the engine with made-up places that follow the rules of Windows, and of the refusal at setup with the real store and a made-up format. No drive was formatted for them, and what a NAS answers is not known yet.
 
 | | Statement |
 |---|---|
@@ -81,14 +87,22 @@ The offer of C5 names how many files and how much, and says that it cannot be un
 | C3 | A-UI-1 MUST name the largest file when the destination cannot hold it, and MUST NOT let the task be created. |
 | C4 | A-COPY-1 MUST compare names after bringing them to Unicode form C, and MUST keep the original's spelling when copying. |
 | C5 | A file that later grows beyond the destination's limit MUST be skipped with its reason. |
+| C6 | A new folder whose name the destination does not allow MUST be skipped with all that is in it. |
+| C7 | A path skipped for its name or size MUST NOT be taken for deleted, in this run or a later one; an earlier version at the destination MUST stay. |
+| C8 | What the destination holds already MUST keep its spelling there when it is replaced or something is copied into it, and its name MUST NOT be a reason to skip it. |
+| C9 | Two names in one folder that are the same in Unicode form C, apart from upper and lower case, MUST both be left alone and reported. |
+| C10 | A destination whose format is not known, and an original that is away at setup, MUST NOT prevent the task; C5 then applies. |
+| C11 | A destination that cannot hold the largest file MUST be refused before anything is written to it. |
 | V1 | A name with an umlaut written by a Mac is not copied again at each run. |
 
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.14 | 2026-12-26 | as built (#14): what is already at the destination keeps its name, skipped paths are never taken for deleted, and names and sizes have their own sentence |
 | 0.4.6 | 2026-12-26 | as built (#6): retry times, room for a run, the names and records of set-aside files, putting an earlier version back, and the states of Home for skipped files and too little room |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.6 | 2026-12-26 | as built (#6): retry times, room for a run, the names and records of set-aside files, putting an earlier version back, and the states of Home for skipped files and too little room |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
