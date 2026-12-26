@@ -4,4 +4,6 @@
 
 A file that is always in use, such as a mail archive, keeps a task from being fully successful. The user can close the program or leave the file out by name.
 
-**Verification.** Core tests with a fake clock.
+A run that hangs looks like work, so it does not hide the age of the last success (C8). A folder on a network may never answer; the clock counts all the same (C9).
+
+**Verification.** Tests of the core, the store and the presentation with a fake clock. That Windows shows the notification has to be looked at.

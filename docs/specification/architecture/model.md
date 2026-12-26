@@ -1,6 +1,6 @@
 ---
 title: "Data model"
-spec_version: 0.4.4
+spec_version: 0.4.9
 status: draft
 updated: 2026-12-26
 page_id: ARCH.2
@@ -49,6 +49,8 @@ erDiagram
     datetime lastSuccess
     datetime lastRun
     boolean matched
+    datetime created
+    datetime lastReminded
   }
   Place {
     guid placeId PK
@@ -81,6 +83,7 @@ erDiagram
     integer copied
     integer replaced
     integer removed
+    integer skipped
   }
   Task {
     guid taskId PK
@@ -180,6 +183,8 @@ A source and one destination. Two backup drives are two links with separate memo
 | F3 | lastSuccess: datetime · optional — end of the last complete run without skipped files |
 | F4 | lastRun: datetime · optional |
 | F5 | matched: boolean — whether the first match has been done |
+| F6 | created: datetime — counts for the lateness while there is no last success |
+| F7 | lastReminded: datetime · optional — when the user was last told that the link is late |
 | R1 | destination: → M-PLC-1 (1) |
 | R2 | baseline: → M-FIL-1 (0..*) |
 | R3 | runs: → M-RUN-1 (0..*) |
@@ -242,6 +247,7 @@ One pass over one link.
 | F5 | copied: integer |
 | F6 | replaced: integer |
 | F7 | removed: integer |
+| F8 | skipped: integer · optional — files and folders left as they are; unknown for runs of layouts before 3 |
 | R1 | link: → M-LNK-1 (1) |
 | R2 | items: → M-RIT-1 (0..*) |
 | I1 | A run without an end time MUST be read as stopped after a restart |
@@ -285,8 +291,10 @@ Stored as `checkpoint.json` beside the checkpoint's folder of files.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.9 | 2026-12-26 | as built (#9): the status is worked out from stored facts and the clock, also during a run and after a restart; a late backup is named and notified |
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |

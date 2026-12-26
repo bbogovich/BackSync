@@ -23,7 +23,9 @@ Five views, one level deep. Everything that needs an answer comes to Home, so th
 
 ### ST-1 The words for a status { #st-1 }
 
-These nine phrases are the only status words in the app. The overall status, on the icon beside the clock and at the top of Home, is the most serious status of any task.
+These nine phrases are the only status words in the app. The overall status, on the icon beside the clock and at the top of Home, is the most serious status of any task that is not paused.
+
+A task that is late or in trouble keeps that word while it is being updated. It turns green when the run has finished, not when it starts.
 
 | | Statement |
 |---|---|
@@ -32,19 +34,23 @@ These nine phrases are the only status words in the app. The overall status, on 
 | S3 | "Away" (grey, moon): the place is not reachable and is not late |
 | S4 | "Needs you" (blue, question mark): a question is waiting |
 | S5 | "Late" (amber, triangle): the last success is older than the reminder time |
-| S6 | "Problem" (red, cross): the last run could not finish, or the last success is older than twice the reminder time |
-| S7 | "No backup yet" (amber, triangle): the task has never finished |
+| S6 | "Problem" (red, cross): the last run could not finish or was stopped, the last success is older than twice the reminder time, or the status cannot be worked out |
+| S7 | "No backup yet" (amber, triangle): no run of the task has ever finished; one that finished with skipped files counts as finished |
 | S8 | "Paused" (grey, two bars): the user paused it |
-| S9 | "Up to date except 3 files" (amber, triangle): finished, but files were skipped |
+| S9 | "Up to date except 3 items" (amber, triangle): finished, but files or folders were skipped |
 | T1 | S1 → S2 — a change is found or a run is started |
 | T2 | S2 → S1 — the run finishes and nothing was skipped |
 | T3 | S2 → S9 — the run finishes with skipped files |
 | T4 | S1 → S3 — the place becomes unreachable |
 | T5 | S3 → S5 — the reminder time passes |
-| T6 | S5 → S2 — the place is back and a run starts |
+| T6 | S5 → S1 — the place is back and a run has finished with nothing skipped; while it is going on the task stays late (V2) |
 | T7 | S2 → S4 — a file or a large change needs an answer |
 | T8 | S5 → S6 — twice the reminder time has passed |
 | V1 | when several apply, the task shows the first of: S6, S4, S7, S5, S9, S2, S8, S3, S1 |
+| T9 | S7 → S1 — the first run finishes and nothing was skipped |
+| T10 | S2 → S6 — the run cannot finish, or is stopped |
+| V2 | the order of V1 also holds while a run is going on, so that a run that hangs cannot hide that the task is late; the progress is then shown beside the status. Only S4 gives way to a run, because the run asks again |
+| V3 | the status is worked out from what is stored and the clock, so it is the same after a restart |
 
 ## Rules for every screen
 

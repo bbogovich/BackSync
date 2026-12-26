@@ -19,13 +19,13 @@ FL-REST-01 | flows | active | 0.1.0 r0 | - | Getting files back
 FL-SAFE-01 | flows | active | 0.1.0 r0 | - | Two versions
 FL-SETUP-01 | flows | active | 0.1.0 r0 | - | Which kind of task
 SCR-HIST-01 | screens | active | 0.1.0 r0 | - | History
-SCR-HOME-01 | screens | active | 0.3.6 r4 | - | Home
-SCR-HOME-02 | screens | active | 0.1.0 r0 | - | The icon beside the clock
+SCR-HOME-01 | screens | active | 0.3.7 r5 | - | Home
+SCR-HOME-02 | screens | active | 0.3.7 r1 | - | The icon beside the clock
 SCR-PLACE-01 | screens | active | 0.1.0 r0 | - | Drives and places
 SCR-REST-01 | screens | active | 0.1.0 r0 | - | Get files back
 SCR-SET-01 | screens | active | 0.1.0 r0 | - | Settings
 SCR-TASK-01 | screens | active | 0.1.0 r0 | - | A task
-ST-1 | states | active | 0.1.0 r0 | - | The words for a status
+ST-1 | states | active | 0.3.7 r1 | - | The words for a status
 UC-HIST-01 | usecases | active | 0.1.0 r0 | - | Look something up and check a backup
 UC-HOME-01 | usecases | active | 0.1.0 r0 | - | See whether all is well
 UC-PLACE-01 | usecases | active | 0.1.0 r0 | - | Connect a drive

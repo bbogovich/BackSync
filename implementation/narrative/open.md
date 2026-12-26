@@ -9,9 +9,9 @@ code is behind them.
 |---|---|
 | One fixed task copies `%USERPROFILE%\BackSync\Original` to `%USERPROFILE%\BackSync\Backup`. Both are BackSync's own folders, so that no other file can be replaced. Both are made and marked at the first start | tasks can be set up |
 | "Update now" is on the card of Home | the task has its own screen (SCR-TASK-01) |
-| After a start the status is "Not checked since BackSync started" (amber), with the time it was last up to date | the status is worked out again (R-HLT-001); then the words of ST-1 apply |
 | The fixed task is in the store like any other | tasks can be set up; it can then be removed |
-| The attention bar of Home is only a text, about the store | other things need the user (SCR-HOME-01.E1) |
+| The attention bar of Home is only a text, about the store and a late backup; a click does nothing, and nothing is counted | other things need the user (SCR-HOME-01.E1) |
+| The fixed task reminds after 30 days | the reminder time can be chosen (M-LNK-1.F2) |
 | The app always opens its window when it starts | it starts with Windows (R-RUN-001.C1) |
 
 ## Not built yet
@@ -42,19 +42,24 @@ code is behind them.
 - R-PLC-001: the dialog in which a folder is chosen (DLG-SETUP-02), so nobody can yet choose a folder or see why one is
   refused. An external drive is accepted, but known by its letter until drives are recognised (R-PLC-002).
 - **A folder whose marker was deleted stays away**, and the app has no way yet to choose it again.
-- Nothing notices that a folder left or came back; it is looked for when "Update now" is clicked.
+- Nothing notices at once that a folder left or came back (R-PLC-003); it is looked for at the start, every hour, after
+  sleep and when "Update now" is clicked.
+- Pausing: the status "Paused" has its rule, word and icon, but nothing can pause a task yet, and a run does not ask.
+- **A last success in the future**, after the computer's clock was wrong, delays "Late" until that time has passed.
+- A backup whose folders could never be set up is not stored, so its age counts from the start of BackSync.
+- R-HLT-001 has been built for one link. The screen of a task with its list of skipped files (SCR-TASK-01.E5) is missing.
 - Files to leave out: the common patterns always apply. The switch and the list of own names (SCR-SET-01.E3,
   M-TSK-1.F7) are not built, and the scanner does not use a task's own patterns yet.
 - The number of online-only files before a task is made (DLG-SETUP-02.S4), and the list of skipped files with the reason
   of each. Home names the first one, and one exact reason only when all are in use or all lack room.
 - Two computers that back up to the same folder at the same time can delete each other's unfinished copies. The file is
   then skipped and copied by a later run.
-- The navigation, "Pause everything", "Unplug", notifications, settings and the assistant for a new task.
+- The navigation, "Pause everything", "Unplug", notifications other than that the backup is late, settings and the assistant for a new task.
 
 ## Not yet checked on Windows
 
 The code was written and compiled on macOS. The engine and the states of the window have automated tests; the window,
-the icon, the dialog, the single instance, the button that makes room or answers the first run, the question for the address behind a drive
+the icon, the notification, the refresh after sleep, the dialog, the single instance, the button that makes room or answers the first run, the question for the address behind a drive
 letter, the one whether an item is a link and the one for the free room have only been compiled. That Windows refuses to
 open a file in use is known from its documentation; the tests ran against the locks of macOS. R-RUN-001.TC-M1, R-DAT-001.TC-M1 (a day of recording the network) and R-SCN-001.TC-M1
 have not been run. To check:
@@ -65,7 +70,7 @@ have not been run. To check:
 4. A second start brings the window of the first to the front (C4).
 5. Restarting Explorer brings the icon back (C7).
 6. The icon is reached with Windows + B, and Enter opens the window (SCR-HOME-02.A1).
-7. After a restart Home shows when the backup was last up to date.
+7. After a restart Home shows the same status as before, with the time (R-HLT-001.C1).
 8. With `%LOCALAPPDATA%\BackSync\backsync.db` overwritten by other content, Home shows the attention bar, and the old
    file is kept beside it (R-DAT-001.C3).
 9. The tests of the store pass on Windows too, where a file in use cannot be renamed.
@@ -112,5 +117,15 @@ have not been run. To check:
 34. Folders in the backup have the original's modified times after a run, on NTFS, on exFAT and on the NAS, and a second
     run changes nothing (R-BAK-001.C6, C13).
 35. A file replaced by a folder of the same name, and the reverse, changes places in the backup (R-BAK-001.C11).
+
+36. With the date of Windows set 31 days ahead, or the last success in the database set back, the status turns to "Late"
+    within an hour without a click, in the window and beside the clock; after 61 days to "Problem" (R-HLT-001.V1).
+37. The notification "Your backup is late" appears with both folders, the days and the next step, and is not cut off; a
+    click opens the window; it does not come again after a restart on the same day (R-HLT-001.C6, C10).
+38. After sleep the status is worked out at once (R-HLT-001.C5).
+39. The icons for late, no backup yet, away, problem and paused can be told apart at 100% and 150%, light and dark.
+40. While a late backup is updated, the progress is on a line of its own and the status stays "Late" until the end
+    (R-HLT-001.C8); the attention bar shows two texts one under the other when the store was also damaged.
+41. A database of the version before opens, and Home shows the right last success (R-DAT-001.C8).
 
 Points 14 to 16 and 28 to 30 need a small test program, or the dialog in which a folder is chosen.

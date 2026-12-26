@@ -2,8 +2,8 @@
 id: SCR-HOME-01
 title: Home
 status: active
-version: 0.3.6
-rev: 4
+version: 0.3.7
+rev: 5
 maturity: draft
 area: HOME
 order: 270
@@ -12,15 +12,15 @@ serves: [F-HLT-1, F-RUN-1, F-RUN-3, F-SAF-1 (E1 S4), F-SAF-3 (S9 I3)]
 satisfies: [F-HLT-1.AC1, F-HLT-1.AC4, F-RUN-3.AC4, F-SAF-1.AC4]
 w: 1034
 h: 636
-hash: 22aa25bf79c4
+hash: a2543b19b471
 pins: [definition@0.4.0]
 refs: [DLG-SAFE-01, DLG-SAFE-02, DLG-SETUP-01, SCR-TASK-01]
 ---
 
-E1: Attention bar | the most serious thing that needs the user | one sentence with what to do; a click opens it; further items are counted, "and 2 more"
+E1: Attention bar | the most serious thing that needs the user | one sentence with what to do; a click opens it; further items are counted, "and 2 more"; what S6 says and a late backup (S12) are both shown, one under the other
 E2: Task card | one per task | name, purpose in words, and one line per folder or drive; a click opens SCR-TASK-01
-E3: Task status | ST-1 | icon, word and the time of the last complete check; before the first check after a start, "Not checked since BackSync started" and when the task was last up to date
-E4: Progress | the running task | files done of files to do, and the time left once it can be estimated
+E3: Task status | ST-1 | icon and word; for "Up to date" and "Up to date except …" also when the last check ended, "checked at 18:38" or, when that was not today, with the date; for every other status when the task was last up to date, if it ever was; it is the same after a restart
+E4: Progress | the running task | files done of files to do, and the time left once it can be estimated; when the status stays more serious than "Copying" during a run (ST-1.V2), they are on a line of their own under it
 E5: Add a task | — | opens DLG-SETUP-01
 E6: Pause everything | — | stops automatic work until it is clicked again, "Continue"; after 24 hours a notification reminds the user
 S1: state empty: no task yet → "Nothing is protected yet", the three purposes as large buttons, and a link to the tutorials
@@ -30,10 +30,12 @@ S4: state question: a file or a large change waits → the attention bar opens D
 S5: state paused: → a grey bar "Paused. Changes are not being copied."
 S6: state memory damaged: what BackSync remembers was damaged and started again → the attention bar says so, that no file was touched, where the damaged data is kept, and that the folders must be compared again; it stays until BackSync is stopped
 S7: state memory unusable: a newer BackSync wrote it, or it could not be opened → the attention bar says which, where the data is and what to do; the status is "Problem" and nothing can be started
-S8: state away: a folder is away when a task is started by hand → the status is "Away", and a sentence names the folder, says that nothing was copied and asks to connect it or put it back
+S8: state away: a folder is away, seen at the start, every hour, after sleep or when a run is started → the status is "Away" unless a more serious one applies, and a sentence names the folder, says that nothing is copied while it is away and asks to connect it or put it back
 S9: state no room: the drive has too little room for a run → the status is "Problem", and a sentence says that nothing was copied, on which drive and how much more is needed; when the oldest set-aside files would make up for it, it also says how many and how much, and that deleting them cannot be undone
 S10: state skipped: files were not copied, replaced or removed → the status counts them, and a sentence names the first and what to do; it gives the exact reason when all are open in another program, or all lack room, and otherwise the possible ones; for open files it says that BackSync tries again by itself while it does
 S11: state first match: the backup folder already holds files that differ from the original or that it lacks → the status is "Needs you", and a sentence names the folder, says how many files have to be replaced and how many removed, that nothing has been changed yet, and that these files are kept for 30 days and where
+S12: state late: the last success, or the making of the task when there was none, is longer ago than the reminder time → the attention bar names the original, the backup and the days, and says what to do, by whether a folder is away or a run is going on
+S13: state after a restart: the last run was skipped, held, stopped or failed before BackSync was started → the status is as before, and a sentence says what is still known and that "Update now" shows the rest
 I1: entry: click on the icon beside the clock, or start BackSync
 I2: "Save one now" on a checkpoint card starts a checkpoint at once
 I3: "Delete 12 files kept there and update", only in S9 with an offer → deletes the files named, then starts the run; nothing is deleted without this click

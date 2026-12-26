@@ -1,15 +1,16 @@
 # App
 
 Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the single instance of A-WIN-1 in
-`src/BackSync.Windows`; implements R-RUN-001.C2, C3, C4 and C7.
+`src/BackSync.Windows`; implements R-RUN-001.C2, C3, C4 and C7, and R-HLT-001 together with `LinkHealth` in
+[the engine](engine.md#status-and-lateness-r-hlt-001).
 
 | Symbol | What it does |
 |---|---|
 | `App` | puts the parts together. It ends only when told to, so closing the window ends nothing (C2) |
 | `MainWindow` | Home (SCR-HOME-01) with one task. Closing hides it |
-| `TrayIcon` | the icon, its tooltip and its menu (SCR-HOME-02), with the `NotifyIcon` of Windows Forms (ADR-1), which adds itself again when Windows restarts the taskbar (C7) |
+| `TrayIcon` | the icon, its tooltip and its menu (SCR-HOME-02), with the `NotifyIcon` of Windows Forms (ADR-1), which adds itself again when Windows restarts the taskbar (C7); it also shows the notification that the backup is late, and a click on that opens the window |
 | `StopDialog` | asks before the app ends (DLG-HOME-01) |
-| `HomeViewModel` | the status, its words, the progress and the command "Update now" for both the window and the icon; the tries again for files in use, and the one button that answers: make room, or go on with the first run |
+| `HomeViewModel` | the status, its words, the attention bar, the hourly look and the reminder, the progress and the command "Update now" for both the window and the icon; the tries again for files in use, and the one button that answers: make room, or go on with the first run |
 | `Texts` | every visible text, from `Texts.resx`; a test looks for the words that UXR-GEN-001 forbids |
 | `SingleInstance` | a named event of the Windows session. A second start sets it and ends; the first then shows its window (C4) |
 
@@ -19,16 +20,46 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 
 | Store | Home |
 |---|---|
-| ready | "Not checked since BackSync started", with the time it was last up to date (SCR-HOME-01.E3) |
+| ready | the status from what is stored, the same as before the restart (SCR-HOME-01.E3, S13) |
 | was damaged | the attention bar says so until BackSync is stopped (SCR-HOME-01.S6, R-DAT-001.C3) |
 | written by a newer version, or cannot be opened | the attention bar says why, and nothing can be started (SCR-HOME-01.S7, R-DAT-001.C8) |
 
 The error itself is never shown; it goes to the log, as does an unexpected error of a backup.
 
+## The status (R-HLT-001)
+
+```mermaid
+flowchart LR
+  C[clock: start, every hour, after sleep] --> V[HomeViewModel]
+  R[end of a run] --> V
+  V -->|Facts| B[StoredBackup] --> D[(store)]
+  V -->|LinkFacts and the time| H[LinkHealth]
+  H -->|LinkStatus| V
+  V --> W[window]
+  V -->|icon, ReminderDue| T[TrayIcon]
+```
+
+Nothing sets the status. `Show` works it out from the facts and the clock each time, with the words, the sentence and the
+attention bar. `Start` begins the hourly look once the icon is there; `App` calls `Refresh` when Windows wakes up,
+because timers stand still during sleep (C5).
+
+- **A look that hangs.** Looking for a folder on a network may never end. The clock therefore first shows what is known
+  with the new time, and starts no second look while one is going on (C9).
+- **During a run** the order of ST-1.V1 stays: a late backup is still "Late", and `ProgressText` is a line of its own (C8).
+- **The attention bar** names the original, the backup, the days and the next step when the backup is late (S12). If the
+  store also has something to say, both are shown, one under the other.
+- **The notification** says the same, at most once in 24 hours. The time is stored before it is shown, so a restart does not
+  repeat it (C10); when storing fails, the user is told all the same, and it is remembered until BackSync ends. Windows
+  allows 255 characters, so long folder names are shortened in the middle.
+- **Errors.** Facts that cannot be read, and a run that throws, are a problem (C11). The error goes to the log.
+
+After a restart the store knows how the last run ended and how many items it skipped, but not which; the sentence then
+says that "Update now" shows the rest.
+
 ## Away (SCR-HOME-01.S8)
 
-When "Update now" finds a folder away, the status is "Away", grey with a moon as in ST-1, and the sentence under it
-names the folder. The status changes only with the next "Update now"; nothing watches the folders yet.
+The hourly look and each run find out whether a folder is away. The status is then "Away", grey with a moon as in ST-1,
+unless a more serious one applies, and the sentence under it names the folder. Nothing notices it at once (R-PLC-003).
 
 ## Skipped files
 

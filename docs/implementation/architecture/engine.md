@@ -195,3 +195,21 @@ of a set-aside file is not a point of its own.
   two-way sync.
 - **Folders have no size or time in the baseline**, only the fact that both sides had them.
 - **A change of only upper or lower case** in a name is not carried over to the backup.
+
+## Status and lateness (R-HLT-001)
+
+Realizes the status of A-HLT-1. `LinkHealth` holds only functions of `LinkFacts` and the time, so the tests need no clock
+that runs.
+
+| Symbol | What it does |
+|---|---|
+| `LinkStatus` | the words of ST-1 in the order of ST-1.V1, so the most serious status is the smallest value |
+| `LinkFacts` | what is known of a link: when it was made, its last success, last run and last reminder, which folders are away, whether it is paused or running |
+| `LinkHealth.StatusOf` | the first status that applies (C1, C3) |
+| `LinkHealth.Overall` | the most serious one of the links that are not paused (C4) |
+| `LinkHealth.ShouldRemind` | whether the user is told now that the link is late (C6) |
+| `StoredBackup.Facts` | reads the facts from the store; with `look` it also looks for both folders |
+
+A run is stored as stopped until it ends (M-RUN-1.I1). While one is going on, `Facts` therefore gives the run before it.
+A run that left files as they are has finished, so the link is not "No backup yet", but it is no success: the link still
+becomes late (C2). Names left out by a pattern do not count (C7).

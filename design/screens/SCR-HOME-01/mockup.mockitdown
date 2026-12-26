@@ -17,7 +17,7 @@ Shell(page: "Home") {
       Text("Documents").font(.headline)
       Text("Keep two folders the same").foregroundStyle(.secondary)
       Spacer()
-      Status(kind: "ok", text: "The same · checked 4 minutes ago").id("E3")
+      Status(kind: "ok", text: "The same · checked at 18:38").id("E3")
     }
     PlaceLine(icon: "this.pc", name: "Laptop · Documents", kind: "ok", state: "Here")
     PlaceLine(icon: "windows.network", name: "NAS · Documents", kind: "ok", state: "Connected")

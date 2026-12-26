@@ -51,6 +51,7 @@ never changed; the next version is a new step at the end of the list.
 |---|---|
 | 1 | places, tasks, links, baselines and runs |
 | 2 | whether a place has a marker (M-PLC-1.F6). Places from version 1 have none; the fixed task marks its two folders at the next start |
+| 3 | when a link was made and when the user was last told that it is late (M-LNK-1.F6, F7), and how many items a run skipped (M-RUN-1.F8). An older link counts from its first run, or from the upgrade when it had none; the number of an older run stays unknown |
 
 ## Decisions in the code
 

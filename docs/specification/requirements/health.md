@@ -1,8 +1,8 @@
 ---
 title: "Requirements: Status, history and checks"
-spec_version: 0.3.0
+spec_version: 0.4.9
 status: draft
-updated: 2026-12-25
+updated: 2026-12-26
 page_id: REQ.HLT
 ---
 
@@ -18,7 +18,9 @@ page_id: REQ.HLT
 
 A file that is always in use, such as a mail archive, keeps a task from being fully successful. The user can close the program or leave the file out by name.
 
-**Verification.** Core tests with a fake clock.
+A run that hangs looks like work, so it does not hide the age of the last success (C8). A folder on a network may never answer; the clock counts all the same (C9).
+
+**Verification.** Tests of the core, the store and the presentation with a fake clock. That Windows shows the notification has to be looked at.
 
 | | Statement |
 |---|---|
@@ -29,6 +31,10 @@ A file that is always in use, such as a mail archive, keeps a task from being fu
 | C5 | A-HLT-1 MUST work out the status at least once an hour, and after start and sleep. |
 | C6 | A-UI-1 MUST notify the user of a late link once a day while it is late, naming the folder, the drive, the age and the next step. |
 | C7 | Files that BackSync leaves out on purpose by a pattern MUST NOT count as skipped; online-only files, names that are not allowed and files in use MUST. |
+| C8 | A run that is going on MUST NOT hide that its link is late, in trouble or without a backup. |
+| C9 | A-HLT-1 MUST go on working out the status while looking for a place does not come to an end. |
+| C10 | The time of the last notification MUST be stored, so that a restart does not repeat it within a day. |
+| C11 | A link whose facts cannot be read, or whose run ended with an unexpected error, MUST be shown as a problem. |
 | V1 | With all runs disabled, the status of a green link turns to late by itself. |
 
 ---
@@ -81,6 +87,8 @@ A file that is always in use, such as a mail archive, keeps a task from being fu
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.9 | 2026-12-26 | as built (#9): the status is worked out from stored facts and the clock, also during a run and after a restart; a late backup is named and notified |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
