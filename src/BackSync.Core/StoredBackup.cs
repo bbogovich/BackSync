@@ -23,6 +23,7 @@ public sealed class StoredBackup
 
     private readonly IStore _store;
     private readonly PlaceRegistry _places;
+    private readonly FolderPairs _pairs;
     private readonly DriveWork _work;
     private readonly IFileMover _mover;
     private readonly SetAsideStore _setAside;
@@ -58,6 +59,7 @@ public sealed class StoredBackup
     {
         _store = store;
         _places = places;
+        _pairs = new FolderPairs(store, places);
         _work = work;
         _mover = mover;
         _setAside = setAside;
@@ -149,24 +151,29 @@ public sealed class StoredBackup
     /// Adds a destination, which gets everything with its first run. The others stay as they are (R-BAK-002.C4).
     /// Returns why the folder cannot be one, or null.
     /// </summary>
-    public PlaceRefusal? AddDestination(string folder)
+    public FolderRefusal? AddDestination(string folder)
     {
         using var job = _work.Begin(folder);
         if (job is null || (!_isSetUp && SetUp() is not null))
         {
-            return PlaceRefusal.CannotOpen;
+            return new FolderRefusal(PlaceRefusal.CannotOpen);
         }
 
         // Before the folder gets its marker: nothing is written to a drive that is not taken.
+        if (_pairs.Check(_store.GetTasks()[0], folder) is { } refusal)
+        {
+            return refusal;
+        }
+
         if (TooLargeFor(folder) is not null)
         {
-            return PlaceRefusal.FileTooLarge;
+            return new FolderRefusal(PlaceRefusal.FileTooLarge);
         }
 
         var choice = _places.Choose(folder, TaskPurpose.Backup, PlaceSide.Destination);
         if (choice.Place is not { } place)
         {
-            return choice.Refusal;
+            return choice.Refusal is { } reason ? new FolderRefusal(reason) : null;
         }
 
         lock (_changing)
@@ -174,7 +181,7 @@ public sealed class StoredBackup
             var task = _store.GetTasks()[0];
             if (task.SourceId == place.Id || task.Links.Any(l => l.DestinationId == place.Id))
             {
-                return PlaceRefusal.AlreadyUsed;
+                return new FolderRefusal(PlaceRefusal.AlreadyUsed);
             }
 
             _store.SaveTask(task with { Links = [.. task.Links, NewLink(place)] });

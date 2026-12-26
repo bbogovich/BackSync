@@ -39,10 +39,31 @@ public enum PlaceRefusal
 
     /// <summary>The format of its drive cannot hold the largest file; <see cref="StoredBackup.TooLargeFor"/> names it.</summary>
     FileTooLarge,
+
+    /// <summary>It is in another folder of the same task, or that one is in it.</summary>
+    Overlaps,
+
+    /// <summary>Another task writes to it, to a folder in it or to one above it, and one of the two is a backup.</summary>
+    UsedByTask,
+
+    /// <summary>Other tasks connect the two folders already, so that a change would come back to where it was made.</summary>
+    Circle,
+
+    /// <summary>It is the whole of a drive or of a network share.</summary>
+    WholeDrive,
 }
 
 /// <summary>The place that was made or found, or why there is none.</summary>
 public sealed record PlaceChoice(Place? Place, PlaceRefusal? Refusal = null);
+
+/// <summary>Where a folder is, for comparing it with others.</summary>
+/// <param name="Path">Its path now, with the network address in place of a letter if there is one.</param>
+/// <param name="Location">As in <see cref="Place"/>: below the root of the drive when there is a drive.</param>
+/// <param name="IsWhole">It is all of a drive or of a network share.</param>
+/// <param name="MarkerId">The place it is, by its marker.</param>
+/// <param name="Above">The places that the folders above it are, by their markers.</param>
+internal sealed record FolderSpot(
+    string Path, PlaceKind Kind, Guid? DriveId, string Location, bool IsWhole, Guid? MarkerId, IReadOnlyList<Guid> Above);
 
 /// <summary>Knows the places, and says where each one is now (A-PLACE-1).</summary>
 public sealed class PlaceRegistry(
@@ -63,9 +84,7 @@ public sealed class PlaceRegistry(
     /// </summary>
     public PlaceChoice Choose(string folder, TaskPurpose purpose, PlaceSide side)
     {
-        // The folder is opened first, as it was given: that connects a letter Windows had only remembered.
-        // On a drive that Windows has let go, nothing is opened.
-        if (drives.IsHeld(folder) || !folders.Look(folder).CanBeRead)
+        if (!CanOpen(folder))
         {
             return new PlaceChoice(null, PlaceRefusal.CannotOpen);
         }
@@ -84,21 +103,10 @@ public sealed class PlaceRegistry(
 
     private PlaceChoice ChooseAt(string path, PlaceKind kind, TaskPurpose purpose, PlaceSide side)
     {
-        if (drives.IsHeld(path))
+        var (on, look, refusal) = Open(path, kind);
+        if (refusal is not null)
         {
-            return new PlaceChoice(null, PlaceRefusal.CannotOpen);
-        }
-
-        var on = kind == PlaceKind.Network ? null : On(path, drives.Look());
-        if (on?.State == DriveState.Unsure)
-        {
-            return new PlaceChoice(null, PlaceRefusal.DriveUnsure);
-        }
-
-        var look = folders.Look(path);
-        if (!look.CanBeRead || on?.State == DriveState.Unreadable)
-        {
-            return new PlaceChoice(null, PlaceRefusal.CannotOpen);
+            return new PlaceChoice(null, refusal);
         }
 
         var mustWrite = side == PlaceSide.Destination || purpose == TaskPurpose.Same;
@@ -143,6 +151,54 @@ public sealed class PlaceRegistry(
         }
 
         return new PlaceChoice(place);
+    }
+
+    /// <summary>Where the folder is, or why that cannot be told. Nothing is written.</summary>
+    internal (FolderSpot? Spot, PlaceRefusal? Refusal) Spot(string folder)
+    {
+        if (!CanOpen(folder))
+        {
+            return (null, PlaceRefusal.CannotOpen);
+        }
+
+        var (path, kind) = Locate(folder);
+        return kind == PlaceKind.Network ? Find() : drives.Read(Find);
+
+        (FolderSpot?, PlaceRefusal?) Find()
+        {
+            var (on, look, refusal) = Open(path, kind);
+            if (refusal is not null)
+            {
+                return (null, refusal);
+            }
+
+            var below = on?.Partition.PathBelow(path);
+            var isWhole = below?.Length == 0
+                || path.TrimEnd('\\', '/') is "" or [_, ':']
+                || (NetworkPath.ShareOf(path) is { } share && IsSame(share, path));
+            return (
+                new FolderSpot(
+                    path, kind, on?.Drive?.Id, on?.Drive is null ? path : below!, isWhole, look.MarkerId,
+                    [.. FoldersAbove(path).Select(f => folders.Look(f).MarkerId).OfType<Guid>()]),
+                null);
+        }
+    }
+
+    /// <summary>
+    /// Whether the place is somewhere in the folder, by its marker. How much of its address belongs to the folder is not
+    /// known when the two have different ones, so each part of the end is tried.
+    /// </summary>
+    internal bool IsIn(Place place, FolderSpot folder)
+    {
+        return place.HasMarker && (folder.Kind == PlaceKind.Network ? Find() : drives.Read(Find));
+
+        bool Find()
+        {
+            var separator = folder.Path.Contains('\\', StringComparison.Ordinal) ? '\\' : '/';
+            var names = place.Location.Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries);
+            return !drives.IsHeld(folder.Path) && Enumerable.Range(1, names.Length).Any(count =>
+                folders.Look(folder.Path.TrimEnd('\\', '/') + separator + string.Join(separator, names[^count..])).MarkerId == place.Id);
+        }
     }
 
     /// <summary>The path of the place for a run that starts now, or null when it is away.</summary>
@@ -270,6 +326,51 @@ public sealed class PlaceRegistry(
         }
 
         return place with { Kind = PlaceKind.Drive, Location = below, DriveId = drive.Id };
+    }
+
+    /// <summary>
+    /// Opens the folder as it was given: that connects a letter Windows had only remembered. On a drive that Windows
+    /// has let go, nothing is opened.
+    /// </summary>
+    private bool CanOpen(string folder) => !drives.IsHeld(folder) && folders.Look(folder).CanBeRead;
+
+    /// <summary>The external drive the folder is on, if any, and what is in the folder, or why it cannot be used.</summary>
+    private (DriveMatch? On, FolderLook Look, PlaceRefusal? Refusal) Open(string path, PlaceKind kind)
+    {
+        var unread = new FolderLook(false);
+        if (drives.IsHeld(path))
+        {
+            return (null, unread, PlaceRefusal.CannotOpen);
+        }
+
+        var on = kind == PlaceKind.Network ? null : On(path, drives.Look());
+        if (on?.State == DriveState.Unsure)
+        {
+            return (on, unread, PlaceRefusal.DriveUnsure);
+        }
+
+        var look = folders.Look(path);
+        return (on, look, !look.CanBeRead || on?.State == DriveState.Unreadable ? PlaceRefusal.CannotOpen : null);
+    }
+
+    /// <summary>The folders above, from the nearest to the drive or the share.</summary>
+    private static IEnumerable<string> FoldersAbove(string path)
+    {
+        var top = NetworkPath.ShareOf(path)?.Length ?? 0;
+        for (var end = path.LastIndexOfAny(['\\', '/']); end >= top && end >= 0; end = path.LastIndexOfAny(['\\', '/'], end - 1))
+        {
+            // The root of a drive keeps its separator, without which it is no path.
+            var isRoot = end == 0 || path[end - 1] == ':';
+            if (!isRoot || end + 1 < path.Length)
+            {
+                yield return path[..(isRoot ? end + 1 : end)];
+            }
+
+            if (end == 0)
+            {
+                yield break;
+            }
+        }
     }
 
     private static DriveMatch? On(string path, IReadOnlyList<DriveMatch> connected) =>

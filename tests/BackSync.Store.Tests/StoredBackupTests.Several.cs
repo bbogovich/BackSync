@@ -282,11 +282,35 @@ public sealed partial class StoredBackupTests
         var backup = Create(store, Original, first, partitions: partitions);
         Assert.Null(backup.AddDestination(second));
 
-        Assert.Equal(PlaceRefusal.AlreadyUsed, backup.AddDestination(second));
-        Assert.Equal(PlaceRefusal.AlreadyUsed, backup.AddDestination(first));
-        Assert.Equal(PlaceRefusal.AlreadyUsed, backup.AddDestination(Original));
-        Assert.Equal(PlaceRefusal.CannotOpen, backup.AddDestination(Path.Combine(Folder, "missing")));
+        Assert.Equal(PlaceRefusal.AlreadyUsed, backup.AddDestination(second)?.Reason);
+        Assert.Equal(PlaceRefusal.AlreadyUsed, backup.AddDestination(first)?.Reason);
+        Assert.Equal(PlaceRefusal.AlreadyUsed, backup.AddDestination(Original)?.Reason);
+        Assert.Equal(PlaceRefusal.CannotOpen, backup.AddDestination(Path.Combine(Folder, "missing"))?.Reason);
         Assert.Equal(2, store.GetTasks()[0].Links.Count);
+    }
+
+    /// <summary>R-SAF-003.TC-5 (C1, C2, C5, C8): no marker is left in a folder that is refused, and the drive is not set up.</summary>
+    [Fact]
+    public void ADestinationThatCannotWorkIsRefusedAndLeftAsItWas()
+    {
+        var (partitions, first, second) = TwoDrives();
+        using var store = Open();
+        var backup = Create(store, Original, first, partitions: partitions);
+        var (inOriginal, inFirst, root) = (Path.Combine(Original, "In"), Path.Combine(first, "In"), Path.GetDirectoryName(second)!);
+        Directory.CreateDirectory(inOriginal);
+        Directory.CreateDirectory(inFirst);
+        var (task, drives) = (store.GetTasks()[0], store.GetDrives());
+
+        Assert.Equal(new FolderRefusal(PlaceRefusal.Overlaps), backup.AddDestination(inOriginal));
+        Assert.Equal(new FolderRefusal(PlaceRefusal.Overlaps), backup.AddDestination(inFirst));
+        Assert.Equal(new FolderRefusal(PlaceRefusal.Overlaps), backup.AddDestination(Path.GetDirectoryName(Original)!));
+        Assert.Equal(
+            new FolderRefusal(PlaceRefusal.WholeDrive, Suggestion: Path.Combine(root, "First backup")), backup.AddDestination(root));
+
+        Assert.Equal(task.Links, store.GetTasks()[0].Links);
+        Assert.Equal(drives, store.GetDrives());
+        Assert.All([inOriginal, inFirst, root], f => Assert.Empty(Directory.GetFiles(f, "*.json", SearchOption.AllDirectories)));
+        Assert.Null(backup.AddDestination(second));
     }
 
     /// <summary>R-CPY-003.TC-2 (C2, C3): the largest file decides; nothing is written to a drive that cannot hold it.</summary>
@@ -305,7 +329,7 @@ public sealed partial class StoredBackupTests
         Write("letter.txt", "short");
 
         Assert.Equal(fits ? null : "film.mp4", backup.TooLargeFor(second)?.Path);
-        Assert.Equal(fits ? null : PlaceRefusal.FileTooLarge, backup.AddDestination(second));
+        Assert.Equal(fits ? null : PlaceRefusal.FileTooLarge, backup.AddDestination(second)?.Reason);
         Assert.Equal(fits ? 2 : 1, store.GetTasks()[0].Links.Count);
         Assert.Equal(fits, Directory.Exists(Path.Combine(second, ".backsync")));
     }
