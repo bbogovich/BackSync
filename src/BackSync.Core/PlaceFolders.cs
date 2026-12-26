@@ -20,7 +20,7 @@ public sealed class PlaceFolders : IPlaceFolders
     {
         try
         {
-            var isEmpty = new DirectoryInfo(folder).EnumerateFileSystemInfos("*", FolderScanner.Everything)
+            var isEmpty = new DirectoryInfo(folder).EnumerateFileSystemInfos("*", FolderLister.Everything)
                 .All(i => PlaceMarker.IsFolder(i.Name));
             return new FolderLook(true, isEmpty, ReadMarker(folder));
         }

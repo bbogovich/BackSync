@@ -24,8 +24,8 @@
   <data name="StatusProblem" xml:space="preserve"><value>Problem</value></data>
   <data name="StatusStopped" xml:space="preserve"><value>Stopped before it was finished</value></data>
   <data name="StatusAway" xml:space="preserve"><value>Away</value></data>
-  <data name="MessageSkippedOne" xml:space="preserve"><value>“{0}” was not copied. It may be open in another program, be a link, or not be allowed to be read. Close programs that use it, then click Update now.</value></data>
-  <data name="MessageSkippedMany" xml:space="preserve"><value>{0} items were not copied, among them “{1}”. They may be open in another program, be links, or not be allowed to be read. Close programs that use them, then click Update now.</value></data>
+  <data name="MessageSkippedOne" xml:space="preserve"><value>“{0}” was not copied. It may be open in another program, be a link, be kept online only, or not be allowed to be read. Close programs that use it, or choose “Always keep on this device” for it in File Explorer, then click Update now.</value></data>
+  <data name="MessageSkippedMany" xml:space="preserve"><value>{0} items were not copied, among them “{1}”. They may be open in another program, be links, be kept online only, or not be allowed to be read. Close programs that use them, or choose “Always keep on this device” for them in File Explorer, then click Update now.</value></data>
   <data name="MessageFolderMissing" xml:space="preserve"><value>Nothing was copied, because a folder could not be opened. Check that the folder “{0}” exists and that “{1}” can be written to, then click Update now.</value></data>
   <data name="MessageAwayOne" xml:space="preserve"><value>Nothing was copied, because “{0}” is away: it cannot be opened, or what is there now is not the folder BackSync knows. Connect it or put it back, then click Update now.</value></data>
   <data name="MessageAwayBoth" xml:space="preserve"><value>Nothing was copied, because “{0}” and “{1}” are away: they cannot be opened, or what is there now is not the folders BackSync knows. Connect them or put them back, then click Update now.</value></data>

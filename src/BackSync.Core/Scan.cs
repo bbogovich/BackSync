@@ -1,7 +1,8 @@
 namespace BackSync.Core;
 
 /// <summary>A file or folder below a place. The path is relative, with "/" between folders.</summary>
-public sealed record FileEntry(string Path, bool IsFolder, long Size, DateTime ModifiedUtc);
+public sealed record FileEntry(
+    string Path, bool IsFolder, long Size, DateTime ModifiedUtc, FileAttributes Attributes = default);
 
 /// <summary>Why a path was left as it is.</summary>
 public enum SkipReason
@@ -11,6 +12,9 @@ public enum SkipReason
 
     /// <summary>A link to another file or folder; links are not followed.</summary>
     Link,
+
+    /// <summary>A file whose contents are not on this computer or drive; reading it would fetch them.</summary>
+    OnlineOnly,
 
     /// <summary>A file on one side and a folder on the other.</summary>
     FileAndFolder,

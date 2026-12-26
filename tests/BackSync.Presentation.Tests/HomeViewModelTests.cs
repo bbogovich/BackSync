@@ -42,6 +42,7 @@ public class HomeViewModelTests
         Assert.Equal(StatusKind.UpToDateExcept, model.Status);
         Assert.Contains("2", model.StatusText, StringComparison.Ordinal);
         Assert.Contains("Budget.xlsx", model.Message, StringComparison.Ordinal);
+        Assert.Contains("online only", model.Message, StringComparison.Ordinal);
     }
 
     [Fact]

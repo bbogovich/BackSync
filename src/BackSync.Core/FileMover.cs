@@ -21,7 +21,7 @@ public interface IFileMover
 /// <summary>Changes folders of the file system.</summary>
 public sealed class FileMover : IFileMover
 {
-    private const string PartSuffix = ".backsync-part";
+    internal const string PartSuffix = ".backsync-part";
     private const int ChunkSize = 1024 * 1024;
 
     /// <inheritdoc/>

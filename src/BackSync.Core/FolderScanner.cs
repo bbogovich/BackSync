@@ -1,26 +1,41 @@
+using System.IO.Enumeration;
+
 namespace BackSync.Core;
 
-/// <summary>Lists a folder of the file system.</summary>
-public sealed class FolderScanner : IScanner
+/// <summary>Lists a place, folder by folder (A-SCAN-1).</summary>
+public sealed class FolderScanner(IFolderLister lister) : IScanner
 {
-    // Nothing but BackSync's own folder is left out silently: hidden files are listed and an unreadable folder raises an error.
-    internal static readonly EnumerationOptions Everything = new() { AttributesToSkip = 0, IgnoreInaccessible = false };
+    // FILE_ATTRIBUTE_OFFLINE, _RECALL_ON_OPEN and _RECALL_ON_DATA_ACCESS: reading the file would fetch its contents.
+    private const FileAttributes OnlineOnly = FileAttributes.Offline | (FileAttributes)0x40000 | (FileAttributes)0x400000;
+
+    // BackSync's own folders and files, and what programs, Windows and Mac make for themselves (R-SCN-001.C3).
+    // The marker is among them: a copied one would make two folders look like one place.
+    private static readonly string[] LeftOut =
+    [
+        PlaceMarker.FolderName, ".backsync-drive", "BackSync Checkpoints", "*" + FileMover.PartSuffix,
+        "~$*", "*.tmp", "Thumbs.db", "desktop.ini", ".DS_Store", "._*", "$RECYCLE.BIN", "System Volume Information",
+    ];
+
+    public FolderScanner()
+        : this(new FolderLister())
+    {
+    }
 
     /// <inheritdoc/>
     public ScanResult Scan(string root, CancellationToken cancellationToken)
     {
         var entries = new List<FileEntry>();
         var skipped = new List<SkippedPath>();
-        var folders = new Stack<(DirectoryInfo Folder, string Path)>();
-        folders.Push((new DirectoryInfo(root), ""));
+        var folders = new Stack<(string Folder, string Path)>();
+        folders.Push((root, ""));
 
         while (folders.TryPop(out var next))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            FileSystemInfo[] children;
+            IReadOnlyList<FolderItem> items;
             try
             {
-                children = next.Folder.GetFileSystemInfos("*", Everything);
+                items = lister.List(next.Folder);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -33,26 +48,31 @@ public sealed class FolderScanner : IScanner
                 continue;
             }
 
-            foreach (var child in children)
+            foreach (var item in items)
             {
-                if (PlaceMarker.IsFolder(child.Name))
+                if (LeftOut.Any(pattern => FileSystemName.MatchesSimpleExpression(pattern, item.Name)))
                 {
-                    continue; // a copied marker would make two folders look like one place
+                    continue;
                 }
 
-                var path = next.Path.Length == 0 ? child.Name : next.Path + "/" + child.Name;
-                if (child.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                var path = next.Path.Length == 0 ? item.Name : next.Path + "/" + item.Name;
+                var isFolder = item.Attributes.HasFlag(FileAttributes.Directory);
+                if (item.IsLink)
                 {
                     skipped.Add(new SkippedPath(path, SkipReason.Link));
+                    continue;
                 }
-                else if (child is DirectoryInfo folder)
+
+                if (!isFolder && (item.Attributes & OnlineOnly) != 0)
                 {
-                    entries.Add(new FileEntry(path, true, 0, folder.LastWriteTimeUtc));
-                    folders.Push((folder, path));
+                    skipped.Add(new SkippedPath(path, SkipReason.OnlineOnly));
+                    continue;
                 }
-                else
+
+                entries.Add(new FileEntry(path, isFolder, item.Size, item.ModifiedUtc, item.Attributes));
+                if (isFolder)
                 {
-                    entries.Add(new FileEntry(path, false, ((FileInfo)child).Length, child.LastWriteTimeUtc));
+                    folders.Push((Path.Combine(next.Folder, item.Name), path));
                 }
             }
         }

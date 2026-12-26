@@ -79,6 +79,7 @@ public sealed class FolderBackupTests : IDisposable
         Assert.Single(Directory.EnumerateFileSystemEntries(_backup));
     }
 
+    /// <summary>R-SCN-001.TC-3, first part: a link to its own parent ends the scan, not the program (C4).</summary>
     [Fact]
     public void LinksAreSkippedAndNotFollowed()
     {
@@ -104,7 +105,7 @@ public sealed class FolderBackupTests : IDisposable
         Assert.False(new FolderScanner().Scan(Path.Combine(_root, "nothing"), default).IsPresent);
     }
 
-    /// <summary>R-SCN-001.C3, as far as it is built: markers stay where they are, also that of a place inside another.</summary>
+    /// <summary>R-SCN-001.C3: markers stay where they are, also that of a place inside another.</summary>
     [Fact]
     public void MarkersAreNotCopied()
     {
