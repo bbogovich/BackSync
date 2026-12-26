@@ -70,8 +70,10 @@ public partial class App : Application
         {
             try
             {
+                var mover = new FileMover();
+                var places = new PlaceRegistry(_store, new PlaceFolders(), mover, new DriveLetters(), TimeProvider.System);
                 stored = new StoredBackup(
-                    _store, new SyncEngine(new FolderScanner(), new FileMover()), TimeProvider.System,
+                    _store, places, mover, new SyncEngine(new FolderScanner(), mover), TimeProvider.System,
                     Texts.TaskName, original, backup);
             }
             catch (Exception e)

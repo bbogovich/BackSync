@@ -12,6 +12,7 @@ public enum StatusKind
     Working,
     UpToDate,
     UpToDateExcept,
+    Away,
     Problem,
 }
 
@@ -167,6 +168,12 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
                 break;
             case RunOutcome.Failed:
                 Show(StatusKind.Problem, Texts.StatusProblem, Format(Texts.MessageFolderMissing, OriginalFolder, BackupFolder));
+                break;
+            case RunOutcome.NotStarted when result.Away is [var one]:
+                Show(StatusKind.Away, Texts.StatusAway, Format(Texts.MessageAwayOne, one));
+                break;
+            case RunOutcome.NotStarted when result.Away is [var one, var other, ..]:
+                Show(StatusKind.Away, Texts.StatusAway, Format(Texts.MessageAwayBoth, one, other));
                 break;
             default:
                 Show(StatusKind.Problem, Texts.StatusProblem, Format(Texts.MessageUnexpected, BackupFolder));

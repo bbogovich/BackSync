@@ -49,6 +49,9 @@
                                         <DataTrigger Binding="{Binding Status}" Value="{x:Static p:StatusKind.Working}">
                                             <Setter Property="Source" Value="Assets/busy.png" />
                                         </DataTrigger>
+                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static p:StatusKind.Away}">
+                                            <Setter Property="Source" Value="Assets/away.png" />
+                                        </DataTrigger>
                                         <DataTrigger Binding="{Binding Status}" Value="{x:Static p:StatusKind.Problem}">
                                             <Setter Property="Source" Value="Assets/problem.png" />
                                         </DataTrigger>

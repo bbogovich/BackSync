@@ -9,7 +9,11 @@ public enum PlaceKind
 }
 
 /// <summary>A folder BackSync works with (M-PLC-1).</summary>
-public sealed record Place(Guid Id, string Name, PlaceKind Kind, string Location, DateTime? LastSeenUtc = null);
+/// <param name="HasMarker">
+/// Whether a marker was written into it. Only an original that cannot be written to has none (R-PLC-001.C6).
+/// </param>
+public sealed record Place(
+    Guid Id, string Name, PlaceKind Kind, string Location, DateTime? LastSeenUtc = null, bool HasMarker = true);
 
 /// <summary>What a task is for.</summary>
 public enum TaskPurpose

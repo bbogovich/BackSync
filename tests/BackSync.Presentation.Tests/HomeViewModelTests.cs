@@ -55,6 +55,24 @@ public class HomeViewModelTests
         Assert.Contains("/original", model.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>R-PLC-001.V1: a place that is away is named, with what to do; it is no problem of the backup.</summary>
+    [Fact]
+    public async Task AFolderThatIsAwayIsNamed()
+    {
+        var run = new RunResult(RunOutcome.NotStarted, 0, 0, []);
+        using var one = Model((_, _) => run with { Away = ["/backup"] });
+        using var both = Model((_, _) => run with { Away = ["/original", "/backup"] });
+
+        await one.UpdateAsync();
+        await both.UpdateAsync();
+
+        Assert.Equal((StatusKind.Away, Texts.StatusAway), (one.Status, one.StatusText));
+        Assert.Contains("/backup", one.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("/original", one.Message, StringComparison.Ordinal);
+        Assert.Contains("/original", both.Message, StringComparison.Ordinal);
+        Assert.Contains("/backup", both.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task AnUnexpectedErrorIsAProblemWithoutItsRawText()
     {

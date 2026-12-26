@@ -25,7 +25,7 @@ public sealed class LayoutTests : TempFolder
         Assert.Equal(StoreState.Ready, opening.State);
         Assert.Equivalent(task, Assert.Single(newer.GetTasks()), strict: true);
         Assert.Single(newer.GetBaseline(task.Links[0].Id));
-        Assert.Equal(("2", "blue"), (Ask("PRAGMA user_version"), Ask("SELECT colour FROM place LIMIT 1")));
+        Assert.Equal(((Layout.Steps.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), "blue"), (Ask("PRAGMA user_version"), Ask("SELECT colour FROM place LIMIT 1")));
     }
 
     [Fact]

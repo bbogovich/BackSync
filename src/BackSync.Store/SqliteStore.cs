@@ -47,17 +47,18 @@ public sealed class SqliteStore : IStore
 
     public IReadOnlyList<Place> GetPlaces() =>
         Read(
-            "SELECT id, name, kind, location, last_seen FROM place ORDER BY name, id",
-            r => new Place(r.GetGuid(0), r.GetString(1), Name<PlaceKind>(r, 2), r.GetString(3), Time(r, 4)));
+            "SELECT id, name, kind, location, last_seen, has_marker FROM place ORDER BY name, id",
+            r => new Place(r.GetGuid(0), r.GetString(1), Name<PlaceKind>(r, 2), r.GetString(3), Time(r, 4), r.GetBoolean(5)));
 
     public void SavePlace(Place place) =>
         Write(run => run(
             """
-            INSERT INTO place (id, name, kind, location, last_seen) VALUES ($1, $2, $3, $4, $5)
+            INSERT INTO place (id, name, kind, location, last_seen, has_marker) VALUES ($1, $2, $3, $4, $5, $6)
             ON CONFLICT (id) DO UPDATE SET
-                name = excluded.name, kind = excluded.kind, location = excluded.location, last_seen = excluded.last_seen
+                name = excluded.name, kind = excluded.kind, location = excluded.location,
+                last_seen = excluded.last_seen, has_marker = excluded.has_marker
             """,
-            [place.Id, place.Name, place.Kind, place.Location, place.LastSeenUtc]));
+            [place.Id, place.Name, place.Kind, place.Location, place.LastSeenUtc, place.HasMarker]));
 
     public IReadOnlyList<SyncTask> GetTasks()
     {

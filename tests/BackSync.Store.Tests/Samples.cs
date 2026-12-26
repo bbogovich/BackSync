@@ -11,7 +11,7 @@ internal static class Samples
     /// <summary>Saves a task with two places and one link, and returns it.</summary>
     public static SyncTask AddTask(IStore store)
     {
-        var source = new Place(Guid.NewGuid(), "Documents", PlaceKind.Computer, @"C:\Users\Ann\Documents", Noon);
+        var source = new Place(Guid.NewGuid(), "Documents", PlaceKind.Computer, @"C:\Users\Ann\Documents", Noon, HasMarker: false);
         var destination = new Place(Guid.NewGuid(), "NAS", PlaceKind.Network, @"\\nas\Ann");
         var task = new SyncTask(
             Guid.NewGuid(), "Papers", TaskPurpose.Checkpoint, TaskMode.OnRequest, RepeatEvery.Month, 90,

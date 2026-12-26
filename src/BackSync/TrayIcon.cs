@@ -82,6 +82,7 @@ internal sealed class TrayIcon : IDisposable
             StatusKind.UpToDate => "ok",
             StatusKind.Working => "busy",
             StatusKind.Problem => "problem",
+            StatusKind.Away => "away",
             _ => "attention",
         };
         if (!_icons.TryGetValue(name, out var icon))

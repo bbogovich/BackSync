@@ -69,5 +69,8 @@ internal static class Layout
 
         CREATE INDEX run_link ON run (link_id, started);
         """,
+
+        // The places of the first layout were not marked.
+        "ALTER TABLE place ADD COLUMN has_marker INTEGER NOT NULL DEFAULT 0;",
     ];
 }

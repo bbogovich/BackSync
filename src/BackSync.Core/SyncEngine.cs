@@ -9,10 +9,17 @@ public enum RunOutcome
 
     /// <summary>One of the two places could not be used; nothing was copied.</summary>
     Failed,
+
+    /// <summary>A place is away, so no run was started and none is recorded (R-PLC-001.V1).</summary>
+    NotStarted,
 }
 
 /// <summary>What a run did.</summary>
-public sealed record RunResult(RunOutcome Outcome, int Copied, int Replaced, IReadOnlyList<SkippedPath> Skipped);
+public sealed record RunResult(RunOutcome Outcome, int Copied, int Replaced, IReadOnlyList<SkippedPath> Skipped)
+{
+    /// <summary>The folders that are away; only when the run was not started.</summary>
+    public IReadOnlyList<string> Away { get; init; } = [];
+}
 
 /// <summary>Files done of the files to do.</summary>
 public readonly record struct RunProgress(int Done, int Total);
@@ -36,7 +43,7 @@ public sealed class SyncEngine(IScanner scanner, IFileMover mover)
             }
 
             var backup = scanner.Scan(backupRoot, cancellationToken);
-            if (!backup.IsPresent && !TryDo(() => mover.CreateFolder(backupRoot, "")))
+            if (!backup.IsPresent)
             {
                 return new RunResult(RunOutcome.Failed, 0, 0, []);
             }

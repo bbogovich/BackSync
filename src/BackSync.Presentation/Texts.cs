@@ -28,9 +28,12 @@ public static class Texts
     public static string StatusExceptMany => Get();
     public static string StatusProblem => Get();
     public static string StatusStopped => Get();
+    public static string StatusAway => Get();
     public static string MessageSkippedOne => Get();
     public static string MessageSkippedMany => Get();
     public static string MessageFolderMissing => Get();
+    public static string MessageAwayOne => Get();
+    public static string MessageAwayBoth => Get();
     public static string MessageUnexpected => Get();
     public static string NoticeStartedAgain => Get();
     public static string NoticeTooNew => Get();

@@ -12,6 +12,7 @@ public sealed class FolderBackupTests : IDisposable
         _original = Path.Combine(_root, "original");
         _backup = Path.Combine(_root, "backup");
         Directory.CreateDirectory(_original);
+        Directory.CreateDirectory(_backup);
     }
 
     public void Dispose() => Directory.Delete(_root, true);
@@ -61,7 +62,6 @@ public sealed class FolderBackupTests : IDisposable
     public void AStoppedCopyLeavesNothingBehind()
     {
         Write(_original, "a", "contents", DateTime.UtcNow);
-        Directory.CreateDirectory(_backup);
 
         Assert.Throws<OperationCanceledException>(
             () => new FileMover().CopyFile(_original, _backup, "a", false, new CancellationToken(true)));
@@ -101,6 +101,25 @@ public sealed class FolderBackupTests : IDisposable
     [Fact]
     public void AMissingFolderIsAbsent()
     {
-        Assert.False(new FolderScanner().Scan(_backup, default).IsPresent);
+        Assert.False(new FolderScanner().Scan(Path.Combine(_root, "nothing"), default).IsPresent);
+    }
+
+    /// <summary>R-SCN-001.C3, as far as it is built: markers stay where they are, also that of a place inside another.</summary>
+    [Fact]
+    public void MarkersAreNotCopied()
+    {
+        var mover = new FileMover();
+        var (original, backup) = (Guid.NewGuid(), Guid.NewGuid());
+        Write(_original, "inner/a", "x", DateTime.UtcNow);
+        mover.WriteMarker(_original, original);
+        mover.WriteMarker(Path.Combine(_original, "inner"), Guid.NewGuid());
+        mover.WriteMarker(_backup, backup);
+
+        var result = Run();
+
+        Assert.Equal((RunOutcome.Complete, 1, 0), (result.Outcome, result.Copied, result.Replaced));
+        Assert.Equal(original, new PlaceFolders().Look(_original).MarkerId);
+        Assert.Equal(backup, new PlaceFolders().Look(_backup).MarkerId);
+        Assert.False(Directory.Exists(Path.Combine(_backup, "inner", ".backsync")));
     }
 }

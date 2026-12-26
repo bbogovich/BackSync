@@ -3,7 +3,7 @@ using System.Text;
 namespace BackSync.Core.Tests;
 
 /// <summary>Places that exist only in memory, and a record of every write to them.</summary>
-internal sealed class MemoryPlaces : IScanner, IFileMover
+internal sealed class MemoryPlaces : IScanner, IFileMover, IPlaceFolders
 {
     internal sealed record StoredFile(string Contents, DateTime ModifiedUtc);
 
@@ -28,6 +28,36 @@ internal sealed class MemoryPlaces : IScanner, IFileMover
             return place;
         }
     }
+
+    /// <summary>The placeId in the marker of each place that has one.</summary>
+    public Dictionary<string, Guid> Markers { get; } = [];
+
+    /// <summary>The places that refuse every write.</summary>
+    public HashSet<string> ReadOnly { get; } = [];
+
+    /// <summary>Like a real file system, it takes a path with or without the last separator.</summary>
+    public FolderLook Look(string folder)
+    {
+        var root = folder.Length > 3 ? folder.TrimEnd('\\') : folder;
+        return _places.TryGetValue(root, out var place)
+            ? new FolderLook(true, place.Count == 0, Markers.TryGetValue(root, out var id) ? id : null)
+            : new FolderLook(false);
+    }
+
+    public bool CanWrite(string root) => _places.ContainsKey(root) && !ReadOnly.Contains(root);
+
+    public void WriteMarker(string root, Guid placeId)
+    {
+        if (!CanWrite(root))
+        {
+            throw new UnauthorizedAccessException();
+        }
+
+        WrittenRoots.Add(root);
+        Markers[root] = placeId;
+    }
+
+    public void Remove(string root) => _places.Remove(root);
 
     public string Describe(string root)
     {

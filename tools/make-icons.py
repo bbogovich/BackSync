@@ -50,6 +50,10 @@ def arrows(x, y):
     return ring or head
 
 
+def moon(x, y):
+    return math.hypot(x - .47, y - .5) <= .28 and math.hypot(x - .60, y - .42) > .24
+
+
 def warning_shape(x, y):
     return triangle(x, y, (.5, .10), (.93, .88), (.07, .88)) or min(
         segment(x, y, .5, .10, .93, .88), segment(x, y, .93, .88, .07, .88), segment(x, y, .07, .88, .5, .10)) <= .05
@@ -63,6 +67,7 @@ ICONS = {
     "ok": ((0x0F, 0x7B, 0x0F), disc, tick),
     "busy": ((0x00, 0x5F, 0xB8), disc, arrows),
     "attention": ((0x9D, 0x5D, 0x00), warning_shape, exclamation),
+    "away": ((0x5C, 0x5C, 0x5C), disc, moon),
     "problem": ((0xC4, 0x2B, 0x1C), disc, cross),
 }
 

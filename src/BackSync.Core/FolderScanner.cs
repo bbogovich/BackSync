@@ -3,8 +3,8 @@ namespace BackSync.Core;
 /// <summary>Lists a folder of the file system.</summary>
 public sealed class FolderScanner : IScanner
 {
-    // Nothing is left out silently: hidden files are listed and an unreadable folder raises an error.
-    private static readonly EnumerationOptions Everything = new() { AttributesToSkip = 0, IgnoreInaccessible = false };
+    // Nothing but BackSync's own folder is left out silently: hidden files are listed and an unreadable folder raises an error.
+    internal static readonly EnumerationOptions Everything = new() { AttributesToSkip = 0, IgnoreInaccessible = false };
 
     /// <inheritdoc/>
     public ScanResult Scan(string root, CancellationToken cancellationToken)
@@ -35,6 +35,11 @@ public sealed class FolderScanner : IScanner
 
             foreach (var child in children)
             {
+                if (PlaceMarker.IsFolder(child.Name))
+                {
+                    continue; // a copied marker would make two folders look like one place
+                }
+
                 var path = next.Path.Length == 0 ? child.Name : next.Path + "/" + child.Name;
                 if (child.Attributes.HasFlag(FileAttributes.ReparsePoint))
                 {

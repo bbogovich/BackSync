@@ -8,6 +8,8 @@ public class SyncEngineTests
 
     private readonly MemoryPlaces _places = new();
 
+    public SyncEngineTests() => _ = _places[Backup];
+
     private RunResult Run(CancellationToken cancellationToken = default) =>
         new SyncEngine(_places, _places).RunBackup(Original, Backup, null, cancellationToken);
 
@@ -63,6 +65,17 @@ public class SyncEngineTests
     [Fact]
     public void AMissingOriginalFailsAndWritesNothing()
     {
+        Assert.Equal(RunOutcome.Failed, Run().Outcome);
+        Assert.Empty(_places.WrittenRoots);
+    }
+
+    /// <summary>R-PLC-001.C4: a backup that is missing is away; it is not made anew.</summary>
+    [Fact]
+    public void AMissingBackupFailsAndIsNotMade()
+    {
+        _places[Original]["a"] = new("x", Noon);
+        _places.Remove(Backup);
+
         Assert.Equal(RunOutcome.Failed, Run().Outcome);
         Assert.Empty(_places.WrittenRoots);
     }
