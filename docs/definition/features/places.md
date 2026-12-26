@@ -1,6 +1,6 @@
 ---
 title: "Features: Places and drives"
-def_version: 0.3.0
+def_version: 0.4.0
 status: draft
 updated: 2026-12-25
 page_id: FEAT.PLC
@@ -34,7 +34,7 @@ page_id: FEAT.PLC
 | AC2 | A NAS folder chosen through a mapped drive letter keeps working when that letter changes (UC-1). |
 | AC3 | A folder that cannot be written to, or that BackSync cannot use, is refused at once with the reason and what to do (UC-1). |
 | AC4 | A place on a NAS works whether it is reached as a normal network share or through the NAS maker's own drive-mapping software (UC-1). |
-| N1 | On this user's My Cloud Home, private shares are mapped as network drives with a letter (SRC-2). WD's own article describes this differently; what the user sees counts. |
+| N1 | The user addresses the NAS by its network path (SRC-3), so its drive letter does not matter. The letters that vary are those of the USB drives (F-PLC-2). |
 
 ### F-PLC-2 — Recognise external drives whatever their letter
 
@@ -119,6 +119,8 @@ page_id: FEAT.PLC
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.0 | 2026-12-25 | NAS by network path; every order of attachment tested (#33) |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |

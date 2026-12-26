@@ -41,7 +41,7 @@ R-HLT-001 | requirements | active | 0.2.0 r0 | REQ.HLT | Status and lateness
 R-HLT-002 | requirements | active | 0.2.0 r0 | REQ.HLT | History
 R-HLT-003 | requirements | active | 0.3.0 r1 | REQ.HLT | Checking a drive
 R-PLC-001 | requirements | active | 0.2.0 r0 | REQ.PLC | Places and their markers
-R-PLC-002 | requirements | active | 0.2.0 r0 | REQ.PLC | Recognising a drive
+R-PLC-002 | requirements | active | 0.4.0 r1 | REQ.PLC | Recognising a drive
 R-PLC-003 | requirements | active | 0.2.0 r0 | REQ.PLC | Noticing arrivals and departures
 R-PLC-004 | requirements | active | 0.2.0 r0 | REQ.PLC | Unplugging safely
 R-RST-001 | requirements | active | 0.2.0 r0 | REQ.RST | Showing what changed since a checkpoint
@@ -57,5 +57,5 @@ R-SCN-002 | requirements | active | 0.2.0 r0 | REQ.SCN | When to look again
 R-SYN-001 | requirements | active | 0.2.0 r0 | REQ.SYN | Planning a two-way sync
 R-SYN-002 | requirements | active | 0.2.0 r0 | REQ.SYN | The first match
 R-SYN-003 | requirements | active | 0.2.0 r0 | REQ.SYN | Carrying out a plan
-R-UI-001 | requirements | active | 0.2.0 r0 | REQ.UI | Setting up a task
+R-UI-001 | requirements | active | 0.4.1 r1 | REQ.UI | Setting up a task
 R-UI-002 | requirements | active | 0.2.0 r0 | REQ.UI | Words, messages and access

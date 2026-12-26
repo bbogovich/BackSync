@@ -2,8 +2,8 @@
 id: R-UI-001
 title: Setting up a task
 status: active
-version: 0.2.0
-rev: 0
+version: 0.4.1
+rev: 1
 page: REQ.UI
 slot: reqs
 order: 140
@@ -11,7 +11,8 @@ source: [F-SET-1.C1, F-SET-1.C2, F-SET-1.C3, F-SET-1.AC1, F-SET-1.AC3, F-SET-1.A
 constrained_by: [A-UI-1]
 design: [DLG-SETUP-01, DLG-SETUP-02, DLG-SETUP-03, DLG-SETUP-04, DLG-SETUP-05, UXR-GEN-001, UXR-GEN-005]
 requires: [R-PLC-001, R-SAF-003, R-SYN-002, R-CPY-003]
-hash: 1e720bbaa6d5
+hash: 35cfab8120ce
+refs: [A-UI-1, R-CPY-003, R-SYN-002]
 ---
 
 C1: A-UI-1 MUST lead through purpose, folders, time and summary, in this order, with Back at each step and nothing written to the user's folders before "Start", except the trial of R-CPY-003.C2.
@@ -20,4 +21,5 @@ C3: A-UI-1 MUST make the summary from the chosen settings, with the sentences on
 C4: A-UI-1 MUST NOT enable Next while a folder is refused, does not fit or cannot hold the largest file.
 C5: "Help me choose" MUST lead by three questions to one of the three purposes: "Do you change files in both places?", "Do you want to be able to go back to an earlier date?", "Should the copy follow every change?".
 C6: Cancel MUST leave no task and no marker behind.
+C7: "Choose…" MUST accept a typed or pasted network path, and MUST offer the NAS by name once one of its folders has been used.
 V1: Each scenario of SRC-1 can be set up with the steps of its tutorial.

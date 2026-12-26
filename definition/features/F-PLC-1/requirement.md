@@ -2,14 +2,14 @@
 id: F-PLC-1
 title: Choose any folder as a place
 status: active
-version: 0.3.0
-rev: 1
+version: 0.4.0
+rev: 2
 page: FEAT.PLC
 slot: features
 order: 10
-source: [SRC-1, SRC-2]
-hash: 8e8d39bf66a9
-refs: [UC-1]
+source: [SRC-1, SRC-2, SRC-3]
+hash: 6057b26e2872
+refs: [F-PLC-2, UC-1]
 ---
 
 G1: The user can pick any two folders to work with, wherever they are, without knowing about paths or drive letters.
@@ -20,4 +20,4 @@ AC1: A folder on an internal drive, a folder on a network share and a folder on 
 AC2: A NAS folder chosen through a mapped drive letter keeps working when that letter changes (UC-1).
 AC3: A folder that cannot be written to, or that BackSync cannot use, is refused at once with the reason and what to do (UC-1).
 AC4: A place on a NAS works whether it is reached as a normal network share or through the NAS maker's own drive-mapping software (UC-1).
-N1: On this user's My Cloud Home, private shares are mapped as network drives with a letter (SRC-2). WD's own article describes this differently; what the user sees counts.
+N1: The user addresses the NAS by its network path (SRC-3), so its drive letter does not matter. The letters that vary are those of the USB drives (F-PLC-2).

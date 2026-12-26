@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Places and drives"
-spec_version: 0.2.0
+spec_version: 0.4.0
 status: draft
 updated: 2026-12-25
 page_id: REQ.PLC
@@ -112,4 +112,6 @@ For a drive letter mapped by other software there is no address to probe; there 
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.0 | 2026-12-25 | NAS by network path; every order of attachment tested (#33) |
+| 0.2.0 | 2026-12-25 | Page created |
 | 0.2.0 | 2026-12-25 | Page created |

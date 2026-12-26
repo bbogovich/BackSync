@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Interface"
-spec_version: 0.2.0
+spec_version: 0.4.1
 status: draft
 updated: 2026-12-25
 page_id: REQ.UI
@@ -26,6 +26,7 @@ page_id: REQ.UI
 | C4 | A-UI-1 MUST NOT enable Next while a folder is refused, does not fit or cannot hold the largest file. |
 | C5 | "Help me choose" MUST lead by three questions to one of the three purposes: "Do you change files in both places?", "Do you want to be able to go back to an earlier date?", "Should the copy follow every change?". |
 | C6 | Cancel MUST leave no task and no marker behind. |
+| C7 | "Choose…" MUST accept a typed or pasted network path, and MUST offer the NAS by name once one of its folders has been used. |
 | V1 | Each scenario of SRC-1 can be set up with the steps of its tutorial. |
 
 ---
@@ -52,4 +53,6 @@ page_id: REQ.UI
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.1 | 2026-12-25 | Choose a NAS folder by its network path (#33) |
+| 0.2.0 | 2026-12-25 | Page created |
 | 0.2.0 | 2026-12-25 | Page created |

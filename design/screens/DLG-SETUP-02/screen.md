@@ -2,8 +2,8 @@
 id: DLG-SETUP-02
 title: "Add a task: which folders?"
 status: active
-version: 0.1.0
-rev: 0
+version: 0.3.1
+rev: 1
 maturity: draft
 area: SETUP
 order: 30
@@ -13,11 +13,12 @@ serves: [F-PLC-1, F-BAK-2 (E3), F-SET-1]
 satisfies: [F-PLC-1.AC1, F-PLC-1.AC3, F-SET-1.AC2, F-SET-1.AC4]
 w: 754
 h: 570
-hash: bdb2867de2e6
-pins: [definition@0.2.0]
+hash: 225ab67a0b51
+pins: [definition@0.4.0]
+refs: [DLG-PLACE-01, DLG-SETUP-01]
 ---
 
-E1: From | — | "The folder to protect", or "First folder" when two folders are kept the same; "Choose…" offers This laptop, NAS and connected drives by name
+E1: From | — | "The folder to protect", or "First folder" when two folders are kept the same; "Choose…" offers This laptop, NAS and connected drives by name, and "Type a network path…" for one such as `\\nas\documents`
 E2: To | — | "Where the backup goes", or "Second folder"; for a drive, a folder with the task's name is suggested
 E3: Add another drive | — | only for a backup; adds one more place
 E4: Room needed | sizes of the folder and the place | "Needs 212 GB · 1.4 TB free"

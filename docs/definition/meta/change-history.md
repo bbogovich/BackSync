@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.4.0 | 2026-12-25 | `FEAT.PLC` | SRC-3: NAS by network path, USB letters by order of attachment |
 | 0.3.0 | 2026-12-25 | `FEAT.BAK`, `FEAT.CHK`, `FEAT.PLC` | Answers of SRC-2 taken in: exFAT, full-copy checkpoints, mapped NAS shares |
 | 0.2.0 | 2026-12-25 | `FEAT.BAK`, `FEAT.CHK`, `FEAT.HLT`, `FEAT.MIR`, `FEAT.PLC`, `FEAT.RST`, `FEAT.RUN`, `FEAT.SAF`, `FEAT.SET` | BackSync defined from SRC-1: definition |
 | 0.1.0 | 2026-01-01 | `index.md`, `meta/change-history.md` | Initialized. |

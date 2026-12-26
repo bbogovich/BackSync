@@ -264,7 +264,7 @@ Wizard(step: "Step 2 of 4 · Keep a backup up to date", title: "Which folders?")
 
 | Element | Content source | Behaviour |
 |---|---|---|
-| From | — | "The folder to protect", or "First folder" when two folders are kept the same; "Choose…" offers This laptop, NAS and connected drives by name |
+| From | — | "The folder to protect", or "First folder" when two folders are kept the same; "Choose…" offers This laptop, NAS and connected drives by name, and "Type a network path…" for one such as `\\nas\documents` |
 | To | — | "Where the backup goes", or "Second folder"; for a drive, a folder with the task's name is suggested |
 | Add another drive | — | only for a backup; adds one more place |
 | Room needed | sizes of the folder and the place | "Needs 212 GB · 1.4 TB free" |

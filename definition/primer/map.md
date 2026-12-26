@@ -9,7 +9,7 @@ F-HLT-1 | requirements | active | 0.2.0 r0 | FEAT.HLT | Know that I am protected
 F-HLT-2 | requirements | active | 0.2.0 r0 | FEAT.HLT | See what happened and check a backup
 F-MIR-1 | requirements | active | 0.2.0 r0 | FEAT.MIR | Keep two folders the same
 F-MIR-2 | requirements | active | 0.2.0 r0 | FEAT.MIR | Match two folders that have already drifted apart
-F-PLC-1 | requirements | active | 0.3.0 r1 | FEAT.PLC | Choose any folder as a place
+F-PLC-1 | requirements | active | 0.4.0 r2 | FEAT.PLC | Choose any folder as a place
 F-PLC-2 | requirements | active | 0.2.0 r0 | FEAT.PLC | Recognise external drives whatever their letter
 F-PLC-3 | requirements | active | 0.2.0 r0 | FEAT.PLC | Notice when a drive or the NAS comes and goes
 F-RST-1 | requirements | active | 0.2.0 r0 | FEAT.RST | Get files back from a checkpoint

@@ -61,7 +61,7 @@ Together, marker and partition serial number tell all likely cases apart, with t
 
 | Risk | Why it matters | What to do |
 |---|---|---|
-| **The NAS is reached through a drive letter** | The private shares are mapped as network drives (SRC-2). [WD's article](https://support.wdc.com/knowledgebase/answer.aspx?ID=20565) describes this differently, but what the user sees counts. A letter can change or be missing after a restart | BackSync remembers the network address behind the letter when Windows can name it, and recognises the folder by its marker |
+| **USB drive letters depend on the order of attachment** | The same drive can be E: today and F: tomorrow, and another drive can then be E: (SRC-3) | BackSync never uses the letter to recognise a drive. It reads its hidden marker on the drive and compares the serial number; in doubt it asks and writes nothing |
 | **Windows 11 (24H2 and later) refuses some older NAS connections** | It [requires signed connections by default, and guest access is off on Pro](https://techcommunity.microsoft.com/blog/filecab/accessing-a-third-party-nas-with-smb-in-windows-11-24h2/4154300) | Prefer an account with a password on the NAS. BackSync never weakens Windows security settings; it explains the problem |
 | **The full copy of the NAS relies on the WD software** | About 500 GB are dumped by the WD tools to a drive on the NAS. These are the tools that silently stopped for nearly four years, and files that are not in a BackSync task have no other copy | After each dump, and once a month, open that drive and look for a file changed this week. Put everything that cannot be replaced into a BackSync task as well |
 | **The USB drives are formatted as exFAT** | exFAT holds large files and works on both Windows and the Mac, but it has no [hard links](https://learn.microsoft.com/en-us/windows/win32/fileio/hard-links-and-junctions) and is less forgiving when a drive is pulled out while writing | Each checkpoint is a full copy, about 2 GB. Always use **Unplug** first |
@@ -105,7 +105,7 @@ These were not asked for. Each can be dropped without affecting the rest.
 
 | Question | Answer (SRC-2) | Effect |
 |---|---|---|
-| How is the NAS reached? | Private shares are mapped as network drives with a letter | Works as designed |
+| How is the NAS reached? | By its network path (SRC-3) | Works as designed; no drive letter is involved |
 | Is the off-site drive USB or network? | USB | Works as designed |
 | How are the drives formatted? | exFAT | Checkpoints are full copies, without hard links |
 | How much data? | A couple of GB in BackSync; 500 GB in a separate dump by the WD tools | Runs and checks are short |
@@ -116,3 +116,4 @@ These were not asked for. Each can be dropped without affecting the rest.
 |---|---|---|
 | 0.2.0 | 2026-12-25 | Page created |
 | 0.3.0 | 2026-12-25 | Answers of SRC-2 taken in |
+| 0.4.0 | 2026-12-25 | NAS by network path; USB letters as a risk of their own (SRC-3) |
