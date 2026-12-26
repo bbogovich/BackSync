@@ -1,7 +1,8 @@
 # Places
 
 Realizes A-PLACE-1 in `src/BackSync.Core`, with one part of A-WIN-1 in `src/BackSync.Windows`; implements R-PLC-001 and
-R-PLC-002.C17. External drives have [a page of their own](drives.md).
+R-PLC-002.C17. External drives have [a page of their own](drives.md), and so has
+[how it is noticed that a place comes or goes](watching.md).
 
 ```mermaid
 flowchart LR
@@ -31,7 +32,7 @@ flowchart LR
 | without one (an original that cannot be written to) | the folder can be read and is not empty |
 
 `StoredBackup` resolves both places before each run. If one is away no run starts, none is recorded, and Home shows
-"Away" with the name of the folder (V1).
+"Away" with the name of the folder (V1), or the reason when the drive is locked or the NAS refuses.
 
 ## Decisions in the code
 

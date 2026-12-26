@@ -22,7 +22,7 @@ flowchart LR
 | `FolderLister` | lists one folder: names, sizes, times, attributes, and which items are links. It opens no file. `WindowsFolderLister` in `src/BackSync.Windows` adds the question to Windows whether a reparse point is a link |
 | `FolderScanner` | walks through a place with a lister and decides what is an entry, what is skipped with a reason, and what is left out. See [listing](#listing-r-scn-001) |
 | `BackupPlanner.Plan` | a pure function of two scans. It plans to make a folder, to copy, to replace, to set a time and to remove; an action has no side, because it always concerns the backup (R-BAK-001.C1). See [backup](#backup-r-bak-001) |
-| `SyncEngine.RunBackup` | scans, plans, deletes leftovers, checks the room and carries the plan out; it reports progress, goes on after a file that fails, and stops when asked |
+| `SyncEngine.RunBackup` | scans, plans, deletes leftovers, checks the room and carries the plan out; it reports progress, goes on after a file that fails, and stops when asked or when [a place is gone](watching.md#losing-a-place-during-a-run-c8) |
 | `SyncPlanner.Plan` | a pure function of two scans and the baseline. Its steps name the side they change. See [two-way sync](#two-way-sync-r-syn-001-r-syn-003) |
 | `SyncEngine.RunSync` | scans both sides, plans, and carries the steps out one by one; the baseline follows each |
 | `StoredBackup` | the fixed task until tasks can be set up: keeps it in [the store](store.md), makes its two folders and has them marked, and at each run asks for [the places](places.md), runs the engine and records the start, each copy and the result. Once a day it has old set-aside files deleted, and it works out which to offer when the drive is full |

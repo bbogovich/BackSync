@@ -154,7 +154,7 @@ VStack(alignment: .leading, spacing: 14) {
 
 Answers one question: are my files safe?
 
-The picture shows Home on an ordinary day. The states S5 to S13 and the buttons of I3 and I4 are described only by their clauses.
+The picture shows Home on an ordinary day. The states S5 to S14 and the buttons of I3 to I6 are described only by their clauses.
 
 <div class="mock" style="--w:1034;--h:636" markdown="1">
 
@@ -222,12 +222,13 @@ Shell(page: "Home") {
 - state paused: → a grey bar "Paused. Changes are not being copied."
 - state memory damaged: what BackSync remembers was damaged and started again → the attention bar says so, that no file was touched, where the damaged data is kept, and that the folders must be compared again; it stays until BackSync is stopped
 - state memory unusable: a newer BackSync wrote it, or it could not be opened → the attention bar says which, where the data is and what to do; the status is "Problem" and nothing can be started
-- state away: a folder is away, seen at the start, every hour, after sleep or when a run is started → the status is "Away" unless a more serious one applies, and a sentence names the folder, says that nothing is copied while it is away and asks to connect it or put it back
+- state away: a folder is away, seen as soon as it goes or comes back, at the start, every hour, after sleep and when a run is started → the status is "Away" unless a more serious one applies, and a sentence names the folder, says that nothing is copied while it is away and asks to connect it or put it back; for a locked drive, a refused sign-in and a NAS that Windows blocks the sentence says that instead and what to do
 - state no room: the drive has too little room for a run → the status is "Problem", and a sentence says that nothing was copied, on which drive and how much more is needed; when the oldest set-aside files would make up for it, it also says how many and how much, and that deleting them cannot be undone
 - state skipped: files were not copied, replaced or removed → the status counts them, and a sentence names the first and what to do; it gives the exact reason when all are open in another program, or all lack room, and otherwise the possible ones; for open files it says that BackSync tries again by itself while it does
 - state first match: the backup folder already holds files that differ from the original or that it lacks → the status is "Needs you", and a sentence names the folder, says how many files have to be replaced and how many removed, that nothing has been changed yet, and that these files are kept for 30 days and where
 - state late: the last success, or the making of the task when there was none, is longer ago than the reminder time → the attention bar names the original, the backup and the days, and says what to do, by whether a folder is away or a run is going on
 - state after a restart: the last run was skipped, held, stopped or failed before BackSync was started → the status is as before, and a sentence says what is still known and that "Update now" shows the rest
+- state unsure: BackSync is not certain which drive is connected → the status is "Needs you", and a sentence says that "Update now" asks
 
 **Elements.**
 
@@ -246,3 +247,5 @@ Shell(page: "Home") {
 - "Save one now" on a checkpoint card starts a checkpoint at once
 - "Delete 12 files kept there and update", only in S9 with an offer → deletes the files named, then starts the run; nothing is deleted without this click
 - "Replace or remove 12 files and update", only in S11 → starts the run with this answer; without the click nothing is changed, and "Update now" asks again
+- "Sign in…", only when the NAS refused the sign-in → opens the Windows sign-in, then starts the run
+- "Drives and places" → opens SCR-PLACE-01

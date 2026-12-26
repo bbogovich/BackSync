@@ -18,7 +18,8 @@ Shell(page: "Drives") {
   }
   Panel {
     HStack(spacing: 10) { Image(systemName: "windows.network"); Text("NAS").font(.headline); Spacer(); Status(kind: "ok", text: "Connected") }
-    Text("Used by: Documents, Family photos").foregroundStyle(.secondary)
+    Text("\\\\nas\\family").foregroundStyle(.secondary)
+    Text("Used by: Documents, Family photos")
   }
   .id("E2")
 }

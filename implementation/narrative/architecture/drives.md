@@ -1,7 +1,7 @@
 # Drives
 
 Realizes the part of A-PLACE-1 that knows external drives, in `src/BackSync.Core`, and the partitions of A-WIN-1 in
-`src/BackSync.Windows`; implements R-PLC-002.
+`src/BackSync.Windows`; implements R-PLC-002. When it looks is on [a page of its own](watching.md).
 
 ```mermaid
 flowchart LR
@@ -39,6 +39,7 @@ flowchart LR
 | of a drive that is not known | one of the two matches | | ask |
 | on two drives at once | any | any | use neither, ask for one to be unplugged |
 | cannot be read now | any | any | away, no question |
+| locked by BitLocker | cannot be read | matches one known drive | locked, no question (R-PLC-003.C5) |
 
 A USB case that reports no hardware serial number, or the same one for every drive, is therefore good enough while the
 marker is there. The tests run three exFAT drives in all six orders of attachment, with and without hardware numbers.

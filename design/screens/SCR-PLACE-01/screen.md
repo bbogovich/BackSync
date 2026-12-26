@@ -2,8 +2,8 @@
 id: SCR-PLACE-01
 title: Drives and places
 status: active
-version: 0.1.0
-rev: 0
+version: 0.3.9
+rev: 1
 maturity: draft
 area: PLACE
 order: 90
@@ -12,19 +12,25 @@ serves: [F-PLC-1, F-PLC-2, F-PLC-3, F-HLT-2 (E4)]
 satisfies: [F-PLC-2.AC3, F-PLC-3.AC4, F-PLC-3.AC2]
 w: 1034
 h: 636
-hash: 44ee44056c4b
-pins: [definition@0.2.0]
+hash: 50871c488afb
+pins: [definition@0.4.0]
+refs: [DLG-PLACE-01]
 ---
 
-E1: Drive card | one per known drive | friendly name, partition name, serial number, size and free room, connected or away since when, and the tasks that use it
-E2: NAS card | one per network place | friendly name, connected or away, and the tasks that use it
+E1: Drive card | one per known drive | friendly name, partition name, serial number, size and free room while it is connected, connected or away since when, and the tasks that use it
+E2: NAS card | one per network place | friendly name, connected or away since when, its network address, and the tasks that use it
 E3: Unplug | — | finishes the current file and releases the drive
 E4: Check this drive | — | reads every backed-up file and compares it; can be stopped and continued
 E5: Add a drive | connected drives that are not known | opens DLG-PLACE-01
-S1: state away: → grey, "Away since 3 November"
-S2: state locked: BitLocker → "Locked. Unlock it in Windows and BackSync carries on"
-S3: state sign-in needed: the NAS refuses the sign-in → "The NAS did not accept the user name or password", with a button that opens the Windows sign-in
-S4: state NAS refused by Windows: unsigned connections → explains that this NAS uses an older kind of connection that Windows blocks, with a link to the help page
+S1: state away: → grey, "Away since 3 November", with the year when it was another one, and "Away" alone when it was never seen
+S2: state locked: BitLocker → "Away" and "Locked. Unlock it in Windows and BackSync carries on."
+S3: state sign-in needed: the NAS refuses the sign-in → "The NAS did not accept the user name or password", with a button "Sign in…" that opens the Windows sign-in
+S4: state NAS refused by Windows: unsigned connections → explains that this NAS uses an older kind of connection that Windows blocks, because others could read or change what is sent, and says to look for an update of the NAS and to turn on the newer kind (SMB 3) in its settings
+S5: state unsure: BackSync is not certain whether a connected drive is this one → says so, and that "Update now" asks
+S6: state empty: no drive or NAS is used → "BackSync does not use an external drive or a NAS yet."
+S7: state unreadable: what BackSync knows could not be read → says so, and to close the window and open it again
 I1: entry: "Drives and places"
+I3: the cards change by themselves when a drive or the NAS comes or goes
 I2: "Forget this drive…" says which tasks stop and that the files on the drive stay
 A1: the serial number is read digit by digit
+A2: each card is announced as one sentence: name and state

@@ -180,7 +180,11 @@ flowchart TD
 
 **Kind:** screen · **Use cases:** [UC-PLACE-01](#uc-place-01), [UC-PLACE-02](#uc-place-02), [UC-HIST-01](history.md#uc-hist-01) · **Status:** draft
 
-**Purpose.** The partition name and serial number help a person match the card to the label on the drive.
+**Purpose.**
+
+The partition name and serial number help a person match the card to the label on the drive.
+
+The picture shows the target. As built it is a window of its own, opened with the button "Drives and places" on Home, until the app has its navigation. E3, E4, E5 and I2 are not built, nor are the parts of E1 that say when the drive was last up to date and that it is late. The states S2 to S7 are described only by their clauses.
 
 <div class="mock" style="--w:1034;--h:636" markdown="1">
 
@@ -207,7 +211,8 @@ Shell(page: "Drives") {
   }
   Panel {
     HStack(spacing: 10) { Image(systemName: "windows.network"); Text("NAS").font(.headline); Spacer(); Status(kind: "ok", text: "Connected") }
-    Text("Used by: Documents, Family photos").foregroundStyle(.secondary)
+    Text("\\\\nas\\family").foregroundStyle(.secondary)
+    Text("Used by: Documents, Family photos")
   }
   .id("E2")
 }
@@ -217,17 +222,20 @@ Shell(page: "Drives") {
 
 **States.**
 
-- state away: → grey, "Away since 3 November"
-- state locked: BitLocker → "Locked. Unlock it in Windows and BackSync carries on"
-- state sign-in needed: the NAS refuses the sign-in → "The NAS did not accept the user name or password", with a button that opens the Windows sign-in
-- state NAS refused by Windows: unsigned connections → explains that this NAS uses an older kind of connection that Windows blocks, with a link to the help page
+- state away: → grey, "Away since 3 November", with the year when it was another one, and "Away" alone when it was never seen
+- state locked: BitLocker → "Away" and "Locked. Unlock it in Windows and BackSync carries on."
+- state sign-in needed: the NAS refuses the sign-in → "The NAS did not accept the user name or password", with a button "Sign in…" that opens the Windows sign-in
+- state NAS refused by Windows: unsigned connections → explains that this NAS uses an older kind of connection that Windows blocks, because others could read or change what is sent, and says to look for an update of the NAS and to turn on the newer kind (SMB 3) in its settings
+- state unsure: BackSync is not certain whether a connected drive is this one → says so, and that "Update now" asks
+- state empty: no drive or NAS is used → "BackSync does not use an external drive or a NAS yet."
+- state unreadable: what BackSync knows could not be read → says so, and to close the window and open it again
 
 **Elements.**
 
 | Element | Content source | Behaviour |
 |---|---|---|
-| Drive card | one per known drive | friendly name, partition name, serial number, size and free room, connected or away since when, and the tasks that use it |
-| NAS card | one per network place | friendly name, connected or away, and the tasks that use it |
+| Drive card | one per known drive | friendly name, partition name, serial number, size and free room while it is connected, connected or away since when, and the tasks that use it |
+| NAS card | one per network place | friendly name, connected or away since when, its network address, and the tasks that use it |
 | Unplug | — | finishes the current file and releases the drive |
 | Check this drive | — | reads every backed-up file and compares it; can be stopped and continued |
 | Add a drive | connected drives that are not known | opens DLG-PLACE-01 |
@@ -235,6 +243,7 @@ Shell(page: "Drives") {
 **Entry and exit.**
 
 - entry: "Drives and places"
+- the cards change by themselves when a drive or the NAS comes or goes
 - "Forget this drive…" says which tasks stop and that the files on the drive stay
 
 ### DLG-PLACE-01 What is this drive? { #dlg-place-01 }

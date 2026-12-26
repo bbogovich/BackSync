@@ -2,7 +2,7 @@
 
 Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the single instance of A-WIN-1 in
 `src/BackSync.Windows`; implements R-RUN-001.C2, C3, C4 and C7, and R-HLT-001 together with `LinkHealth` in
-[the engine](engine.md#status-and-lateness-r-hlt-001). It also asks the questions of R-PLC-002.
+[the engine](engine.md#status-and-lateness-r-hlt-001). It also asks the questions of R-PLC-002 and shows what [the watcher](watching.md) finds.
 
 | Symbol | What it does |
 |---|---|
@@ -11,7 +11,8 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 | `TrayIcon` | the icon, its tooltip and its menu (SCR-HOME-02), with the `NotifyIcon` of Windows Forms (ADR-1), which adds itself again when Windows restarts the taskbar (C7); it also shows the notification that the backup is late, and a click on that opens the window |
 | `StopDialog` | asks before the app ends (DLG-HOME-01) |
 | `DriveDialog`, `DriveDialogViewModel` | "What is this drive?" (DLG-PLACE-01), in its three states |
-| `HomeViewModel` | the status, its words, the attention bar, the hourly look and the reminder, the progress and the command "Update now" for both the window and the icon; the tries again for files in use, and the one button that answers: make room, or go on with the first run |
+| `PlacesWindow`, `PlacesViewModel` | "Drives and places" (SCR-PLACE-01), opened with a button on Home; Esc closes it |
+| `HomeViewModel` | the status, its words, the attention bar, the hourly look and the reminder, the progress and the command "Update now" for both the window and the icon; the tries again for files in use, and the one button that answers: make room, go on with the first run, or sign in to the NAS |
 | `Texts` | every visible text, from `Texts.resx`; a test looks for the words that UXR-GEN-001 forbids |
 | `SingleInstance` | a named event of the Windows session. A second start sets it and ends; the first then shows its window (C4) |
 
@@ -59,16 +60,19 @@ says that "Update now" shows the rest.
 
 ## Away (SCR-HOME-01.S8)
 
-The hourly look and each run find out whether a folder is away. The status is then "Away", grey with a moon as in ST-1,
-unless a more serious one applies, and the sentence under it names the folder. Nothing notices it at once (R-PLC-003).
+A folder that goes or comes back is noticed within about 30 seconds, mostly at once ([Arrivals and departures](watching.md));
+Home then reads the facts again. The status is then "Away", grey with a moon as in ST-1,
+unless a more serious one applies, and the sentence under it names the folder. For a locked drive, a refused sign-in and a
+NAS that Windows blocks it says that instead, and what to do; for the sign-in there is a button (I5). A folder that comes
+back does not start a run: that is R-RUN-002.
 
 ## Asking about a drive (DLG-PLACE-01)
 
-After each look (start, every hour, after sleep) and after each run `App` asks `DriveRegistry.Questions`, away from the
+When the connected drives change, after each hourly look, at the start, after sleep and after each run `App` asks `DriveRegistry.Questions`, away from the
 window's thread. A question found by the clock is shown once until BackSync is restarted; after a run it is shown again.
 "Cancel" leaves it open. "Check again", for two drives that look alike, looks again and comes back while both are
 connected; an answer that could not be carried out brings the dialog back and says so. As long as a question is open, the
-status is "Away".
+status is "Needs you" (S14), except during a run.
 
 Nothing opens the first state, for a new drive, yet: that needs the screens in which a folder or a drive is chosen.
 
@@ -100,6 +104,9 @@ copy is deleted. When Windows ends the session nothing is asked and the wait is 
 allows about 5.
 
 ## Threads
+
+The watcher looks on threads of the pool. What it tells returns to the window's thread before anything is drawn, and Home
+reads its facts on another one.
 
 The backup runs on a thread of the pool (A-UI-1.K2). Progress returns to the window's thread, once for each whole percent.
 The timer of the tries again posts to the window's thread too, which then starts a run like "Update now" does.

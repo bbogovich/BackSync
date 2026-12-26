@@ -6,12 +6,12 @@ A-CHK-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Checkpoints and restore
 A-COPY-1 | architecture | active | 0.3.0 r1 | ARCH.1 | File mover
 A-CORE-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Sync engine
 A-HLT-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Status and history
-A-PLACE-1 | architecture | active | 0.4.10 r2 | ARCH.1 | Place registry
+A-PLACE-1 | architecture | active | 0.4.11 r3 | ARCH.1 | Place registry
 A-RUN-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Scheduler
 A-SCAN-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Scanner and watcher
 A-STORE-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Local store
 A-UI-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Tray app and window
-A-WIN-1 | architecture | active | 0.4.10 r3 | ARCH.1 | Windows layer
+A-WIN-1 | architecture | active | 0.4.11 r4 | ARCH.1 | Windows layer
 ADR-1 | decisions | active | 0.2.0 r0 | ARCH.3 | WPF on .NET 10
 ADR-2 | decisions | active | 0.2.0 r0 | ARCH.3 | An own engine instead of wrapping Robocopy
 ADR-3 | decisions | active | 0.2.0 r0 | ARCH.3 | Remember the last agreed state
@@ -42,7 +42,7 @@ R-HLT-002 | requirements | active | 0.2.0 r0 | REQ.HLT | History
 R-HLT-003 | requirements | active | 0.3.0 r1 | REQ.HLT | Checking a drive
 R-PLC-001 | requirements | active | 0.4.4 r1 | REQ.PLC | Places and their markers
 R-PLC-002 | requirements | active | 0.4.10 r2 | REQ.PLC | Recognising a drive
-R-PLC-003 | requirements | active | 0.2.0 r0 | REQ.PLC | Noticing arrivals and departures
+R-PLC-003 | requirements | active | 0.4.11 r1 | REQ.PLC | Noticing arrivals and departures
 R-PLC-004 | requirements | active | 0.2.0 r0 | REQ.PLC | Unplugging safely
 R-RST-001 | requirements | active | 0.2.0 r0 | REQ.RST | Showing what changed since a checkpoint
 R-RST-002 | requirements | active | 0.2.0 r0 | REQ.RST | Putting files back

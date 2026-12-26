@@ -118,6 +118,7 @@ nav:
           - Engine: implementation/architecture/engine.md
           - Places: implementation/architecture/places.md
           - Drives: implementation/architecture/drives.md
+          - Arrivals and departures: implementation/architecture/watching.md
           - Store: implementation/architecture/store.md
           - App: implementation/architecture/app.md
       - Not built yet: implementation/open.md

@@ -12,6 +12,7 @@ code is behind them.
 | The fixed task is in the store like any other | tasks can be set up; it can then be removed |
 | The attention bar of Home is only a text, about the store and a late backup; a click does nothing, and nothing is counted | other things need the user (SCR-HOME-01.E1) |
 | The fixed task reminds after 30 days | the reminder time can be chosen (M-LNK-1.F2) |
+| "Drives and places" is a window of its own, opened with a button on Home | the app has its navigation |
 | The app always opens its window when it starts | it starts with Windows (R-RUN-001.C1) |
 
 ## Not built yet
@@ -44,13 +45,18 @@ code is behind them.
 - R-PLC-002 is written and tested, but **the app cannot reach it yet**: its only task uses two folders of the user profile,
   and nothing lets the user choose a folder on a drive or name a new one (DLG-PLACE-01.S1, SCR-PLACE-01).
 - What Windows reports about the developer's real drives has not been seen yet (point 42 below).
-- While a question about a drive is open, Home shows "Away" and not "Needs you".
 - The names of folders and drives on Home stay as they were at the start until BackSync is restarted.
 - The hourly look may wake an external drive that sleeps.
 - A place stored with a letter that a disk in the computer has taken since is away until it is chosen again.
 - **A folder whose marker was deleted stays away**, and the app has no way yet to choose it again.
-- Nothing notices at once that a folder left or came back (R-PLC-003); it is looked for at the start, every hour, after
-  sleep and when "Update now" is clicked.
+- R-PLC-003 is written and tested with a made-up Windows. Its limits:
+  - **A folder that comes back does not start a run** (R-RUN-002); "Update now" does.
+  - A locked drive whose USB case reports no hardware serial number shows "Away", not "Locked".
+  - A memory card put into a reader whose letter is always there is noticed by the notice of Windows only.
+  - A refusal of the NAS through a mapped letter without an address shows as "Away", without the reason.
+- SCR-PLACE-01: "Unplug" (E3), "Check this drive" (E4), "Add a drive" (E5), "Forget this drive…" (I2), and when a drive was
+  last up to date. The window stays empty until a task can use a drive or a NAS. The help page about an older NAS (S4) does
+  not exist, so the card has no link.
 - Pausing: the status "Paused" has its rule, word and icon, but nothing can pause a task yet, and a run does not ask.
 - **A last success in the future**, after the computer's clock was wrong, delays "Late" until that time has passed.
 - A backup whose folders could never be set up is not stored, so its age counts from the start of BackSync.
@@ -66,7 +72,8 @@ code is behind them.
 ## Not yet checked on Windows
 
 The code was written and compiled on macOS. The engine and the states of the window have automated tests; the window,
-the icon, the notification, the refresh after sleep, the dialog, the single instance, the button that makes room or answers the first run, the dialog about a drive, the list of
+the icon, the notification, the refresh after sleep, the dialog, the single instance, the button that makes room or answers the first run, the dialog about a drive, the window of the drives and
+places, the notices about devices and the network, the lock of BitLocker, the errors of a real NAS, the sign-in dialog, the list of
 external drives with `tools/BackSync.Drives`, the question for the address behind a drive letter, the one whether an item is a link and the one for the free room have only been compiled. That Windows refuses to
 open a file in use is known from its documentation; the tests ran against the locks of macOS. R-RUN-001.TC-M1, R-DAT-001.TC-M1 (a day of recording the network), R-SCN-001.TC-M1
 and R-PLC-002.TC-M1 have not been run. To check:
@@ -145,4 +152,18 @@ and R-PLC-002.TC-M1 have not been run. To check:
 46. A backup folder stored with a letter by the version before is found on its drive under another letter
     (R-PLC-002.C17).
 
-Points 14 to 16, 28 to 30 and 43 to 46 need a small test program, or the dialog in which a folder is chosen.
+47. A drive that was set up is noticed within 10 seconds of being connected, and its removal at once, also with the window
+    closed and after sleep (R-PLC-003.C1, C2, F-PLC-3.AC1).
+48. With the network off, and with the NAS off, the app stays quick and the place is "Away" within about 30 seconds; it is
+    back by itself when the NAS is (R-PLC-003.C3, C4).
+49. A drive locked by BitLocker shows "Locked", and is connected within 30 seconds of being unlocked (R-PLC-003.C5).
+50. A wrong password shows "The NAS did not accept…" and "Sign in…" opens the dialog of Windows. A NAS that offers
+    only SMB 1, guest access or no signing shows the other text. Note the error numbers, which come from documentation
+    (R-PLC-003.C6).
+51. Pulling the network cable, and a USB drive, during a run stops it, and the next run completes it without a deletion
+    (R-PLC-003.V1, C8).
+52. An external drive and the disks of the NAS go to sleep while BackSync runs, apart from the hourly look (R-PLC-003.C9).
+53. The window "Drives and places" is laid out well with long names and at 150%, can be used with the keyboard and
+    Narrator, which reads the serial number digit by digit, and closes with Esc (SCR-PLACE-01).
+
+Points 14 to 16, 28 to 30 and 43 to 53 need a small test program, or the dialog in which a folder is chosen.

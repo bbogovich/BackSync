@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Places and drives"
-spec_version: 0.4.10
+spec_version: 0.4.11
 status: draft
 updated: 2026-12-26
 page_id: REQ.PLC
@@ -96,20 +96,29 @@ because the letter may belong to another drive by now.
 
 For a drive letter mapped by other software there is no address to probe; there the access itself, with its time limit, is the test.
 
+The regular look compares only which letters exist, which wakes no disk. Its price: a memory card put into a reader whose letter is always there is noticed by the notice only.
+
+A drive whose case reports no hardware serial number cannot be told apart while it is locked. It is shown as away until it is unlocked.
+
+C9 is about the regular look. The hourly look for the status (R-HLT-001) still reads the folders.
+
 **Rationale.** File operations on an unreachable share can block for a long time, and messages can be missed during sleep.
 
 **Verification.** Core tests with a fake Windows layer and clock; a manual test at home.
 
 | | Statement |
 |---|---|
-| C1 | A-WIN-1 MUST report the arrival and removal of partitions from Windows' device notices, and MUST also compare the list of partitions every 30 seconds, at start and after sleep. |
+| C1 | A-WIN-1 MUST report the arrival and removal of partitions from Windows' device notices, and MUST also compare the list of letters with a partition behind them every 30 seconds, at start and after sleep. |
 | C2 | A-PLACE-1 MUST decide whether an arriving drive is known within 10 seconds of Windows offering its partition. |
-| C3 | A-PLACE-1 MUST probe a network place every 30 seconds, and at once when the network changes, by a connection attempt that ends after 2 seconds. |
-| C4 | A-PLACE-1 MUST access a network path only after a successful probe, on a thread that is not the interface's, and MUST report the place as away when an access takes longer than 20 seconds. |
-| C5 | A-PLACE-1 MUST report a drive locked by BitLocker as locked, and MUST recognise it after it is unlocked without being asked. |
-| C6 | A-PLACE-1 MUST report a refused sign-in and a connection refused by Windows' security settings as two different states. |
+| C3 | A-PLACE-1 MUST probe a network place every 30 seconds, and at once when the network changes, by a connection attempt to the port of file sharing (445) that ends after 2 seconds and sends nothing. |
+| C4 | A-PLACE-1 MUST access a network path only after a successful probe, unless it is a mapped letter without an address, on a thread that is not the interface's, and MUST report the place as away when an access takes longer than 20 seconds. While such an access has not returned, it MUST NOT start another one to the same computer. |
+| C5 | A-PLACE-1 MUST report a drive locked by BitLocker as locked, and MUST recognise it after it is unlocked without being asked. A locked drive is known by its hardware serial number only. |
+| C6 | A-PLACE-1 MUST report a refused sign-in and a connection refused by Windows' security settings as two different states. Through a mapped letter without an address both are reported as away. |
 | C7 | A-PLACE-1 MUST NOT change Windows security settings or store passwords. |
 | C8 | A run that loses a place MUST stop, and MUST NOT record any file of that place as deleted. |
+| C9 | While nothing has changed, the regular look of A-PLACE-1 MUST NOT read from an external drive that is neither locked nor unreadable, and MUST only probe a network place that is present and has an address, so that sleeping disks stay asleep. |
+| C10 | After a notice of Windows, A-PLACE-1 MUST look at once and again 3 seconds later, because the partition may not be ready at the notice. |
+| C11 | A-PLACE-1 MUST keep when a place was last seen, also when it goes away. |
 | V1 | Unplugging the network cable during a run leaves the baseline free of deletions. |
 
 ---
@@ -137,10 +146,12 @@ For a drive letter mapped by other software there is no address to probe; there 
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.11 | 2026-12-26 | as built (#11): how arrivals and departures are noticed, the states of a place, and the window Drives and places |
 | 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.4.0 | 2026-12-25 | NAS by network path; every order of attachment tested (#33) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.4.0 | 2026-12-25 | NAS by network path; every order of attachment tested (#33) |
 | 0.2.0 | 2026-12-25 | Page created |

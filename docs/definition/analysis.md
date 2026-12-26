@@ -105,7 +105,7 @@ These were not asked for. Each can be dropped without affecting the rest.
 
 | Question | Answer (SRC-2) | Effect |
 |---|---|---|
-| How is the NAS reached? | By its network path (SRC-3) | Works as designed; no drive letter is involved |
+| How is the NAS reached? | By its network path (SRC-3) | A network path and a letter mapped to one both work: BackSync keeps the address, not the letter. Only a letter whose address Windows cannot name is kept as a letter |
 | Is the off-site drive USB or network? | USB | Works as designed |
 | How are the drives formatted? | exFAT | Checkpoints are full copies, without hard links |
 | How much data? | A couple of GB in BackSync; 500 GB in a separate dump by the WD tools | Runs and checks are short |
@@ -117,3 +117,4 @@ These were not asked for. Each can be dropped without affecting the rest.
 | 0.2.0 | 2026-12-25 | Page created |
 | 0.3.0 | 2026-12-25 | Answers of SRC-2 taken in |
 | 0.4.0 | 2026-12-25 | NAS by network path; USB letters as a risk of their own (SRC-3) |
+| 0.4.1 | 2026-12-26 | How the NAS is reached, as built: mapped letters work too (#11) |
