@@ -2,8 +2,8 @@
 id: R-CPY-002
 title: Setting files aside
 status: active
-version: 0.4.6
-rev: 1
+version: 0.4.17
+rev: 2
 page: REQ.CPY
 slot: reqs
 order: 110
@@ -11,8 +11,8 @@ source: [F-SAF-3.C1, F-SAF-3.C2, F-SAF-3.AC1, F-SAF-3.AC2, F-SAF-3.AC3, F-MIR-1.
 constrained_by: [A-COPY-1]
 design: [DLG-SETUP-03.E4, SCR-SET-01.E2]
 requires: [R-CPY-001]
-hash: 0cb1337792b0
-refs: [A-COPY-1, A-UI-1]
+hash: 6a55503463f2
+refs: [A-COPY-1, A-UI-1, R-SYN-002]
 ---
 
 C1: A-COPY-1 MUST move each file it is about to replace or remove to `.backsync/removed/<date and time of the run>/<path>` of the same place, before it does so; the date and time are in UTC, written `yyyy-MM-dd HH-mm-ssZ`, with `-2`, `-3` and so on after them when the path is taken there.
@@ -24,4 +24,5 @@ C6: Bringing a file back MUST put it at its old path and set aside a present fil
 C7: When a new version does not get the real name, A-COPY-1 MUST put the earlier one back.
 C8: A-COPY-1 MUST ignore a record whose path leads out of its folder, through a link, or to BackSync's own files.
 C9: When the task is gone, or its keepDays is 0 now, the keepDays stored with a set-aside file MUST count for C3.
+C10: A-COPY-1 MUST set aside what a first match (R-SYN-002) replaces and keep it for at least 30 days, also when keepDays is less.
 V1: No code path removes a user's file without passing through this requirement or keepDays 0.

@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Two-way sync"
-spec_version: 0.4.7
+spec_version: 0.4.17
 status: draft
 updated: 2026-12-26
 page_id: REQ.SYN
@@ -48,7 +48,11 @@ A folder that was deleted on one side stays on the other as long as something in
 
 Reading everything over the network could take days on an old NAS, so files that agree in name, size and time are taken as the same.
 
-**Verification.** Core tests with small trees for each choice.
+The answer is about the versions the user saw. What changed after the comparison was not part of it, so it becomes a question.
+
+What the choice replaces is kept for at least 30 days, whatever the task keeps otherwise (R-CPY-002), because the dialog promises it (DLG-SETUP-04.E3).
+
+**Verification.** Core tests with small trees for each choice, with random trees, and with a run that is cut off before each change.
 
 | | Statement |
 |---|---|
@@ -58,9 +62,14 @@ Reading everything over the network could take days on an old NAS, so files that
 | C4 | A-UI-1 MUST show the number of equal files, of files on either side only and of files that differ, before anything is copied. |
 | C5 | A-CORE-1 MUST apply one choice to all files that differ: the newer, the first side's, the second side's, both, or one by one. |
 | C6 | With "the newer", A-CORE-1 MUST leave a file whose times differ by at most 2 seconds as a question. |
-| C7 | With "both", A-CORE-1 MUST give the second side's version a name like "Budget (from NAS).xlsx", with the place's own name, and add a number when that name is taken. |
+| C7 | With "both", A-CORE-1 MUST give the second side's version a name like "Budget (from NAS).xlsx", with the place's own name, and add a number when that name is taken; characters that Windows does not allow in a file name become hyphens. |
 | C8 | With "one by one", A-CORE-1 MUST carry out everything else and open a question for each file that differs. |
 | C9 | A-CORE-1 MUST start a first match again when the baseline is lost or its places were chosen anew. |
+| C10 | When both sides hold files, a skipped path counting as one, A-CORE-1 MUST change nothing before there is an answer; when one side holds none, it needs no answer. |
+| C11 | A-CORE-1 MUST apply the choice only to the versions that were counted (C4), and MUST leave a differing file that is new or changed since then as a question. |
+| C12 | A-CORE-1 MUST count a first match as completed when every step was tried, also when files were skipped or are in question. |
+| C13 | When a first match was stopped, was cut off or lacked room, A-CORE-1 MUST start it again without using the baseline it had recorded. |
+| C14 | A-CORE-1 MUST leave a path that is a file on one side and a folder on the other as a question, with every choice. |
 | V1 | After any first match the number of different file contents, set-aside files included, is not smaller than before. |
 
 ---
@@ -92,6 +101,8 @@ Between setting an earlier version aside and naming the new one, a file is missi
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.17 | 2026-12-26 | as built (#17): what the answer covers, when a first match asks and when it is completed, files against folders, and 30 days for what it replaces |
 | 0.4.7 | 2026-12-26 | as built (#7): what keeps a folder, names that differ only in case, a file missing after a run was cut off, and files that became online-only |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.7 | 2026-12-26 | as built (#7): what keeps a folder, names that differ only in case, a file missing after a run was cut off, and files that became online-only |
 | 0.2.0 | 2026-12-25 | Page created |

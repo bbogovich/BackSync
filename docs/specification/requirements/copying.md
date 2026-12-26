@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Copying safely"
-spec_version: 0.4.14
+spec_version: 0.4.17
 status: draft
 updated: 2026-12-26
 page_id: REQ.CPY
@@ -60,6 +60,7 @@ The offer of C5 names how many files and how much, and says that it cannot be un
 | C7 | When a new version does not get the real name, A-COPY-1 MUST put the earlier one back. |
 | C8 | A-COPY-1 MUST ignore a record whose path leads out of its folder, through a link, or to BackSync's own files. |
 | C9 | When the task is gone, or its keepDays is 0 now, the keepDays stored with a set-aside file MUST count for C3. |
+| C10 | A-COPY-1 MUST set aside what a first match (R-SYN-002) replaces and keep it for at least 30 days, also when keepDays is less. |
 | V1 | No code path removes a user's file without passing through this requirement or keepDays 0. |
 
 ---
@@ -99,10 +100,12 @@ A change of only upper or lower case is not carried over (R-BAK-001.C6), and nei
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.17 | 2026-12-26 | as built (#17): what the answer covers, when a first match asks and when it is completed, files against folders, and 30 days for what it replaces |
 | 0.4.14 | 2026-12-26 | as built (#14): what is already at the destination keeps its name, skipped paths are never taken for deleted, and names and sizes have their own sentence |
 | 0.4.6 | 2026-12-26 | as built (#6): retry times, room for a run, the names and records of set-aside files, putting an earlier version back, and the states of Home for skipped files and too little room |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.14 | 2026-12-26 | as built (#14): what is already at the destination keeps its name, skipped paths are never taken for deleted, and names and sizes have their own sentence |
 | 0.4.6 | 2026-12-26 | as built (#6): retry times, room for a run, the names and records of set-aside files, putting an earlier version back, and the states of Home for skipped files and too little room |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |

@@ -27,7 +27,7 @@ Each change is one transaction in a write-ahead log, and `synchronous = FULL` ma
 before it returns. A test ends a writing process at 200 random moments and finds every entry it had reported. That
 cannot show what reached the disk, so another test checks the setting itself.
 
-The baseline of a file is written after each copy, in a transaction of its own (R-CPY-001.C3). The two-way sync plans from it and writes it after each step; a backup only writes it.
+The baseline of a file is written after each copy, in a transaction of its own (R-CPY-001.C3). The two-way sync plans from it and writes it after each step; a backup only writes it. `SaveTask` deletes the baseline of a link whose destination, or whose original folder, becomes another place (R-SYN-002.C9).
 
 A run is recorded as stopped when it starts and gets its result when it ends, so one that is cut off reads as stopped
 (M-RUN-1.I1).

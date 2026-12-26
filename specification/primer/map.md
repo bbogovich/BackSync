@@ -34,7 +34,7 @@ R-BAK-002 | requirements | active | 0.4.13 r1 | REQ.BAK | Several destinations
 R-CHK-001 | requirements | active | 0.3.0 r1 | REQ.CHK | Saving a checkpoint
 R-CHK-002 | requirements | active | 0.2.0 r0 | REQ.CHK | Repeating checkpoints
 R-CPY-001 | requirements | active | 0.4.6 r1 | REQ.CPY | Copying a file safely
-R-CPY-002 | requirements | active | 0.4.6 r1 | REQ.CPY | Setting files aside
+R-CPY-002 | requirements | active | 0.4.17 r2 | REQ.CPY | Setting files aside
 R-CPY-003 | requirements | active | 0.4.14 r2 | REQ.CPY | Names, sizes and formats
 R-DAT-001 | requirements | active | 0.2.0 r0 | REQ.DAT | What is stored, and where
 R-HLT-001 | requirements | active | 0.4.9 r1 | REQ.HLT | Status and lateness
@@ -55,7 +55,7 @@ R-SAF-003 | requirements | active | 0.4.15 r1 | REQ.SAF | Folder pairs that cann
 R-SCN-001 | requirements | active | 0.4.5 r1 | REQ.SCN | Listing a folder
 R-SCN-002 | requirements | active | 0.2.0 r0 | REQ.SCN | When to look again
 R-SYN-001 | requirements | active | 0.4.7 r1 | REQ.SYN | Planning a two-way sync
-R-SYN-002 | requirements | active | 0.2.0 r0 | REQ.SYN | The first match
+R-SYN-002 | requirements | active | 0.4.17 r1 | REQ.SYN | The first match
 R-SYN-003 | requirements | active | 0.4.7 r1 | REQ.SYN | Carrying out a plan
 R-UI-001 | requirements | active | 0.4.1 r1 | REQ.UI | Setting up a task
 R-UI-002 | requirements | active | 0.4.16 r1 | REQ.UI | Words, messages and access

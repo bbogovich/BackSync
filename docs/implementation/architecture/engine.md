@@ -1,8 +1,8 @@
 # Engine
 
 Realizes A-CORE-1, A-SCAN-1 and A-COPY-1 in `src/BackSync.Core`; implements R-SCN-001, R-CPY-001,
-R-CPY-002 except its warning (C4), R-CPY-003 except its screen (C3), R-SYN-001, R-SYN-003, R-BAK-001 and R-BAK-002. The app only starts backups so
-far: nothing in it calls the two-way sync yet.
+R-CPY-002 except its warning (C4), R-CPY-003 except its screen (C3), R-SYN-001, R-SYN-002 except its screen (C4), R-SYN-003, R-BAK-001
+and R-BAK-002. The app only starts backups so far: nothing in it calls the two-way sync or its first match yet.
 
 ```mermaid
 flowchart LR
@@ -24,7 +24,8 @@ flowchart LR
 | `BackupPlanner.Plan` | a pure function of two scans. It plans to make a folder, to copy, to replace, to set a time and to remove; an action has no side, because it always concerns the backup (R-BAK-001.C1). See [backup](#backup-r-bak-001) |
 | `SyncEngine.RunBackup` | scans, plans, deletes leftovers, checks the room and carries the plan out; it reports progress, goes on after a file that fails, and stops when asked, after the current file when [a drive is to be unplugged](unplugging.md), or when [a place is gone](watching.md#losing-a-place-during-a-run-c8) |
 | `SyncPlanner.Plan` | a pure function of two scans and the baseline. Its steps name the side they change. See [two-way sync](#two-way-sync-r-syn-001-r-syn-003) |
-| `SyncEngine.RunSync` | scans both sides, plans, and carries the steps out one by one; the baseline follows each |
+| `SyncEngine.RunSync` | scans both sides, plans, and carries the steps out one by one; the baseline follows each. Until the [first match](#first-match-r-syn-002) is completed it asks first |
+| `SyncMatch` | what a run needs to know about the first match: whether it is done, the name of the second place, and the answer, if there is one. `MatchComparison` is the question, `MatchAnswer` the choice with the comparison it was made on, `MatchRules` what the planner does with them |
 | `StoredBackup` | the fixed task until tasks can be set up: keeps it in [the store](store.md), makes its two folders and has them marked, and at each run asks for [the places](places.md), runs the engine for [each destination](#several-destinations-r-bak-002) and records the start, each copy and the result. Once a day it has old set-aside files deleted, and it works out which to offer when a drive is full |
 | `FileMover` | the only code that changes a user's files or reads their contents. See [copying](#copying-r-cpy-001). It also writes the markers |
 | `SetAsideStore` | the files that were replaced or removed: keep, list, bring back, delete. See [setting aside](#setting-aside-r-cpy-002) |
@@ -115,6 +116,7 @@ flowchart LR
   is not one of BackSync's own files (C8).
 - Expiry uses the task's days as they are now, and the days in the line when the task is gone or keeps nothing now (C9). A
   file that made way for one brought back stays at least 30 days.
+- What a first match replaced also stays at least 30 days, with the reason `Matched` in its line (C10).
 - A read-only file is moved or deleted like any other.
 - When the drive is full, `StoredBackup` offers the oldest files that together make up for the missing room, or none when
   all of them would not. Only the button on Home deletes them (C5).
@@ -245,6 +247,53 @@ copied as new (R-SYN-003.C7).
 The tests end a run before each change to a file, a folder or the baseline, start again, and compare the result with that
 of an uninterrupted run. They do so inside one process: they do not end it, and do not cut the power. Writing the record
 of a set-aside file is not a point of its own.
+
+## First match (R-SYN-002)
+
+```mermaid
+flowchart LR
+  S[Scan both] --> C[Compare same sizes] --> Q{Files on both sides?}
+  Q -->|no| P[Plan without a baseline]
+  Q -->|yes, no answer| H[Held: RunResult.Comparison]
+  Q -->|yes, answer| P
+  H -->|MatchAnswer| S
+  P --> R[Run the steps] --> D[Completed]
+```
+
+It is a run of `SyncEngine.RunSync` like any other, with an empty baseline. What is on one side only is then new, never
+deleted, so no removal can be planned (C1). The rest differs from a usual run in these points:
+
+- **What is read.** Files of equal size whose times differ by more than 2 seconds are read before anything else
+  (`CompareContents`, shared with the first run of a backup). The hashes go with the answer, so they are not read again. A
+  file that cannot be read counts as different.
+- **The question.** The run ends as `Held` and changes nothing. A skipped item counts as a file: a folder that could not be
+  read is not an empty one (C10).
+- **The answer covers the versions that were shown** (C11). A differing file that is new, or has another size or time by
+  now, becomes a question. New files on one side only are copied.
+
+| Choice | A file that differs |
+|---|---|
+| `Newer` | the later version replaces the other; a question when the times are 2 seconds or less apart (C6) |
+| `First`, `Second` | the version of that side replaces the other |
+| `Both` | see below |
+| `OneByOne` | a question; everything else is carried out (C8) |
+
+**Both** (C7) is one step, `StepKind.KeepBoth`: the second side's version is copied under its new name to the first side, then
+to its own side, and only then does the first side's version take the old name, which sets the second one aside once more.
+If a copy fails, both versions still have their names. A name is taken when anything has it on either side, also a file
+that was skipped. The one exception is a file of the size and time of the second side's version: that is what a match
+that was cut off has left, and it is used.
+
+**Completed** (C12) is written in two places: `M-LNK-1.F5`, and an entry with an empty path in the baseline of the link. If
+the baseline is lost, that entry is too, and the next run is a first match again (C9). `SqliteStore.SaveTask` deletes
+the baseline of a link when its destination or the task's original folder becomes another place.
+
+**Ended before that** (C13), the next run removes what was recorded from the baseline and starts again: it asks again when
+both sides hold files. What was copied already is the same on both sides by then. Without this, a file that was
+copied and then deleted by the user on one side would be taken for a deletion.
+
+The tests end a match before each of its changes, for each choice and with a task that keeps nothing, and go through
+5,000 random pairs of folders with files that cannot be read. As for the two-way sync they do so inside one process.
 
 ## Decisions in the code
 

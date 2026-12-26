@@ -4,18 +4,19 @@
 
 Specification .. A requirement is **outdated** when the specification changed it after the version recorded here; `vio-docs ledger diff <ID>` shows the clauses to apply.
 
-## Partly implemented (6)
+## Partly implemented (7)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
-| R-CPY-002 | Setting files aside | 0.4.6 | 0.4.6 | 2026-12-26 | #6 |
+| R-CPY-002 | Setting files aside | 0.4.17 | 0.4.17 | 2026-12-26 | #17 |
 | R-CPY-003 | Names, sizes and formats | 0.4.14 | 0.4.14 | 2026-12-26 | #14 |
 | R-DAT-001 | What is stored, and where | 0.2.0 | 0.2.0 | 2026-12-26 | #3 |
 | R-RUN-001 | In the background | 0.2.0 | 0.2.0 | 2026-12-26 | #2 |
 | R-SAF-003 | Folder pairs that cannot work | 0.4.15 | 0.4.15 | 2026-12-26 | #15 |
+| R-SYN-002 | The first match | 0.4.17 | 0.4.17 | 2026-12-26 | #17 |
 | R-UI-002 | Words, messages and access | 0.4.16 | 0.4.16 | 2026-12-26 | #16 |
 
-## Not started (13)
+## Not started (12)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -30,7 +31,6 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-SAF-001 | Two versions of a file | — | 0.2.0 |  |  |
 | R-SAF-002 | Holding a large change | — | 0.2.0 |  |  |
 | R-SCN-002 | When to look again | — | 0.2.0 |  |  |
-| R-SYN-002 | The first match | — | 0.2.0 |  |  |
 | R-UI-001 | Setting up a task | — | 0.4.1 |  |  |
 
 ## Implemented (11)

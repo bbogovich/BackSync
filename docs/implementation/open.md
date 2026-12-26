@@ -31,7 +31,9 @@ code is behind them.
 - **Two-way sync is written and tested, but the app cannot start it**: there is no task for it yet (R-SYN-001, R-SYN-003).
   - Questions are only in the result of the run. They are not stored, shown or answered yet (R-SAF-001). Until then, two
     files of the same size in question are read again at each run.
-  - The first match (R-SYN-002) and the hold on large changes (R-SAF-002) are missing. Without the hold, a side whose
+  - The first match (R-SYN-002) is written and tested, but **nothing shows its comparison or takes the choice** (C4,
+    DLG-SETUP-04). It is asked again when it was not completed: the answer is not stored.
+  - The hold on large changes (R-SAF-002) is missing. Without it, a side whose
     files are all gone but whose marker is there has them removed on the other side too, into the set-aside files.
   - Files set aside on the source side do not expire yet: `StoredBackup` deletes old ones in the backup only.
   - A folder that holds only left-out files, such as `Thumbs.db`, stays when it is deleted on the other side.
@@ -253,5 +255,11 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1 and R-UI-002.TC-M1 have not been run. To check:
     or minimised (R-UI-002.C4), and a click on an older one in the notification centre does no harm.
 84. The notifications for a problem, for a backup that caught up and for the first run that waits appear once, and are not
     cut off (R-UI-002.C3).
+85. A first match between a laptop and the real NAS, and one with an exFAT drive, counts files that were copied by hand
+    earlier as the same without reading them, in summer time and in winter time (R-SYN-002.C3).
+86. With "both", the copy under its new name is made beside the file on the NAS and on exFAT, also in a long path and with
+    a place name that holds characters Windows refuses (R-SYN-002.C7).
+87. A first match that is ended by pulling the cable or by sleep is completed by the next one, and every version is still
+    there (R-SYN-002.C13, V1).
 
-Points 14 to 16, 28 to 30, 43 to 70, 73 to 76 and part of 83 and 84 need a small test program, or the dialog in which a folder is chosen.
+Points 14 to 16, 28 to 30, 43 to 70, 73 to 76, 85 to 87 and part of 83 and 84 need a small test program, or the dialog in which a folder is chosen.
