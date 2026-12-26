@@ -113,4 +113,9 @@ nav:
       - Change history: specification/meta/change-history.md
   - Implementation:
       - Home: implementation/index.md
-      - Architecture: implementation/architecture/index.md
+      - Architecture:
+          - Overview: implementation/architecture/index.md
+          - Engine: implementation/architecture/engine.md
+          - App: implementation/architecture/app.md
+      - Not built yet: implementation/open.md
+      - Status by requirement: implementation/requirements-status.md

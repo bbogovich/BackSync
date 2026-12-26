@@ -1,8 +1,8 @@
 ---
 title: "Architecture elements"
-spec_version: 0.3.0
+spec_version: 0.4.2
 status: draft
-updated: 2026-12-25
+updated: 2026-12-26
 page_id: ARCH.1
 ---
 
@@ -182,6 +182,7 @@ All calls to Windows are in one place, behind interfaces.
 | P1 | provides: partitions with name, serial numbers, format, size and present path |
 | P2 | provides: device arrival and removal, release and eject, power and sign-in state |
 | P3 | provides: change notices, file attributes, free space and a network probe |
+| P4 | provides: one running BackSync for each signed-in user, and a call to it when BackSync is started again |
 | K1 | It MUST implement interfaces that A-CORE-1's library defines, so that tests can replace it |
 | K2 | It MUST work without administrator rights |
 
@@ -208,6 +209,8 @@ WPF, with view models that can be tested without a window.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.2 | 2026-12-26 | The Windows layer also provides the single running instance (#2) |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |

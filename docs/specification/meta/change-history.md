@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.4.2 | 2026-12-26 | `ARCH.1` | The Windows layer provides the single running instance |
 | 0.4.1 | 2026-12-25 | `REQ.UI` | Choose a NAS folder by its network path |
 | 0.4.0 | 2026-12-25 | `REQ.PLC` | SRC-3: NAS by network path, USB letters by order of attachment |
 | 0.3.0 | 2026-12-25 | `ARCH.1`, `ARCH.2`, `ARCH.3`, `REQ.CHK`, `REQ.CPY`, `REQ.HLT` | Answers of SRC-2 taken in: exFAT, full-copy checkpoints, mapped NAS shares |

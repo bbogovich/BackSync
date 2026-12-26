@@ -99,6 +99,53 @@ VStack(alignment: .trailing, spacing: 10) {
 - a click opens SCR-HOME-01; a right click opens the menu
 - "Stop BackSync" asks first and says that nothing is copied until it is started again
 
+### DLG-HOME-01 Stop BackSync? { #dlg-home-01 }
+
+**Kind:** dialog · **Use cases:** — · **Status:** draft
+
+**Purpose.** Stopping is asked about because nothing is copied afterwards, and nobody would notice. Closing the window is not asked about: BackSync goes on.
+
+<div class="mock" style="--w:494;--h:250" markdown="1">
+
+**Mockup.**
+
+```mockitdown
+import WinUI
+import "backsync/shell"
+@Screen(title: "Stop BackSync?", id: "DLG-HOME-01", device: .desktop, chrome: "windows", window: "dialog")
+
+VStack(alignment: .leading, spacing: 14) {
+  Text("Stop BackSync?").font(.title2).bold().id("E1")
+  Text("Nothing is copied until BackSync is started again. A file that is being copied now is left out and copied next time.").id("E2")
+  HStack(spacing: 8) {
+    Spacer()
+    Button("Stop BackSync").id("E3")
+    Button("Keep it running").buttonStyle(.accent).id("E4")
+  }
+  .frame(width: 412)
+}
+.padding(24).frame(width: 460)
+```
+
+</div>
+
+**States.**
+
+- state asked again: "Stop BackSync" is chosen while the dialog is open → the open dialog comes to the front
+
+**Elements.**
+
+| Element | Content source | Behaviour |
+|---|---|---|
+| Question | — | "Stop BackSync?" |
+| What it means | — | nothing is copied until BackSync is started again; a file that is being copied now is left out and copied next time |
+| Stop BackSync | — | discards an unfinished copy, ends the app and removes the icon |
+| Keep it running | — | closes the dialog and changes nothing; Escape does the same |
+
+**Entry and exit.**
+
+- entry: "Stop BackSync" in the menu of SCR-HOME-02
+
 ### SCR-HOME-01 Home { #scr-home-01 }
 
 **Kind:** screen · **Use cases:** [UC-HOME-01](#uc-home-01), [UC-SETUP-01](setup.md#uc-setup-01), [UC-SETUP-02](setup.md#uc-setup-02), [UC-SETUP-03](setup.md#uc-setup-03), [UC-TASK-01](task.md#uc-task-01), [UC-PLACE-01](places.md#uc-place-01), [UC-PLACE-03](places.md#uc-place-03), [UC-SAFE-01](safety.md#uc-safe-01), [UC-SET-01](settings.md#uc-set-01) · **Status:** draft

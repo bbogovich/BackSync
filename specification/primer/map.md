@@ -11,7 +11,7 @@ A-RUN-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Scheduler
 A-SCAN-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Scanner and watcher
 A-STORE-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Local store
 A-UI-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Tray app and window
-A-WIN-1 | architecture | active | 0.3.0 r1 | ARCH.1 | Windows layer
+A-WIN-1 | architecture | active | 0.4.2 r2 | ARCH.1 | Windows layer
 ADR-1 | decisions | active | 0.2.0 r0 | ARCH.3 | WPF on .NET 10
 ADR-2 | decisions | active | 0.2.0 r0 | ARCH.3 | An own engine instead of wrapping Robocopy
 ADR-3 | decisions | active | 0.2.0 r0 | ARCH.3 | Remember the last agreed state

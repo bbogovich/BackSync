@@ -1,0 +1,15 @@
+import WinUI
+import "backsync/shell"
+@Screen(title: "Stop BackSync?", id: "DLG-HOME-01", device: .desktop, chrome: "windows", window: "dialog")
+
+VStack(alignment: .leading, spacing: 14) {
+  Text("Stop BackSync?").font(.title2).bold().id("E1")
+  Text("Nothing is copied until BackSync is started again. A file that is being copied now is left out and copied next time.").id("E2")
+  HStack(spacing: 8) {
+    Spacer()
+    Button("Stop BackSync").id("E3")
+    Button("Keep it running").buttonStyle(.accent).id("E4")
+  }
+  .frame(width: 412)
+}
+.padding(24).frame(width: 460)
