@@ -7,9 +7,10 @@ internal static class Paths
         Path.Combine(root, path.Replace('/', Path.DirectorySeparatorChar));
 
     /// <summary>Makes BackSync's own folder in the place, unless it is there.</summary>
-    public static void CreateOwnFolder(string root)
+    public static void CreateOwnFolder(string root) => CreateHidden(PlaceMarker.FolderIn(root));
+
+    public static void CreateHidden(string folder)
     {
-        var folder = PlaceMarker.FolderIn(root);
         Directory.CreateDirectory(folder);
         try
         {

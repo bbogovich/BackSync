@@ -20,6 +20,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- the part of the Windows layer that needs no Windows -->
+    <Compile Include="..\..\src\BackSync.Windows\StorageDescriptor.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\BackSync.Core\BackSync.Core.csproj" />
   </ItemGroup>
 

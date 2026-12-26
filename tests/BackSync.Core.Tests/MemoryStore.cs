@@ -13,6 +13,19 @@ internal sealed class MemoryStore : IStore
 
     public void SavePlace(Place place) => _places[place.Id] = place;
 
+    private readonly Dictionary<Guid, Drive> _drives = [];
+    private readonly HashSet<DriveEvidence> _leftAlone = [];
+
+    public IReadOnlyList<Drive> GetDrives() => [.. _drives.Values];
+
+    public void SaveDrive(Drive drive) => _drives[drive.Id] = drive;
+
+    public void ReplaceDrive(Guid replacedId, Drive drive, DateTime nowUtc) => throw new NotSupportedException();
+
+    public IReadOnlyList<DriveEvidence> GetLeftAlone() => [.. _leftAlone];
+
+    public void LeaveAlone(DriveEvidence evidence) => _leftAlone.Add(evidence);
+
     public IReadOnlyList<SyncTask> GetTasks() => throw new NotSupportedException();
 
     public void SaveTask(SyncTask task) => throw new NotSupportedException();

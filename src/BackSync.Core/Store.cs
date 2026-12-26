@@ -10,6 +10,21 @@ public interface IStore : IDisposable
 
     void SavePlace(Place place);
 
+    IReadOnlyList<Drive> GetDrives();
+
+    void SaveDrive(Drive drive);
+
+    /// <summary>
+    /// Puts a new drive in the place of a known one, which is forgotten: all of it, or nothing when it fails. The
+    /// links to its places start again without a baseline and history.
+    /// </summary>
+    void ReplaceDrive(Guid replacedId, Drive drive, DateTime nowUtc);
+
+    /// <summary>The drives of which the user said that they are not the known one.</summary>
+    IReadOnlyList<DriveEvidence> GetLeftAlone();
+
+    void LeaveAlone(DriveEvidence evidence);
+
     IReadOnlyList<SyncTask> GetTasks();
 
     /// <summary>

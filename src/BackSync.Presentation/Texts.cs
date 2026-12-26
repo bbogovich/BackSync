@@ -80,6 +80,30 @@ public static class Texts
     public static string StopConfirm => Get();
     public static string StopCancel => Get();
     public static string ProgressName => Get();
+    public static string DriveTitleNew => Get();
+    public static string DriveTitleUnsure => Get();
+    public static string DriveTitleTwins => Get();
+    public static string DriveReasonMark => Get();
+    public static string DriveReasonNumber => Get();
+    public static string DriveReasonDevice => Get();
+    public static string DriveReasonBothNumbers => Get();
+    public static string DriveReasonOtherMark => Get();
+    public static string DriveReasonElsewhere => Get();
+    public static string DriveReasonTwins => Get();
+    public static string DriveSerialChanged => Get();
+    public static string DrivePartitionName => Get();
+    public static string DriveSerialNumber => Get();
+    public static string DriveSizeAndFormat => Get();
+    public static string DriveLetter => Get();
+    public static string DriveName => Get();
+    public static string DriveOffSite => Get();
+    public static string DriveKnown => Get();
+    public static string DriveReplacement => Get();
+    public static string DriveSomethingElse => Get();
+    public static string DriveContinue => Get();
+    public static string DriveCheckAgain => Get();
+    public static string DriveCancel => Get();
+    public static string DriveProblem => Get();
 
     private static string Get([CallerMemberName] string name = "") =>
         Catalogue.GetString(name, CultureInfo.CurrentUICulture) ?? throw new MissingManifestResourceException(name);

@@ -29,6 +29,32 @@ public sealed class MarkerTests : IDisposable
         Assert.Equal(other, _folders.Look(_root).MarkerId);
     }
 
+    /// <summary>R-PLC-002.TC-3 (C1): the marker of a drive, in a real folder. It does not count as contents.</summary>
+    [Fact]
+    public void TheMarkerOfADriveIsWrittenAndReadBack()
+    {
+        Assert.Equal(new DriveMarkerLook(true, null), _folders.LookAtDrive(_root));
+        var id = Guid.NewGuid();
+
+        _mover.WriteDriveMarker(_root, id);
+
+        var file = Path.Combine(_root, ".backsync-drive", "drive.json");
+        Assert.Equal([file], Directory.GetFiles(_root, "*", SearchOption.AllDirectories));
+        Assert.Equal($$"""{"driveId":"{{id}}"}""", File.ReadAllText(file));
+        Assert.True(File.GetAttributes(Path.GetDirectoryName(file)!).HasFlag(FileAttributes.Hidden));
+        Assert.Equal(new DriveMarkerLook(true, id), _folders.LookAtDrive(_root));
+        Assert.Equal(new FolderLook(true, true), _folders.Look(_root));
+
+        using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.False(_folders.LookAtDrive(_root).CanBeRead);
+        }
+
+        File.WriteAllText(file, "{");
+        Assert.Equal(new DriveMarkerLook(true, null), _folders.LookAtDrive(_root));
+        Assert.False(_folders.LookAtDrive(Path.Combine(_root, "nothing")).CanBeRead);
+    }
+
     [Fact]
     public void AFolderWithAFileIsNotEmpty()
     {

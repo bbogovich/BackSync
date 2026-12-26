@@ -50,8 +50,8 @@ public sealed class StoredBackup
         {
             var all = store.GetPlaces().ToDictionary(p => p.Id);
             var destination = all[known.Links[0].DestinationId];
-            OriginalFolder = all[known.SourceId].Location;
-            BackupFolder = destination.Location;
+            OriginalFolder = places.Describe(all[known.SourceId]);
+            BackupFolder = places.Describe(destination);
             if (destination.HasMarker)
             {
                 _task = known;
@@ -124,7 +124,8 @@ public sealed class StoredBackup
         }
 
         DeleteExpired();
-        var task = _task!;
+        // Read again, because a drive may have been replaced: its link then starts without history.
+        var task = _task = _store.GetTasks()[0];
         var link = task.Links[0];
         var original = _places.Resolve(task.SourceId);
         var backup = _places.Resolve(link.DestinationId);

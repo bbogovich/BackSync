@@ -9,7 +9,9 @@ public sealed class PlaceRegistryTests : IDisposable
     private readonly PlaceRegistry _registry;
 
     public PlaceRegistryTests() =>
-        _registry = new PlaceRegistry(_store, _folders, _folders, _letters, TimeProvider.System);
+        _registry = new PlaceRegistry(
+            _store, _folders, _folders, _letters,
+            new DriveRegistry(_store, new FakePartitions(), _folders, _folders, TimeProvider.System), TimeProvider.System);
 
     public void Dispose() => _store.Dispose();
 

@@ -82,5 +82,32 @@ internal static class Layout
         UPDATE link SET created = coalesce(
             (SELECT min(started) FROM run WHERE link_id = link.id), unixepoch() * 10000000 + 621355968000000000);
         """,
+
+        // Drives, and what the user said is none of them. An empty text stands for a number that is not there: NULL
+        // would never be equal in the key.
+        """
+        CREATE TABLE drive (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            partition_name TEXT NOT NULL,
+            partition_serial TEXT NOT NULL,
+            hardware_serial TEXT,
+            model TEXT,
+            format TEXT NOT NULL,
+            size INTEGER NOT NULL,
+            off_site INTEGER NOT NULL,
+            last_letter TEXT
+        ) STRICT;
+
+        CREATE TABLE left_alone (
+            drive_id TEXT NOT NULL REFERENCES drive (id) ON DELETE CASCADE,
+            marker_id TEXT NOT NULL,
+            partition_serial TEXT NOT NULL,
+            hardware_serial TEXT NOT NULL,
+            PRIMARY KEY (drive_id, marker_id, partition_serial, hardware_serial)
+        ) STRICT, WITHOUT ROWID;
+
+        ALTER TABLE place ADD COLUMN drive_id TEXT REFERENCES drive (id);
+        """,
     ];
 }

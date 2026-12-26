@@ -438,14 +438,14 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 
     private (string? Message, string? AnswerText, Action? Agree) ExplainNoRoom(RunResult result)
     {
-        var message = Format(Texts.MessageNoRoomToStart, BackupFolder, SizeText(result.MissingBytes));
+        var message = Format(Texts.MessageNoRoomToStart, BackupFolder, SizeText.Of(result.MissingBytes));
         if (_deleteKept is null || result.Offer.Count == 0)
         {
             return (message, null, null);
         }
 
         var files = result.Offer.Count == 1 ? Texts.MakeRoomFilesOne : Format(Texts.MakeRoomFilesMany, result.Offer.Count);
-        message += " " + Format(Texts.MakeRoomOffer, files, SizeText(result.Offer.Sum(f => f.Size)));
+        message += " " + Format(Texts.MakeRoomOffer, files, SizeText.Of(result.Offer.Sum(f => f.Size)));
         return (message, Format(Texts.MakeRoomButton, files), () => _deleteKept(result.Offer));
     }
 
@@ -454,22 +454,6 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         var files = held.Count == 1 ? Texts.HeldFilesOne : Format(Texts.HeldFilesMany, held.Count);
         var message = Format(Texts.MessageHeld, BackupFolder, files, held.Replaced.Count, held.Removed.Count);
         return (message, _agreeTo is null ? null : Format(Texts.HeldButton, files), () => _agreeTo?.Invoke(held));
-    }
-
-    /// <summary>A size as Windows writes it, rounded up so that what is asked for is enough.</summary>
-    private static string SizeText(long bytes)
-    {
-        string[] units = ["KB", "MB", "GB", "TB"];
-        var size = bytes / 1024.0;
-        var unit = 0;
-        while (size >= 1024 && unit < units.Length - 1)
-        {
-            size /= 1024;
-            unit++;
-        }
-
-        size = unit == 0 ? Math.Ceiling(size) : Math.Ceiling(size * 10) / 10;
-        return $"{size.ToString("0.#", CultureInfo.CurrentCulture)} {units[unit]}";
     }
 
     private DateTime Now => _time.GetUtcNow().UtcDateTime;

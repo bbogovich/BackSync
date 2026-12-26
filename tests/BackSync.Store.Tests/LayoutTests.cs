@@ -51,6 +51,21 @@ public sealed class LayoutTests : TempFolder
         Assert.Null(links[0].LastRemindedUtc);
     }
 
+    /// <summary>R-PLC-002: places from before drives were known are kept as they are, on no drive.</summary>
+    [Fact]
+    public void PlacesOfAnOlderVersionAreOnNoDrive()
+    {
+        SqliteStore.Open(Folder, TimeProvider.System, [.. Layout.Steps.Take(3)]).Store!.Dispose();
+        var id = Guid.NewGuid();
+        _ = Ask($@"INSERT INTO place (id, name, kind, location, has_marker) VALUES ('{id}', 'p', 'Computer', 'E:\p', 1)");
+
+        using var store = SqliteStore.Open(Folder, TimeProvider.System).Store!;
+
+        Assert.Equal(new Place(id, "p", PlaceKind.Computer, @"E:\p"), Assert.Single(store.GetPlaces()));
+        Assert.Empty(store.GetDrives());
+        Assert.Empty(store.GetLeftAlone());
+    }
+
     [Fact]
     public void DataOfANewerVersionIsRefusedAndNotChanged()
     {

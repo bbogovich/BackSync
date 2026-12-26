@@ -12,7 +12,7 @@ public sealed class FolderScanner(IFolderLister lister) : IScanner
     // The marker is among them: a copied one would make two folders look like one place.
     private static readonly string[] LeftOutNames =
     [
-        PlaceMarker.FolderName, ".backsync-drive", "BackSync Checkpoints", "*" + FileMover.PartSuffix,
+        PlaceMarker.FolderName, Marker.Drive.FolderName, "BackSync Checkpoints", "*" + FileMover.PartSuffix,
         "~$*", "*.tmp", "Thumbs.db", "desktop.ini", ".DS_Store", "._*", "$RECYCLE.BIN", "System Volume Information",
     ];
 

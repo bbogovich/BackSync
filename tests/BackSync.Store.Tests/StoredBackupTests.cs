@@ -350,14 +350,111 @@ public sealed class StoredBackupTests : TempFolder
         Assert.Equal(time.Now.UtcDateTime, Create(store, Original, Backup, time).Facts(look: false).LastRemindedUtc);
     }
 
+    /// <summary>
+    /// R-PLC-002.TC-3 (C8, C9) with a real store and real folders, two of which stand for the roots of drives: no
+    /// file is written while the question is open, and the backup goes on after the answer.
+    /// </summary>
+    [Fact]
+    public void ABackupOnADriveWaitsForTheAnswer()
+    {
+        var (partitions, home) = Drives();
+        using var store = Open();
+        var backup = Create(store, Original, Path.Combine(home, "Docs"), partitions: partitions);
+        File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
+        Assert.Equal(RunOutcome.Complete, backup.Run(null, CancellationToken.None).Outcome);
+
+        partitions.Connected[0] = partitions.Connected[0] with { Serial = "P9", HardwareSerial = null };
+        File.WriteAllText(Path.Combine(Original, "b.txt"), "b");
+        var before = Directory.GetFileSystemEntries(home, "*", SearchOption.AllDirectories);
+        var result = backup.Run(null, CancellationToken.None);
+
+        Assert.Equal(RunOutcome.NotStarted, result.Outcome);
+        Assert.Equal(before, Directory.GetFileSystemEntries(home, "*", SearchOption.AllDirectories));
+
+        var drives = new DriveRegistry(store, partitions, new PlaceFolders(), new FileMover(), TimeProvider.System);
+        Assert.True(drives.Answer(Assert.Single(drives.Questions()), DriveAnswer.Known, "HOME", false));
+        Assert.Equal((RunOutcome.Complete, 1), Outcome(backup.Run(null, CancellationToken.None)));
+        Assert.Equal(["HOME" + @"\Docs"], [Create(store, Original, Backup, partitions: partitions).BackupFolder]);
+    }
+
+    /// <summary>
+    /// UC-2, tutorial 6: the drive that replaces another gets everything, also while BackSync goes on running, and
+    /// the old one is not written to any more.
+    /// </summary>
+    [Fact]
+    public void AReplacementGetsACompleteCopy()
+    {
+        var (partitions, home) = Drives();
+        using var store = Open();
+        var backup = Create(store, Original, Path.Combine(home, "Docs"), partitions: partitions);
+        File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
+        backup.Run(null, CancellationToken.None);
+        File.WriteAllText(Path.Combine(Original, "b.txt"), "b");
+
+        // The new drive has the hardware number of the old one: a repaired case with another disk in it.
+        var place = store.GetPlaces().Single(p => p.Kind == PlaceKind.Drive);
+        var bigger = Path.Combine(Folder, "Bigger") + Path.DirectorySeparatorChar;
+        Directory.CreateDirectory(bigger);
+        var old = partitions.Connected[0];
+        partitions.Connected[0] = new Partition(bigger, "BIG", "P5", old.HardwareSerial, null, "exFAT", 8);
+        var drives = new DriveRegistry(store, partitions, new PlaceFolders(), new FileMover(), TimeProvider.System);
+
+        Assert.True(drives.Answer(Assert.Single(drives.Questions()), DriveAnswer.Replacement, "Big", true));
+
+        var drive = Assert.Single(store.GetDrives());
+        Assert.Equal(("Big", "P5", true), (drive.Name, drive.PartitionSerial, drive.OffSite));
+        Assert.NotEqual(place.DriveId, drive.Id);
+        Assert.Equal((RunOutcome.Complete, 2), Outcome(backup.Run(null, CancellationToken.None)));
+        Assert.Equal("a", File.ReadAllText(Path.Combine(bigger, "Docs", "a.txt")));
+        Assert.False(File.Exists(Path.Combine(home, "Docs", "b.txt")));
+
+        partitions.Connected.Add(old with { HardwareSerial = "H8" });
+        Assert.Empty(drives.Questions());
+        Assert.Equal((RunOutcome.Complete, 0), Outcome(backup.Run(null, CancellationToken.None)));
+    }
+
+    /// <summary>A folder of another place on the new drive keeps its identity.</summary>
+    [Fact]
+    public void AReplacementDoesNotTakeOverAFolderThatIsAnotherPlace()
+    {
+        var (partitions, home) = Drives();
+        using var store = Open();
+        Create(store, Original, Path.Combine(home, "Docs"), partitions: partitions);
+        var bigger = Path.Combine(Folder, "Bigger") + Path.DirectorySeparatorChar;
+        Directory.CreateDirectory(Path.Combine(bigger, "Docs"));
+        var other = Guid.NewGuid();
+        new FileMover().WriteMarker(Path.Combine(bigger, "Docs"), other);
+        partitions.Connected[0] = partitions.Connected[0] with { Root = bigger, Serial = "P5" };
+        var before = store.GetDrives();
+        var drives = new DriveRegistry(store, partitions, new PlaceFolders(), new FileMover(), TimeProvider.System);
+
+        Assert.False(drives.Answer(Assert.Single(drives.Questions()), DriveAnswer.Replacement, "Big", false));
+
+        Assert.Equal(other, new PlaceFolders().Look(Path.Combine(bigger, "Docs")).MarkerId);
+        Assert.Equal(before, store.GetDrives());
+    }
+
+    private (Partitions Partitions, string Root) Drives()
+    {
+        var root = Path.Combine(Folder, "Home") + Path.DirectorySeparatorChar;
+        Directory.CreateDirectory(root);
+        var partitions = new Partitions();
+        partitions.Connected.Add(new Partition(root, "HOME", "P1", "H1", null, "exFAT", 4));
+        return (partitions, root);
+    }
+
+    private static (RunOutcome, int) Outcome(RunResult result) => (result.Outcome, result.Copied);
+
     private IStore Open() => SqliteStore.Open(Path.Combine(Folder, "data"), TimeProvider.System).Store!;
 
     private static StoredBackup Create(
-        IStore store, string original, string backup, TimeProvider? time = null, FileMover? mover = null, IDriveRoom? room = null)
+        IStore store, string original, string backup, TimeProvider? time = null, FileMover? mover = null, IDriveRoom? room = null,
+        IPartitions? partitions = null)
     {
         time ??= TimeProvider.System;
         mover ??= new FileMover();
-        var places = new PlaceRegistry(store, new PlaceFolders(), mover, new NoLetters(), time);
+        var drives = new DriveRegistry(store, partitions ?? new Partitions(), new PlaceFolders(), mover, time);
+        var places = new PlaceRegistry(store, new PlaceFolders(), mover, new NoLetters(), drives, time);
         return new(
             store, places, mover, mover.SetAside, new SyncEngine(new FolderScanner(), mover, room ?? new Room(() => null)), time,
             "First backup", original, backup);
@@ -384,6 +481,13 @@ public sealed class StoredBackupTests : TempFolder
     {
         public override void SetModified(string path, DateTime modifiedUtc) =>
             base.SetModified(path, new(modifiedUtc.Ticks - (modifiedUtc.Ticks % TimeSpan.FromSeconds(2).Ticks), DateTimeKind.Utc));
+    }
+
+    private sealed class Partitions : IPartitions
+    {
+        public List<Partition> Connected { get; } = [];
+
+        public IReadOnlyList<Partition> GetExternal() => Connected;
     }
 
     private sealed class NoLetters : IDriveLetters

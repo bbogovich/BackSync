@@ -19,11 +19,17 @@ public partial class App : Application
 
     private SingleInstance? _instance;
     private IStore? _store;
+    private LogFile? _log;
+    private DriveRegistry? _drives;
     private ITimer? _cleaning;
     private HomeViewModel? _home;
     private MainWindow? _window;
     private TrayIcon? _icon;
     private StopDialog? _stopDialog;
+
+    // The questions about drives that were shown since the start. Each is shown by itself only once.
+    private readonly HashSet<string> _shown = [];
+    private bool _isAsking;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -71,7 +77,7 @@ public partial class App : Application
     private HomeViewModel Remember(string original, string backup)
     {
         var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BackSync");
-        var log = new LogFile(data, TimeProvider.System);
+        var log = _log = new LogFile(data, TimeProvider.System);
         var opening = SqliteStore.Open(data, TimeProvider.System);
         _store = opening.Store;
         StoredBackup? stored = null;
@@ -80,7 +86,9 @@ public partial class App : Application
             try
             {
                 var mover = new FileMover();
-                var places = new PlaceRegistry(_store, new PlaceFolders(), mover, new DriveLetters(), TimeProvider.System);
+                var folders = new PlaceFolders();
+                _drives = new DriveRegistry(_store, new WindowsPartitions(), folders, mover, TimeProvider.System);
+                var places = new PlaceRegistry(_store, folders, mover, new DriveLetters(), _drives, TimeProvider.System);
                 stored = new StoredBackup(
                     _store, places, mover, mover.SetAside,
                     new SyncEngine(new FolderScanner(new WindowsFolderLister()), mover, new WindowsDriveRoom()),
@@ -131,6 +139,13 @@ public partial class App : Application
                 log.Write($"Working out the status failed. {e}");
                 throw;
             }
+            finally
+            {
+                if (look)
+                {
+                    Dispatcher.BeginInvoke(() => _ = AskAboutDrivesAsync(again: false));
+                }
+            }
         }
 
         void Reminded()
@@ -156,6 +171,10 @@ public partial class App : Application
                 log.Write($"The backup failed. {e}");
                 throw;
             }
+            finally
+            {
+                Dispatcher.BeginInvoke(() => _ = AskAboutDrivesAsync(again: true));
+            }
         }
     }
 
@@ -167,6 +186,72 @@ public partial class App : Application
         }
     }
 
+    /// <summary>
+    /// Asks what only the user can tell about the drives that are connected (DLG-PLACE-01, R-PLC-002.C4 to C6). With
+    /// again it also asks what was left unanswered before.
+    /// </summary>
+    private async Task AskAboutDrivesAsync(bool again)
+    {
+        if (_isAsking || _drives is not { } drives)
+        {
+            return;
+        }
+
+        _isAsking = true;
+        try
+        {
+            var cancelled = new HashSet<string>();
+            string? retry = null;
+            var hasFailed = false;
+            while (true)
+            {
+                var open = await Task.Run(drives.Questions);
+                if (open.FirstOrDefault(q => q.Key == retry || (!cancelled.Contains(q.Key) && (again || !_shown.Contains(q.Key))))
+                    is not { } question)
+                {
+                    return;
+                }
+
+                _shown.Add(question.Key);
+                var asked = new DriveDialogViewModel(question)
+                {
+                    Problem = hasFailed && question.Key == retry ? Texts.DriveProblem : null,
+                };
+                if (!Ask(new DriveDialog(asked)))
+                {
+                    cancelled.Add(question.Key);
+                    retry = null;
+                    continue;
+                }
+
+                // Two alike are only looked for again.
+                retry = question.Key;
+                hasFailed = question.Kind == DriveQuestionKind.Unsure
+                    && !await Task.Run(() => drives.Answer(question, asked.Answer, asked.Name, asked.OffSite));
+            }
+        }
+        catch (Exception e)
+        {
+            _log?.Write($"Asking about a drive failed. {e}");
+        }
+        finally
+        {
+            _isAsking = false;
+        }
+    }
+
+    /// <summary>Shows the dialog over the window, or alone when the window is hidden.</summary>
+    private bool Ask(Window dialog)
+    {
+        if (_window is { IsVisible: true } && _window.WindowState != WindowState.Minimized)
+        {
+            dialog.Owner = _window;
+            dialog.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        }
+
+        return dialog.ShowDialog() == true;
+    }
+
     private void AskToStop()
     {
         if (_stopDialog is not null)
@@ -176,13 +261,7 @@ public partial class App : Application
         }
 
         _stopDialog = new StopDialog();
-        if (_window is { IsVisible: true } && _window.WindowState != WindowState.Minimized)
-        {
-            _stopDialog.Owner = _window;
-            _stopDialog.WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        }
-
-        var stop = _stopDialog.ShowDialog() == true;
+        var stop = Ask(_stopDialog);
         _stopDialog = null;
         if (stop)
         {

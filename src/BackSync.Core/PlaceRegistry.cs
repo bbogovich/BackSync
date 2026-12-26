@@ -28,6 +28,9 @@ public enum PlaceRefusal
 
     /// <summary>Its marker belongs to another folder that is present: one of the two is a copy, or a second address.</summary>
     KnownElsewhere,
+
+    /// <summary>It is on a drive about which there is a question; <see cref="DriveRegistry.Questions"/> has it.</summary>
+    DriveUnsure,
 }
 
 /// <summary>The place that was made or found, or why there is none.</summary>
@@ -35,7 +38,8 @@ public sealed record PlaceChoice(Place? Place, PlaceRefusal? Refusal = null);
 
 /// <summary>Knows the places, and says where each one is now (A-PLACE-1).</summary>
 public sealed class PlaceRegistry(
-    IStore store, IPlaceFolders folders, IFileMover mover, IDriveLetters letters, TimeProvider time)
+    IStore store, IPlaceFolders folders, IFileMover mover, IDriveLetters letters, DriveRegistry drives,
+    TimeProvider time)
 {
     private const string NetworkStart = @"\\";
 
@@ -50,45 +54,55 @@ public sealed class PlaceRegistry(
             return new PlaceChoice(null, PlaceRefusal.CannotOpen);
         }
 
-        var (location, kind) = Locate(folder);
-        var look = folders.Look(location);
-        if (!look.CanBeRead)
+        var (path, kind) = Locate(folder);
+        var on = kind == PlaceKind.Network ? null : On(path, drives.Look());
+        if (on?.State == DriveState.Unsure)
+        {
+            return new PlaceChoice(null, PlaceRefusal.DriveUnsure);
+        }
+
+        var look = folders.Look(path);
+        if (!look.CanBeRead || on?.State == DriveState.Unreadable)
         {
             return new PlaceChoice(null, PlaceRefusal.CannotOpen);
         }
 
         var mustWrite = side == PlaceSide.Destination || purpose == TaskPurpose.Same;
+        var location = on?.Partition.PathBelow(path) ?? path;
         var places = store.GetPlaces();
-        Place? known;
-        Guid id;
-        var hasMarker = true;
-        if (look.MarkerId is { } found)
-        {
-            id = found;
-            known = places.FirstOrDefault(p => p.Id == found);
-            if (known is not null && !IsSame(known.Location, location) && Find(known) is not null)
-            {
-                return new PlaceChoice(null, PlaceRefusal.KnownElsewhere);
-            }
 
-            if (mustWrite && !mover.CanWrite(location))
-            {
-                return new PlaceChoice(null, PlaceRefusal.CannotWrite);
-            }
-        }
-        else
+        // A place without a marker is known by its path alone, and keeps its identity when it gets one.
+        var known = look.MarkerId is { } found
+            ? places.FirstOrDefault(p => p.Id == found)
+            : places.FirstOrDefault(p => !p.HasMarker
+                && (IsSame(p.Location, path) || (p.DriveId is { } d && d == on?.Drive?.Id && IsSame(p.Location, location))));
+        if (look.MarkerId is not null && known is not null && Find(known) is { } other && !IsSame(other, path))
         {
-            // A place without a marker is known by its path alone, and keeps its identity when it gets one.
-            known = places.FirstOrDefault(p => !p.HasMarker && IsSame(p.Location, location));
-            id = known?.Id ?? Guid.NewGuid();
-            hasMarker = TryMark(location, id);
-            if (mustWrite && !hasMarker)
-            {
-                return new PlaceChoice(null, PlaceRefusal.CannotWrite);
-            }
+            return new PlaceChoice(null, PlaceRefusal.KnownElsewhere);
         }
 
-        var place = new Place(id, known?.Name ?? NameOf(location), kind, location, time.GetUtcNow().UtcDateTime, hasMarker);
+        if (mustWrite && !mover.CanWrite(path))
+        {
+            return new PlaceChoice(null, PlaceRefusal.CannotWrite);
+        }
+
+        // The drive is set up when nothing else is in the way, so that a refused folder leaves it as it was.
+        var drive = on?.Drive;
+        if (on is not null && drive is null && (drive = drives.SetUp(on.Partition, on.Partition.Name)) is null)
+        {
+            return new PlaceChoice(null, PlaceRefusal.CannotWrite);
+        }
+
+        var id = look.MarkerId ?? known?.Id ?? Guid.NewGuid();
+        var hasMarker = look.MarkerId is not null || TryMark(path, id);
+        if (mustWrite && !hasMarker)
+        {
+            return new PlaceChoice(null, PlaceRefusal.CannotWrite);
+        }
+
+        var name = known?.Name ?? (location.Length == 0 ? drive!.Name : NameOf(location));
+        var place = new Place(
+            id, name, drive is null ? kind : PlaceKind.Drive, location, time.GetUtcNow().UtcDateTime, hasMarker, drive?.Id);
         store.SavePlace(place);
         return new PlaceChoice(place);
     }
@@ -96,7 +110,8 @@ public sealed class PlaceRegistry(
     /// <summary>The path of the place for a run that starts now, or null when it is away.</summary>
     public string? Resolve(Guid placeId)
     {
-        if (store.GetPlaces().FirstOrDefault(p => p.Id == placeId) is not { } place || Find(place) is not { } folder)
+        if (store.GetPlaces().FirstOrDefault(p => p.Id == placeId) is not { } stored
+            || GiveDrive(stored) is not { } place || Find(place) is not { } folder)
         {
             return null;
         }
@@ -105,12 +120,63 @@ public sealed class PlaceRegistry(
         return folder;
     }
 
+    /// <summary>What to call the folder of the place: its path, with the name of the drive in place of a letter.</summary>
+    public string Describe(Place place) =>
+        store.GetDrives().FirstOrDefault(d => d.Id == place.DriveId) is not { } drive ? place.Location
+            : place.Location.Length == 0 ? drive.Name
+            : drive.Name + '\\' + place.Location;
+
     private string? Find(Place place)
     {
-        var look = folders.Look(place.Location);
+        var path = place.Location;
+        if (place.Kind == PlaceKind.Drive)
+        {
+            if (place.DriveId is not { } drive || drives.Find(drive) is not { } root)
+            {
+                return null;
+            }
+
+            path = root + place.Location;
+        }
+
+        var look = folders.Look(path);
         var isPresent = look.CanBeRead && (place.HasMarker ? look.MarkerId == place.Id : !look.IsEmpty);
-        return isPresent ? place.Location : null;
+        return isPresent ? path : null;
     }
+
+    /// <summary>
+    /// Places were stored with the letter of their drive until drives were recognised. Such a place is looked for on
+    /// every external drive, by its own marker, and from then on belongs to the drive it was found on (M-PLC-1.I1).
+    /// Null when it is on a drive, but not certain on which.
+    /// </summary>
+    private Place? GiveDrive(Place place)
+    {
+        if (place.Kind != PlaceKind.Computer || place.Location is not [_, ':', '\\', ..])
+        {
+            return place;
+        }
+
+        var connected = drives.Look();
+        if (connected.Count == 0
+            || (On(place.Location, connected) is null && folders.Look(place.Location[..3]).CanBeRead))
+        {
+            return place; // on a disk of the computer, or away
+        }
+
+        var below = place.Location[3..];
+        if (!place.HasMarker
+            || connected.Where(m => folders.Look(m.Partition.Root + below).MarkerId == place.Id).ToList() is not [var match]
+            || match.State is DriveState.LeftAlone
+            || (match.Drive ?? drives.SetUp(match.Partition, match.Partition.Name)) is not { } drive)
+        {
+            return null;
+        }
+
+        return place with { Kind = PlaceKind.Drive, Location = below, DriveId = drive.Id };
+    }
+
+    private static DriveMatch? On(string path, IReadOnlyList<DriveMatch> connected) =>
+        connected.FirstOrDefault(m => m.Partition.PathBelow(path) is not null);
 
     private bool TryMark(string location, Guid id)
     {
@@ -125,7 +191,7 @@ public sealed class PlaceRegistry(
         }
     }
 
-    /// <summary>The path to remember, with the network address in place of a letter that stands for one (C3).</summary>
+    /// <summary>The path of the folder, with the network address in place of a letter that stands for one (C3).</summary>
     private (string Location, PlaceKind Kind) Locate(string folder)
     {
         if (folder.StartsWith(NetworkStart, StringComparison.Ordinal))
@@ -145,7 +211,6 @@ public sealed class PlaceRegistry(
             return (address.TrimEnd('\\') + below, PlaceKind.Network);
         }
 
-        // An external drive counts as a part of the computer until drives are recognised (R-PLC-002).
         return (
             letter + (below.Length == 0 ? "\\" : below),
             letters.IsNetwork(letter) ? PlaceKind.Network : PlaceKind.Computer);

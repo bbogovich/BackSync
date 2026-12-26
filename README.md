@@ -8,7 +8,8 @@ Status: prototype. The definition, design (with mockups and tutorials) and speci
 walking skeleton: the icon beside the clock, a window, and one backup by hand from `%USERPROFILE%\BackSync\Original`
 to `%USERPROFILE%\BackSync\Backup`, which makes the backup equal to the original. What it replaces or removes there is
 kept for 30 days. Both folders are made at the first start and get a small hidden marker
-(`.backsync`), by which BackSync recognises them later. The task and its results are kept in `%LOCALAPPDATA%\BackSync`.
+(`.backsync`), by which BackSync recognises them later. External drives are recognised by a marker and their serial numbers; this is
+built and tested, but no screen lets a drive be chosen yet. The task and its results are kept in `%LOCALAPPDATA%\BackSync`.
 
 | | |
 |---|---|
@@ -17,6 +18,7 @@ kept for 30 days. Both folders are made at the first start and get a small hidde
 | Test | `dotnet test` |
 | Dependency | `Microsoft.Data.Sqlite` (MIT), the only one the app ships with; `packages.lock.json` pins what it brings along |
 | Run | `dotnet run --project src/BackSync` (Windows only) |
+| List the drives | `dotnet run --project tools/BackSync.Drives` (Windows only): what Windows reports about each drive, by which BackSync recognises it. It changes nothing |
 | Documents | the `docs` branch, a worktree at `../BackSync.docs` |
 
 Made with the VibeItOut plugin; see `CLAUDE.md`.

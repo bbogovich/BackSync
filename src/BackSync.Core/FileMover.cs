@@ -35,6 +35,9 @@ public interface IFileMover
 
     /// <summary>Writes the marker of the place in its hidden folder, or replaces it as a whole.</summary>
     void WriteMarker(string root, Guid placeId);
+
+    /// <summary>Writes the marker of a drive in a hidden folder at its root, or replaces it as a whole.</summary>
+    void WriteDriveMarker(string root, Guid driveId);
 }
 
 /// <summary>A copy that was made.</summary>
@@ -196,18 +199,23 @@ public sealed class FileMover : IFileMover
     }
 
     /// <inheritdoc/>
-    public void WriteMarker(string root, Guid placeId)
+    public void WriteMarker(string root, Guid placeId) => Write(Marker.Place, root, placeId);
+
+    /// <inheritdoc/>
+    public void WriteDriveMarker(string root, Guid driveId) => Write(Marker.Drive, root, driveId);
+
+    private static void Write(Marker marker, string root, Guid id)
     {
-        var folder = PlaceMarker.FolderIn(root);
+        var folder = marker.FolderIn(root);
         var isNew = !Directory.Exists(folder);
-        var target = PlaceMarker.PathIn(root);
+        var target = marker.PathIn(root);
         var part = target + PartSuffix;
         try
         {
-            Paths.CreateOwnFolder(root);
+            Paths.CreateHidden(folder);
             using (var file = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None))
             {
-                file.Write(Encoding.UTF8.GetBytes(PlaceMarker.Write(placeId)));
+                file.Write(Encoding.UTF8.GetBytes(marker.Write(id)));
                 file.Flush(flushToDisk: true);
             }
 

@@ -68,6 +68,43 @@ internal sealed class MemoryPlaces : IScanner, IFileMover, IPlaceFolders
 
     public void Remove(string root) => _places.Remove(root);
 
+    /// <summary>The driveId in the marker at the root of each drive that has one.</summary>
+    public Dictionary<string, Guid> DriveMarkers { get; } = [];
+
+    /// <summary>The drives whose marker cannot be read now.</summary>
+    public HashSet<string> Unreadable { get; } = [];
+
+    public DriveMarkerLook LookAtDrive(string root) =>
+        new(!Unreadable.Contains(root), DriveMarkers.TryGetValue(root, out var id) ? id : null);
+
+    public void WriteDriveMarker(string root, Guid driveId)
+    {
+        if (ReadOnly.Contains(root))
+        {
+            throw new UnauthorizedAccessException();
+        }
+
+        WrittenRoots.Add(root);
+        DriveMarkers[root] = driveId;
+    }
+
+    /// <summary>Gives everything on a drive its new path, as when it gets another letter.</summary>
+    public void MoveDrive(string from, string to)
+    {
+        Rename(_places);
+        Rename(Markers);
+        Rename(DriveMarkers);
+
+        void Rename<T>(Dictionary<string, T> all)
+        {
+            foreach (var (path, value) in all.Where(p => p.Key.StartsWith(from, StringComparison.Ordinal)).ToList())
+            {
+                all.Remove(path);
+                all[to + path[from.Length..]] = value;
+            }
+        }
+    }
+
     public string Describe(string root)
     {
         var text = new StringBuilder();

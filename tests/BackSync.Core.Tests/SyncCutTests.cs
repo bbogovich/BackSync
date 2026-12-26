@@ -227,6 +227,8 @@ public sealed class SyncCutTests : IDisposable
         public bool CanWrite(string root) => _mover.CanWrite(root);
 
         public void WriteMarker(string root, Guid placeId) => _mover.WriteMarker(root, placeId);
+
+        public void WriteDriveMarker(string root, Guid driveId) => _mover.WriteDriveMarker(root, driveId);
     }
 
     private sealed class CutFiles(Cut cut) : DestinationFiles

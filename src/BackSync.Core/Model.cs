@@ -9,11 +9,14 @@ public enum PlaceKind
 }
 
 /// <summary>A folder BackSync works with (M-PLC-1).</summary>
+/// <param name="Location">On a drive it is the path below the root of the drive, without a letter.</param>
+/// <param name="DriveId">The drive it is on; only when the kind is <see cref="PlaceKind.Drive"/>.</param>
 /// <param name="HasMarker">
 /// Whether a marker was written into it. Only an original that cannot be written to has none (R-PLC-001.C6).
 /// </param>
 public sealed record Place(
-    Guid Id, string Name, PlaceKind Kind, string Location, DateTime? LastSeenUtc = null, bool HasMarker = true);
+    Guid Id, string Name, PlaceKind Kind, string Location, DateTime? LastSeenUtc = null, bool HasMarker = true,
+    Guid? DriveId = null);
 
 /// <summary>What a task is for.</summary>
 public enum TaskPurpose

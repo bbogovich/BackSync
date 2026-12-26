@@ -85,4 +85,28 @@
   <data name="LateNextStepBoth" xml:space="preserve"><value>Both folders are away: connect them or put them back, then click Update now.</value></data>
   <data name="LateNextStepRunning" xml:space="preserve"><value>It is being updated now. If that does not end, stop BackSync and start it again.</value></data>
   <data name="ReminderTitle" xml:space="preserve"><value>Your backup is late</value></data>
+  <data name="DriveTitleNew" xml:space="preserve"><value>What is this drive?</value></data>
+  <data name="DriveTitleUnsure" xml:space="preserve"><value>Is this {0}?</value></data>
+  <data name="DriveTitleTwins" xml:space="preserve"><value>Two drives look like {0}</value></data>
+  <data name="DriveReasonMark" xml:space="preserve"><value>It carries {0}'s mark, but its serial number is different. This happens after a drive was copied or formatted.</value></data>
+  <data name="DriveReasonNumber" xml:space="preserve"><value>It has {0}'s serial number, but not its mark, and the device itself could not be confirmed. This happens after a drive was copied, or when its mark was deleted.</value></data>
+  <data name="DriveReasonDevice" xml:space="preserve"><value>It is the same device as {0}, but its serial number is different and it has no mark. This happens after a drive was formatted, or when a device has several parts.</value></data>
+  <data name="DriveReasonBothNumbers" xml:space="preserve"><value>It has {0}'s serial numbers, but not its mark, and another connected drive could be {0} too.</value></data>
+  <data name="DriveReasonOtherMark" xml:space="preserve"><value>It has a serial number of {0}, but the mark of a drive that BackSync does not know.</value></data>
+  <data name="DriveReasonElsewhere" xml:space="preserve"><value>{0} itself is connected too, so this cannot be it. If this one is to be used instead, unplug {0} first.</value></data>
+  <data name="DriveReasonTwins" xml:space="preserve"><value>Each of them carries {0}'s mark, so BackSync cannot tell which one is right. This happens after a drive was copied. Nothing is copied to or from either of them until then. Unplug one of them, then click Check again.</value></data>
+  <data name="DriveSerialChanged" xml:space="preserve"><value>{0} ({1} had {2})</value></data>
+  <data name="DrivePartitionName" xml:space="preserve"><value>Partition name</value></data>
+  <data name="DriveSerialNumber" xml:space="preserve"><value>Serial number</value></data>
+  <data name="DriveSizeAndFormat" xml:space="preserve"><value>Size and format</value></data>
+  <data name="DriveLetter" xml:space="preserve"><value>Letter today</value></data>
+  <data name="DriveName" xml:space="preserve"><value>Name in BackSync</value></data>
+  <data name="DriveOffSite" xml:space="preserve"><value>This drive is kept somewhere else</value></data>
+  <data name="DriveKnown" xml:space="preserve"><value>It is {0} after a repair or a copy</value></data>
+  <data name="DriveReplacement" xml:space="preserve"><value>It is a new drive that replaces {0}</value></data>
+  <data name="DriveSomethingElse" xml:space="preserve"><value>Something else, leave it alone</value></data>
+  <data name="DriveContinue" xml:space="preserve"><value>Continue</value></data>
+  <data name="DriveCheckAgain" xml:space="preserve"><value>Check again</value></data>
+  <data name="DriveCancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="DriveProblem" xml:space="preserve"><value>That did not work. BackSync could not write to the drive, or a folder on it already belongs to another backup. Check that the drive isn't write-protected, then try again.</value></data>
 </root>

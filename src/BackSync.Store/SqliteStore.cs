@@ -47,18 +47,67 @@ public sealed class SqliteStore : IStore
 
     public IReadOnlyList<Place> GetPlaces() =>
         Read(
-            "SELECT id, name, kind, location, last_seen, has_marker FROM place ORDER BY name, id",
-            r => new Place(r.GetGuid(0), r.GetString(1), Name<PlaceKind>(r, 2), r.GetString(3), Time(r, 4), r.GetBoolean(5)));
+            "SELECT id, name, kind, location, last_seen, has_marker, drive_id FROM place ORDER BY name, id",
+            r => new Place(r.GetGuid(0), r.GetString(1), Name<PlaceKind>(r, 2), r.GetString(3), Time(r, 4), r.GetBoolean(5),
+                r.IsDBNull(6) ? null : r.GetGuid(6)));
 
     public void SavePlace(Place place) =>
         Write(run => run(
             """
-            INSERT INTO place (id, name, kind, location, last_seen, has_marker) VALUES ($1, $2, $3, $4, $5, $6)
+            INSERT INTO place (id, name, kind, location, last_seen, has_marker, drive_id) VALUES ($1, $2, $3, $4, $5, $6, $7)
             ON CONFLICT (id) DO UPDATE SET
                 name = excluded.name, kind = excluded.kind, location = excluded.location,
-                last_seen = excluded.last_seen, has_marker = excluded.has_marker
+                last_seen = excluded.last_seen, has_marker = excluded.has_marker,
+                drive_id = excluded.drive_id
             """,
-            [place.Id, place.Name, place.Kind, place.Location, place.LastSeenUtc, place.HasMarker]));
+            [place.Id, place.Name, place.Kind, place.Location, place.LastSeenUtc, place.HasMarker, place.DriveId]));
+
+    public IReadOnlyList<Drive> GetDrives() =>
+        Read(
+            """
+            SELECT id, name, partition_name, partition_serial, hardware_serial, model, format, size, off_site, last_letter
+            FROM drive ORDER BY name, id
+            """,
+            r => new Drive(
+                r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetString(3), Text(r, 4), Text(r, 5), r.GetString(6),
+                r.GetInt64(7), r.GetBoolean(8), Text(r, 9)));
+
+    public void SaveDrive(Drive drive) => Write(run => Save(run, drive));
+
+    public void ReplaceDrive(Guid replacedId, Drive drive, DateTime nowUtc) =>
+        Write(run =>
+        {
+            const string Links =
+                "SELECT l.id FROM link l JOIN place p ON p.id = l.destination_id WHERE p.drive_id = $1";
+            Save(run, drive);
+            run($"DELETE FROM baseline WHERE link_id IN ({Links})", [replacedId]);
+            run($"DELETE FROM run WHERE link_id IN ({Links})", [replacedId]);
+            run(
+                $"""
+                UPDATE link SET matched = 0, last_run = NULL, last_success = NULL, reminded = NULL, created = $2
+                WHERE id IN ({Links})
+                """,
+                [replacedId, nowUtc]);
+
+            // With has_marker, an original that was known by its path alone is away until it is chosen again.
+            run("UPDATE place SET drive_id = $2, has_marker = 1 WHERE drive_id = $1", [replacedId, drive.Id]);
+            run("DELETE FROM drive WHERE id = $1", [replacedId]);
+        });
+
+    public IReadOnlyList<DriveEvidence> GetLeftAlone() =>
+        Read(
+            "SELECT drive_id, marker_id, partition_serial, hardware_serial FROM left_alone",
+            r => new DriveEvidence(
+                r.GetGuid(0), r.GetString(1).Length == 0 ? null : r.GetGuid(1), r.GetString(2),
+                r.GetString(3) is { Length: > 0 } serial ? serial : null));
+
+    public void LeaveAlone(DriveEvidence evidence) =>
+        Write(run => run(
+            "INSERT OR IGNORE INTO left_alone (drive_id, marker_id, partition_serial, hardware_serial) VALUES ($1, $2, $3, $4)",
+            [
+                evidence.DriveId, evidence.MarkerId is { } id ? Id(id) : "", evidence.PartitionSerial,
+                evidence.HardwareSerial ?? "",
+            ]));
 
     public IReadOnlyList<SyncTask> GetTasks()
     {
@@ -346,6 +395,26 @@ public sealed class SqliteStore : IStore
                 });
         }
     }
+
+    private static void Save(Run run, Drive drive) =>
+        run(
+            """
+            INSERT INTO drive
+                (id, name, partition_name, partition_serial, hardware_serial, model, format, size, off_site, last_letter)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+            ON CONFLICT (id) DO UPDATE SET
+                name = excluded.name, partition_name = excluded.partition_name,
+                partition_serial = excluded.partition_serial, hardware_serial = excluded.hardware_serial,
+                model = excluded.model, format = excluded.format, size = excluded.size, off_site = excluded.off_site,
+                last_letter = excluded.last_letter
+            """,
+            [
+                drive.Id, drive.Name, drive.PartitionName, drive.PartitionSerial, drive.HardwareSerial, drive.Model,
+                drive.Format, drive.Size, drive.OffSite, drive.LastLetter,
+            ]);
+
+    private static string? Text(SqliteDataReader reader, int column) =>
+        reader.IsDBNull(column) ? null : reader.GetString(column);
 
     private static string Id(Guid id) => id.ToString("D");
 
