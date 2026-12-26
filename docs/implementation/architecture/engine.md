@@ -1,7 +1,8 @@
 # Engine
 
 Realizes A-CORE-1, A-SCAN-1 and A-COPY-1 in `src/BackSync.Core`; implements R-SCN-001, R-CPY-001,
-R-CPY-002 except its warning (C4), and a part of R-BAK-001.
+R-CPY-002 except its warning (C4), R-SYN-001, R-SYN-003, and a part of R-BAK-001. The app only starts backups so
+far: nothing in it calls the two-way sync yet.
 
 ```mermaid
 flowchart LR
@@ -22,10 +23,12 @@ flowchart LR
 | `FolderScanner` | walks through a place with a lister and decides what is an entry, what is skipped with a reason, and what is left out. See [listing](#listing-r-scn-001) |
 | `BackupPlanner.Plan` | a pure function of two scans. It plans to make a folder, to copy or to replace; an action has no side, because it always concerns the backup (R-BAK-001.C1) |
 | `SyncEngine.RunBackup` | scans, deletes leftovers, plans, checks the room and copies; it reports progress, goes on after a file that fails, and stops when asked |
+| `SyncPlanner.Plan` | a pure function of two scans and the baseline. Its steps name the side they change. See [two-way sync](#two-way-sync-r-syn-001-r-syn-003) |
+| `SyncEngine.RunSync` | scans both sides, plans, and carries the steps out one by one; the baseline follows each |
 | `StoredBackup` | the fixed task until tasks can be set up: keeps it in [the store](store.md), makes its two folders and has them marked, and at each run asks for [the places](places.md), runs the engine and records the start, each copy and the result. Once a day it has old set-aside files deleted, and it works out which to offer when the drive is full |
-| `FileMover` | the only code that writes to a place. See [copying](#copying-r-cpy-001). It also writes the markers |
+| `FileMover` | the only code that changes a user's files or reads their contents. See [copying](#copying-r-cpy-001). It also writes the markers |
 | `SetAsideStore` | the files that were replaced or removed: keep, list, bring back, delete. See [setting aside](#setting-aside-r-cpy-002) |
-| `DestinationFiles` | the four changes that the two above make to files (create, set the time, move, delete). The tests replace it with one that fails after any number of bytes |
+| `DestinationFiles` | the changes that the two above make: create a file, set its time, move it, delete it, delete an empty folder. The tests replace it with one that fails after any number of bytes |
 | `InUseRetries` | the timer that asks for another run after 1, 5 and 15 minutes while files are in use |
 | `IDriveRoom` | the free room and the size of a drive. `WindowsDriveRoom` in `src/BackSync.Windows` asks `GetDiskFreeSpaceExW`, which also answers for network addresses. Without an answer nothing is held back |
 
@@ -34,7 +37,7 @@ flowchart LR
 | Found | In the scan | Then |
 |---|---|---|
 | a file or folder | an entry with size, time in UTC and attributes (C1) | compared with the other side |
-| a name of the common patterns, in any case; a folder with all that is in it | nothing (C3, C8) | not touched on either side, and not counted as skipped |
+| a name of the common patterns, in any case; a folder with all that is in it | only its path, as left out (C3, C8) | not touched on either side, and not counted as skipped |
 | a link: symbolic link, junction, disk mounted in a folder | skipped, `Link` (C4) | not followed; what has this path on the other side stays |
 | a file with the attribute offline, recall on open or recall on data access | skipped, `OnlineOnly` (C5) | not opened, because reading would download it; its copy stays |
 | a folder that cannot be listed completely | the folder, and skipped, `Unreadable` (C2) | nothing is planned for what is below it |
@@ -86,12 +89,58 @@ right after it. Each try is a whole run, so it also copies what else has changed
 - When the drive is full, `StoredBackup` offers the oldest files that together make up for the missing room, or none when
   all of them would not. Only the button on Home deletes them (C5).
 
+## Two-way sync (R-SYN-001, R-SYN-003)
+
+```mermaid
+flowchart LR
+  A[(Side A)] -->|scan| P[SyncPlanner]
+  B[(Side B)] -->|scan| P
+  L[(Baseline)] --> P
+  P -->|questions, skipped| R[RunResult]
+  P -->|steps| E[SyncEngine.RunSync]
+  E -->|look again, then change| M[FileMover]
+  E -->|after each step| L
+```
+
+Each file is compared with the baseline of its own side, never with the time of the other side, so a wrong clock does
+no harm.
+
+**Order of a run**
+
+1. Both sides are scanned. If one is absent, the run fails and nothing is planned.
+2. Entries that are gone from both sides leave the baseline. Only then are leftovers deleted, on both sides.
+3. The room is checked for each side. If one lacks room, nothing is copied to either.
+4. Folders that both sides already have go into the baseline.
+5. The steps: make folders, compare, copy, remove files, remove folders from the deepest up (R-SYN-003.C6).
+
+**Each step** first looks at the path again on both sides (`IScanner.Find`). If anything differs from the scan, the path
+is skipped as `ChangedSince`. After the step the baseline of the path is written. A change in the short time between this
+look and the step itself is not noticed; the file it was made to is then set aside like any other, unless the task keeps
+nothing.
+
+**Equal sizes** on two changed files are planned as a comparison: both are read, and equal contents are only recorded.
+
+**What is not touched.** A path that is skipped on either side, is in question, or has two names on one side that differ
+only in case is left alone with all that is in it, and keeps its baseline. The folders above it stay.
+
+**A file that is missing because of a cut-off run.** Step 5 of copying sets the earlier version aside and then names the
+new one. If the run ends between the two, the file is missing on that side, which looks like a deletion. The
+`.backsync-part` file beside it shows that it was not one: the planner takes the file out of the baseline, and so it is
+copied as new (R-SYN-003.C7).
+
+The tests end a run before each change to a file, a folder or the baseline, start again, and compare the result with that
+of an uninterrupted run. They do so inside one process: they do not end it, and do not cut the power. Writing the record
+of a set-aside file is not a point of its own.
+
 ## Decisions in the code
 
 - **The engine never makes the root of a backup.** One that is missing at the start of a run ends the run as failed.
 - **The same or different** is decided by size and modified time, with 2 seconds of tolerance because FAT and exFAT
   store times less exactly. Upper and lower case are the same path.
-- **Leftovers** are deleted in the backup only. A file named `*.backsync-part` in the original is not touched, and not copied.
-- **The baseline** is written after each copy, so a run that is cut off loses nothing it did. Planning does not use it yet.
-- **A path that is a file on one side and a folder on the other** is skipped and reported.
+- **Leftovers** of a backup are deleted in the backup only. A file named `*.backsync-part` in the original is not touched, and not copied.
+- **The baseline** is written after each copy, so a run that is cut off loses nothing it did. A backup is
+  planned without it; a two-way sync needs it.
+- **A path that is a file on one side and a folder on the other** is skipped and reported in a backup, and a question in
+  a two-way sync.
+- **Folders have no size or time in the baseline**, only the fact that both sides had them.
 - **Files that only the backup has** are left alone. See [what is not built yet](../open.md).

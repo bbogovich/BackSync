@@ -1,8 +1,8 @@
 ---
 title: "Requirements: Two-way sync"
-spec_version: 0.2.0
+spec_version: 0.4.7
 status: draft
-updated: 2026-12-25
+updated: 2026-12-26
 page_id: REQ.SYN
 ---
 
@@ -15,6 +15,8 @@ page_id: REQ.SYN
 **Requirement.** Each side is compared with what it held when both sides last agreed. The table on the [home page](../index.md) shows the result for each case.
 
 A renamed file appears as one removal and one new file. It is copied again under its new name; recognising renames is left for later.
+
+A folder that was deleted on one side stays on the other as long as something in it stays, also a file that BackSync leaves out, such as Thumbs.db.
 
 **Rationale.** With a baseline, "new here" and "deleted there" are different things. Times are only compared with earlier times from the same side, so a wrong clock does no harm. Two seconds allow for file systems that store times coarsely.
 
@@ -29,8 +31,8 @@ A renamed file appears as one removal and one new file. It is copied again under
 | C5 | When a file is new or changed on both sides with different contents, or changed on one and gone from the other, A-CORE-1 MUST plan a question and no change to either. |
 | C6 | A-CORE-1 MUST NOT compare a time from one side with a time from the other, except in a first match (R-SYN-002) and to show or apply a choice the user made by date. |
 | C7 | A-CORE-1 MUST treat a file that has become a folder, or the reverse, as a question. |
-| C8 | A-CORE-1 MUST plan the removal of a folder only when it is in the baseline, is gone from the other side and holds nothing that stays. |
-| C9 | A-CORE-1 MUST treat paths that differ only in upper and lower case as the same path, and MUST report two such files on one side as skipped. |
+| C8 | A-CORE-1 MUST plan the removal of a folder only when it is in the baseline, is gone from the other side and holds nothing that stays. A new or changed file, a file in question, a skipped path and a file that is left out by its name (R-SCN-001.C3) all stay. |
+| C9 | A-CORE-1 MUST treat paths that differ only in upper and lower case as the same path, and MUST report two such files or folders on one side as skipped, with nothing in them planned. |
 | C10 | A-CORE-1 MUST remove an entry from the baseline when the file is gone from both sides. |
 | V1 | For any pair of folders and any changes, a second run directly after a complete one plans nothing. |
 
@@ -69,22 +71,27 @@ Reading everything over the network could take days on an old NAS, so files that
 
 **Requirement.** A run is a series of small steps that are each complete in themselves. It can end anywhere.
 
+Between setting an earlier version aside and naming the new one, a file is missing for a moment. If the run ends there, the unfinished copy that is left beside it tells the next run that nobody deleted the file.
+
 **Rationale.** Laptops are closed, drives pulled out and batteries empty.
 
 **Verification.** A test ends the run after every possible step and compares the final states.
 
 | | Statement |
 |---|---|
-| C1 | A-CORE-1 MUST check directly before each action that both files still have the size and time of the scan, and MUST leave the path to the next run otherwise. |
+| C1 | A-CORE-1 MUST check directly before each action that both files still have the size and time of the scan and that neither has become online-only, and MUST leave the path to the next run otherwise. |
 | C2 | A-CORE-1 MUST update the baseline of a path only after the action on it has succeeded, and before the next action on that path. |
 | C3 | A-CORE-1 MUST go on with the other files when one fails, and record the reason. |
 | C4 | A-CORE-1 MUST stop within 2 seconds between files when asked, and discard an unfinished copy. |
 | C5 | After an interruption of any kind, the next run MUST reach the same final state as an uninterrupted run. |
 | C6 | A-CORE-1 MUST make folders before the files in them, and remove files before their folders. |
+| C7 | When a run ended after an earlier version was set aside and before the new one had its name (R-CPY-001.C1), the next run MUST copy the file again and MUST NOT treat it as deleted. |
 | V1 | A run that is ended by force after each single step, and then repeated, always ends in the same state. |
 
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.7 | 2026-12-26 | as built (#7): what keeps a folder, names that differ only in case, a file missing after a run was cut off, and files that became online-only |
+| 0.2.0 | 2026-12-25 | Page created |
 | 0.2.0 | 2026-12-25 | Page created |

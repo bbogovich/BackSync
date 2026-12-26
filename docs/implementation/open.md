@@ -23,12 +23,21 @@ code is behind them.
   yet** (R-RST-002). Until then they can be copied by hand from the hidden folder `.backsync\removed` of the backup.
 - R-CPY-002.C4: the warning when "keep nothing" is chosen, because there is no screen yet where it can be chosen
   (DLG-SETUP-03.E4, SCR-SET-01.E2). The fixed task keeps files for 30 days.
-- Removing a file is written and tested in the file mover, but no plan contains a removal yet (R-BAK-001.C4).
+- **Two-way sync is written and tested, but the app cannot start it**: there is no task for it yet (R-SYN-001, R-SYN-003).
+  - Questions are only in the result of the run. They are not stored, shown or answered yet (R-SAF-001). Until then, two
+    files of the same size in question are read again at each run.
+  - The first match (R-SYN-002) and the hold on large changes (R-SAF-002) are missing. Without the hold, a side whose
+    files are all gone but whose marker is there has them removed on the other side too, into the set-aside files.
+  - The history has no number of removed files yet (M-RUN-1.F7).
+  - Files set aside on the source side do not expire yet: `StoredBackup` deletes old ones in the backup only.
+  - A folder that holds only left-out files, such as `Thumbs.db`, stays when it is deleted on the other side.
+- A backup removes nothing yet (R-BAK-001.C4).
 - Reading a copy back from the drive to check it (R-HLT-003). What is compared now is what was read and what was handed to
   the drive.
 - R-DAT-001: C4, C5 and C6 (the copy of the settings on drives, and loading it); they follow once drives are known.
   TC-2 is therefore not tested. The questions, the history and the drives have no tables yet.
-- The store can keep the state of the last run (the baseline), but **the engine only writes it** and does not use it for planning yet.
+- The store can keep the state of the last run (the baseline), and the two-way sync plans from it, but
+  **a backup only writes it**.
 - R-PLC-001: the dialog in which a folder is chosen (DLG-SETUP-02), so nobody can yet choose a folder or see why one is
   refused. An external drive is accepted, but known by its letter until drives are recognised (R-PLC-002).
 - **A folder whose marker was deleted stays away**, and the app has no way yet to choose it again.
@@ -37,7 +46,7 @@ code is behind them.
   M-TSK-1.F7) are not built, and the scanner does not use a task's own patterns yet.
 - The number of online-only files before a task is made (DLG-SETUP-02.S4), and the list of skipped files with the reason
   of each. Home names the first one, and one exact reason only when all are in use or all lack room.
-- A file that becomes online only between the listing and its copy is still read, and so downloaded.
+- In a backup, a file that becomes online only between the listing and its copy is still read, and so downloaded.
 - Two computers that back up to the same folder at the same time can delete each other's unfinished copies. The file is
   then skipped and copied by a later run.
 - The navigation, "Pause everything", "Unplug", notifications, settings and the assistant for a new task.
@@ -88,5 +97,11 @@ have not been run. To check:
     files, and the next run deletes the leftover (R-CPY-001.C6, V1).
 26. On FAT32 and exFAT, a second "Update now" copies nothing (R-CPY-001.C3).
 27. With BackSync running for more than a day, set-aside files older than 30 days are deleted (R-CPY-002.C3).
+28. A single look at a file (`FolderScanner.Find`) gives the same size, time and attributes as the listing, on NTFS, on
+    the NAS and in OneDrive. If not, a two-way sync would skip the file as changed at each run (R-SYN-003.C1).
+29. A two-way sync removes a read-only file and a read-only folder, and names a file that is open in another program as in
+    use when it compares or removes it (R-SYN-003.C3).
+30. A two-way sync between a laptop and the real NAS, ended by pulling the network cable or by sleep, is completed by the
+    next run (R-SYN-003.C5).
 
-Points 14 to 16 need a small test program, or the dialog in which a folder is chosen.
+Points 14 to 16 and 28 to 30 need a small test program, or the dialog in which a folder is chosen.

@@ -13,7 +13,7 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-DAT-001 | What is stored, and where | 0.2.0 | 0.2.0 | 2026-12-26 | #3 |
 | R-RUN-001 | In the background | 0.2.0 | 0.2.0 | 2026-12-26 | #2 |
 
-## Not started (23)
+## Not started (21)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -35,16 +35,16 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-SAF-002 | Holding a large change | — | 0.2.0 |  |  |
 | R-SAF-003 | Folder pairs that cannot work | — | 0.2.0 |  |  |
 | R-SCN-002 | When to look again | — | 0.2.0 |  |  |
-| R-SYN-001 | Planning a two-way sync | — | 0.2.0 |  |  |
 | R-SYN-002 | The first match | — | 0.2.0 |  |  |
-| R-SYN-003 | Carrying out a plan | — | 0.2.0 |  |  |
 | R-UI-001 | Setting up a task | — | 0.4.1 |  |  |
 | R-UI-002 | Words, messages and access | — | 0.2.0 |  |  |
 
-## Implemented (3)
+## Implemented (5)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
 | R-CPY-001 | Copying a file safely | 0.4.6 | 0.4.6 | 2026-12-26 | #6 |
 | R-PLC-001 | Places and their markers | 0.4.4 | 0.4.4 | 2026-12-26 | #4 |
 | R-SCN-001 | Listing a folder | 0.4.5 | 0.4.5 | 2026-12-26 | #5 |
+| R-SYN-001 | Planning a two-way sync | 0.4.7 | 0.4.7 | 2026-12-26 | #7 |
+| R-SYN-003 | Carrying out a plan | 0.4.7 | 0.4.7 | 2026-12-26 | #7 |
