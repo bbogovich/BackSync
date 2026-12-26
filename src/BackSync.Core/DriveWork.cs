@@ -170,7 +170,6 @@ public sealed class DriveWork
             var jobs = Close(roots);
             try
             {
-                jobs.ForEach(j => j.FinishFile());
                 if (!HaveEnded(jobs, ForTheFile))
                 {
                     jobs.ForEach(j => j.StopNow());
@@ -205,13 +204,15 @@ public sealed class DriveWork
         _drives.WaitForLook(ForWindows - _time.GetElapsedTime(started));
     }
 
-    /// <summary>From now on no work starts on these drives. Returns what is under way on them.</summary>
+    /// <summary>From now on no work and no other file starts on these drives. Returns what is under way on them.</summary>
     private List<DriveJob> Close(IReadOnlyList<string> roots)
     {
         lock (_lock)
         {
             _closing = roots;
-            return JobsOn(roots);
+            var jobs = JobsOn(roots);
+            jobs.ForEach(j => j.FinishFile()); // here, so that no file starts after the drive is refused
+            return jobs;
         }
     }
 

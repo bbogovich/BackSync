@@ -1,11 +1,25 @@
+using System.Collections.Concurrent;
+
 namespace BackSync.Core;
 
+/// <summary>What came of the run to one destination: a result, or the error that ended it.</summary>
+/// <param name="LinkId">Empty while the folders could not be set up.</param>
+/// <param name="Folder">What to call the destination, as <see cref="PlaceRegistry.Describe"/> does.</param>
+public sealed record DestinationRun(Guid LinkId, string Folder, RunResult? Result, Exception? Error = null);
+
+/// <summary>What the status of one destination is worked out from.</summary>
+/// <param name="LinkId">Empty while the folders could not be set up.</param>
+/// <param name="Folder">What to call the destination, as <see cref="PlaceRegistry.Describe"/> does.</param>
+public sealed record DestinationFacts(Guid LinkId, string Folder, LinkFacts Facts);
+
 /// <summary>
-/// The one backup there is until tasks can be set up, kept in the store like any other task, with its results.
+/// The one backup there is until tasks can be set up, kept in the store like any other task, with its results. It can
+/// have several destinations, each with its own link (R-BAK-002).
 /// </summary>
 public sealed class StoredBackup
 {
-    private const int RemindDays = 30;
+    private const int RemindDays = 7;
+    private const int RemindDaysOffSite = 45; // such a drive is seldom at hand
 
     private readonly IStore _store;
     private readonly PlaceRegistry _places;
@@ -18,15 +32,21 @@ public sealed class StoredBackup
     private readonly string _name;
     private readonly DateTime _startedUtc;
     private readonly Lock _recording = new();
-    private volatile SyncTask? _task;
-    private volatile HeldChanges? _agreed;
+    private readonly string _backupFolder;
+    private volatile bool _isSetUp;
     private volatile IReadOnlyList<AwayFolder> _away = []; // only until the task is set up
-    private DateTime? _lastExpiredUtc;
+
+    // Held while the task is read and saved again, so that no link is lost.
+    private readonly Lock _changing = new();
+
+    // By link, and only until a restart.
+    private readonly ConcurrentDictionary<Guid, HeldChanges> _agreed = [];
+    private readonly Dictionary<Guid, DateTime> _lastExpiredUtc = []; // guarded by _expiring
 
     // Guarded by _recording, with what is written about a run.
-    private bool _isRunning;
+    private readonly Dictionary<Guid, DateTime> _remindedUtc = [];
+    private Guid? _runningLink;
     private StoredRun? _runBefore;
-    private DateTime? _remindedUtc;
 
     /// <summary>
     /// Takes the first task of the store, or adds one for the two folders, which are BackSync's own: they are made
@@ -46,17 +66,17 @@ public sealed class StoredBackup
         _name = name;
         _startedUtc = Now;
         OriginalFolder = originalFolder;
-        BackupFolder = backupFolder;
+        _backupFolder = backupFolder;
 
         if (store.GetTasks() is [var known, ..])
         {
             var all = store.GetPlaces().ToDictionary(p => p.Id);
             var destination = all[known.Links[0].DestinationId];
             OriginalFolder = places.Describe(all[known.SourceId]);
-            BackupFolder = places.Describe(destination);
+            _backupFolder = places.Describe(destination);
             if (destination.HasMarker)
             {
-                _task = known;
+                _isSetUp = true;
                 return;
             }
         }
@@ -67,74 +87,156 @@ public sealed class StoredBackup
 
     public string OriginalFolder { get; }
 
-    public string BackupFolder { get; }
-
     /// <summary>
-    /// What the status is worked out from (A-HLT-1.K1): what is stored, never what was shown. The run that is going on
-    /// is left out, because until its end it is stored as stopped.
+    /// What the status of each destination is worked out from (A-HLT-1.K1): what is stored, never what was shown. The
+    /// run that is going on is left out, because until its end it is stored as stopped.
     /// </summary>
     /// <param name="look">
-    /// Whether to look for the two folders now, which can take long when one is on a network. Otherwise they are
+    /// Whether to look for the folders now, which can take long when one is on a network. Otherwise they are
     /// where the last look or run found them.
     /// </param>
-    public LinkFacts Facts(bool look)
+    public IReadOnlyList<DestinationFacts> Facts(bool look)
     {
-        var task = _task;
-        var away = task is null ? _away
-            : look ? LookForAway(task)
-            : FindAway(_places.Last(task.SourceId), _places.Last(task.Links[0].DestinationId));
+        if (!_isSetUp)
+        {
+            lock (_recording)
+            {
+                // Without a link the backup is as old as this start.
+                var known = _store.GetTasks() is [var first, ..] ? first : null;
+                return [FactsOf(known, known?.Links[0], _backupFolder, _away)];
+            }
+        }
 
+        var task = _store.GetTasks()[0];
+        var original = Find(task.SourceId);
+        var found = task.Links.ToDictionary(l => l.Id, l => Find(l.DestinationId));
         lock (_recording)
         {
-            // Without a link the folders could not be set up yet; the backup is then as old as this start.
-            var known = _store.GetTasks() is [var first, ..] ? first : null;
-            var link = known?.Links[0];
-            return new LinkFacts(link?.CreatedUtc ?? _startedUtc, link?.RemindDays ?? RemindDays)
-            {
-                LastSuccessUtc = link?.LastSuccessUtc,
-                LastRun = _isRunning ? _runBefore : link is null ? null : _store.GetLastRun(link.Id),
-                LastRemindedUtc = _remindedUtc ?? link?.LastRemindedUtc,
-                IsRunning = _isRunning,
-                IsPaused = known?.Paused ?? false,
-                Away = away,
-            };
+            task = _store.GetTasks()[0]; // a run may have ended during the look
+            return
+            [
+                .. task.Links.Select(link =>
+                {
+                    var folder = NameOf(link);
+                    return FactsOf(task, link, folder, FindAway(original, folder, found.GetValueOrDefault(link.Id)));
+                }),
+            ];
         }
+
+        PlaceFound? Find(Guid place) => look ? _places.Look(place) : _places.Last(place);
     }
 
-    /// <summary>Remembers that the user was told now that the backup is late, also when it cannot be stored.</summary>
-    public void Reminded()
+    /// <summary>Remembers that the user was told now that this backup is late, also when it cannot be stored.</summary>
+    public void Reminded(Guid linkId)
     {
         lock (_recording)
         {
-            _remindedUtc = Now;
-            if (_task is { } task)
-            {
-                _store.SetReminded(task.Links[0].Id, Now);
-            }
+            _remindedUtc[linkId] = Now;
+            _store.SetReminded(linkId, Now);
         }
     }
 
     /// <summary>
-    /// Runs the backup and records it. If BackSync is cut off, the run is remembered as stopped. While one of the
-    /// places is away no run is started (R-PLC-001.V1), nor on a drive that Windows lets go or has let go (R-PLC-004.C5).
+    /// Adds a destination, which gets everything with its first run. The others stay as they are (R-BAK-002.C4).
+    /// Returns why the folder cannot be one, or null.
     /// </summary>
-    public RunResult Run(IProgress<RunProgress>? progress, CancellationToken cancellationToken)
+    public PlaceRefusal? AddDestination(string folder)
     {
-        if (_task is null && SetUp() is { } failed)
+        using var job = _work.Begin(folder);
+        if (job is null || (!_isSetUp && SetUp() is not null))
         {
-            _away = [new(failed)];
-            return NotStarted(_away);
+            return PlaceRefusal.CannotOpen;
         }
 
-        DeleteExpired();
-        // Read again, because a drive may have been replaced: its link then starts without history.
-        var task = _task = _store.GetTasks()[0];
-        var link = task.Links[0];
-        var foundOriginal = _places.Look(task.SourceId);
+        var choice = _places.Choose(folder, TaskPurpose.Backup, PlaceSide.Destination);
+        if (choice.Place is not { } place)
+        {
+            return choice.Refusal;
+        }
+
+        lock (_changing)
+        {
+            var task = _store.GetTasks()[0];
+            if (task.SourceId == place.Id || task.Links.Any(l => l.DestinationId == place.Id))
+            {
+                return PlaceRefusal.AlreadyUsed;
+            }
+
+            _store.SaveTask(task with { Links = [.. task.Links, NewLink(place)] });
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Runs the backup to one destination after the other, and records each run for itself: one that is away or fails
+    /// does not hold up the others (R-BAK-002.C2). Only what the user stops is not started for the rest.
+    /// </summary>
+    /// <param name="ended">Told of each destination when it is done.</param>
+    public IReadOnlyList<DestinationRun> Run(
+        IProgress<RunProgress>? progress, CancellationToken cancellationToken, Action<DestinationRun>? ended = null)
+    {
+        var runs = new List<DestinationRun>();
+        if (!_isSetUp && SetUp() is { } failed)
+        {
+            _away = [new(failed)];
+            var known = _store.GetTasks() is [{ Links: [var first, ..] }, ..] ? first.Id : Guid.Empty;
+            End(new DestinationRun(known, _backupFolder, NotStarted(_away)));
+            return runs;
+        }
+
+        PlaceFound? original = null;
+        foreach (var id in _store.GetTasks()[0].Links.Select(l => l.Id))
+        {
+            // Read again, because a drive may have been replaced: its link then starts without history.
+            var task = _store.GetTasks()[0];
+            if (task.Links.FirstOrDefault(l => l.Id == id) is not { } link)
+            {
+                continue;
+            }
+
+            var folder = NameOf(link);
+            DestinationRun run;
+            try
+            {
+                DeleteExpired(link);
+
+                // It can go away between two runs. One that is away is not looked for again, which can take long.
+                original = original is { Path: null } ? original : _places.Look(task.SourceId);
+                run = new DestinationRun(id, folder, RunTo(task, link, folder, original, progress, cancellationToken));
+            }
+            catch (Exception e)
+            {
+                run = new DestinationRun(id, folder, null, e);
+            }
+
+            End(run);
+            if (cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
+        }
+
+        return runs;
+
+        void End(DestinationRun run)
+        {
+            runs.Add(run);
+            ended?.Invoke(run);
+        }
+    }
+
+    /// <summary>
+    /// If BackSync is cut off, the run is remembered as stopped. While one of the places is away no run is started
+    /// (R-PLC-001.V1), nor on a drive that Windows lets go or has let go (R-PLC-004.C5).
+    /// </summary>
+    private RunResult RunTo(
+        SyncTask task, Link link, string folder, PlaceFound foundOriginal, IProgress<RunProgress>? progress,
+        CancellationToken cancellationToken)
+    {
         var foundBackup = _places.Look(link.DestinationId);
         if (foundOriginal.Path is not { } original || foundBackup.Path is not { } backup)
         {
-            return NotStarted(FindAway(foundOriginal, foundBackup));
+            return NotStarted(FindAway(foundOriginal, folder, foundBackup));
         }
 
         using var job = _work.Begin(original, backup);
@@ -149,7 +251,7 @@ public sealed class StoredBackup
         {
             _runBefore = _store.GetLastRun(link.Id);
             _store.StartRun(runId, link.Id, started);
-            _isRunning = true;
+            _runningLink = link.Id;
         }
 
         RunResult result;
@@ -159,7 +261,8 @@ public sealed class StoredBackup
         {
             result = _engine.RunBackup(
                 original, backup, _store, link.Id, new SetAsideRule(task.Id, task.Name, started, task.KeepDays),
-                link.Matched ? null : new FirstMatch(_agreed, Matched), progress, stop.Token, job.NoNewFile);
+                link.Matched ? null : new FirstMatch(_agreed.GetValueOrDefault(link.Id), Matched), progress, stop.Token,
+                job.NoNewFile);
             _store.FinishRun(runId, Now, result);
         }
         finally
@@ -167,13 +270,17 @@ public sealed class StoredBackup
             _places.Changed -= StopWhenAway;
             lock (_recording)
             {
-                _isRunning = false;
+                _runningLink = null;
             }
         }
 
         if (result.Outcome == RunOutcome.Stopped && !cancellationToken.IsCancellationRequested)
         {
-            return result with { Away = job.NoNewFile.IsCancellationRequested ? Refused() : LookForAway(task) };
+            return result with
+            {
+                Away = job.NoNewFile.IsCancellationRequested ? Refused()
+                    : FindAway(_places.Look(task.SourceId), folder, _places.Look(link.DestinationId)),
+            };
         }
 
         return result.MissingBytes > 0 ? result with { Offer = OldestFor(backup, result.MissingBytes) } : result;
@@ -181,6 +288,7 @@ public sealed class StoredBackup
         // The drive is still there, but BackSync leaves it alone.
         AwayFolder[] Refused() => FindAway(
             _work.Refuses(original) ? foundOriginal with { State = PlaceState.Away } : foundOriginal,
+            folder,
             _work.Refuses(backup) ? foundBackup with { State = PlaceState.Away } : foundBackup);
 
         // The run would find out by itself, but on a network only after a long time (R-PLC-003.C8).
@@ -199,32 +307,47 @@ public sealed class StoredBackup
             }
         }
 
+        // The other links are saved as they are now: one may have been added since the run started.
         void Matched()
         {
-            var matched = task with { Links = [link with { Matched = true }] };
-            _store.SaveTask(matched);
-            _task = matched;
-            _agreed = null;
+            lock (_changing)
+            {
+                var now = _store.GetTasks()[0];
+                _store.SaveTask(now with { Links = [.. now.Links.Select(l => l.Id == link.Id ? l with { Matched = true } : l)] });
+            }
+
+            _agreed.TryRemove(link.Id, out _);
         }
     }
 
     /// <summary>
-    /// Remembers that the user agrees to what a held run asked about. It counts for the next runs, until one of them
-    /// has matched the folders; after a restart BackSync asks again.
+    /// Remembers that the user agrees to what a held run of this destination asked about. It counts for its next runs,
+    /// until one of them has matched the folders; after a restart BackSync asks again.
     /// </summary>
-    public void Agree(HeldChanges changes) => _agreed = changes;
+    public void Agree(Guid linkId, HeldChanges changes) => _agreed[linkId] = changes;
 
     /// <summary>
     /// Deletes the files set aside whose days are over (R-CPY-002.C3). It may be called at any time: it does so once
-    /// a day, and only while the backup is present.
+    /// a day for each destination, and only while that is present.
     /// </summary>
     public void DeleteExpired()
+    {
+        if (_isSetUp)
+        {
+            foreach (var link in _store.GetTasks()[0].Links)
+            {
+                DeleteExpired(link);
+            }
+        }
+    }
+
+    private void DeleteExpired(Link link)
     {
         lock (_expiring)
         {
             var now = Now;
-            if (_task is not { } task || now - _lastExpiredUtc < TimeSpan.FromDays(1)
-                || _places.Resolve(task.Links[0].DestinationId) is not { } backup)
+            if ((_lastExpiredUtc.TryGetValue(link.Id, out var last) && now - last < TimeSpan.FromDays(1))
+                || _places.Resolve(link.DestinationId) is not { } backup)
             {
                 return;
             }
@@ -239,7 +362,7 @@ public sealed class StoredBackup
             try
             {
                 _setAside.Expire(backup, now, id => days.TryGetValue(id, out var keep) ? keep : null, job.NoNewFile);
-                _lastExpiredUtc = now;
+                _lastExpiredUtc[link.Id] = now;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or OperationCanceledException)
             {
@@ -248,10 +371,11 @@ public sealed class StoredBackup
         }
     }
 
-    /// <summary>Deletes files set aside before their time, because the user has said so (R-CPY-002.C5).</summary>
-    public void MakeRoom(IReadOnlyList<SetAsideFile> files)
+    /// <summary>Deletes files set aside on this destination before their time, because the user has said so (R-CPY-002.C5).</summary>
+    public void MakeRoom(Guid linkId, IReadOnlyList<SetAsideFile> files)
     {
-        if (_task is not { } task || _places.Resolve(task.Links[0].DestinationId) is not { } backup)
+        if (!_isSetUp || _store.GetTasks()[0].Links.FirstOrDefault(l => l.Id == linkId) is not { } link
+            || _places.Resolve(link.DestinationId) is not { } backup)
         {
             return;
         }
@@ -300,22 +424,43 @@ public sealed class StoredBackup
 
     private static RunResult NotStarted(IReadOnlyList<AwayFolder> away) => new(RunOutcome.NotStarted, 0, 0, []) { Away = away };
 
-    private AwayFolder[] LookForAway(SyncTask task) =>
-        FindAway(_places.Look(task.SourceId), _places.Look(task.Links[0].DestinationId));
+    private string NameOf(Link link) =>
+        _store.GetPlaces().FirstOrDefault(p => p.Id == link.DestinationId) is { } place ? _places.Describe(place) : _backupFolder;
+
+    /// <summary>To be called with _recording. Without a link the folders could not be set up yet.</summary>
+    private DestinationFacts FactsOf(SyncTask? task, Link? link, string folder, IReadOnlyList<AwayFolder> away)
+    {
+        var id = link?.Id ?? Guid.Empty;
+        var isRunning = _runningLink == id;
+        return new(id, folder, new LinkFacts(link?.CreatedUtc ?? _startedUtc, link?.RemindDays ?? RemindDays)
+        {
+            LastSuccessUtc = link?.LastSuccessUtc,
+            LastRun = isRunning ? _runBefore : link is null ? null : _store.GetLastRun(id),
+            LastRemindedUtc = _remindedUtc.TryGetValue(id, out var reminded) ? reminded : link?.LastRemindedUtc,
+            IsRunning = isRunning,
+            IsPaused = task?.Paused ?? false,
+            Away = away,
+        });
+    }
 
     /// <summary>A folder that nobody has looked for yet is not counted.</summary>
-    private AwayFolder[] FindAway(PlaceFound? original, PlaceFound? backup) =>
-        [.. new[] { (OriginalFolder, original), (BackupFolder, backup) }
+    private AwayFolder[] FindAway(PlaceFound? original, string folder, PlaceFound? backup) =>
+        [.. new[] { (OriginalFolder, original), (folder, backup) }
             .Where(f => f.Item2 is { State: not PlaceState.Present })
             .Select(f => new AwayFolder(f.Item1, f.Item2!.State, f.Item2.LastSeenUtc))];
+
+    /// <summary>R-BAK-002.C5.</summary>
+    private Link NewLink(Place destination) => new(
+        Guid.NewGuid(), destination.Id,
+        _store.GetDrives().Any(d => d.Id == destination.DriveId && d.OffSite) ? RemindDaysOffSite : RemindDays, Now);
 
     /// <summary>Makes the two folders places, and the task that uses them. Returns the folder with which that failed.</summary>
     private string? SetUp()
     {
-        using var job = _work.Begin(OriginalFolder, BackupFolder);
+        using var job = _work.Begin(OriginalFolder, _backupFolder);
         if (job is null)
         {
-            return _work.Refuses(OriginalFolder) ? OriginalFolder : BackupFolder;
+            return _work.Refuses(OriginalFolder) ? OriginalFolder : _backupFolder;
         }
 
         if (Prepare(OriginalFolder, PlaceSide.Source) is not { } original)
@@ -323,19 +468,26 @@ public sealed class StoredBackup
             return OriginalFolder;
         }
 
-        if (Prepare(BackupFolder, PlaceSide.Destination) is not { } backup)
+        if (Prepare(_backupFolder, PlaceSide.Destination) is not { } backup)
         {
-            return BackupFolder;
+            return _backupFolder;
         }
 
-        var task = _store.GetTasks() is [var known, ..]
-            ? known with { SourceId = original.Id, Links = [known.Links[0] with { DestinationId = backup.Id }] }
-            : new SyncTask(
-                Guid.NewGuid(), _name, TaskPurpose.Backup, TaskMode.OnRequest, null, 30, [], false,
-                original.Id, [new Link(Guid.NewGuid(), backup.Id, RemindDays, Now)]);
-        _store.SaveTask(task);
+        lock (_changing)
+        {
+            _store.SaveTask(_store.GetTasks() is [var known, ..]
+                ? known with
+                {
+                    SourceId = original.Id,
+                    Links = [known.Links[0] with { DestinationId = backup.Id }, .. known.Links.Skip(1)],
+                }
+                : new SyncTask(
+                    Guid.NewGuid(), _name, TaskPurpose.Backup, TaskMode.OnRequest, null, 30, [], false,
+                    original.Id, [NewLink(backup)]));
+        }
+
         _away = [];
-        _task = task;
+        _isSetUp = true;
         return null;
     }
 

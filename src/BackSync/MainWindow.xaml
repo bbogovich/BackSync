@@ -7,6 +7,32 @@
         WindowStartupLocation="CenterScreen" FontSize="14"
         Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
         Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}">
+    <Window.Resources>
+        <!-- for what has a Status -->
+        <Style x:Key="StatusIcon" TargetType="Image">
+            <Setter Property="Source" Value="Assets/attention.png" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.UpToDate}">
+                    <Setter Property="Source" Value="Assets/ok.png" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.Working}">
+                    <Setter Property="Source" Value="Assets/busy.png" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.NeedsYou}">
+                    <Setter Property="Source" Value="Assets/question.png" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.Away}">
+                    <Setter Property="Source" Value="Assets/away.png" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.Paused}">
+                    <Setter Property="Source" Value="Assets/paused.png" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.Problem}">
+                    <Setter Property="Source" Value="Assets/problem.png" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="24">
             <TextBlock Text="{Binding Title}" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap"
@@ -39,33 +65,8 @@
                     <TextBlock Text="{x:Static p:Texts.TaskPurpose}" />
 
                     <DockPanel Margin="0,12,0,0">
-                        <Image Width="24" Height="24" Margin="0,0,8,0" VerticalAlignment="Top">
-                            <Image.Style>
-                                <Style TargetType="Image">
-                                    <Setter Property="Source" Value="Assets/attention.png" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.UpToDate}">
-                                            <Setter Property="Source" Value="Assets/ok.png" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.Working}">
-                                            <Setter Property="Source" Value="Assets/busy.png" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.NeedsYou}">
-                                            <Setter Property="Source" Value="Assets/question.png" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.Away}">
-                                            <Setter Property="Source" Value="Assets/away.png" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.Paused}">
-                                            <Setter Property="Source" Value="Assets/paused.png" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.Problem}">
-                                            <Setter Property="Source" Value="Assets/problem.png" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Image.Style>
-                        </Image>
+                        <Image Width="24" Height="24" Margin="0,0,8,0" VerticalAlignment="Top"
+                               Style="{StaticResource StatusIcon}" />
                         <TextBlock x:Name="StatusLine" Text="{Binding StatusText}" FontWeight="SemiBold"
                                    TextWrapping="Wrap" VerticalAlignment="Center"
                                    AutomationProperties.LiveSetting="Polite" />
@@ -98,46 +99,66 @@
                         </TextBlock.Style>
                     </TextBlock>
 
-                    <TextBlock Text="{Binding Message}" Margin="0,8,0,0" TextWrapping="Wrap">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Message}" Value="{x:Null}">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+                    <DockPanel Margin="0,12,0,0">
+                        <TextBlock Text="{x:Static p:Texts.OriginalLabel}" Margin="0,0,16,0" />
+                        <TextBlock Text="{Binding OriginalFolder}" TextWrapping="Wrap" />
+                    </DockPanel>
 
-                    <!-- shown with the message that asks (R-CPY-002.C5, R-BAK-001.C7); never the default button -->
-                    <Button Content="{Binding AnswerText}" Command="{Binding AnswerCommand}"
-                            Margin="0,8,0,0" Padding="16,6" HorizontalAlignment="Left">
-                        <Button.Style>
-                            <Style TargetType="Button">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding AnswerText}" Value="{x:Null}">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
+                    <!-- one part for each folder or drive that gets the backup (R-BAK-002) -->
+                    <ItemsControl ItemsSource="{Binding Backups}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,12,0,0">
+                                    <DockPanel>
+                                        <TextBlock Text="{x:Static p:Texts.BackupLabel}" Margin="0,0,16,0" />
+                                        <TextBlock Text="{Binding Folder}" TextWrapping="Wrap" />
+                                    </DockPanel>
 
-                    <Grid Margin="0,12,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition />
-                            <RowDefinition />
-                        </Grid.RowDefinitions>
-                        <TextBlock Text="{x:Static p:Texts.OriginalLabel}" Margin="0,0,16,4" />
-                        <TextBlock Grid.Column="1" Text="{Binding OriginalFolder}" TextWrapping="Wrap" />
-                        <TextBlock Grid.Row="1" Text="{x:Static p:Texts.BackupLabel}" Margin="0,0,16,0" />
-                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding BackupFolder}" TextWrapping="Wrap" />
-                    </Grid>
+                                    <!-- with only one, the status of the task says it already -->
+                                    <DockPanel Margin="0,4,0,0">
+                                        <DockPanel.Style>
+                                            <Style TargetType="DockPanel">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsOneOfSeveral}" Value="False">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </DockPanel.Style>
+                                        <Image Width="16" Height="16" Margin="0,0,8,0" Style="{StaticResource StatusIcon}" />
+                                        <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                    </DockPanel>
+
+                                    <TextBlock Text="{Binding Message}" Margin="0,4,0,0" TextWrapping="Wrap">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Message}" Value="{x:Null}">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+
+                                    <!-- shown with the message that asks (R-CPY-002.C5, R-BAK-001.C7); never the default button -->
+                                    <Button Content="{Binding AnswerText}" Command="{Binding AnswerCommand}"
+                                            AutomationProperties.HelpText="{Binding Folder}"
+                                            Margin="0,8,0,0" Padding="16,6" HorizontalAlignment="Left">
+                                        <Button.Style>
+                                            <Style TargetType="Button">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding AnswerText}" Value="{x:Null}">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
 
                     <TextBlock Text="{x:Static p:Texts.TaskReplaces}" Margin="0,12,0,0" TextWrapping="Wrap" />
 

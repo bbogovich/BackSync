@@ -134,22 +134,26 @@ public partial class App : Application
         // Asked every hour, because the backup may be away when a day is over; it is done once a day (R-CPY-002.C3).
         _cleaning = TimeProvider.System.CreateTimer(_ => DeleteExpired(), null, TimeSpan.FromMinutes(1), TimeSpan.FromHours(1));
         return new HomeViewModel(
-            Run, Facts, stored.OriginalFolder, stored.BackupFolder, notice: notice, reminded: Reminded, makeRoom: stored.MakeRoom, agree: stored.Agree,
-            signIn: SignIn);
+            Run, Facts, stored.OriginalFolder, backup, notice: notice,
+            reminded: link => Try("Remembering the reminder", () => stored.Reminded(link)),
+            makeRoom: (link, files) => Try("Deleting files that were set aside to make room", () => stored.MakeRoom(link, files)),
+            agree: stored.Agree, signIn: SignIn);
 
-        void DeleteExpired()
+        void DeleteExpired() => Try("Deleting old files that were set aside", stored.DeleteExpired);
+
+        void Try(string what, Action action)
         {
             try
             {
-                stored.DeleteExpired();
+                action();
             }
             catch (Exception e)
             {
-                log.Write($"Deleting old files that were set aside failed. {e}");
+                log.Write($"{what} failed. {e}");
             }
         }
 
-        LinkFacts Facts(bool look)
+        IReadOnlyList<DestinationFacts> Facts(bool look)
         {
             try
             {
@@ -169,23 +173,20 @@ public partial class App : Application
             }
         }
 
-        void Reminded()
+        IReadOnlyList<DestinationRun> Run(
+            IProgress<RunProgress> progress, CancellationToken cancel, Action<DestinationRun> ended)
         {
             try
             {
-                stored.Reminded();
-            }
-            catch (Exception e)
-            {
-                log.Write($"Remembering the reminder failed. {e}");
-            }
-        }
+                return stored.Run(progress, cancel, run =>
+                {
+                    if (run.Error is { } error)
+                    {
+                        log.Write($"The backup to {run.Folder} failed. {error}");
+                    }
 
-        RunResult Run(IProgress<RunProgress> progress, CancellationToken cancel)
-        {
-            try
-            {
-                return stored.Run(progress, cancel);
+                    ended(run);
+                });
             }
             catch (Exception e)
             {

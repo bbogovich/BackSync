@@ -1,0 +1,254 @@
+using System.ComponentModel;
+using System.Windows.Input;
+using BackSync.Core;
+
+namespace BackSync.Presentation;
+
+/// <summary>One destination of the task on Home, with its own status, message and answer (SCR-HOME-01.E2, R-BAK-002.C1).</summary>
+public sealed class BackupLine : INotifyPropertyChanged
+{
+    // What a notification of Windows can hold.
+    private const int LongestReminder = 255;
+
+    private readonly HomeViewModel _home;
+    private readonly RelayCommand _answer;
+    private DestinationFacts? _known;
+    private RunResult? _result;
+    private bool _hasBroken;
+    private Action? _agree;
+
+    internal BackupLine(HomeViewModel home, Guid id, string folder)
+    {
+        _home = home;
+        Id = id;
+        Folder = folder;
+        _answer = new RelayCommand(() => _ = AnswerAsync(), () => AnswerText is not null && _home.CanRun);
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public string Folder { get; private set; }
+
+    public LinkStatus Status { get; private set; }
+
+    /// <summary>The status in words.</summary>
+    public string StatusText { get; private set; } = "";
+
+    /// <summary>Whether there are other destinations, so that this one needs its own status beside that of the task.</summary>
+    public bool IsOneOfSeveral => _home.Backups.Count > 1;
+
+    /// <summary>What happened, to what, and what to do; null when nothing needs the user.</summary>
+    public string? Message { get; private set; }
+
+    /// <summary>
+    /// What the button under the message does, or null when there is nothing to answer: it deletes files set aside
+    /// (R-CPY-002.C5), replaces and removes files of the backup folder on the first run (R-BAK-001.C7), or opens the
+    /// sign-in of Windows (R-PLC-003.C6).
+    /// </summary>
+    public string? AnswerText { get; private set; }
+
+    public ICommand AnswerCommand => _answer;
+
+    /// <summary>The link, or empty while the folders could not be set up.</summary>
+    internal Guid Id { get; }
+
+    /// <summary>What is shown is worked out from; null when it cannot be read.</summary>
+    internal LinkFacts? Facts { get; private set; }
+
+    /// <summary>Whether the run that is going on is done with this destination.</summary>
+    internal bool HasEnded { get; set; }
+
+    /// <summary>What the attention bar says while the backup is late, otherwise null.</summary>
+    internal string? LateNotice { get; private set; }
+
+    /// <summary>Does what the button under the message says, then runs the backup.</summary>
+    public Task AnswerAsync() => _answer.CanExecute(null) ? _home.RunAsync(_agree) : Task.CompletedTask;
+
+    internal void Take(DestinationFacts? facts)
+    {
+        _known = facts;
+        Folder = facts?.Folder ?? Folder;
+    }
+
+    internal void End(DestinationRun run)
+    {
+        HasEnded = true;
+        _hasBroken = run.Result is null;
+
+        // A run that was not started leaves the one before as the last.
+        if (run.Result?.Outcome != RunOutcome.NotStarted)
+        {
+            _result = run.Result;
+        }
+    }
+
+    /// <summary>An error ended the run before this destination was done.</summary>
+    internal void Break() => (_hasBroken, _result) = (true, null);
+
+    internal void Show(bool isRunning)
+    {
+        var facts = Facts = _known?.Facts is { } known
+            ? known with { IsRunning = isRunning, HasBroken = known.HasBroken || _hasBroken } : null;
+        Status = facts is null ? LinkStatus.Problem : LinkHealth.StatusOf(facts, _home.Now);
+        StatusText = Status == LinkStatus.Working ? _home.Progress : TextOf(Status, facts);
+
+        // While it waits for its turn there is nothing to do about the run before.
+        (Message, AnswerText, _agree) = !_home.HasRun || (_home.IsRunning && !HasEnded) ? default : Explain(facts);
+        LateNotice = facts is not null && !facts.IsPaused && LinkHealth.IsLate(facts, _home.Now)
+            ? LateText(facts, _home.OriginalFolder, Folder) : null;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // every property
+    }
+
+    internal void RaiseCanExecuteChanged() => _answer.RaiseCanExecuteChanged();
+
+    /// <summary>The status in words, with the time of the last complete check or, when that is no news, of the last success.</summary>
+    private string TextOf(LinkStatus status, LinkFacts? facts)
+    {
+        var word = status switch
+        {
+            LinkStatus.NeedsYou => Texts.StatusNeedsYou,
+            LinkStatus.NoBackupYet => Texts.StatusNoBackupYet,
+            LinkStatus.Late => Texts.StatusLate,
+            LinkStatus.UpToDateExcept => facts?.LastRun?.Skipped switch
+            {
+                null => Texts.StatusExceptSome,
+                1 => Texts.StatusExceptOne,
+                { } count => HomeViewModel.Format(Texts.StatusExceptMany, count),
+            },
+            LinkStatus.Paused => Texts.StatusPaused,
+            LinkStatus.Away => Texts.StatusAway,
+            LinkStatus.UpToDate => Texts.StatusUpToDate,
+            _ => Texts.StatusProblem,
+        };
+        if (status is LinkStatus.UpToDate or LinkStatus.UpToDateExcept && (facts?.LastRun?.EndedUtc ?? facts?.LastSuccessUtc) is { } ended)
+        {
+            var local = _home.Local(ended);
+            return HomeViewModel.Format(local.Date == _home.Local(_home.Now).Date ? Texts.StatusCheckedAt : Texts.StatusCheckedOn, word, local);
+        }
+
+        return facts?.LastSuccessUtc is { } success ? HomeViewModel.Format(Texts.StatusLastSuccess, word, _home.Local(success)) : word;
+    }
+
+    /// <summary>What happened and what to do, with the answer that can be given to it.</summary>
+    private (string? Message, string? AnswerText, Action? Agree) Explain(LinkFacts? facts)
+    {
+        if (facts is null || facts.HasBroken)
+        {
+            return (HomeViewModel.Format(Texts.MessageUnexpected, Folder), null, null);
+        }
+
+        if (facts.Away.Count > 0)
+        {
+            return ExplainAway(facts.Away);
+        }
+
+        // The result of this session says more than what is stored of it.
+        return (facts.LastRun?.Outcome, _result) switch
+        {
+            (null, _) => (facts.LastSuccessUtc is null ? HomeViewModel.Format(Texts.MessageNeverRun, Folder) : null, null, null),
+            (RunOutcome.Complete, _) => default,
+            (RunOutcome.CompleteWithSkips, { Skipped.Count: > 0 } result) => (Explain(result.Skipped), null, null),
+            (RunOutcome.CompleteWithSkips, _) => (HomeViewModel.Format(Texts.MessageSkippedBefore, Folder), null, null),
+            (RunOutcome.Held, { Held: { } held }) => ExplainHeld(held),
+            (RunOutcome.Held, _) => (HomeViewModel.Format(Texts.MessageHeldBefore, Folder), null, null),
+            (RunOutcome.Failed, { MissingBytes: > 0 } result) => ExplainNoRoom(result),
+            (RunOutcome.Failed, { Outcome: RunOutcome.Failed }) => (HomeViewModel.Format(Texts.MessageFolderMissing, _home.OriginalFolder, Folder), null, null),
+            (RunOutcome.Failed, _) => (HomeViewModel.Format(Texts.MessageFailedBefore, Folder), null, null),
+            _ => (Texts.MessageStopped, null, null),
+        };
+    }
+
+    private (string? Message, string? AnswerText, Action? Agree) ExplainAway(IReadOnlyList<AwayFolder> away)
+    {
+        if (away.All(a => a.State == PlaceState.Away))
+        {
+            return (away.Count > 1
+                ? HomeViewModel.Format(Texts.MessageAwayBoth, away[0].Folder, away[1].Folder)
+                : HomeViewModel.Format(Texts.MessageAwayOne, away[0].Folder), null, null);
+        }
+
+        var message = string.Join("\n\n", away.Select(a => HomeViewModel.Format(
+            a.State switch
+            {
+                PlaceState.Locked => Texts.MessageLocked,
+                PlaceState.SignInNeeded => Texts.MessageSignIn,
+                PlaceState.Blocked => Texts.MessageBlocked,
+                PlaceState.Unsure => Texts.MessageUnsure,
+                PlaceState.Released => Texts.MessageReleased,
+                _ => Texts.MessageAwayPart,
+            },
+            a.Folder)));
+        return _home.SignIn is not null && away.FirstOrDefault(a => a.State == PlaceState.SignInNeeded) is { } refused
+            ? (message, Texts.SignInButton, () => _home.SignIn(refused.Folder))
+            : (message, null, null);
+    }
+
+    private string LateText(LinkFacts facts, string original, string backup)
+    {
+        var days = LinkHealth.DaysWithoutSuccess(facts, _home.Now);
+        var next = facts.IsRunning ? Texts.LateNextStepRunning
+            : facts.Away.Any(a => a.State is not (PlaceState.Away or PlaceState.Released)) ? Texts.LateNextStep // the message of the task says more
+            : facts.Away.Count > 1 ? Texts.LateNextStepBoth
+            : facts.Away.Any(a => a.Folder == _home.OriginalFolder) ? Texts.LateNextStepOriginal
+            : facts.Away.Count > 0 ? Texts.LateNextStepBackup
+            : Texts.LateNextStep;
+        return HomeViewModel.Format(
+            facts.LastSuccessUtc is null ? Texts.LateNever : Texts.LateBackup, original, backup,
+            days == 1 ? Texts.DaysOne : HomeViewModel.Format(Texts.DaysMany, days), next);
+    }
+
+    /// <summary>The sentence of the attention bar, with long folder names shortened so that the next step is not cut off.</summary>
+    internal string ReminderText()
+    {
+        var facts = Facts!;
+        var longest = (LongestReminder - LateText(facts, "", "").Length) / 2;
+        return LateText(facts, Shorten(_home.OriginalFolder), Shorten(Folder));
+
+        // The drive is at the start and the folder's own name at the end.
+        string Shorten(string path) => path.Length <= longest ? path : $"{path[..3]}…{path[^(longest - 4)..]}";
+    }
+
+    /// <summary>Why items were skipped: exactly when all have one reason that is known, otherwise what it may be.</summary>
+    private string Explain(IReadOnlyList<SkippedPath> skipped)
+    {
+        var first = skipped[0].Path;
+        if (skipped.All(s => s.Reason == SkipReason.InUse))
+        {
+            var next = _home.IsRetrying ? Texts.InUseTriedAgain : Texts.InUseNextStep;
+            return skipped.Count == 1
+                ? HomeViewModel.Format(Texts.MessageInUseOne, first, next)
+                : HomeViewModel.Format(Texts.MessageInUseMany, skipped.Count, first, next);
+        }
+
+        if (skipped.All(s => s.Reason == SkipReason.NoRoom))
+        {
+            return skipped.Count == 1
+                ? HomeViewModel.Format(Texts.MessageNoRoomOne, first, Folder)
+                : HomeViewModel.Format(Texts.MessageNoRoomMany, skipped.Count, first, Folder);
+        }
+
+        return skipped.Count == 1
+            ? HomeViewModel.Format(Texts.MessageSkippedOne, first)
+            : HomeViewModel.Format(Texts.MessageSkippedMany, skipped.Count, first);
+    }
+
+    private (string? Message, string? AnswerText, Action? Agree) ExplainNoRoom(RunResult result)
+    {
+        var message = HomeViewModel.Format(Texts.MessageNoRoomToStart, Folder, SizeText.Of(result.MissingBytes));
+        if (_home.DeleteKept is not { } delete || result.Offer.Count == 0)
+        {
+            return (message, null, null);
+        }
+
+        var files = result.Offer.Count == 1 ? Texts.MakeRoomFilesOne : HomeViewModel.Format(Texts.MakeRoomFilesMany, result.Offer.Count);
+        message += " " + HomeViewModel.Format(Texts.MakeRoomOffer, files, SizeText.Of(result.Offer.Sum(f => f.Size)));
+        return (message, HomeViewModel.Format(Texts.MakeRoomButton, files), () => delete(Id, result.Offer));
+    }
+
+    private (string? Message, string? AnswerText, Action? Agree) ExplainHeld(HeldChanges held)
+    {
+        var files = held.Count == 1 ? Texts.HeldFilesOne : HomeViewModel.Format(Texts.HeldFilesMany, held.Count);
+        var message = HomeViewModel.Format(Texts.MessageHeld, Folder, files, held.Replaced.Count, held.Removed.Count);
+        return (message, _home.AgreeTo is null ? null : HomeViewModel.Format(Texts.HeldButton, files), () => _home.AgreeTo?.Invoke(Id, held));
+    }
+}

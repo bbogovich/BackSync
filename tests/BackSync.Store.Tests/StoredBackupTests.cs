@@ -3,7 +3,7 @@ using BackSync.Core;
 namespace BackSync.Store.Tests;
 
 /// <summary>The backup of the walking skeleton with the real store, engine and folders.</summary>
-public sealed class StoredBackupTests : TempFolder
+public sealed partial class StoredBackupTests : TempFolder
 {
     private string Original => Path.Combine(Folder, "Original");
 
@@ -16,14 +16,14 @@ public sealed class StoredBackupTests : TempFolder
         {
             var backup = Create(store, Original, Backup);
             File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
-            Assert.Null(backup.Facts(look: false).LastSuccessUtc);
-            Assert.Equal(RunOutcome.Complete, backup.Run(null, CancellationToken.None).Outcome);
+            Assert.Null(backup.FactsOne(look: false).LastSuccessUtc);
+            Assert.Equal(RunOutcome.Complete, backup.RunOne(null, CancellationToken.None).Outcome);
         }
 
         using var again = Open();
         var known = Create(again, "/other", "/folders");
-        Assert.Equal((Original, Backup), (known.OriginalFolder, known.BackupFolder));
-        Assert.NotNull(known.Facts(look: false).LastSuccessUtc);
+        Assert.Equal((Original, Backup), (known.OriginalFolder, Assert.Single(known.Facts(look: false)).Folder));
+        Assert.NotNull(known.FactsOne(look: false).LastSuccessUtc);
         var link = Assert.Single(again.GetTasks()).Links[0].Id;
         Assert.Equal((RunOutcome.Complete, 1), (again.GetLastRun(link)!.Outcome, again.GetLastRun(link)!.Copied));
     }
@@ -40,7 +40,7 @@ public sealed class StoredBackupTests : TempFolder
         var marker = Path.Combine(Folder, folder, ".backsync");
         Directory.Delete(marker, true);
 
-        var result = backup.Run(null, CancellationToken.None);
+        var result = backup.RunOne(null, CancellationToken.None);
 
         Assert.Equal(RunOutcome.NotStarted, result.Outcome);
         Assert.Equal([Path.Combine(Folder, folder)], result.Away.Select(a => a.Folder));
@@ -49,7 +49,7 @@ public sealed class StoredBackupTests : TempFolder
         Assert.False(Directory.Exists(marker));
 
         // Nor is the folder marked again after a restart.
-        Assert.Equal(RunOutcome.NotStarted, Create(store, Original, Backup).Run(null, CancellationToken.None).Outcome);
+        Assert.Equal(RunOutcome.NotStarted, Create(store, Original, Backup).RunOne(null, CancellationToken.None).Outcome);
         Assert.False(Directory.Exists(marker));
     }
 
@@ -60,7 +60,7 @@ public sealed class StoredBackupTests : TempFolder
         var backup = Create(store, Original, Backup);
         Directory.Delete(Backup, true);
 
-        Assert.Equal([Backup], backup.Run(null, CancellationToken.None).Away.Select(a => a.Folder));
+        Assert.Equal([Backup], backup.RunOne(null, CancellationToken.None).Away.Select(a => a.Folder));
         Assert.False(Directory.Exists(Backup));
     }
 
@@ -94,7 +94,7 @@ public sealed class StoredBackupTests : TempFolder
         store.SaveTask(new SyncTask(
             Guid.NewGuid(), "First backup", TaskPurpose.Backup, TaskMode.OnRequest, null, 30, [], false, original.Id, [link]));
 
-        var result = Create(store, Original, Backup).Run(null, CancellationToken.None);
+        var result = Create(store, Original, Backup).RunOne(null, CancellationToken.None);
 
         Assert.Equal(RunOutcome.Complete, result.Outcome);
         Assert.Equal([destination.Id, original.Id], store.GetPlaces().Select(p => p.Id));
@@ -111,11 +111,11 @@ public sealed class StoredBackupTests : TempFolder
         File.WriteAllText(Backup, "in the way");
         var backup = Create(store, Original, Backup);
 
-        Assert.Equal([Backup], backup.Run(null, CancellationToken.None).Away.Select(a => a.Folder));
+        Assert.Equal([Backup], backup.RunOne(null, CancellationToken.None).Away.Select(a => a.Folder));
         Assert.Empty(store.GetTasks());
 
         File.Delete(Backup);
-        Assert.Equal(RunOutcome.Complete, backup.Run(null, CancellationToken.None).Outcome);
+        Assert.Equal(RunOutcome.Complete, backup.RunOne(null, CancellationToken.None).Outcome);
     }
 
     /// <summary>R-CPY-001.TC-2 (C3): the drive keeps times to 2 seconds only; the store holds the time it reports.</summary>
@@ -129,13 +129,13 @@ public sealed class StoredBackupTests : TempFolder
         var time = new DateTime(2026, 12, 26, 12, 0, 1, DateTimeKind.Utc).AddMilliseconds(500);
         File.SetLastWriteTimeUtc(file, time);
 
-        Assert.Equal(1, backup.Run(null, CancellationToken.None).Copied);
+        Assert.Equal(1, backup.RunOne(null, CancellationToken.None).Copied);
 
         var known = Assert.Single(store.GetBaseline(store.GetTasks()[0].Links[0].Id));
         Assert.Equal(("a.txt", false, 1L, 1L), (known.Path, known.IsFolder, known.SizeA, known.SizeB));
         Assert.Equal((time, new DateTime(2026, 12, 26, 12, 0, 0, DateTimeKind.Utc)), (known.TimeAUtc, known.TimeBUtc));
         Assert.Equal(64, known.Hash!.Length);
-        var again = backup.Run(null, CancellationToken.None);
+        var again = backup.RunOne(null, CancellationToken.None);
         Assert.Equal((RunOutcome.Complete, 0, 0), (again.Outcome, again.Copied, again.Replaced));
     }
 
@@ -151,13 +151,13 @@ public sealed class StoredBackupTests : TempFolder
         foreach (var contents in (string[])["1111", "22222", "333333"])
         {
             File.WriteAllText(Path.Combine(Original, "a.txt"), contents);
-            Assert.Equal(RunOutcome.Complete, backup.Run(null, CancellationToken.None).Outcome);
+            Assert.Equal(RunOutcome.Complete, backup.RunOne(null, CancellationToken.None).Outcome);
             time.Now += TimeSpan.FromHours(1);
         }
 
         File.WriteAllText(Path.Combine(Original, "b.txt"), "12345678");
         free = new DriveRoom(5, 0);
-        var full = backup.Run(null, CancellationToken.None);
+        var full = backup.RunOne(null, CancellationToken.None);
 
         Assert.Equal((RunOutcome.Failed, 3L), (full.Outcome, full.MissingBytes));
         Assert.Equal(4, Assert.Single(full.Offer).Size);
@@ -165,9 +165,9 @@ public sealed class StoredBackupTests : TempFolder
 
         // All of them together would not be enough, so losing them is not offered.
         free = new DriveRoom(0, 1000);
-        Assert.Empty(backup.Run(null, CancellationToken.None).Offer);
+        Assert.Empty(backup.RunOne(null, CancellationToken.None).Offer);
 
-        backup.MakeRoom(full.Offer);
+        backup.MakeRoom(store.GetTasks()[0].Links[0].Id, full.Offer);
         Assert.Equal(5, Assert.Single(mover.SetAside.List(Backup)).Size);
     }
 
@@ -182,26 +182,26 @@ public sealed class StoredBackupTests : TempFolder
         var mover = new FileMover();
         var backup = Create(store, Original, Backup, mover: mover);
 
-        var held = backup.Run(null, CancellationToken.None);
+        var held = backup.RunOne(null, CancellationToken.None);
         Assert.Equal((RunOutcome.Held, 1), (held.Outcome, held.Held!.Count));
         Assert.Equal(RunOutcome.Held, store.GetLastRun(store.GetTasks()[0].Links[0].Id)!.Outcome);
         Assert.Null(store.GetTasks()[0].Links[0].LastSuccessUtc);
         Assert.False(File.Exists(Path.Combine(Backup, "a.txt")));
 
         backup = Create(store, Original, Backup, mover: mover);
-        held = backup.Run(null, CancellationToken.None);
+        held = backup.RunOne(null, CancellationToken.None);
         Assert.Equal(RunOutcome.Held, held.Outcome);
-        backup.Agree(held.Held!);
-        Assert.Equal(RunOutcome.Stopped, backup.Run(null, new CancellationToken(true)).Outcome);
+        backup.Agree(store.GetTasks()[0].Links[0].Id, held.Held!);
+        Assert.Equal(RunOutcome.Stopped, backup.RunOne(null, new CancellationToken(true)).Outcome);
         Assert.False(store.GetTasks()[0].Links[0].Matched);
 
-        Assert.Equal((RunOutcome.Complete, 1), (backup.Run(null, CancellationToken.None) is var done ? done.Outcome : default, done.Removed));
+        Assert.Equal((RunOutcome.Complete, 1), (backup.RunOne(null, CancellationToken.None) is var done ? done.Outcome : default, done.Removed));
         Assert.True(store.GetTasks()[0].Links[0].Matched);
         Assert.Equal("extra.txt", Assert.Single(mover.SetAside.List(Backup)).Path);
 
         // From now on the backup follows the original without asking.
         File.Delete(Path.Combine(Original, "a.txt"));
-        Assert.Equal(1, Create(store, Original, Backup, mover: mover).Run(null, CancellationToken.None).Removed);
+        Assert.Equal(1, Create(store, Original, Backup, mover: mover).RunOne(null, CancellationToken.None).Removed);
         Assert.Equal(2, mover.SetAside.List(Backup).Count);
         Assert.Empty(store.GetBaseline(store.GetTasks()[0].Links[0].Id));
     }
@@ -217,7 +217,7 @@ public sealed class StoredBackupTests : TempFolder
         foreach (var contents in (string[])["1", "22"])
         {
             File.WriteAllText(Path.Combine(Original, "a.txt"), contents);
-            _ = backup.Run(null, CancellationToken.None);
+            _ = backup.RunOne(null, CancellationToken.None);
         }
 
         time.Now += TimeSpan.FromDays(30);
@@ -248,20 +248,20 @@ public sealed class StoredBackupTests : TempFolder
         File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
         File.WriteAllText(Path.Combine(Original, "Thumbs.db"), "ignored");
 
-        Assert.Equal(RunOutcome.Complete, backup.Run(null, CancellationToken.None).Outcome);
+        Assert.Equal(RunOutcome.Complete, backup.RunOne(null, CancellationToken.None).Outcome);
         Assert.False(File.Exists(Path.Combine(Backup, "Thumbs.db")));
         var success = time.GetUtcNow().UtcDateTime;
-        Assert.Equal(success, backup.Facts(look: false).LastSuccessUtc);
+        Assert.Equal(success, backup.FactsOne(look: false).LastSuccessUtc);
 
         time.Now += TimeSpan.FromHours(1);
         var busy = Path.Combine(Original, "busy.txt");
         File.WriteAllText(busy, "busy");
         using (new FileStream(busy, FileMode.Open, FileAccess.Write, FileShare.None))
         {
-            Assert.Equal(RunOutcome.CompleteWithSkips, backup.Run(null, CancellationToken.None).Outcome);
+            Assert.Equal(RunOutcome.CompleteWithSkips, backup.RunOne(null, CancellationToken.None).Outcome);
         }
 
-        var facts = backup.Facts(look: false);
+        var facts = backup.FactsOne(look: false);
         Assert.Equal((success, 1), (facts.LastSuccessUtc, facts.LastRun!.Skipped));
         Assert.Equal(LinkStatus.UpToDateExcept, LinkHealth.StatusOf(facts, time.GetUtcNow().UtcDateTime));
     }
@@ -274,16 +274,16 @@ public sealed class StoredBackupTests : TempFolder
         var backup = Create(store, Original, Backup);
         File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
         var during = new List<LinkFacts>();
-        var watch = new Watch(() => during.Add(backup.Facts(look: true)));
+        var watch = new Watch(() => during.Add(backup.FactsOne(look: true)));
 
-        _ = backup.Run(watch, CancellationToken.None);
+        _ = backup.RunOne(watch, CancellationToken.None);
         File.WriteAllText(Path.Combine(Original, "b.txt"), "b");
-        _ = backup.Run(watch, CancellationToken.None);
+        _ = backup.RunOne(watch, CancellationToken.None);
 
         Assert.All(during, f => Assert.True(f.IsRunning));
         Assert.Null(during[0].LastRun);
         Assert.Equal(RunOutcome.Complete, during[^1].LastRun!.Outcome);
-        var after = backup.Facts(look: true);
+        var after = backup.FactsOne(look: true);
         Assert.Equal((false, RunOutcome.Complete), (after.IsRunning, after.LastRun!.Outcome));
     }
 
@@ -296,9 +296,9 @@ public sealed class StoredBackupTests : TempFolder
         File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
 
         Assert.Throws<InvalidOperationException>(
-            () => backup.Run(new Watch(() => throw new InvalidOperationException()), CancellationToken.None));
+            () => backup.RunOne(new Watch(() => throw new InvalidOperationException()), CancellationToken.None));
 
-        var facts = backup.Facts(look: false);
+        var facts = backup.FactsOne(look: false);
         Assert.Equal((false, RunOutcome.Stopped), (facts.IsRunning, facts.LastRun!.Outcome));
         Assert.Equal(LinkStatus.Problem, LinkHealth.StatusOf(facts, DateTime.UtcNow));
     }
@@ -311,16 +311,16 @@ public sealed class StoredBackupTests : TempFolder
         var backup = Create(store, Original, Backup);
         Directory.Move(Backup, Backup + "2");
 
-        Assert.Empty(backup.Facts(look: false).Away);
-        Assert.Equal([Backup], backup.Facts(look: true).Away.Select(a => a.Folder));
-        Assert.Equal([Backup], backup.Facts(look: false).Away.Select(a => a.Folder));
+        Assert.Empty(backup.FactsOne(look: false).Away);
+        Assert.Equal([Backup], backup.FactsOne(look: true).Away.Select(a => a.Folder));
+        Assert.Equal([Backup], backup.FactsOne(look: false).Away.Select(a => a.Folder));
 
         Directory.Move(Backup + "2", Backup);
-        Assert.Empty(backup.Facts(look: true).Away);
+        Assert.Empty(backup.FactsOne(look: true).Away);
 
         Directory.Move(Original, Original + "2");
-        Assert.Equal(RunOutcome.NotStarted, backup.Run(null, CancellationToken.None).Outcome);
-        Assert.Equal([Original], backup.Facts(look: false).Away.Select(a => a.Folder));
+        Assert.Equal(RunOutcome.NotStarted, backup.RunOne(null, CancellationToken.None).Outcome);
+        Assert.Equal([Original], backup.FactsOne(look: false).Away.Select(a => a.Folder));
     }
 
     /// <summary>R-PLC-003.V1 (C8): the backup folder goes away during a run; nothing is recorded as deleted.</summary>
@@ -330,13 +330,13 @@ public sealed class StoredBackupTests : TempFolder
         using var store = Open();
         var backup = Create(store, Original, Backup);
         File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
-        Assert.Equal(RunOutcome.Complete, backup.Run(null, CancellationToken.None).Outcome);
+        Assert.Equal(RunOutcome.Complete, backup.RunOne(null, CancellationToken.None).Outcome);
         var link = store.GetTasks()[0].Links[0].Id;
         var before = store.GetBaseline(link);
 
         File.Delete(Path.Combine(Original, "a.txt"));
         File.WriteAllText(Path.Combine(Original, "b.txt"), "b");
-        var result = backup.Run(
+        var result = backup.RunOne(
             new Watch(() =>
             {
                 if (Directory.Exists(Backup))
@@ -351,7 +351,7 @@ public sealed class StoredBackupTests : TempFolder
         Assert.Equal(before, store.GetBaseline(link).Where(e => e.Path == "a.txt"));
 
         Directory.Move(Backup + "2", Backup);
-        Assert.Equal(RunOutcome.Complete, backup.Run(null, CancellationToken.None).Outcome);
+        Assert.Equal(RunOutcome.Complete, backup.RunOne(null, CancellationToken.None).Outcome);
         Assert.Equal(["b.txt"], store.GetBaseline(link).Select(e => e.Path));
     }
 
@@ -369,7 +369,7 @@ public sealed class StoredBackupTests : TempFolder
         File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
         var place = store.GetTasks()[0].Links[0].DestinationId;
 
-        var result = backup.Run(
+        var result = backup.RunOne(
             new Watch(() =>
             {
                 if (Directory.Exists(Path.Combine(Backup, ".backsync")))
@@ -382,7 +382,7 @@ public sealed class StoredBackupTests : TempFolder
             CancellationToken.None);
 
         Assert.Equal((RunOutcome.Stopped, Backup), (result.Outcome, Assert.Single(result.Away).Folder));
-        Assert.Equal([Backup], backup.Facts(look: false).Away.Select(a => a.Folder));
+        Assert.Equal([Backup], backup.FactsOne(look: false).Away.Select(a => a.Folder));
     }
 
     /// <summary>R-HLT-001.C3: a backup that could not be set up ages as well, from the start of BackSync.</summary>
@@ -394,8 +394,8 @@ public sealed class StoredBackupTests : TempFolder
         var time = new Clock();
         var backup = Create(store, Original, Backup, time);
 
-        var facts = backup.Facts(look: true);
-        backup.Reminded();
+        var facts = backup.FactsOne(look: true);
+        backup.Reminded(Assert.Single(backup.Facts(look: false)).LinkId);
 
         Assert.Equal([Backup], facts.Away.Select(a => a.Folder));
         Assert.Equal(LinkStatus.NoBackupYet, LinkHealth.StatusOf(facts, time.Now.UtcDateTime));
@@ -407,9 +407,10 @@ public sealed class StoredBackupTests : TempFolder
     {
         using var store = Open();
         var time = new Clock();
-        Create(store, Original, Backup, time).Reminded();
+        var backup = Create(store, Original, Backup, time);
+        backup.Reminded(store.GetTasks()[0].Links[0].Id);
 
-        Assert.Equal(time.Now.UtcDateTime, Create(store, Original, Backup, time).Facts(look: false).LastRemindedUtc);
+        Assert.Equal(time.Now.UtcDateTime, Create(store, Original, Backup, time).FactsOne(look: false).LastRemindedUtc);
     }
 
     /// <summary>
@@ -423,20 +424,20 @@ public sealed class StoredBackupTests : TempFolder
         using var store = Open();
         var backup = Create(store, Original, Path.Combine(home, "Docs"), partitions: partitions);
         File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
-        Assert.Equal(RunOutcome.Complete, backup.Run(null, CancellationToken.None).Outcome);
+        Assert.Equal(RunOutcome.Complete, backup.RunOne(null, CancellationToken.None).Outcome);
 
         partitions.Connected[0] = partitions.Connected[0] with { Serial = "P9", HardwareSerial = null };
         File.WriteAllText(Path.Combine(Original, "b.txt"), "b");
         var before = Directory.GetFileSystemEntries(home, "*", SearchOption.AllDirectories);
-        var result = backup.Run(null, CancellationToken.None);
+        var result = backup.RunOne(null, CancellationToken.None);
 
         Assert.Equal(RunOutcome.NotStarted, result.Outcome);
         Assert.Equal(before, Directory.GetFileSystemEntries(home, "*", SearchOption.AllDirectories));
 
         var drives = new DriveRegistry(store, partitions, new PlaceFolders(), new FileMover(), TimeProvider.System);
         Assert.True(drives.Answer(Assert.Single(drives.Questions()), DriveAnswer.Known, "HOME", false));
-        Assert.Equal((RunOutcome.Complete, 1), Outcome(backup.Run(null, CancellationToken.None)));
-        Assert.Equal(["HOME" + @"\Docs"], [Create(store, Original, Backup, partitions: partitions).BackupFolder]);
+        Assert.Equal((RunOutcome.Complete, 1), Outcome(backup.RunOne(null, CancellationToken.None)));
+        Assert.Equal(["HOME" + @"\Docs"], Create(store, Original, Backup, partitions: partitions).Facts(look: false).Select(f => f.Folder));
     }
 
     /// <summary>
@@ -450,7 +451,7 @@ public sealed class StoredBackupTests : TempFolder
         using var store = Open();
         var backup = Create(store, Original, Path.Combine(home, "Docs"), partitions: partitions);
         File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
-        backup.Run(null, CancellationToken.None);
+        backup.RunOne(null, CancellationToken.None);
         File.WriteAllText(Path.Combine(Original, "b.txt"), "b");
 
         // The new drive has the hardware number of the old one: a repaired case with another disk in it.
@@ -466,13 +467,13 @@ public sealed class StoredBackupTests : TempFolder
         var drive = Assert.Single(store.GetDrives());
         Assert.Equal(("Big", "P5", true), (drive.Name, drive.PartitionSerial, drive.OffSite));
         Assert.NotEqual(place.DriveId, drive.Id);
-        Assert.Equal((RunOutcome.Complete, 2), Outcome(backup.Run(null, CancellationToken.None)));
+        Assert.Equal((RunOutcome.Complete, 2), Outcome(backup.RunOne(null, CancellationToken.None)));
         Assert.Equal("a", File.ReadAllText(Path.Combine(bigger, "Docs", "a.txt")));
         Assert.False(File.Exists(Path.Combine(home, "Docs", "b.txt")));
 
         partitions.Connected.Add(old with { HardwareSerial = "H8" });
         Assert.Empty(drives.Questions());
-        Assert.Equal((RunOutcome.Complete, 0), Outcome(backup.Run(null, CancellationToken.None)));
+        Assert.Equal((RunOutcome.Complete, 0), Outcome(backup.RunOne(null, CancellationToken.None)));
     }
 
     /// <summary>A folder of another place on the new drive keeps its identity.</summary>
@@ -516,7 +517,7 @@ public sealed class StoredBackupTests : TempFolder
         }
 
         Task<UnplugResult>? unplugging = null;
-        var result = backup.Run(
+        var result = backup.RunOne(
             new Watch(() =>
             {
                 if (unplugging is null && File.Exists(Path.Combine(target, "a.txt")))
@@ -534,15 +535,15 @@ public sealed class StoredBackupTests : TempFolder
         Assert.Equal(["a.txt"], Directory.GetFiles(target).Select(Path.GetFileName));
 
         var before = Directory.GetFileSystemEntries(home, "*", SearchOption.AllDirectories);
-        result = backup.Run(null, CancellationToken.None);
-        Assert.Equal((RunOutcome.NotStarted, target), (result.Outcome, Assert.Single(result.Away).Folder));
+        result = backup.RunOne(null, CancellationToken.None);
+        Assert.Equal((RunOutcome.NotStarted, @"HOME\Docs"), (result.Outcome, Assert.Single(result.Away).Folder));
         Assert.Equal(before, Directory.GetFileSystemEntries(home, "*", SearchOption.AllDirectories));
 
         var usb = partitions.Connected[0];
         partitions.Connected.Clear();
         Assert.Empty(drives.Questions());
         partitions.Connected.Add(usb);
-        Assert.Equal((RunOutcome.Complete, 2), Outcome(backup.Run(null, CancellationToken.None)));
+        Assert.Equal((RunOutcome.Complete, 2), Outcome(backup.RunOne(null, CancellationToken.None)));
     }
 
     private static bool IsRefused(DriveWork work, string folder)
@@ -618,9 +619,13 @@ public sealed class StoredBackupTests : TempFolder
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
-    private sealed class Room(Func<DriveRoom?> room) : IDriveRoom
+    private sealed class Room(Func<string, DriveRoom?> room) : IDriveRoom
     {
-        public DriveRoom? RoomOn(string folder) => room();
+        public Room(Func<DriveRoom?> room) : this(_ => room())
+        {
+        }
+
+        public DriveRoom? RoomOn(string folder) => room(folder);
     }
 
     private sealed class TwoSeconds : DestinationFiles
@@ -645,4 +650,16 @@ public sealed class StoredBackupTests : TempFolder
 
         public string? NetworkAddress(string letter) => null;
     }
+}
+
+/// <summary>For the tests with one destination.</summary>
+internal static class OneDestination
+{
+    public static RunResult RunOne(this StoredBackup backup, IProgress<RunProgress>? progress, CancellationToken cancel)
+    {
+        var run = Assert.Single(backup.Run(progress, cancel));
+        return run.Result ?? throw run.Error!;
+    }
+
+    public static LinkFacts FactsOne(this StoredBackup backup, bool look) => Assert.Single(backup.Facts(look)).Facts;
 }

@@ -33,6 +33,9 @@ public enum PlaceRefusal
 
     /// <summary>It is on a drive about which there is a question; <see cref="DriveRegistry.Questions"/> has it.</summary>
     DriveUnsure,
+
+    /// <summary>The task has it already, as its original or as a destination.</summary>
+    AlreadyUsed,
 }
 
 /// <summary>The place that was made or found, or why there is none.</summary>
