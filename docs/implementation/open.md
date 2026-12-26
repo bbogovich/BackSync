@@ -17,8 +17,11 @@ code is behind them.
 ## Not built yet
 
 - R-RUN-001: C1 (start with Windows), C5 (measured with scheduling) and C6 (battery).
-- R-BAK-001: C4 (removals), C7 (the question before the first run into a folder that holds files) and, of C6, the
-  modified times of folders. Of TC-1, removals are not tested; of TC-3, only the second part is.
+- **Nothing holds back unusually large removals** (R-SAF-002). When the original is emptied but still has its marker, the
+  next run of a matched backup moves all its files to the hidden folder `.backsync\removed`, without a question. They stay
+  there for 30 days; no screen brings them back yet.
+- The answer to the first run (R-BAK-001.C9) is not stored, and the files it concerns are only counted, not listed.
+- The history does not store how many files a run removed (M-RUN-1.F7), for a backup and for a two-way sync.
 - R-CPY-002: replaced files are set aside, and the code can bring them back, but **no screen lists them or brings them back
   yet** (R-RST-002). Until then they can be copied by hand from the hidden folder `.backsync\removed` of the backup.
 - R-CPY-002.C4: the warning when "keep nothing" is chosen, because there is no screen yet where it can be chosen
@@ -28,10 +31,8 @@ code is behind them.
     files of the same size in question are read again at each run.
   - The first match (R-SYN-002) and the hold on large changes (R-SAF-002) are missing. Without the hold, a side whose
     files are all gone but whose marker is there has them removed on the other side too, into the set-aside files.
-  - The history has no number of removed files yet (M-RUN-1.F7).
   - Files set aside on the source side do not expire yet: `StoredBackup` deletes old ones in the backup only.
   - A folder that holds only left-out files, such as `Thumbs.db`, stays when it is deleted on the other side.
-- A backup removes nothing yet (R-BAK-001.C4).
 - Reading a copy back from the drive to check it (R-HLT-003). What is compared now is what was read and what was handed to
   the drive.
 - R-DAT-001: C4, C5 and C6 (the copy of the settings on drives, and loading it); they follow once drives are known.
@@ -46,7 +47,6 @@ code is behind them.
   M-TSK-1.F7) are not built, and the scanner does not use a task's own patterns yet.
 - The number of online-only files before a task is made (DLG-SETUP-02.S4), and the list of skipped files with the reason
   of each. Home names the first one, and one exact reason only when all are in use or all lack room.
-- In a backup, a file that becomes online only between the listing and its copy is still read, and so downloaded.
 - Two computers that back up to the same folder at the same time can delete each other's unfinished copies. The file is
   then skipped and copied by a later run.
 - The navigation, "Pause everything", "Unplug", notifications, settings and the assistant for a new task.
@@ -54,7 +54,7 @@ code is behind them.
 ## Not yet checked on Windows
 
 The code was written and compiled on macOS. The engine and the states of the window have automated tests; the window,
-the icon, the dialog, the single instance, the button that makes room, the question for the address behind a drive
+the icon, the dialog, the single instance, the button that makes room or answers the first run, the question for the address behind a drive
 letter, the one whether an item is a link and the one for the free room have only been compiled. That Windows refuses to
 open a file in use is known from its documentation; the tests ran against the locks of macOS. R-RUN-001.TC-M1, R-DAT-001.TC-M1 (a day of recording the network) and R-SCN-001.TC-M1
 have not been run. To check:
@@ -103,5 +103,14 @@ have not been run. To check:
     use when it compares or removes it (R-SYN-003.C3).
 30. A two-way sync between a laptop and the real NAS, ended by pulling the network cable or by sleep, is completed by the
     next run (R-SYN-003.C5).
+31. With other files in `Backup` before the first run, Home shows "Needs you" with the blue question mark, in the window
+    and beside the clock; the numbers are right, nothing has changed, and the button starts the run (R-BAK-001.C7,
+    SCR-HOME-01.S11, I4).
+32. The button of point 31 is reached and named by the keyboard and Narrator, and Enter elsewhere does not press it.
+33. A file deleted from `Original` leaves `Backup` with the next run and is in `.backsync\removed`, on NTFS, on exFAT and
+    on the NAS, also when it was read-only; one that is open in another program is named and stays (R-BAK-001.C4).
+34. Folders in the backup have the original's modified times after a run, on NTFS, on exFAT and on the NAS, and a second
+    run changes nothing (R-BAK-001.C6, C13).
+35. A file replaced by a folder of the same name, and the reverse, changes places in the backup (R-BAK-001.C11).
 
 Points 14 to 16 and 28 to 30 need a small test program, or the dialog in which a folder is chosen.

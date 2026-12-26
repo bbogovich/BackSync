@@ -154,7 +154,7 @@ VStack(alignment: .leading, spacing: 14) {
 
 Answers one question: are my files safe?
 
-The picture shows Home on an ordinary day. The states S5 to S10 and the button of I3 are described only by their clauses.
+The picture shows Home on an ordinary day. The states S5 to S11 and the buttons of I3 and I4 are described only by their clauses.
 
 <div class="mock" style="--w:1034;--h:636" markdown="1">
 
@@ -224,7 +224,8 @@ Shell(page: "Home") {
 - state memory unusable: a newer BackSync wrote it, or it could not be opened → the attention bar says which, where the data is and what to do; the status is "Problem" and nothing can be started
 - state away: a folder is away when a task is started by hand → the status is "Away", and a sentence names the folder, says that nothing was copied and asks to connect it or put it back
 - state no room: the drive has too little room for a run → the status is "Problem", and a sentence says that nothing was copied, on which drive and how much more is needed; when the oldest set-aside files would make up for it, it also says how many and how much, and that deleting them cannot be undone
-- state skipped: files were not copied → the status counts them, and a sentence names the first and what to do; it gives the exact reason when all are open in another program, or all lack room, and otherwise the possible ones; for open files it says that BackSync tries again by itself while it does
+- state skipped: files were not copied, replaced or removed → the status counts them, and a sentence names the first and what to do; it gives the exact reason when all are open in another program, or all lack room, and otherwise the possible ones; for open files it says that BackSync tries again by itself while it does
+- state first match: the backup folder already holds files that differ from the original or that it lacks → the status is "Needs you", and a sentence names the folder, says how many files have to be replaced and how many removed, that nothing has been changed yet, and that these files are kept for 30 days and where
 
 **Elements.**
 
@@ -242,3 +243,4 @@ Shell(page: "Home") {
 - entry: click on the icon beside the clock, or start BackSync
 - "Save one now" on a checkpoint card starts a checkpoint at once
 - "Delete 12 files kept there and update", only in S9 with an offer → deletes the files named, then starts the run; nothing is deleted without this click
+- "Replace or remove 12 files and update", only in S11 → starts the run with this answer; without the click nothing is changed, and "Update now" asks again

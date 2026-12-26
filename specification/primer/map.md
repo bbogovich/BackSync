@@ -29,7 +29,7 @@ M-QUE-1 | model | active | 0.2.0 r0 | ARCH.2 | Question
 M-RIT-1 | model | active | 0.2.0 r0 | ARCH.2 | Run item
 M-RUN-1 | model | active | 0.2.0 r0 | ARCH.2 | Run
 M-TSK-1 | model | active | 0.2.0 r0 | ARCH.2 | Task
-R-BAK-001 | requirements | active | 0.2.0 r0 | REQ.BAK | Planning a live backup
+R-BAK-001 | requirements | active | 0.4.8 r1 | REQ.BAK | Planning a live backup
 R-BAK-002 | requirements | active | 0.2.0 r0 | REQ.BAK | Several destinations
 R-CHK-001 | requirements | active | 0.3.0 r1 | REQ.CHK | Saving a checkpoint
 R-CHK-002 | requirements | active | 0.2.0 r0 | REQ.CHK | Repeating checkpoints

@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.4.8 | 2026-12-26 | `REQ.BAK` | As built (#8): the first-run answer, conflicts, what stays and folder times of a backup |
 | 0.4.7 | 2026-12-26 | `REQ.SYN` | Two-way sync as built (#7): what keeps a folder, names that differ only in case, and files missing after a run was cut off |
 | 0.4.6 | 2026-12-26 | `REQ.CPY` | As built (#6): copying safely and setting files aside |
 | 0.4.5 | 2026-12-26 | `REQ.SCN` | Listing a folder as built (#5): case, folders that match a pattern, and reparse points that are no links |

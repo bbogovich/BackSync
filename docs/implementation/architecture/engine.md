@@ -1,7 +1,7 @@
 # Engine
 
 Realizes A-CORE-1, A-SCAN-1 and A-COPY-1 in `src/BackSync.Core`; implements R-SCN-001, R-CPY-001,
-R-CPY-002 except its warning (C4), R-SYN-001, R-SYN-003, and a part of R-BAK-001. The app only starts backups so
+R-CPY-002 except its warning (C4), R-SYN-001, R-SYN-003 and R-BAK-001. The app only starts backups so
 far: nothing in it calls the two-way sync yet.
 
 ```mermaid
@@ -21,8 +21,8 @@ flowchart LR
 |---|---|
 | `FolderLister` | lists one folder: names, sizes, times, attributes, and which items are links. It opens no file. `WindowsFolderLister` in `src/BackSync.Windows` adds the question to Windows whether a reparse point is a link |
 | `FolderScanner` | walks through a place with a lister and decides what is an entry, what is skipped with a reason, and what is left out. See [listing](#listing-r-scn-001) |
-| `BackupPlanner.Plan` | a pure function of two scans. It plans to make a folder, to copy or to replace; an action has no side, because it always concerns the backup (R-BAK-001.C1) |
-| `SyncEngine.RunBackup` | scans, deletes leftovers, plans, checks the room and copies; it reports progress, goes on after a file that fails, and stops when asked |
+| `BackupPlanner.Plan` | a pure function of two scans. It plans to make a folder, to copy, to replace, to set a time and to remove; an action has no side, because it always concerns the backup (R-BAK-001.C1). See [backup](#backup-r-bak-001) |
+| `SyncEngine.RunBackup` | scans, plans, deletes leftovers, checks the room and carries the plan out; it reports progress, goes on after a file that fails, and stops when asked |
 | `SyncPlanner.Plan` | a pure function of two scans and the baseline. Its steps name the side they change. See [two-way sync](#two-way-sync-r-syn-001-r-syn-003) |
 | `SyncEngine.RunSync` | scans both sides, plans, and carries the steps out one by one; the baseline follows each |
 | `StoredBackup` | the fixed task until tasks can be set up: keeps it in [the store](store.md), makes its two folders and has them marked, and at each run asks for [the places](places.md), runs the engine and records the start, each copy and the result. Once a day it has old set-aside files deleted, and it works out which to offer when the drive is full |
@@ -89,6 +89,57 @@ right after it. Each try is a whole run, so it also copies what else has changed
 - When the drive is full, `StoredBackup` offers the oldest files that together make up for the missing room, or none when
   all of them would not. Only the button on Home deletes them (C5).
 
+## Backup (R-BAK-001)
+
+**Order of a run**
+
+1. Both sides are scanned. If one is absent, the run fails and nothing is planned.
+2. On the first run only: files of the same size with different times are read and compared, then the run may be
+   [held](#the-first-run-c7-c9).
+3. Leftovers are deleted in the backup, and the room is checked.
+4. Whatever is in the way because it is a file on one side and a folder on the other is cleared (C11).
+5. Folders are made, files are copied and replaced, then files that the original lacks are removed, and their folders
+   from the deepest up (C4).
+6. Folders get the original's times last, because each change in a folder changes its time (C13). If a time cannot be
+   set, nothing is reported and the next run tries again. The time of the chosen folder itself is not set.
+
+**Before each action** the path is looked at again on both sides. If it differs from the scan, it is skipped as
+`ChangedSince` (C12). This also keeps a file that became online only meanwhile from being downloaded. A change in the
+short time between this look and the action is not noticed.
+
+**Every removal goes through `FileMover.RemoveFile`**, which moves the file to the set-aside files, or deletes it when the
+task keeps nothing. A file that cannot be moved there stays and is reported.
+
+**What stays** (C10): anything at or below a path that either side skipped or left out, or that has two names on one side
+differing only in case. The folders above it stay too. So a `Thumbs.db` keeps its folder in the backup when the
+original no longer has that folder.
+
+**No limit on removals yet.** When the original is emptied but still has its marker, a backup that was matched before
+has all its files moved to the set-aside files by the next run, without a question (R-SAF-002 is not built).
+
+### The first run (C7, C9)
+
+```mermaid
+flowchart LR
+  S[Scan both] --> C[Compare same sizes] --> Q{Files to replace or remove?}
+  Q -->|none| R[Run]
+  Q -->|all in the answer| R
+  Q -->|others| H[Held: nothing changed]
+  H -->|button on Home| S
+```
+
+- `M-LNK-1.F5` says whether a link was matched. Until then `RunBackup` gets a `FirstMatch` with the answer, if there is
+  one.
+- The answer is the list of files that was asked about (`HeldChanges`). A file that is not in it, or has another size or
+  time by now, makes the run ask again.
+- Files with equal contents are kept. They only get the original's time, and their hashes go with the answer, so that
+  they are not read a second time.
+- The link counts as matched once the files that are kept have their times and are in the baseline, before anything is
+  replaced or removed. A run that is cut off after that is finished by the next one without a question.
+- `StoredBackup.Agree` keeps the answer in memory only. After a restart the next run asks again.
+- Earlier versions never marked a link as matched, so the first run of this version asks once if it has something to
+  replace or remove.
+
 ## Two-way sync (R-SYN-001, R-SYN-003)
 
 ```mermaid
@@ -138,9 +189,9 @@ of a set-aside file is not a point of its own.
 - **The same or different** is decided by size and modified time, with 2 seconds of tolerance because FAT and exFAT
   store times less exactly. Upper and lower case are the same path.
 - **Leftovers** of a backup are deleted in the backup only. A file named `*.backsync-part` in the original is not touched, and not copied.
-- **The baseline** is written after each copy, so a run that is cut off loses nothing it did. A backup is
-  planned without it; a two-way sync needs it.
-- **A path that is a file on one side and a folder on the other** is skipped and reported in a backup, and a question in
-  a two-way sync.
+- **The baseline** is written after each copy, so a run that is cut off loses nothing it did. A removal
+  takes the file out of it. A backup is planned without it; a two-way sync needs it.
+- **A path that is a file on one side and a folder on the other** changes places in a backup, and is a question in a
+  two-way sync.
 - **Folders have no size or time in the baseline**, only the fact that both sides had them.
-- **Files that only the backup has** are left alone. See [what is not built yet](../open.md).
+- **A change of only upper or lower case** in a name is not carried over to the backup.

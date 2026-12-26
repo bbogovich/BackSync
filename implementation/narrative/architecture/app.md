@@ -9,7 +9,7 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 | `MainWindow` | Home (SCR-HOME-01) with one task. Closing hides it |
 | `TrayIcon` | the icon, its tooltip and its menu (SCR-HOME-02), with the `NotifyIcon` of Windows Forms (ADR-1), which adds itself again when Windows restarts the taskbar (C7) |
 | `StopDialog` | asks before the app ends (DLG-HOME-01) |
-| `HomeViewModel` | the status, its words, the progress and the command "Update now" for both the window and the icon; the tries again for files in use, and the offer to make room |
+| `HomeViewModel` | the status, its words, the progress and the command "Update now" for both the window and the icon; the tries again for files in use, and the one button that answers: make room, or go on with the first run |
 | `Texts` | every visible text, from `Texts.resx`; a test looks for the words that UXR-GEN-001 forbids |
 | `SingleInstance` | a named event of the Windows session. A second start sets it and ends; the first then shows its window (C4) |
 
@@ -34,8 +34,16 @@ names the folder. The status changes only with the next "Update now"; nothing wa
 
 When a run skipped something, the sentence under the status names the first item and says what to
 do (SCR-HOME-01.S10). When all are open in another program, or all lack room, it gives that reason; otherwise it gives the
-possible ones: open in another program, a link, online only, or not allowed to be read. For open files it says that
+possible ones: open in another program, a link, online only, or not allowed to be read. The words
+cover files that could not be replaced or removed as well as those not copied. For open files it says that
 BackSync tries again by itself, as long as it does. Names left out by a pattern are not mentioned (R-HLT-001.C7).
+
+## The first run into a folder that holds files (SCR-HOME-01.S11)
+
+When the first run would replace or remove files in the backup, the status is "Needs you", blue with a question mark, in
+the window and beside the clock. The sentence says how many files it concerns, that nothing has been changed, and where
+they are kept for 30 days. The button (I4) passes the answer to `StoredBackup.Agree` and starts the run. "Update now"
+without it asks again.
 
 ## Too little room (SCR-HOME-01.S9)
 

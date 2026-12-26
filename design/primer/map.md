@@ -19,7 +19,7 @@ FL-REST-01 | flows | active | 0.1.0 r0 | - | Getting files back
 FL-SAFE-01 | flows | active | 0.1.0 r0 | - | Two versions
 FL-SETUP-01 | flows | active | 0.1.0 r0 | - | Which kind of task
 SCR-HIST-01 | screens | active | 0.1.0 r0 | - | History
-SCR-HOME-01 | screens | active | 0.3.5 r3 | - | Home
+SCR-HOME-01 | screens | active | 0.3.6 r4 | - | Home
 SCR-HOME-02 | screens | active | 0.1.0 r0 | - | The icon beside the clock
 SCR-PLACE-01 | screens | active | 0.1.0 r0 | - | Drives and places
 SCR-REST-01 | screens | active | 0.1.0 r0 | - | Get files back
