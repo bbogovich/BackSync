@@ -158,7 +158,8 @@ and R-PLC-002.TC-M1 have not been run. To check:
     back by itself when the NAS is (R-PLC-003.C3, C4).
 49. A drive locked by BitLocker shows "Locked", and is connected within 30 seconds of being unlocked (R-PLC-003.C5).
 50. A wrong password shows "The NAS did not accept…" and "Sign in…" opens the dialog of Windows. A NAS that offers
-    only SMB 1, guest access or no signing shows the other text. Note the error numbers, which come from documentation
+    only SMB 1, guest access or no signing shows the other text. Note the error numbers: 384 and 1272 were
+    not checked against a source, and 0x80090006 for missing signing is inferred from the documented 0xC000A000
     (R-PLC-003.C6).
 51. Pulling the network cable, and a USB drive, during a run stops it, and the next run completes it without a deletion
     (R-PLC-003.V1, C8).
