@@ -1,5 +1,5 @@
 site_name: BackSync
-site_description: The BackSync definition.
+site_description: "Folders kept the same and backed up, in plain language: definition, design, tutorials and specification."
 docs_dir: docs
 
 theme:
@@ -17,9 +17,13 @@ theme:
       scheme: slate
       toggle: { icon: material/weather-sunny, name: Light mode }
 
+extra_css:
+  - stylesheets/mockups.css
+
 markdown_extensions:
   - admonition
   - attr_list
+  - md_in_html
   - tables
   - toc:
       permalink: true
@@ -29,15 +33,54 @@ markdown_extensions:
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
+        - name: mockitdown
+          class: mockitdown
+          format: !!python/name:mockitdown.fence.format
+          validator: !!python/name:mockitdown.fence.validate
+  - mockitdown:
+      default_pack: fluent
+      default_appearance: light
+      imports: {"": ["design/mockups"]}
+      asset_paths: [design/mockups, design/screens]
+      strict: true
 
 nav:
   - Definition:
       - Home: definition/index.md
+      - Requirements analysis: definition/analysis.md
+      - Features:
+          - Places and drives: definition/features/places.md
+          - Keeping folders the same: definition/features/mirror.md
+          - Live backup: definition/features/backup.md
+          - Checkpoints: definition/features/checkpoints.md
+          - Getting files back: definition/features/restore.md
+          - Running in the background and by hand: definition/features/running.md
+          - Safety: definition/features/safety.md
+          - Status, history and checks: definition/features/health.md
+          - Setting up: definition/features/setup.md
+      - Words used: definition/glossary.md
       - Change history: definition/meta/change-history.md
   - Design:
       # outline: design
   - Specification:
       - Home: specification/index.md
+      - Architecture:
+          - Elements: specification/architecture/elements.md
+          - Data model: specification/architecture/model.md
+          - Decisions: specification/architecture/decisions.md
+      - Requirements:
+          - Places and drives: specification/requirements/places.md
+          - Finding changes: specification/requirements/changes.md
+          - Two-way sync: specification/requirements/sync.md
+          - Copying safely: specification/requirements/copying.md
+          - Live backup: specification/requirements/backup.md
+          - Checkpoints: specification/requirements/checkpoints.md
+          - Getting files back: specification/requirements/restore.md
+          - Conflicts and guards: specification/requirements/safety.md
+          - Running: specification/requirements/running.md
+          - Status, history and checks: specification/requirements/health.md
+          - Interface: specification/requirements/interface.md
+          - Stored data: specification/requirements/data.md
       - Change history: specification/meta/change-history.md
   - Implementation:
       - Home: implementation/index.md

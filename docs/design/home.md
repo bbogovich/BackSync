@@ -1,0 +1,187 @@
+# Home and the icon beside the clock
+
+## Use cases
+
+### UC-HOME-01 See whether all is well { #uc-home-01 }
+
+| Screens | Flow |
+|---|---|
+| [SCR-HOME-02](#scr-home-02), [SCR-HOME-01](#scr-home-01), [SCR-TASK-01](task.md#scr-task-01) | — |
+
+**Serves.** [F-HLT-1](../definition/features/health.md#f-hlt-1-know-that-i-am-protected), [F-RUN-1](../definition/features/running.md#f-run-1-work-quietly-in-the-background) · **Satisfies.** F-HLT-1.AC1, F-HLT-1.AC2, F-HLT-1.AC4, F-RUN-1.AC1, F-RUN-1.AC3
+
+Most days this use case ends at the first step.
+
+**Goal.** Know in a few seconds whether the files are safe.
+
+**Preconditions.**
+
+1. At least one task exists.
+
+**Trigger.** The user looks at the icon beside the clock, or is notified.
+
+**Main success scenario.**
+
+1. SCR-HOME-02 shows the overall status.
+2. The user clicks it, and SCR-HOME-01 shows every task and what needs attention.
+3. The user opens a task on SCR-TASK-01 to see each side of it.
+
+**Alternatives and exceptions.**
+
+- **2a** a drive is late → the message names it and asks for it to be connected
+
+**Outcome.** The user knows that all is well, or what to do next.
+
+## Screens
+
+### SCR-HOME-02 The icon beside the clock { #scr-home-02 }
+
+**Kind:** tray icon, menu and notification · **Use cases:** [UC-HOME-01](#uc-home-01), [UC-PLACE-01](places.md#uc-place-01), [UC-PLACE-02](places.md#uc-place-02), [UC-PLACE-03](places.md#uc-place-03), [UC-SAFE-01](safety.md#uc-safe-01), [UC-SAFE-02](safety.md#uc-safe-02) · **Status:** draft
+
+**Purpose.** For most days this is all of BackSync that the user sees.
+
+<div class="mock" style="--w:452;--h:477" markdown="1">
+
+**Mockup.**
+
+```mockitdown
+import WinUI
+import "backsync/shell"
+@Screen(title: "Beside the clock", id: "SCR-HOME-02", device: .desktop, chrome: "none")
+
+VStack(alignment: .trailing, spacing: 10) {
+  VStack(alignment: .leading, spacing: 6) {
+    HStack(spacing: 8) { Image(systemName: "arrow.triangle.2.circlepath"); Text("BackSync").font(.caption); Spacer(); Image(systemName: "xmark").font(.caption) }
+    Text("Budget.xlsx has two versions").bold()
+    Text("It was changed on the laptop and on the NAS. Choose which one to keep.")
+  }
+  .padding(14).frame(width: 360, alignment: .leading).background(.cardBg).border(.separator).cornerRadius(8).id("E3")
+  VStack(alignment: .leading, spacing: 2) {
+    Status(kind: "ask", text: "1 file needs you").padding(8)
+    Divider()
+    MenuFlyoutItem("Open BackSync")
+    MenuFlyoutItem("Update everything now")
+    MenuFlyoutItem("Pause everything")
+    Divider()
+    MenuFlyoutItem("Unplug Home drive")
+    Divider()
+    MenuFlyoutItem("Stop BackSync")
+  }
+  .padding(6).frame(width: 260, alignment: .leading).background(.cardBg).border(.separator).cornerRadius(8).id("E2")
+  HStack(spacing: 14) {
+    Image(systemName: "questionmark.circle").foregroundStyle("#005fb8").id("E1")
+    Image(systemName: "wifi")
+    Image(systemName: "speaker.wave.2")
+    Text("18:42").font(.caption)
+  }
+  .padding(10).background(.surface).cornerRadius(6)
+}
+.padding(20)
+.frame(width: 420)
+```
+
+</div>
+
+**States.**
+
+- state all away: every other place is away → the icon shows the moon and "Waiting for the NAS and Home drive"
+
+**Elements.**
+
+| Element | Content source | Behaviour |
+|---|---|---|
+| Icon | the most serious status of any task (ST-1) | tick, circling arrows, question mark, triangle or moon; the tooltip says it in words |
+| Menu | — | the status in words, "Open BackSync", "Update everything now", "Pause everything", one "Unplug …" entry for each connected drive, "Stop BackSync" |
+| Notification | see UXR-GEN-004 | title, one sentence, and a click opens the question |
+
+**Entry and exit.**
+
+- a click opens SCR-HOME-01; a right click opens the menu
+- "Stop BackSync" asks first and says that nothing is copied until it is started again
+
+### SCR-HOME-01 Home { #scr-home-01 }
+
+**Kind:** screen · **Use cases:** [UC-HOME-01](#uc-home-01), [UC-SETUP-01](setup.md#uc-setup-01), [UC-SETUP-02](setup.md#uc-setup-02), [UC-SETUP-03](setup.md#uc-setup-03), [UC-TASK-01](task.md#uc-task-01), [UC-PLACE-01](places.md#uc-place-01), [UC-PLACE-03](places.md#uc-place-03), [UC-SAFE-01](safety.md#uc-safe-01), [UC-SET-01](settings.md#uc-set-01) · **Status:** draft
+
+**Purpose.** Answers one question: are my files safe?
+
+<div class="mock" style="--w:1034;--h:636" markdown="1">
+
+**Mockup.**
+
+```mockitdown
+import WinUI
+import "backsync/shell"
+@Screen(title: "BackSync", id: "SCR-HOME-01", device: .desktop, chrome: "windows")
+
+Shell(page: "Home") {
+  InfoBar("One thing needs you", message: "The Off-site drive was last updated 52 days ago. Connect it to bring it up to date.", severity: .warning).frame(width: 742).id("E1")
+  HStack {
+    Text("Your folders").font(.title2).bold()
+    Spacer()
+    Button("Pause everything", icon: "pause").id("E6")
+    Button("Add a task", icon: "plus").buttonStyle(.accent).id("E5")
+  }
+  .frame(width: 742)
+  Panel {
+    HStack(spacing: 8) {
+      Image(systemName: "arrow.triangle.2.circlepath")
+      Text("Documents").font(.headline)
+      Text("Keep two folders the same").foregroundStyle(.secondary)
+      Spacer()
+      Status(kind: "ok", text: "The same · checked 4 minutes ago").id("E3")
+    }
+    PlaceLine(icon: "this.pc", name: "Laptop · Documents", kind: "ok", state: "Here")
+    PlaceLine(icon: "windows.network", name: "NAS · Documents", kind: "ok", state: "Connected")
+  }
+  .id("E2")
+  Panel {
+    HStack(spacing: 8) {
+      Image(systemName: "arrow.right")
+      Text("Family photos").font(.headline)
+      Text("Keep a backup up to date").foregroundStyle(.secondary)
+      Spacer()
+      Status(kind: "busy", text: "Copying 128 of 412 files")
+    }
+    ProgressBar(value: 0.31).id("E4")
+    PlaceLine(icon: "local.disk", name: "Home drive", kind: "busy", state: "About 6 minutes left")
+    PlaceLine(icon: "local.disk", name: "Off-site drive", kind: "warn", state: "Away · last updated 52 days ago")
+  }
+  Panel {
+    HStack(spacing: 8) {
+      Image(systemName: "camera")
+      Text("Family photos, monthly").font(.headline)
+      Text("Save a checkpoint").foregroundStyle(.secondary)
+      Spacer()
+      Status(kind: "ok", text: "Last one 1 December")
+      Button("Save one now")
+    }
+  }
+}
+```
+
+</div>
+
+**States.**
+
+- state empty: no task yet → "Nothing is protected yet", the three purposes as large buttons, and a link to the tutorials
+- state all well: nothing needs the user → no attention bar; the title reads "All your folders are up to date"
+- state catching up: a place came back → affected cards show "Catching up"
+- state question: a file or a large change waits → the attention bar opens DLG-SAFE-01 or DLG-SAFE-02
+- state paused: → a grey bar "Paused. Changes are not being copied."
+
+**Elements.**
+
+| Element | Content source | Behaviour |
+|---|---|---|
+| Attention bar | the most serious thing that needs the user | one sentence with what to do; a click opens it; further items are counted, "and 2 more" |
+| Task card | one per task | name, purpose in words, and one line per folder or drive; a click opens SCR-TASK-01 |
+| Task status | ST-1 | icon, word and the time of the last complete check |
+| Progress | the running task | files done of files to do, and the time left once it can be estimated |
+| Add a task | — | opens DLG-SETUP-01 |
+| Pause everything | — | stops automatic work until it is clicked again, "Continue"; after 24 hours a notification reminds the user |
+
+**Entry and exit.**
+
+- entry: click on the icon beside the clock, or start BackSync
+- "Save one now" on a checkpoint card starts a checkpoint at once

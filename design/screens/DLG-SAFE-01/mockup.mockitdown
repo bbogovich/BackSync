@@ -1,0 +1,33 @@
+import WinUI
+import "backsync/shell"
+@Screen(title: "Two versions of a file", id: "DLG-SAFE-01", device: .desktop, chrome: "windows", window: "dialog")
+
+struct Version: View {
+  var icon: String
+  var place: String
+  var date: String
+  var size: String
+  var tag: String
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      HStack(spacing: 8) { Image(systemName: icon); Text(place).font(.headline) }
+      LabeledContent("Changed", value: date)
+      LabeledContent("Size", value: size)
+      HStack { Button("Open"); Spacer(); Button("Keep this one").buttonStyle(.accent) }
+    }
+    .padding(16).frame(width: 326).background(.cardBg).border(.separator).cornerRadius(6)
+  }
+}
+
+VStack(alignment: .leading, spacing: 14) {
+  HStack { Text("Budget.xlsx has two versions").font(.title2).bold(); Spacer(); Text("1 of 3").foregroundStyle(.secondary) }.frame(width: 672).id("E1")
+  Text("It was changed on the laptop and on the NAS since they were last the same. Which one is right?")
+  HStack(spacing: 20) {
+    Version(icon: "this.pc", place: "Laptop · Documents", date: "Today, 08:12", size: "48 KB", tag: "a").id("E2")
+    Version(icon: "windows.network", place: "NAS · Documents", date: "Yesterday, 21:40", size: "51 KB", tag: "b").id("E3")
+  }
+  .id("E4")
+  Text("The version you do not keep can be brought back for 30 days.").foregroundStyle(.secondary)
+  HStack(spacing: 8) { CheckBox("Do the same for the other 2 files").id("E7"); Spacer(); Button("Decide later").id("E6"); Button("Keep both").id("E5") }.frame(width: 672)
+}
+.padding(24).frame(width: 720)

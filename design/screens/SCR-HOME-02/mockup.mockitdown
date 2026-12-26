@@ -1,0 +1,33 @@
+import WinUI
+import "backsync/shell"
+@Screen(title: "Beside the clock", id: "SCR-HOME-02", device: .desktop, chrome: "none")
+
+VStack(alignment: .trailing, spacing: 10) {
+  VStack(alignment: .leading, spacing: 6) {
+    HStack(spacing: 8) { Image(systemName: "arrow.triangle.2.circlepath"); Text("BackSync").font(.caption); Spacer(); Image(systemName: "xmark").font(.caption) }
+    Text("Budget.xlsx has two versions").bold()
+    Text("It was changed on the laptop and on the NAS. Choose which one to keep.")
+  }
+  .padding(14).frame(width: 360, alignment: .leading).background(.cardBg).border(.separator).cornerRadius(8).id("E3")
+  VStack(alignment: .leading, spacing: 2) {
+    Status(kind: "ask", text: "1 file needs you").padding(8)
+    Divider()
+    MenuFlyoutItem("Open BackSync")
+    MenuFlyoutItem("Update everything now")
+    MenuFlyoutItem("Pause everything")
+    Divider()
+    MenuFlyoutItem("Unplug Home drive")
+    Divider()
+    MenuFlyoutItem("Stop BackSync")
+  }
+  .padding(6).frame(width: 260, alignment: .leading).background(.cardBg).border(.separator).cornerRadius(8).id("E2")
+  HStack(spacing: 14) {
+    Image(systemName: "questionmark.circle").foregroundStyle("#005fb8").id("E1")
+    Image(systemName: "wifi")
+    Image(systemName: "speaker.wave.2")
+    Text("18:42").font(.caption)
+  }
+  .padding(10).background(.surface).cornerRadius(6)
+}
+.padding(20)
+.frame(width: 420)

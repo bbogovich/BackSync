@@ -1,0 +1,288 @@
+---
+title: "Data model"
+spec_version: 0.2.0
+status: draft
+updated: 2026-12-25
+page_id: ARCH.2
+---
+
+# Data model
+
+What BackSync remembers between runs. The baseline, `M-FIL-1`, is the most important entity: it is the memory of what both sides held when they last agreed.
+
+```mermaid
+erDiagram
+  Checkpoint {
+    guid checkpointId PK
+    string taskName
+    datetime taken
+    boolean finished
+    integer fileCount
+    integer totalSize
+    integer newSize
+    list files
+    list skipped
+  }
+  Drive {
+    guid driveId PK
+    string name
+    string partitionName
+    string partitionSerial
+    string hardwareSerial
+    string model
+    string format
+    integer size
+    boolean offSite
+    string lastLetter
+  }
+  Baselineentry {
+    string path PK
+    boolean isFolder
+    integer sizeA
+    datetime timeA
+    integer sizeB
+    datetime timeB
+    string hash
+  }
+  Link {
+    guid linkId PK
+    integer remindDays
+    datetime lastSuccess
+    datetime lastRun
+    boolean matched
+  }
+  Place {
+    guid placeId PK
+    string name
+    enum kind
+    string location
+    datetime lastSeen
+  }
+  Question {
+    guid questionId PK
+    enum kind
+    string path
+    datetime raised
+    string stateA
+    string stateB
+    enum answer
+  }
+  Runitem {
+    string path
+    enum action
+    string reason
+    enum side
+  }
+  Run {
+    guid runId PK
+    datetime started
+    datetime ended
+    enum result
+    integer copied
+    integer replaced
+    integer removed
+  }
+  Task {
+    guid taskId PK
+    string name
+    enum purpose
+    enum mode
+    enum repeat
+    integer keepDays
+    string__ exclude
+    boolean paused
+  }
+  Link ||--|| Place : "destination"
+  Link ||--o{ Baselineentry : "baseline"
+  Link ||--o{ Run : "runs"
+  Place ||--|o Drive : "drive"
+  Question ||--|o Link : "link"
+  Run ||--|| Link : "link"
+  Run ||--o{ Runitem : "items"
+  Task ||--|| Place : "source"
+  Task ||--|{ Link : "links"
+```
+
+#### M-PLC-1 — Place
+
+A folder with an identity. The marker is the file `.backsync/place.json` in the folder.
+
+**Level.** entity · **Realizes.** F-PLC-1
+
+| | Statement |
+|---|---|
+| F1 | placeId: guid · key — also stored in the place's marker |
+| F2 | name: string — the friendly name |
+| F3 | kind: enum — computer, network or drive |
+| F4 | location: string — a path for computer and network; for a drive, the path below its root |
+| F5 | lastSeen: datetime · optional — when it was last present |
+| R1 | drive: → M-DRV-1 (0..1) — for kind drive |
+| I1 | A location MUST NOT contain a drive letter when kind is drive |
+| I2 | A location on a mapped drive letter MUST be stored as the network address when Windows can name it |
+
+---
+
+#### M-DRV-1 — Drive
+
+The marker is the file `.backsync-drive/drive.json` in the drive's root.
+
+**Level.** entity · **Realizes.** F-PLC-2
+
+| | Statement |
+|---|---|
+| F1 | driveId: guid · key — also stored in the drive's marker |
+| F2 | name: string — the friendly name |
+| F3 | partitionName: string — the Windows label when last seen; for people |
+| F4 | partitionSerial: string — the serial number of the file system |
+| F5 | hardwareSerial: string · optional — as reported by the drive or its case |
+| F6 | model: string · optional — as reported by the drive or its case |
+| F7 | format: string — NTFS, exFAT or FAT32 |
+| F8 | size: integer — bytes |
+| F9 | offSite: boolean — kept somewhere else |
+| F10 | lastLetter: string · optional — shown as a hint only |
+| I1 | partitionName and lastLetter MUST NOT take part in recognition |
+
+---
+
+#### M-TSK-1 — Task
+
+What the user calls a task.
+
+**Level.** entity · **Realizes.** F-MIR-1, F-BAK-1, F-CHK-1
+
+| | Statement |
+|---|---|
+| F1 | taskId: guid · key |
+| F2 | name: string — shown to the user |
+| F3 | purpose: enum — same, backup or checkpoint |
+| F4 | mode: enum — automatic or onRequest |
+| F5 | repeat: enum · optional — week, month or quarter, for a checkpoint |
+| F6 | keepDays: integer — 0, 7, 30 or 90; how long files are set aside |
+| F7 | exclude: string[] — name patterns in addition to the common ones |
+| F8 | paused: boolean |
+| R1 | source: → M-PLC-1 (1) — the original, or the first folder |
+| R2 | links: → M-LNK-1 (1..*) — the other sides |
+| I1 | A task with purpose same or checkpoint MUST have exactly one link |
+
+---
+
+#### M-LNK-1 — Link
+
+A source and one destination. Two backup drives are two links with separate memories.
+
+**Level.** entity · **Realizes.** F-BAK-2, F-HLT-1
+
+| | Statement |
+|---|---|
+| F1 | linkId: guid · key |
+| F2 | remindDays: integer — 7, 14, 30, 45 or 90 |
+| F3 | lastSuccess: datetime · optional — end of the last complete run without skipped files |
+| F4 | lastRun: datetime · optional |
+| F5 | matched: boolean — whether the first match has been done |
+| R1 | destination: → M-PLC-1 (1) |
+| R2 | baseline: → M-FIL-1 (0..*) |
+| R3 | runs: → M-RUN-1 (0..*) |
+| I1 | Each link MUST have its own baseline |
+
+---
+
+#### M-FIL-1 — Baseline entry
+
+Sizes and times are kept for each side separately, so that times are only ever compared with an earlier time from the same side.
+
+**Level.** entity · **Realizes.** F-MIR-1
+
+| | Statement |
+|---|---|
+| F1 | path: string · key — relative, with "/" between folders |
+| F2 | isFolder: boolean |
+| F3 | sizeA: integer — bytes on the source side |
+| F4 | timeA: datetime — modified time on the source side, UTC |
+| F5 | sizeB: integer — bytes on the destination side |
+| F6 | timeB: datetime — modified time on the destination side, UTC |
+| F7 | hash: string · optional — SHA-256 of the contents |
+| I1 | An entry MUST describe a state in which both sides had the same contents |
+| I2 | Paths that differ only in upper and lower case MUST be the same entry |
+
+---
+
+#### M-QUE-1 — Question
+
+Something that waits for the user.
+
+**Level.** entity · **Realizes.** F-SAF-1, F-SAF-2
+
+| | Statement |
+|---|---|
+| F1 | questionId: guid · key |
+| F2 | kind: enum — twoVersions, editedAndDeleted, largeChange or unsureDrive |
+| F3 | path: string · optional — the file concerned |
+| F4 | raised: datetime |
+| F5 | stateA: string · optional — size and time on the source side when asked |
+| F6 | stateB: string · optional — size and time on the destination side when asked |
+| F7 | answer: enum · optional — first, second, both, delete, proceed or putBack |
+| R1 | link: → M-LNK-1 (0..1) |
+| I1 | There MUST be at most one open question for each link and path |
+
+---
+
+#### M-RUN-1 — Run
+
+One pass over one link.
+
+**Level.** entity · **Realizes.** F-HLT-2
+
+| | Statement |
+|---|---|
+| F1 | runId: guid · key |
+| F2 | started: datetime |
+| F3 | ended: datetime · optional |
+| F4 | result: enum — complete, completeWithSkips, stopped, failed or held |
+| F5 | copied: integer |
+| F6 | replaced: integer |
+| F7 | removed: integer |
+| R1 | link: → M-LNK-1 (1) |
+| R2 | items: → M-RIT-1 (0..*) |
+| I1 | A run without an end time MUST be read as stopped after a restart |
+
+---
+
+#### M-RIT-1 — Run item
+
+What happened to one file; the source for searching the history.
+
+**Level.** entity · **Realizes.** F-HLT-2
+
+| | Statement |
+|---|---|
+| F1 | path: string |
+| F2 | action: enum — copy, replace, remove, ask or skip |
+| F3 | reason: string · optional — why it was skipped, as a message key |
+| F4 | side: enum — source or destination, the side that was written |
+
+---
+
+#### M-CHK-1 — Checkpoint
+
+Stored as `checkpoint.json` beside the checkpoint's folder of files.
+
+**Level.** entity · **Realizes.** F-CHK-1
+
+| | Statement |
+|---|---|
+| F1 | checkpointId: guid · key |
+| F2 | taskName: string |
+| F3 | taken: datetime — start of the run |
+| F4 | finished: boolean — written last |
+| F5 | fileCount: integer |
+| F6 | totalSize: integer — bytes |
+| F7 | newSize: integer — bytes that were really written |
+| F8 | files: list — path, size, time and SHA-256 of each file |
+| F9 | skipped: list — path and reason of each file left out |
+| I1 | The list MUST be stored with the checkpoint on the drive, and MUST be sufficient to restore without the local store |
+
+## Revision history
+
+| Version | Date | Change |
+|---|---|---|
+| 0.2.0 | 2026-12-25 | Page created |

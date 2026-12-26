@@ -1,0 +1,84 @@
+---
+title: "Requirements: Status, history and checks"
+spec_version: 0.2.0
+status: draft
+updated: 2026-12-25
+page_id: REQ.HLT
+---
+
+# Requirements: Status, history and checks
+
+### R-HLT-001 — Status and lateness
+
+**Requires:** R-SYN-003
+
+**Requirement.** Status comes from dates and results and is worked out anew each time. If the copying stops for any reason at all, the status ages and turns by itself.
+
+**Rationale.** This is the lesson of the NAS. A success that is merely assumed is worse than an honest warning.
+
+A file that is always in use, such as a mail archive, keeps a task from being fully successful. The user can close the program or leave the file out by name.
+
+**Verification.** Core tests with a fake clock.
+
+| | Statement |
+|---|---|
+| C1 | A-HLT-1 MUST work out the status of each link from its last run, its last success, open questions, the presence of its places and the clock, as ST-1 says. |
+| C2 | A run MUST count as a success only when it followed a full scan of both sides, reached its end, and left no file skipped or in question. |
+| C3 | A link MUST be late when its last success, or its creation when there was none, is longer ago than remindDays, and in trouble at twice that time. |
+| C4 | The overall status MUST be the most serious status of any link that is not paused. |
+| C5 | A-HLT-1 MUST work out the status at least once an hour, and after start and sleep. |
+| C6 | A-UI-1 MUST notify the user of a late link once a day while it is late, naming the folder, the drive, the age and the next step. |
+| C7 | Files that BackSync leaves out on purpose by a pattern MUST NOT count as skipped; online-only files, names that are not allowed and files in use MUST. |
+| V1 | With all runs disabled, the status of a green link turns to late by itself. |
+
+---
+
+### R-HLT-002 — History
+
+**Requires:** R-SYN-003
+
+**Requirement.** The history answers "what happened to my file?".
+
+**Rationale.** It is for the user first and for a helper second. The saved file contains file names, so it is made only when asked for.
+
+**Verification.** Core tests, one of them for speed.
+
+| | Statement |
+|---|---|
+| C1 | A-HLT-1 MUST record each run with its numbers, and each file copied, replaced, removed, skipped or asked about. |
+| C2 | A-HLT-1 MUST record arrivals, departures and answers. |
+| C3 | A-HLT-1 MUST keep entries for 90 days and then delete them. |
+| C4 | A-HLT-1 MUST find files by part of their name within 2 seconds among 500,000 entries. |
+| C5 | Entries MUST be shown as sentences in the words of the glossary; runs that found nothing to do MUST be left out of the list. |
+| C6 | "Save as a file" MUST write the entries shown as plain text, and nothing else. |
+| V1 | The full story of one file can be read from the search result. |
+
+---
+
+### R-HLT-003 — Checking a drive
+
+**Requires:** R-CHK-001, R-HLT-002
+
+**Requirement.** The check reads what was written, all of it.
+
+**Rationale.** A drive can lose data without any message. Comparing names and dates would not notice.
+
+**Verification.** Core tests with a changed byte.
+
+| | Statement |
+|---|---|
+| C1 | A-HLT-1 MUST read every file of the live backups and checkpoints on a drive and compare its SHA-256 with the stored one. |
+| C2 | A stored file shared by several checkpoints MUST be read once. |
+| C3 | A-HLT-1 MUST report each file that is missing, unreadable or different, or the number of files that are fine. |
+| C4 | A check MUST be possible to stop, and MUST go on from there later, also after a restart. |
+| C5 | "Copy them again" MUST replace damaged files of a live backup from the original, when that is unchanged since; damaged files of a checkpoint MUST only be named. |
+| C6 | A-UI-1 MUST remind the user once when a drive has not been checked for 6 months. |
+| C7 | A check MUST give way to runs that need the drive. |
+| C8 | For a file of a live backup without a stored SHA-256, A-HLT-1 MUST compare the contents with the original when that is present and unchanged, and store the result. |
+| V1 | Changing one byte of a backed-up file on the drive, without changing its date, is found. |
+
+## Revision history
+
+| Version | Date | Change |
+|---|---|---|
+| 0.2.0 | 2026-12-25 | Page created |

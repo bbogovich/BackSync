@@ -1,0 +1,48 @@
+import WinUI
+import "backsync/shell"
+@Screen(title: "BackSync", id: "SCR-HOME-01", device: .desktop, chrome: "windows")
+
+Shell(page: "Home") {
+  InfoBar("One thing needs you", message: "The Off-site drive was last updated 52 days ago. Connect it to bring it up to date.", severity: .warning).frame(width: 742).id("E1")
+  HStack {
+    Text("Your folders").font(.title2).bold()
+    Spacer()
+    Button("Pause everything", icon: "pause").id("E6")
+    Button("Add a task", icon: "plus").buttonStyle(.accent).id("E5")
+  }
+  .frame(width: 742)
+  Panel {
+    HStack(spacing: 8) {
+      Image(systemName: "arrow.triangle.2.circlepath")
+      Text("Documents").font(.headline)
+      Text("Keep two folders the same").foregroundStyle(.secondary)
+      Spacer()
+      Status(kind: "ok", text: "The same · checked 4 minutes ago").id("E3")
+    }
+    PlaceLine(icon: "this.pc", name: "Laptop · Documents", kind: "ok", state: "Here")
+    PlaceLine(icon: "windows.network", name: "NAS · Documents", kind: "ok", state: "Connected")
+  }
+  .id("E2")
+  Panel {
+    HStack(spacing: 8) {
+      Image(systemName: "arrow.right")
+      Text("Family photos").font(.headline)
+      Text("Keep a backup up to date").foregroundStyle(.secondary)
+      Spacer()
+      Status(kind: "busy", text: "Copying 128 of 412 files")
+    }
+    ProgressBar(value: 0.31).id("E4")
+    PlaceLine(icon: "local.disk", name: "Home drive", kind: "busy", state: "About 6 minutes left")
+    PlaceLine(icon: "local.disk", name: "Off-site drive", kind: "warn", state: "Away · last updated 52 days ago")
+  }
+  Panel {
+    HStack(spacing: 8) {
+      Image(systemName: "camera")
+      Text("Family photos, monthly").font(.headline)
+      Text("Save a checkpoint").foregroundStyle(.secondary)
+      Spacer()
+      Status(kind: "ok", text: "Last one 1 December")
+      Button("Save one now")
+    }
+  }
+}

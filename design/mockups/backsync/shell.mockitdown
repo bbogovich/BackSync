@@ -1,0 +1,93 @@
+// Shared parts of every BackSync mockup: the navigation pane, status words, task cards and the wizard frame.
+import WinUI
+
+struct Shell: View {
+  var page: String
+  @ViewBuilder var content: some View
+  var body: some View {
+      HStack(alignment: .top, spacing: 0) {
+        VStack(alignment: .leading, spacing: 2) {
+          if page == "Home" { NavigationViewItem("Home", icon: "Home").selected() } else { NavigationViewItem("Home", icon: "Home") }
+          if page == "Files" { NavigationViewItem("Get files back", icon: "clock.arrow.circlepath").selected() } else { NavigationViewItem("Get files back", icon: "clock.arrow.circlepath") }
+          if page == "Drives" { NavigationViewItem("Drives and places", icon: "local.disk").selected() } else { NavigationViewItem("Drives and places", icon: "local.disk") }
+          if page == "History" { NavigationViewItem("History", icon: "list.bullet").selected() } else { NavigationViewItem("History", icon: "list.bullet") }
+          Spacer()
+          if page == "Settings" { NavigationViewItem("Settings", icon: "Settings").selected() } else { NavigationViewItem("Settings", icon: "Settings") }
+        }
+        .padding(8)
+        .frame(width: 210, height: 570)
+        VStack(alignment: .leading, spacing: 14) { content }
+          .padding(24)
+          .frame(width: 790, height: 570, alignment: .topLeading)
+          .background(.layerBg)
+      }
+      .frame(width: 1000)
+  }
+}
+
+// A status: icon, word and colour together, so colour never carries the meaning alone (UXR-GEN-002).
+struct Status: View {
+  var kind: String
+  var text: String
+  var body: some View {
+    let look = kind == "ok" ? ("checkmark.circle", "#0f7b0f") : kind == "warn" ? ("exclamationmark.triangle", "#9d5d00") : kind == "ask" ? ("questionmark.circle", "#005fb8") : kind == "busy" ? ("arrow.triangle.2.circlepath", "#005fb8") : ("moon", "#5f5f5f")
+    HStack(spacing: 6) {
+      Image(systemName: look.0)
+      Text(text)
+    }
+    .foregroundStyle(look.1)
+  }
+}
+
+struct Panel: View {
+  var width: Int = 742
+  @ViewBuilder var content: some View
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) { content }
+      .padding(14)
+      .frame(width: width, alignment: .leading)
+      .background(.cardBg)
+      .border(.separator)
+      .cornerRadius(6)
+  }
+}
+
+// One destination or side of a task: name, state, last date.
+struct PlaceLine: View {
+  var icon: String
+  var name: String
+  var kind: String
+  var state: String
+  var body: some View {
+    HStack(spacing: 8) {
+      Image(systemName: icon)
+      Text(name)
+      Spacer()
+      Status(kind: kind, text: state)
+    }
+  }
+}
+
+struct Wizard: View {
+  var step: String
+  var title: String
+  var next: String = "Next"
+  var back: Bool = true
+  @ViewBuilder var content: some View
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      Text(step).font(.caption).foregroundStyle(.secondary)
+      Text(title).font(.title2).bold()
+      content
+      HStack(spacing: 8) {
+        if back { Button("Back") }
+        Spacer()
+        Button("Cancel")
+        Button(next).buttonStyle(.accent)
+      }
+      .padding(.top, 8)
+    }
+    .padding(24)
+    .frame(width: 720)
+  }
+}

@@ -1,3 +1,18 @@
 # Glossary (agent form)
 
-One line per term: `Term — definition`. The narrative glossary page is written for readers.
+One line per term: `Term — definition`. The user-facing word is the term; the technical word is in brackets.
+
+Task — one arrangement between an original or first folder and one or more other folders [job]
+Place — a folder BackSync works with, on the computer, the NAS or a USB drive
+Drive — an external disk partition that BackSync has been told about and can recognise
+Keep two folders the same — two-way mirroring
+Keep a backup up to date — one-way live backup; the backup equals the original
+Checkpoint — a complete dated copy that never changes [frozen backup, snapshot]
+Get files back — restore
+Away — a place that is known but not reachable now
+Catch up — the comparison and copying after a place has been away
+Set aside — kept for a while after BackSync replaced or removed it [safety folder]
+Conflict — a file changed on both sides since the last sync; shown as "Two versions"
+Baseline — what both sides held when they last agreed (not shown to the user)
+Marker — a small hidden file BackSync writes to recognise a place or drive (not shown to the user)
+Reminder time — the age at which a backup counts as late

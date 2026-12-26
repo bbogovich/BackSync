@@ -1,0 +1,24 @@
+import WinUI
+import "backsync/shell"
+@Screen(title: "Add a task", id: "DLG-SETUP-03", device: .desktop, chrome: "windows", window: "dialog")
+
+Wizard(step: "Step 3 of 4 · Keep a backup up to date", title: "When should it run?") {
+  VStack(alignment: .leading, spacing: 8) {
+    RadioButton("Automatically, whenever the places are connected", checked: true)
+    RadioButton("Only when I ask")
+  }
+  .id("E1")
+  Divider()
+  Text("Remind me when a drive has not been updated for").bold()
+  VStack(alignment: .leading, spacing: 10) {
+    HStack(spacing: 12) { Image(systemName: "local.disk"); Text("Home drive").frame(width: 140, alignment: .leading); ComboBox(items: ["7 days"], selection: "7 days").frame(width: 120); CheckBox("This drive is kept somewhere else") }
+    HStack(spacing: 12) { Image(systemName: "local.disk"); Text("Off-site drive").frame(width: 140, alignment: .leading); ComboBox(items: ["45 days"], selection: "45 days").frame(width: 120); CheckBox("This drive is kept somewhere else", checked: true) }
+  }
+  .id("E3")
+  Divider()
+  HStack(spacing: 12) {
+    Text("Keep removed and replaced files for").bold()
+    ComboBox(items: ["30 days"], selection: "30 days").frame(width: 120)
+  }
+  .id("E4")
+}

@@ -1,0 +1,17 @@
+import WinUI
+import "backsync/shell"
+@Screen(title: "Family photos is waiting for you", id: "DLG-SAFE-02", device: .desktop, chrome: "windows", window: "dialog")
+
+VStack(alignment: .leading, spacing: 14) {
+  Text("Did you mean to remove 340 files?").font(.title2).bold()
+  InfoBar("340 of 500 files are gone from Family photos on the laptop", message: "The backup on Home drive still has them. BackSync has not changed it.", severity: .warning, isClosable: false).frame(width: 672).id("E1")
+  Table(columns: ["Folder", "Files gone"], rows: [["2024", "212"], ["2025", "120"], ["Scans", "8"]]).frame(width: 672).id("E2")
+  HStack(spacing: 8) {
+    Button("Remove 340 files from the backup").id("E3")
+    Spacer()
+    Button("Put them back").id("E4")
+    Button("Leave everything as it is").buttonStyle(.accent).id("E5")
+  }
+  .frame(width: 672)
+}
+.padding(24).frame(width: 720)

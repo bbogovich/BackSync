@@ -1,0 +1,449 @@
+# Setting up a task
+
+## Use cases
+
+### UC-SETUP-01 Set up two folders to be the same { #uc-setup-01 }
+
+| Screens | Flow |
+|---|---|
+| [SCR-HOME-01](home.md#scr-home-01), [DLG-SETUP-01](#dlg-setup-01), [DLG-SETUP-02](#dlg-setup-02), [DLG-SETUP-03](#dlg-setup-03), [DLG-SETUP-04](#dlg-setup-04), [DLG-SETUP-05](#dlg-setup-05) | [FL-SETUP-01](#fl-setup-01) |
+
+**Serves.** [F-MIR-1](../definition/features/mirror.md#f-mir-1-keep-two-folders-the-same), [F-MIR-2](../definition/features/mirror.md#f-mir-2-match-two-folders-that-have-already-drifted-apart), [F-SET-1](../definition/features/setup.md#f-set-1-set-up-in-plain-language), [F-PLC-1](../definition/features/places.md#f-plc-1-choose-any-folder-as-a-place) · **Satisfies.** F-SET-1.AC3, F-MIR-2.AC2, F-MIR-2.AC3
+
+The careful part is the comparison before the first copy. After that, the task needs no attention.
+
+**Goal.** Two folders, on any two places, hold the same files from now on.
+
+**Preconditions.**
+
+1. Both folders can be reached now.
+
+**Trigger.** The user clicks "Add a task" on SCR-HOME-01.
+
+**Main success scenario.**
+
+1. On DLG-SETUP-01 the user chooses "Keep two folders the same".
+2. On DLG-SETUP-02 the user picks the first and the second folder.
+3. On DLG-SETUP-03 the user keeps "Automatically".
+4. BackSync compares the folders and shows the result on DLG-SETUP-04.
+5. The user says what to do with files that differ.
+6. The user reads the summary on DLG-SETUP-05 and clicks "Start".
+
+**Alternatives and exceptions.**
+
+- **2a** one folder is inside the other → the reason is shown and Next stays off
+- **4a** one folder is empty → DLG-SETUP-04 is skipped
+- **4b** not enough room → the missing amount is shown; the user picks another folder or frees space
+
+**Outcome.** The folders are the same, the task is on Home, and every version that was not kept can be brought back for 30 days.
+
+### UC-SETUP-02 Set up a backup to one or more drives { #uc-setup-02 }
+
+| Screens | Flow |
+|---|---|
+| [SCR-HOME-01](home.md#scr-home-01), [DLG-SETUP-01](#dlg-setup-01), [DLG-SETUP-02](#dlg-setup-02), [DLG-PLACE-01](places.md#dlg-place-01), [DLG-SETUP-03](#dlg-setup-03), [DLG-SETUP-05](#dlg-setup-05) | — |
+
+**Serves.** [F-BAK-1](../definition/features/backup.md#f-bak-1-keep-a-backup-up-to-date), [F-BAK-2](../definition/features/backup.md#f-bak-2-back-up-to-more-than-one-drive), [F-SET-1](../definition/features/setup.md#f-set-1-set-up-in-plain-language), [F-PLC-2](../definition/features/places.md#f-plc-2-recognise-external-drives-whatever-their-letter) · **Satisfies.** F-BAK-1.AC3, F-BAK-2.AC3, F-SET-1.AC4
+
+Backing up the NAS is the same task with a NAS folder as the original. Nothing is stored on the laptop in between.
+
+**Goal.** A folder, on the laptop or on the NAS, always has a current copy on one or more drives.
+
+**Preconditions.**
+
+1. The original folder can be reached and the first drive is connected.
+
+**Trigger.** The user clicks "Add a task" on SCR-HOME-01.
+
+**Main success scenario.**
+
+1. On DLG-SETUP-01 the user chooses "Keep a backup up to date".
+2. On DLG-SETUP-02 the user picks the folder to protect.
+3. The user picks the drive for the backup; a new drive is given a name on DLG-PLACE-01.
+4. The user adds more drives with "Add another drive", or later from the task.
+5. On DLG-SETUP-03 the user sets when it runs and after how many days to be reminded, for each drive.
+6. The user reads the summary on DLG-SETUP-05 and clicks "Start".
+
+**Alternatives and exceptions.**
+
+- **3a** the drive cannot hold files as large as the largest one → a warning names the file and suggests another drive
+- **3b** a second drive is not at hand → it is added later; the backup starts with the first
+
+**Outcome.** The backup is running; each drive shows its own date.
+
+### UC-SETUP-03 Save a checkpoint { #uc-setup-03 }
+
+| Screens | Flow |
+|---|---|
+| [SCR-HOME-01](home.md#scr-home-01), [DLG-SETUP-01](#dlg-setup-01), [DLG-SETUP-02](#dlg-setup-02), [DLG-SETUP-03](#dlg-setup-03), [DLG-SETUP-05](#dlg-setup-05), [SCR-TASK-01](task.md#scr-task-01) | — |
+
+**Serves.** [F-CHK-1](../definition/features/checkpoints.md#f-chk-1-save-a-checkpoint) · **Satisfies.** F-CHK-1.AC3, F-CHK-1.AC4
+
+The first checkpoint takes as long as copying the folder. Later ones are much quicker on a drive formatted as NTFS.
+
+**Goal.** A complete dated copy exists that nothing will change.
+
+**Preconditions.**
+
+1. The drive is connected.
+
+**Trigger.** The user clicks "Add a task", or "Save one now" on an existing checkpoint task.
+
+**Main success scenario.**
+
+1. On DLG-SETUP-01 the user chooses "Save a checkpoint".
+2. On DLG-SETUP-02 the user picks the folder and the drive.
+3. On DLG-SETUP-03 the user chooses "Only when I ask" or a reminder such as "Every month".
+4. The user clicks "Start" on DLG-SETUP-05, and the first checkpoint is saved.
+
+**Alternatives and exceptions.**
+
+- **2a** the drive cannot share unchanged files between checkpoints → the user is told that each checkpoint needs the full space
+- **4a** the drive is removed → the checkpoint is marked unfinished and is completed or removed next time
+
+**Outcome.** The checkpoint is listed with its date, number of files and size.
+
+## Flows
+
+### FL-SETUP-01 Which kind of task { #fl-setup-01 }
+
+Use case [UC-SETUP-01](#uc-setup-01) · screens [SCR-HOME-01](home.md#scr-home-01), [DLG-SETUP-01](#dlg-setup-01), [DLG-SETUP-02](#dlg-setup-02), [DLG-SETUP-03](#dlg-setup-03), [DLG-SETUP-04](#dlg-setup-04), [DLG-SETUP-05](#dlg-setup-05)
+
+**Flow chart.**
+
+```mermaid
+flowchart TD
+  N1(["Add a task"])
+  N2{"What do you want to do?"}
+  N3["Pick the first and the second folder"]
+  N4["Pick the folder and one or more drives"]
+  N5["Pick the folder and the drive"]
+  N6["Compare both folders"]
+  N7{"Do both contain files?"}
+  N8["Choose when it runs"]
+  N9["Say what to do with files that differ"]
+  N10["Read the summary"]
+  N11(["The task starts"]):::done
+  N1 --> N2
+  N2 -- "keep two folders the same" --> N3
+  N2 -- "keep a backup up to date" --> N4
+  N2 -- "save a checkpoint" --> N5
+  N3 --> N6
+  N4 --> N8
+  N5 --> N8
+  N6 --> N7
+  N7 -- "yes" --> N9
+  N7 -- "no" --> N8
+  N8 --> N10
+  N9 --> N8
+  N10 --> N11
+  classDef gate fill:#1d1d1f,color:#fff,stroke:#1d1d1f
+  classDef agent fill:#fff3d6,stroke:#f0c46b,color:#7a4b00
+  classDef done fill:#ddf3e4,stroke:#1a7f37,color:#1a7f37
+```
+
+**Sequence.** _To draw, if the task crosses the app boundary._
+
+**Notes.** Only keeping two folders the same needs the comparison step.
+
+## Screens
+
+### DLG-SETUP-01 Add a task: what do you want to do? { #dlg-setup-01 }
+
+**Kind:** dialog · **Use cases:** [UC-SETUP-01](#uc-setup-01), [UC-SETUP-02](#uc-setup-02), [UC-SETUP-03](#uc-setup-03) · **Status:** draft
+
+**Purpose.** The only question whose answer changes what happens to files.
+
+<div class="mock" style="--w:754;--h:568" markdown="1">
+
+**Mockup.**
+
+```mockitdown
+import WinUI
+import "backsync/shell"
+@Screen(title: "Add a task", id: "DLG-SETUP-01", device: .desktop, chrome: "windows", window: "dialog")
+
+struct Choice: View {
+  var icon: String
+  var title: String
+  var text: String
+  var on: Bool = false
+  var body: some View {
+    HStack(alignment: .top, spacing: 14) {
+      Image(systemName: icon).font(.title2)
+      VStack(alignment: .leading, spacing: 4) { Text(title).font(.headline); Text(text).foregroundStyle(.secondary) }
+      Spacer()
+      RadioButton("", checked: on)
+    }
+    .padding(16).frame(width: 672, alignment: .leading).background(.cardBg).border(on ? "#005fb8" : "#d6d6d6").cornerRadius(6)
+  }
+}
+
+Wizard(step: "Step 1 of 4", title: "What do you want to do?", back: false) {
+  Choice(icon: "arrow.triangle.2.circlepath", title: "Keep two folders the same", text: "Work in either folder. Changes and deletions are repeated in the other.").id("E1")
+  Choice(icon: "arrow.right", title: "Keep a backup up to date", text: "A copy that always looks like the original. Files you delete are deleted from the copy too, and can be brought back for 30 days.", on: true).id("E2")
+  Choice(icon: "camera", title: "Save a checkpoint", text: "A copy of today's files that never changes. Use it to get old versions back later.").id("E3")
+  HyperlinkButton("Help me choose").id("E4")
+}
+```
+
+</div>
+
+**States.**
+
+- state initial: nothing chosen → Next is off
+
+**Elements.**
+
+| Element | Content source | Behaviour |
+|---|---|---|
+| Keep two folders the same | — | "Work in either folder. Changes and deletions are repeated in the other." |
+| Keep a backup up to date | — | "A copy that always looks like the original. Files you delete are deleted from the copy too, and can be brought back for 30 days." |
+| Save a checkpoint | — | "A copy of today's files that never changes. Use it to get old versions back later." |
+| Help me choose | — | three short questions that end at one of the choices |
+
+**Entry and exit.**
+
+- entry: "Add a task" on SCR-HOME-01
+- Next opens DLG-SETUP-02
+
+### DLG-SETUP-02 Add a task: which folders? { #dlg-setup-02 }
+
+**Kind:** dialog · **Use cases:** [UC-SETUP-01](#uc-setup-01), [UC-SETUP-02](#uc-setup-02), [UC-SETUP-03](#uc-setup-03) · **Status:** draft
+
+**Purpose.** Paths are shown only as a hint under the friendly name.
+
+<div class="mock" style="--w:754;--h:570" markdown="1">
+
+**Mockup.**
+
+```mockitdown
+import WinUI
+import "backsync/shell"
+@Screen(title: "Add a task", id: "DLG-SETUP-02", device: .desktop, chrome: "windows", window: "dialog")
+
+struct Pick: View {
+  var icon: String
+  var name: String
+  var hint: String
+  var body: some View {
+    HStack(spacing: 12) {
+      Image(systemName: icon)
+      VStack(alignment: .leading, spacing: 2) { Text(name).bold(); Text(hint).font(.caption).foregroundStyle(.secondary) }
+      Spacer()
+      Button("Choose…")
+    }
+    .padding(12).frame(width: 672).background(.cardBg).border(.separator).cornerRadius(6)
+  }
+}
+
+Wizard(step: "Step 2 of 4 · Keep a backup up to date", title: "Which folders?") {
+  Text("The folder to protect").bold()
+  Pick(icon: "windows.network", name: "NAS · Family photos", hint: "Only on the NAS, not on this laptop").id("E1")
+  Text("Where the backup goes").bold()
+  Pick(icon: "local.disk", name: "Home drive · Backups · Family photos", hint: "USB drive, now connected as E:").id("E2")
+  HStack {
+    Button("Add another drive", icon: "plus").id("E3")
+    Spacer()
+    Text("Needs 212 GB · 1.4 TB free").foregroundStyle(.secondary).id("E4")
+  }
+  TextBox("Name", text: "Family photos").frame(width: 672).id("E5")
+}
+```
+
+</div>
+
+**States.**
+
+- state does not fit: → "Home drive has 90 GB free and 212 GB are needed"; Next is off
+- state impossible: one folder is inside the other, or the same place is used by another task as a destination → the reason; Next is off
+- state large files: the place cannot hold files of 4 GB or more → names the largest file; Next is off
+- state online-only files: OneDrive keeps files online only → "38 files are not on this laptop and cannot be backed up", with how to change that
+
+**Elements.**
+
+| Element | Content source | Behaviour |
+|---|---|---|
+| From | — | "The folder to protect", or "First folder" when two folders are kept the same; "Choose…" offers This laptop, NAS and connected drives by name |
+| To | — | "Where the backup goes", or "Second folder"; for a drive, a folder with the task's name is suggested |
+| Add another drive | — | only for a backup; adds one more place |
+| Room needed | sizes of the folder and the place | "Needs 212 GB · 1.4 TB free" |
+| Name | the folder's name | how the task is called on Home |
+
+**Entry and exit.**
+
+- entry: Next on DLG-SETUP-01
+- a drive that is not known yet opens DLG-PLACE-01 first
+
+### DLG-SETUP-03 Add a task: when? { #dlg-setup-03 }
+
+**Kind:** dialog · **Use cases:** [UC-SETUP-01](#uc-setup-01), [UC-SETUP-02](#uc-setup-02), [UC-SETUP-03](#uc-setup-03) · **Status:** draft
+
+**Purpose.** The suggested answers suit most people; Next can be clicked at once.
+
+<div class="mock" style="--w:754;--h:510" markdown="1">
+
+**Mockup.**
+
+```mockitdown
+import WinUI
+import "backsync/shell"
+@Screen(title: "Add a task", id: "DLG-SETUP-03", device: .desktop, chrome: "windows", window: "dialog")
+
+Wizard(step: "Step 3 of 4 · Keep a backup up to date", title: "When should it run?") {
+  VStack(alignment: .leading, spacing: 8) {
+    RadioButton("Automatically, whenever the places are connected", checked: true)
+    RadioButton("Only when I ask")
+  }
+  .id("E1")
+  Divider()
+  Text("Remind me when a drive has not been updated for").bold()
+  VStack(alignment: .leading, spacing: 10) {
+    HStack(spacing: 12) { Image(systemName: "local.disk"); Text("Home drive").frame(width: 140, alignment: .leading); ComboBox(items: ["7 days"], selection: "7 days").frame(width: 120); CheckBox("This drive is kept somewhere else") }
+    HStack(spacing: 12) { Image(systemName: "local.disk"); Text("Off-site drive").frame(width: 140, alignment: .leading); ComboBox(items: ["45 days"], selection: "45 days").frame(width: 120); CheckBox("This drive is kept somewhere else", checked: true) }
+  }
+  .id("E3")
+  Divider()
+  HStack(spacing: 12) {
+    Text("Keep removed and replaced files for").bold()
+    ComboBox(items: ["30 days"], selection: "30 days").frame(width: 120)
+  }
+  .id("E4")
+}
+```
+
+</div>
+
+**States.**
+
+- state checkpoint: → E1, E3 and E4 are replaced by E2
+
+**Elements.**
+
+| Element | Content source | Behaviour |
+|---|---|---|
+| Automatically or Only when I ask | — | "Automatically" copies changes whenever the places are connected |
+| Repeat | — | only for a checkpoint: "Only when I ask", "Every week", "Every month", "Every 3 months" |
+| Remind me | — | per drive: 7, 14, 30, 45 or 90 days without an update; 7 to start with, 45 when "This drive is kept somewhere else" is ticked |
+| Keep removed files for | — | 7, 30 or 90 days, or "Do not keep them", which shows a warning; 30 to start with; not for a checkpoint |
+
+**Entry and exit.**
+
+- entry: Next on DLG-SETUP-02, or on DLG-SETUP-04
+- Next opens DLG-SETUP-05
+
+### DLG-SETUP-04 Add a task: both folders contain files { #dlg-setup-04 }
+
+**Kind:** dialog · **Use cases:** [UC-SETUP-01](#uc-setup-01) · **Status:** draft
+
+**Purpose.** The most careful moment in the app. After this comparison BackSync knows what both folders agree on.
+
+<div class="mock" style="--w:754;--h:666" markdown="1">
+
+**Mockup.**
+
+```mockitdown
+import WinUI
+import "backsync/shell"
+@Screen(title: "Add a task", id: "DLG-SETUP-04", device: .desktop, chrome: "windows", window: "dialog")
+
+struct Count: View {
+  var number: String
+  var text: String
+  var act: String
+  var body: some View {
+    HStack(spacing: 12) { Text(number).bold().frame(width: 70, alignment: .trailing); Text(text).frame(width: 260, alignment: .leading); Text(act).foregroundStyle(.secondary); Spacer(); HyperlinkButton("Show") }
+      .frame(width: 672)
+  }
+}
+
+Wizard(step: "Step 3 of 4 · Keep two folders the same", title: "Both folders already contain files") {
+  VStack(alignment: .leading, spacing: 2) {
+    Count(number: "17,902", text: "already the same", act: "nothing to do")
+    Count(number: "214", text: "only on Laptop · Documents", act: "will be copied to the NAS")
+    Count(number: "96", text: "only on NAS · Documents", act: "will be copied to the laptop")
+    Count(number: "28", text: "different", act: "choose below")
+  }
+  .id("E1")
+  ComboBox("What should happen to the 28 files that differ?", items: ["Let me decide one by one"], selection: "Let me decide one by one").frame(width: 672).id("E2")
+  Table(columns: ["File", "Laptop", "NAS"], rows: [["Budget.xlsx", "12 Dec 2026, 09:14", "3 Nov 2026, 20:02"], ["Letters\\Insurance.docx", "8 Jan 2025, 17:30", "19 May 2025, 11:45"], ["Recipes.docx", "2 Feb 2024, 08:10", "2 Feb 2024, 19:26"]]).frame(width: 672).id("E4")
+  InfoBar("Nothing is deleted", message: "Versions that are not kept can be brought back for 30 days.", severity: .informational, isClosable: false).frame(width: 672).id("E3")
+}
+```
+
+</div>
+
+**States.**
+
+- state comparing: → "Comparing 18,240 files…" with progress and Stop
+- state nothing differs: → E2 and E4 are hidden
+- state one by one: → "Next" is on; the files become questions on Home and are left alone until answered
+
+**Elements.**
+
+| Element | Content source | Behaviour |
+|---|---|---|
+| Result | the comparison | four lines: already the same, only on the first, only on the second, different; each line opens its list of files |
+| What to do with files that differ | — | "Keep the newer one", "Keep the one on Laptop", "Keep the one on NAS", "Keep both", "Let me decide one by one" |
+| Promise | — | "Nothing is deleted. Versions that are not kept can be brought back for 30 days." |
+| Files that differ | the comparison | name and both dates; a double click opens a version |
+
+**Entry and exit.**
+
+- entry: after DLG-SETUP-02, when both folders contain files
+- "Keep the newer one" shows the hint "Uses the dates shown; check a few first"
+
+### DLG-SETUP-05 Add a task: summary { #dlg-setup-05 }
+
+**Kind:** dialog · **Use cases:** [UC-SETUP-01](#uc-setup-01), [UC-SETUP-02](#uc-setup-02), [UC-SETUP-03](#uc-setup-03) · **Status:** draft
+
+**Purpose.** If the summary sounds wrong, Back leads to the answer that caused it.
+
+<div class="mock" style="--w:754;--h:466" markdown="1">
+
+**Mockup.**
+
+```mockitdown
+import WinUI
+import "backsync/shell"
+@Screen(title: "Add a task", id: "DLG-SETUP-05", device: .desktop, chrome: "windows", window: "dialog")
+
+Wizard(step: "Step 4 of 4 · Keep a backup up to date", title: "Is this what you want?", next: "Start") {
+  VStack(alignment: .leading, spacing: 8) {
+    Text("What BackSync will do").bold()
+    Text("Whenever something changes in Family photos on the NAS, BackSync copies it to Home drive and Off-site drive. A drive that is not connected is brought up to date the next time you plug it in.").frame(width: 640, alignment: .leading)
+  }
+  .id("E1")
+  VStack(alignment: .leading, spacing: 8) {
+    Text("Files you delete").bold()
+    Text("They are removed from the backup too. You can bring them back for 30 days.").frame(width: 640, alignment: .leading)
+  }
+  .id("E2")
+  VStack(alignment: .leading, spacing: 8) {
+    Text("What BackSync will never do").bold()
+    Text("BackSync will never change or delete anything in Family photos on the NAS.").frame(width: 640, alignment: .leading)
+  }
+  .id("E3")
+  Text("First run: 41,870 files, 212 GB for each drive.").foregroundStyle(.secondary).id("E4")
+}
+```
+
+</div>
+
+**States.**
+
+- state checkpoint without sharing: → "Each checkpoint on this drive needs the full 212 GB"
+
+**Elements.**
+
+| Element | Content source | Behaviour |
+|---|---|---|
+| What BackSync will do | the answers given | two to four full sentences with the friendly names |
+| What happens to deleted files | the purpose | one sentence |
+| What BackSync will never do | the purpose | one sentence that starts with "BackSync will never" |
+| The first run | the comparison or the size | number of files, size, and the time as an estimate once copying has begun |
+
+**Entry and exit.**
+
+- entry: Next on DLG-SETUP-03
+- "Start" creates the task and starts it when it is automatic; the dialog closes and the task appears on SCR-HOME-01

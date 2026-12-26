@@ -2,7 +2,7 @@
 
 Read this first. Then load only what the task needs; never read `docs/` for facts (it is generated).
 
-**What it governs.** TODO: one paragraph — what this specification governs. Version: `spec/VERSION`.
+**What it governs.** The BackSync app for Windows 11: how it recognises places and drives, finds changes, syncs, backs up, saves checkpoints, restores, and reports. Version: `specification/VERSION`.
 
 **Where things are**
 

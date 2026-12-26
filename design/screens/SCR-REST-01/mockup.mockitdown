@@ -1,0 +1,26 @@
+import WinUI
+import "backsync/shell"
+@Screen(title: "BackSync", id: "SCR-REST-01", device: .desktop, chrome: "windows")
+
+Shell(page: "Files") {
+  Text("Get files back").font(.title2).bold()
+  Tabs(["From a checkpoint", "Recently removed"], selection: "From a checkpoint").id("E6")
+  HStack(spacing: 16) {
+    ComboBox("Folder", items: ["Family photos"], selection: "Family photos").frame(width: 280).id("E1")
+    ComboBox("As it was on", items: ["1 December 2026, 20:15"], selection: "1 December 2026, 20:15").frame(width: 300).id("E2")
+  }
+  HStack(spacing: 10) {
+    Segmented(["Deleted (6)", "Changed (3)", "All files"], selection: "Deleted (6)").frame(width: 330)
+    Spacer()
+    AutoSuggestBox("Search by name").frame(width: 190)
+  }
+  .frame(width: 742).id("E3")
+  Table(columns: ["", "File", "What happened", "Then", "Now"], rows: [["☑", "2026\\Lake\\IMG_2207.jpg", "Deleted", "14 Aug 2026 · 4.1 MB", "—"], ["☑", "2026\\Lake\\IMG_2208.jpg", "Deleted", "14 Aug 2026 · 3.9 MB", "—"], ["☐", "2026\\Lake\\IMG_2212.jpg", "Deleted", "14 Aug 2026 · 4.4 MB", "—"], ["☐", "Lists\\Prints to order.docx", "Deleted", "2 Nov 2026 · 28 KB", "—"]]).frame(width: 742).id("E4")
+  HStack(spacing: 8) {
+    Button("Open the old version")
+    Spacer()
+    Button("Put them in another folder…")
+    Button("Put back 2 files").buttonStyle(.accent)
+  }
+  .frame(width: 742).id("E5")
+}

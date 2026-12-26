@@ -1,0 +1,298 @@
+# Drives and places
+
+## Use cases
+
+### UC-PLACE-01 Connect a drive { #uc-place-01 }
+
+| Screens | Flow |
+|---|---|
+| [SCR-HOME-02](home.md#scr-home-02), [SCR-HOME-01](home.md#scr-home-01), [DLG-PLACE-01](#dlg-place-01), [SCR-PLACE-01](#scr-place-01) | [FL-PLACE-01](#fl-place-01) |
+
+**Serves.** [F-PLC-2](../definition/features/places.md#f-plc-2-recognise-external-drives-whatever-their-letter), [F-PLC-3](../definition/features/places.md#f-plc-3-notice-when-a-drive-or-the-nas-comes-and-goes), [F-BAK-2](../definition/features/backup.md#f-bak-2-back-up-to-more-than-one-drive) · **Satisfies.** F-PLC-2.AC1, F-PLC-3.AC1, F-BAK-2.AC1, F-BAK-2.AC2
+
+The drive letter plays no part.
+
+**Goal.** A drive that was away is brought up to date by plugging it in.
+
+**Preconditions.**
+
+1. The drive was set up before.
+
+**Trigger.** The user plugs the drive in.
+
+**Main success scenario.**
+
+1. BackSync recognises the drive and starts its automatic tasks.
+2. SCR-HOME-02 shows that work is going on.
+3. A notification says that the drive is up to date.
+
+**Alternatives and exceptions.**
+
+- **1a** the drive is locked with BitLocker → BackSync asks for it to be unlocked in Windows and starts by itself afterwards
+- **1b** the drive resembles a known one but is not certain → DLG-PLACE-01 asks what it is
+- **1c** the drive has never been seen → nothing happens; it can be added on SCR-PLACE-01
+
+**Outcome.** The drive's date is today's.
+
+### UC-PLACE-02 Unplug a drive safely { #uc-place-02 }
+
+| Screens | Flow |
+|---|---|
+| [SCR-HOME-02](home.md#scr-home-02), [SCR-PLACE-01](#scr-place-01) | — |
+
+**Serves.** [F-PLC-3](../definition/features/places.md#f-plc-3-notice-when-a-drive-or-the-nas-comes-and-goes) · **Satisfies.** F-PLC-3.AC4
+
+Windows' own "Safely remove" works as well: BackSync lets go of the drive when Windows asks.
+
+**Goal.** The drive is taken away without harm.
+
+**Preconditions.**
+
+1. The drive is connected.
+
+**Trigger.** The user chooses "Unplug Home drive" from the icon's menu or on SCR-PLACE-01.
+
+**Main success scenario.**
+
+1. BackSync finishes the file it is copying and stops work on that drive.
+2. BackSync asks Windows to release the drive.
+3. A notification says "You can unplug Home drive now".
+
+**Alternatives and exceptions.**
+
+- **2a** another program is using the drive → BackSync says that a program still has files open on it and offers to try again
+- **1a** the user pulls the drive out without asking → the unfinished file is discarded and work resumes next time
+
+**Outcome.** The drive is away; the remaining work is remembered.
+
+### UC-PLACE-03 Come home and catch up { #uc-place-03 }
+
+| Screens | Flow |
+|---|---|
+| [SCR-HOME-02](home.md#scr-home-02), [SCR-HOME-01](home.md#scr-home-01), [DLG-SAFE-01](safety.md#dlg-safe-01) | [FL-PLACE-02](#fl-place-02) |
+
+**Serves.** [F-RUN-3](../definition/features/running.md#f-run-3-catch-up-after-being-away), [F-MIR-1](../definition/features/mirror.md#f-mir-1-keep-two-folders-the-same) · **Satisfies.** F-RUN-3.AC1, F-RUN-3.AC2, F-RUN-3.AC3, F-RUN-3.AC4
+
+The user does nothing but come home.
+
+**Goal.** After a trip, laptop, NAS and drives agree again.
+
+**Preconditions.**
+
+1. Files were changed while the NAS and the drive were away.
+
+**Trigger.** The laptop joins the home network, or the drive is connected.
+
+**Main success scenario.**
+
+1. BackSync finds the NAS and says "Catching up".
+2. Folders that are kept the same are compared and brought in step, in both directions.
+3. Backups that depend on them run next.
+4. SCR-HOME-01 shows each task as up to date.
+
+**Alternatives and exceptions.**
+
+- **2a** a file was changed both on the trip and at home → DLG-SAFE-01 asks; everything else goes on
+- **3a** the drive is not connected → its backups wait
+
+**Outcome.** Everything that can be reached agrees; what is still away is named.
+
+## Flows
+
+### FL-PLACE-01 Is this a drive I know? { #fl-place-01 }
+
+Use case [UC-PLACE-01](#uc-place-01) · screens [SCR-HOME-02](home.md#scr-home-02), [SCR-HOME-01](home.md#scr-home-01), [DLG-PLACE-01](#dlg-place-01), [SCR-PLACE-01](#scr-place-01)
+
+**Flow chart.**
+
+```mermaid
+flowchart TD
+  N1(["A drive is connected"])
+  N2{"Does it carry a BackSync marker?"}
+  N3{"Does the partition serial number match?"}
+  N4{"Is a second drive with the same marker connected?"}
+  N5{"Do partition and hardware serial numbers match a known drive?"}
+  N6["Write the marker again"]
+  N7["Ask: the same drive, a copy, or something new?"]
+  N8(["Leave it alone"]):::done
+  N9(["Start its tasks"]):::done
+  N10{"What does the user say?"}
+  N1 --> N2
+  N2 -- "yes" --> N3
+  N2 -- "no" --> N5
+  N3 -- "yes" --> N4
+  N3 -- "no" --> N7
+  N4 -- "no" --> N9
+  N4 -- "yes" --> N7
+  N5 -- "yes" --> N6
+  N5 -- "no" --> N8
+  N6 --> N9
+  N7 --> N10
+  N10 -- "the same drive" --> N9
+  N10 -- "leave it alone" --> N8
+  classDef gate fill:#1d1d1f,color:#fff,stroke:#1d1d1f
+  classDef agent fill:#fff3d6,stroke:#f0c46b,color:#7a4b00
+  classDef done fill:#ddf3e4,stroke:#1a7f37,color:#1a7f37
+```
+
+**Sequence.** _To draw, if the task crosses the app boundary._
+
+**Notes.** The drive letter and the partition name appear nowhere in this chart.
+
+### FL-PLACE-02 Coming home { #fl-place-02 }
+
+Use case [UC-PLACE-03](#uc-place-03) · screens [SCR-HOME-02](home.md#scr-home-02), [SCR-HOME-01](home.md#scr-home-01), [DLG-SAFE-01](safety.md#dlg-safe-01)
+
+**Flow chart.**
+
+```mermaid
+flowchart TD
+  N1(["The NAS can be reached again"])
+  N2["Compare laptop and NAS with the last agreed state"]
+  N3{"Was a file changed on both sides?"}
+  N4["Set that file aside for a question"]
+  N5["Exchange all other changes"]
+  N6{"Is a backup drive connected?"}
+  N7["Update its backups"]
+  N8(["Backups wait for the drive"]):::done
+  N9(["Everything is up to date"]):::done
+  N1 --> N2
+  N2 --> N3
+  N3 -- "yes" --> N4
+  N3 -- "no" --> N5
+  N4 --> N5
+  N5 --> N6
+  N6 -- "yes" --> N7
+  N6 -- "no" --> N8
+  N7 --> N9
+  classDef gate fill:#1d1d1f,color:#fff,stroke:#1d1d1f
+  classDef agent fill:#fff3d6,stroke:#f0c46b,color:#7a4b00
+  classDef done fill:#ddf3e4,stroke:#1a7f37,color:#1a7f37
+```
+
+**Sequence.** _To draw, if the task crosses the app boundary._
+
+**Notes.** Folders that are kept the same go first, so that the backup gets the final files.
+
+## Screens
+
+### SCR-PLACE-01 Drives and places { #scr-place-01 }
+
+**Kind:** screen · **Use cases:** [UC-PLACE-01](#uc-place-01), [UC-PLACE-02](#uc-place-02), [UC-HIST-01](history.md#uc-hist-01) · **Status:** draft
+
+**Purpose.** The partition name and serial number help a person match the card to the label on the drive.
+
+<div class="mock" style="--w:1034;--h:636" markdown="1">
+
+**Mockup.**
+
+```mockitdown
+import WinUI
+import "backsync/shell"
+@Screen(title: "BackSync", id: "SCR-PLACE-01", device: .desktop, chrome: "windows")
+
+Shell(page: "Drives") {
+  HStack { Text("Drives and places").font(.title2).bold(); Spacer(); Button("Add a drive", icon: "plus").id("E5") }.frame(width: 742)
+  Panel {
+    HStack(spacing: 10) { Image(systemName: "local.disk"); Text("Home drive").font(.headline); Spacer(); Status(kind: "ok", text: "Connected · up to date today, 18:31") }
+    Text("Partition \"BACKUP_A\" · serial number 5A2C-91F4 · 1.4 TB free of 2 TB").foregroundStyle(.secondary)
+    Text("Used by: Family photos, Documents, Family photos monthly")
+    HStack(spacing: 8) { Button("Unplug").id("E3"); Button("Check this drive").id("E4"); Text("Last checked 2 October").foregroundStyle(.secondary) }
+  }
+  .id("E1")
+  Panel {
+    HStack(spacing: 10) { Image(systemName: "local.disk"); Text("Off-site drive").font(.headline); Spacer(); Status(kind: "warn", text: "Away since 3 November · late") }
+    Text("Partition \"BACKUP_B\" · serial number 18D0-77AE · kept somewhere else").foregroundStyle(.secondary)
+    Text("Used by: Family photos, Documents")
+  }
+  Panel {
+    HStack(spacing: 10) { Image(systemName: "windows.network"); Text("NAS").font(.headline); Spacer(); Status(kind: "ok", text: "Connected") }
+    Text("Used by: Documents, Family photos").foregroundStyle(.secondary)
+  }
+  .id("E2")
+}
+```
+
+</div>
+
+**States.**
+
+- state away: → grey, "Away since 3 November"
+- state locked: BitLocker → "Locked. Unlock it in Windows and BackSync carries on"
+- state sign-in needed: the NAS refuses the sign-in → "The NAS did not accept the user name or password", with a button that opens the Windows sign-in
+- state NAS refused by Windows: unsigned connections → explains that this NAS uses an older kind of connection that Windows blocks, with a link to the help page
+
+**Elements.**
+
+| Element | Content source | Behaviour |
+|---|---|---|
+| Drive card | one per known drive | friendly name, partition name, serial number, size and free room, connected or away since when, and the tasks that use it |
+| NAS card | one per network place | friendly name, connected or away, and the tasks that use it |
+| Unplug | — | finishes the current file and releases the drive |
+| Check this drive | — | reads every backed-up file and compares it; can be stopped and continued |
+| Add a drive | connected drives that are not known | opens DLG-PLACE-01 |
+
+**Entry and exit.**
+
+- entry: "Drives and places"
+- "Forget this drive…" says which tasks stop and that the files on the drive stay
+
+### DLG-PLACE-01 What is this drive? { #dlg-place-01 }
+
+**Kind:** dialog · **Use cases:** [UC-SETUP-02](setup.md#uc-setup-02), [UC-PLACE-01](#uc-place-01) · **Status:** draft
+
+**Purpose.** Asked once for each new drive, and again only when something does not add up.
+
+<div class="mock" style="--w:682;--h:636" markdown="1">
+
+**Mockup.**
+
+```mockitdown
+import WinUI
+import "backsync/shell"
+@Screen(title: "What is this drive?", id: "DLG-PLACE-01", device: .desktop, chrome: "windows", window: "dialog")
+
+VStack(alignment: .leading, spacing: 14) {
+  Text("Is this Home drive?").font(.title2).bold()
+  Text("It carries Home drive's mark, but its serial number is different. This happens after a drive was copied or formatted.").frame(width: 600, alignment: .leading)
+  Panel(width: 600) {
+    LabeledContent("Partition name", value: "BACKUP_A")
+    LabeledContent("Serial number", value: "77B1-0C3E (Home drive had 5A2C-91F4)")
+    LabeledContent("Size and format", value: "4 TB, NTFS")
+    LabeledContent("Letter today", value: "F:")
+  }
+  .id("E1")
+  VStack(alignment: .leading, spacing: 8) {
+    RadioButton("It is Home drive after a repair or a copy")
+    RadioButton("It is a new drive that replaces Home drive")
+    RadioButton("Something else, leave it alone", checked: true)
+  }
+  .id("E4")
+  TextBox("Name in BackSync", text: "Home drive").frame(width: 600).id("E2")
+  CheckBox("This drive is kept somewhere else").id("E3")
+  HStack { Spacer(); Button("Cancel"); Button("Continue").buttonStyle(.accent) }
+}
+.padding(24).frame(width: 648)
+```
+
+</div>
+
+**States.**
+
+- state new drive: → E2 and E3 are shown, E4 is hidden
+- state unsure: the drive resembles a known one → E4 is shown and says what matches and what does not; nothing is copied until it is answered
+- state two alike: two connected drives carry the same marker → asks for one to be unplugged
+
+**Elements.**
+
+| Element | Content source | Behaviour |
+|---|---|---|
+| What Windows says | the drive | partition name, serial number, size, format and present letter |
+| Name | the partition name | the name used in BackSync |
+| This drive is kept somewhere else | — | sets a longer reminder time |
+| Question | why BackSync is unsure | "Home drive after a repair or a copy", "A new drive that replaces Home drive", "Something else, leave it alone" |
+
+**Entry and exit.**
+
+- entry: choosing an unknown drive during setup, "Add a drive" on SCR-PLACE-01, or an unsure match
+- "Something else, leave it alone" is the default for S2

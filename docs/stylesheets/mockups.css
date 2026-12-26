@@ -1,0 +1,2 @@
+/* Each screen states its own size; the frame shrinks to fit the page. */
+.mock .mkd-frame { --mkd-w: var(--w) !important; --mkd-h: var(--h) !important; }

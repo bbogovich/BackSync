@@ -1,0 +1,31 @@
+import WinUI
+import "backsync/shell"
+@Screen(title: "Add a task", id: "DLG-SETUP-02", device: .desktop, chrome: "windows", window: "dialog")
+
+struct Pick: View {
+  var icon: String
+  var name: String
+  var hint: String
+  var body: some View {
+    HStack(spacing: 12) {
+      Image(systemName: icon)
+      VStack(alignment: .leading, spacing: 2) { Text(name).bold(); Text(hint).font(.caption).foregroundStyle(.secondary) }
+      Spacer()
+      Button("Choose…")
+    }
+    .padding(12).frame(width: 672).background(.cardBg).border(.separator).cornerRadius(6)
+  }
+}
+
+Wizard(step: "Step 2 of 4 · Keep a backup up to date", title: "Which folders?") {
+  Text("The folder to protect").bold()
+  Pick(icon: "windows.network", name: "NAS · Family photos", hint: "Only on the NAS, not on this laptop").id("E1")
+  Text("Where the backup goes").bold()
+  Pick(icon: "local.disk", name: "Home drive · Backups · Family photos", hint: "USB drive, now connected as E:").id("E2")
+  HStack {
+    Button("Add another drive", icon: "plus").id("E3")
+    Spacer()
+    Text("Needs 212 GB · 1.4 TB free").foregroundStyle(.secondary).id("E4")
+  }
+  TextBox("Name", text: "Family photos").frame(width: 672).id("E5")
+}

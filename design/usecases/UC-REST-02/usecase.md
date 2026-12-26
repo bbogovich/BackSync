@@ -1,0 +1,26 @@
+---
+id: UC-REST-02
+title: Bring back a recently removed file
+status: active
+version: 0.1.0
+rev: 0
+maturity: draft
+area: REST
+order: 180
+persona: all
+serves: [F-SAF-3]
+realizes: [F-SAF-3.UC-1]
+satisfies: [F-SAF-3.AC1, F-SAF-3.AC3]
+screens: [SCR-REST-01]
+hash: 81b0a6bba008
+pins: [definition@0.2.0]
+---
+
+G1: A deletion that was already copied is undone.
+P1: It happened less than 30 days ago.
+T1: The user opens "Get files back" and chooses "Recently removed".
+S1: SCR-REST-01 lists files BackSync replaced or removed, newest first.
+S2: The user searches by name and ticks the file.
+S3: The user clicks "Put back 1 file".
+X1: S1 — the file was kept on a drive that is away → the row names the drive to connect
+O1: The file is in its old folder and is copied to the other side as a new file.

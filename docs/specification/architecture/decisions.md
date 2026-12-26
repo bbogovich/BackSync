@@ -1,0 +1,155 @@
+---
+title: "Technical decisions"
+spec_version: 0.2.0
+status: draft
+updated: 2026-12-25
+page_id: ARCH.3
+---
+
+# Technical decisions
+
+#### ADR-1 — WPF on .NET 10
+
+**Context.** The request asks for a .NET app for Windows that lives beside the clock.
+
+**Decision.** WPF, with the Fluent theme that .NET includes. Support dates are from the [.NET support policy](https://dotnet.microsoft.com/platform/support/policy/dotnet-core) (checked 2026-12-25).
+
+**Consequences.** No package is needed for the interface.
+
+| | Statement |
+|---|---|
+| D1 | The app is a WPF application on .NET 10 (LTS), with the engine in a class library |
+| O1 | rejected: WinUI 3 — it has no notification-area icon of its own and needs the Windows App SDK as a further dependency |
+| O2 | rejected: .NET 11 — its support ends on the same day as that of .NET 10, 14 November 2028, so it offers no longer life |
+| O3 | rejected: a web interface in a desktop shell — another runtime for an app that must stay small in the background |
+| C1 | Windows Forms' NotifyIcon, part of the same SDK, provides the icon and its notifications |
+| C2 | The engine and its tests also build and run on macOS and Linux |
+
+---
+
+#### ADR-2 — An own engine instead of wrapping Robocopy
+
+**Context.** The request describes the app as an rsync wrapper for a system without rsync.
+
+**Decision.** The copying itself is the small part. Two-way decisions, setting aside, plain reasons and restart need control of each file.
+
+**Consequences.** Safety rests on the planner's tests and on the single file mover, `A-COPY-1`.
+
+| | Statement |
+|---|---|
+| D1 | BackSync copies files with its own engine |
+| O1 | rejected: calling Robocopy — it is one-way, cannot say why a file was skipped in a form the app can rely on, and removes files without setting them aside |
+| O2 | rejected: bundling rsync — it needs a Unix layer on Windows, and is GPL |
+| O3 | rejected: building on FreeFileSync — its licence terms and separate process do not fit, and its two-way database is not accessible *(licence not verified)* |
+| C1 | The engine must be tested thoroughly, because it deletes files |
+
+---
+
+#### ADR-3 — Remember the last agreed state
+
+**Context.** Three devices with three clocks change the same folders.
+
+**Decision.** The approach of Unison and other two-way tools: state-based comparison with an archive of the last sync.
+
+**Consequences.** The baseline is precious and is updated file by file.
+
+| | Statement |
+|---|---|
+| D1 | Two-way decisions compare each side with a stored baseline for that side |
+| O1 | rejected: newest file wins — clocks differ, and it cannot tell a new file from a deleted one |
+| O2 | rejected: keeping the baseline on the drive — it would be lost or outdated when a drive is used elsewhere, and a copy on each side can disagree |
+| C1 | Losing the local store means a new first match, which never deletes |
+
+---
+
+#### ADR-4 — Recognise a drive by marker and serial numbers
+
+**Context.** The request asks for partition name and serial number.
+
+**Decision.** Both are recorded and shown. The marker is added because it is the only identifier BackSync controls.
+
+**Consequences.** The behaviour of the actual USB cases must be tested early.
+
+| | Statement |
+|---|---|
+| D1 | A drive is recognised by a marker file together with the partition serial number; the hardware serial number supports the decision |
+| O1 | rejected: partition name and serial number alone — the name is for people, and both survive a sector copy |
+| O2 | rejected: hardware serial number alone — some USB cases may report none, or not a unique one |
+| O3 | rejected: the Windows volume GUID alone — it is assigned by Windows, changes on formatting, and a volume can have several |
+| C1 | A hidden folder is written to the root of every drive that is set up |
+| C2 | A doubtful case becomes a question |
+
+---
+
+#### ADR-5 — Checkpoints as ordinary folders with hard links
+
+**Context.** The user must be able to rely on the files even when the app is gone.
+
+**Decision.** The method of `rsync --link-dest`. The link limit is from [CreateHardLink](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createhardlinkw) (checked 2026-12-25).
+
+**Consequences.** A damaged stored file is damaged in every checkpoint that shares it; checking a drive finds this.
+
+| | Statement |
+|---|---|
+| D1 | A checkpoint is a dated folder of real files; on NTFS, unchanged files are hard links to the previous checkpoint |
+| O1 | rejected: an archive or block store — smaller, but unreadable without BackSync |
+| O2 | rejected: only the changed files — no checkpoint would be complete by itself |
+| O3 | rejected: Windows shadow copies — tied to one disk and need administrator rights |
+| C1 | Formats without hard links need full copies, which setup announces |
+| C2 | Editing a file in one checkpoint would change it in others, so files are marked read-only |
+| C3 | Windows allows 1023 further links to a file; the engine makes a fresh copy before that |
+
+---
+
+#### ADR-6 — SQLite for the local store
+
+**Context.** Dependencies are avoided unless the alternative is prohibitively expensive.
+
+**Evaluation.** *Complexity:* crash-safe storage is genuinely hard. *Stability:* maintained by Microsoft as part of .NET; SQLite itself is among the most widely used libraries. *Own dependencies:* SQLitePCLRaw and the SQLite library. *Use:* a small part. *Licence:* MIT for the package, public domain for SQLite; to be confirmed for SQLitePCLRaw when the package is added.
+
+| | Statement |
+|---|---|
+| D1 | The local store is a SQLite database, used through Microsoft.Data.Sqlite, the only third-party runtime dependency |
+| O1 | rejected: JSON files — a baseline may hold hundreds of thousands of entries and must survive a power cut after every file |
+| O2 | rejected: an own file format — transactions and recovery are hard to get right |
+| C1 | The version is pinned in the project |
+
+---
+
+#### ADR-7 — A per-user app, not a Windows service
+
+**Context.** One laptop, one user.
+
+**Decision.** The simplest form that can reach the NAS with the user's own sign-in.
+
+**Consequences.** Windows may warn about an unknown publisher at installation.
+
+| | Statement |
+|---|---|
+| D1 | BackSync runs in the user's session, starts at sign-in and is installed for that user without administrator rights |
+| O1 | rejected: a Windows service — it does not see the user's network sign-ins and mapped drives, and needs an administrator to install |
+| O2 | rejected for the prototype: a signed MSIX package — it needs a certificate; to be reconsidered for a production version |
+| C1 | Nothing is copied while nobody is signed in |
+
+---
+
+#### ADR-8 — Hold large changes
+
+**Context.** A faithful copy also copies disasters.
+
+**Decision.** Both limits must be reached.
+
+**Consequences.** Now and then the user is asked about something intended, such as moving many files.
+
+| | Statement |
+|---|---|
+| D1 | A run that would remove or replace at least 20 files and at least 25% of the known files waits for the user |
+| O1 | rejected: a percentage alone — small folders would ask all the time |
+| O2 | rejected: a number alone — large folders have busy days |
+| C1 | The limits are assumptions and should be reviewed after some weeks of use |
+
+## Revision history
+
+| Version | Date | Change |
+|---|---|---|
+| 0.2.0 | 2026-12-25 | Page created |

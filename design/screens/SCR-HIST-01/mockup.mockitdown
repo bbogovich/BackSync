@@ -1,0 +1,17 @@
+import WinUI
+import "backsync/shell"
+@Screen(title: "BackSync", id: "SCR-HIST-01", device: .desktop, chrome: "windows")
+
+Shell(page: "History") {
+  Text("History").font(.title2).bold()
+  HStack(spacing: 10) {
+    AutoSuggestBox("Search for a file").frame(width: 260).id("E1")
+    ComboBox(items: ["All tasks"], selection: "All tasks").frame(width: 160)
+    CheckBox("Only problems").id("E2")
+    Spacer()
+    Button("Save as a file…")
+  }
+  .frame(width: 742)
+  Table(columns: ["When", "Task", "What happened"], rows: [["Today, 18:31", "Family photos", "Home drive updated: 412 copied, 1 removed, 2 skipped"], ["Today, 18:20", "Documents", "Caught up: 9 files to the NAS, 2 to the laptop"], ["Today, 18:19", "—", "The NAS can be reached again after 6 days"], ["19 December, 07:55", "Documents", "Budget.xlsx: you kept the laptop's version"], ["1 December, 20:15", "Family photos, monthly", "Checkpoint saved: 41,455 files, 3.1 GB new"]]).frame(width: 742).id("E3")
+  InfoBar("Home drive was checked on 2 October", message: "41,102 files read, all fine.", severity: .success, isClosable: false).frame(width: 742).id("E4")
+}

@@ -1,0 +1,24 @@
+---
+id: R-HLT-001
+title: Status and lateness
+status: active
+version: 0.2.0
+rev: 0
+page: REQ.HLT
+slot: reqs
+order: 110
+source: [F-HLT-1.C1, F-HLT-1.C2, F-HLT-1.C3, F-HLT-1.AC1, F-HLT-1.AC2, F-HLT-1.AC3, F-HLT-1.AC4]
+constrained_by: [A-HLT-1, M-LNK-1, M-RUN-1]
+design: [ST-1, SCR-HOME-01.E1, SCR-HOME-01.E3, SCR-HOME-01.S2, SCR-HOME-01.S4, SCR-TASK-01.E1, SCR-TASK-01.E5]
+requires: [R-SYN-003]
+hash: c52aa683f918
+---
+
+C1: A-HLT-1 MUST work out the status of each link from its last run, its last success, open questions, the presence of its places and the clock, as ST-1 says.
+C2: A run MUST count as a success only when it followed a full scan of both sides, reached its end, and left no file skipped or in question.
+C3: A link MUST be late when its last success, or its creation when there was none, is longer ago than remindDays, and in trouble at twice that time.
+C4: The overall status MUST be the most serious status of any link that is not paused.
+C5: A-HLT-1 MUST work out the status at least once an hour, and after start and sleep.
+C6: A-UI-1 MUST notify the user of a late link once a day while it is late, naming the folder, the drive, the age and the next step.
+C7: Files that BackSync leaves out on purpose by a pattern MUST NOT count as skipped; online-only files, names that are not allowed and files in use MUST.
+V1: With all runs disabled, the status of a green link turns to late by itself.

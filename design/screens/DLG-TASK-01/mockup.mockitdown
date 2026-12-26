@@ -1,0 +1,12 @@
+import WinUI
+import "backsync/shell"
+@Screen(title: "Family photos: what would happen", id: "DLG-TASK-01", device: .desktop, chrome: "windows", window: "dialog")
+
+VStack(alignment: .leading, spacing: 14) {
+  Text("Nothing has been changed yet").font(.title2).bold()
+  Text("12 files will be copied · 3 replaced · 1 removed").id("E1")
+  Table(columns: ["What", "File", "Where"], rows: [["Copy", "2026\\Christmas\\IMG_4410.jpg", "to Home drive"], ["Copy", "2026\\Christmas\\IMG_4411.jpg", "to Home drive"], ["Replace", "2026\\Best of.docx", "on Home drive"], ["Remove", "2026\\Blurred.jpg", "from Home drive"]]).frame(width: 672).id("E2")
+  Text("Replaced and removed files can be brought back for 30 days.").foregroundStyle(.secondary)
+  HStack { Spacer(); Button("Close"); Button("Do this now").buttonStyle(.accent).id("E3") }
+}
+.padding(24).frame(width: 720)

@@ -1,0 +1,28 @@
+---
+id: DLG-TASK-01
+title: Show me first
+status: active
+version: 0.1.0
+rev: 0
+maturity: draft
+area: TASK
+order: 80
+kind: dialog
+over: [SCR-TASK-01]
+serves: [F-RUN-2]
+satisfies: [F-RUN-2.AC2]
+w: 754
+h: 448
+hash: c4bab3bba708
+pins: [definition@0.2.0]
+---
+
+E1: Counts | the comparison | "12 files will be copied · 3 replaced · 1 removed"
+E2: List | the comparison | what would happen, file, and where; can be filtered by what would happen
+E3: Do this now | — | runs the task and closes the dialog
+S1: state comparing: → progress and Stop
+S2: state nothing to do: → "Both sides already agree"; E3 is hidden
+S3: state changed meanwhile: files changed while the dialog was open → the run follows the new state, and the history shows what was done
+I1: entry: "Show me first" on SCR-TASK-01
+I2: Close changes nothing
+A1: each row is read as a sentence, "Copy Holiday.mp4 to Home drive"

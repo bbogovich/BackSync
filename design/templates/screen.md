@@ -1,0 +1,21 @@
+### {{id}} {{title}} { #{{anchor}} }
+
+**Kind:** {{kind|—}} · **Use cases:** {{#used_by}}{{used_by}}, {{/used_by}}{{links ^screens|—}} · **Status:** {{maturity_note|=maturity}}
+
+**Purpose.** {{prose|_To write._}}
+
+<div class="mock" style="--w:{{w|1280}};--h:{{h|800}}" markdown="1">
+
+**Mockup.** {{mockup|_To draw._}}
+
+</div>
+
+**States.** {{bullets S|_Empty · loading · populated · error · read-only._}}
+
+**Elements.**
+
+| Element | Content source | Behaviour |
+|---|---|---|
+{{rows E|| _…_ | | |}}
+
+**Entry and exit.** {{bullets I|_To write._}}

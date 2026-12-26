@@ -1,0 +1,16 @@
+import WinUI
+import "backsync/shell"
+@Screen(title: "BackSync", id: "SCR-SET-01", device: .desktop, chrome: "windows")
+
+Shell(page: "Settings") {
+  Text("Settings").font(.title2).bold()
+  VStack(spacing: 6) {
+    SettingsCard("Start with Windows", description: "Without this, nothing is copied until you start BackSync") { ToggleSwitch(isOn: true) }.id("E1")
+    SettingsCard("Keep removed and replaced files for", description: "Used for new tasks") { ComboBox(items: ["30 days"], selection: "30 days") }.id("E2")
+    SettingsCard("Leave out temporary and system files", description: "Files that Windows, Office and a Mac make for themselves") { ToggleSwitch(isOn: true) }.id("E3")
+    SettingsCard("Go easy on battery", description: "Below 20%, large copies wait until the laptop is plugged in") { ToggleSwitch(isOn: true) }.id("E4")
+    SettingsCard("Settings from another computer", description: "A copy of the settings is on every backup drive") { Button("Load from a drive…") }.id("E5")
+    SettingsCard("About BackSync", description: "Version, licences, a report for someone who helps") { Button("Open") }.id("E6")
+  }
+  .frame(width: 742)
+}

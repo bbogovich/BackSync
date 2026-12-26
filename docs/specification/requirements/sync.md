@@ -1,0 +1,90 @@
+---
+title: "Requirements: Two-way sync"
+spec_version: 0.2.0
+status: draft
+updated: 2026-12-25
+page_id: REQ.SYN
+---
+
+# Requirements: Two-way sync
+
+### R-SYN-001 — Planning a two-way sync
+
+**Requires:** R-SCN-001
+
+**Requirement.** Each side is compared with what it held when both sides last agreed. The table on the [home page](../index.md) shows the result for each case.
+
+A renamed file appears as one removal and one new file. It is copied again under its new name; recognising renames is left for later.
+
+**Rationale.** With a baseline, "new here" and "deleted there" are different things. Times are only compared with earlier times from the same side, so a wrong clock does no harm. Two seconds allow for file systems that store times coarsely.
+
+**Verification.** A table-driven test for each combination, and a random test: many random changes on both sides, then a run, after which both sides agree apart from open questions.
+
+| | Statement |
+|---|---|
+| C1 | A-CORE-1 MUST call a file unchanged on a side when its size equals the baseline's and its time differs by at most 2 seconds from the baseline's time for that side. |
+| C2 | A-CORE-1 MUST plan to copy a file that is new or changed on exactly one side to the other side. |
+| C3 | A-CORE-1 MUST plan to remove a file from one side when it is in the baseline, is gone from the other side and is unchanged on this one. |
+| C4 | When a file is new or changed on both sides, A-CORE-1 MUST compare the contents, and MUST record it as agreed when they are equal. |
+| C5 | When a file is new or changed on both sides with different contents, or changed on one and gone from the other, A-CORE-1 MUST plan a question and no change to either. |
+| C6 | A-CORE-1 MUST NOT compare a time from one side with a time from the other, except in a first match (R-SYN-002) and to show or apply a choice the user made by date. |
+| C7 | A-CORE-1 MUST treat a file that has become a folder, or the reverse, as a question. |
+| C8 | A-CORE-1 MUST plan the removal of a folder only when it is in the baseline, is gone from the other side and holds nothing that stays. |
+| C9 | A-CORE-1 MUST treat paths that differ only in upper and lower case as the same path, and MUST report two such files on one side as skipped. |
+| C10 | A-CORE-1 MUST remove an entry from the baseline when the file is gone from both sides. |
+| V1 | For any pair of folders and any changes, a second run directly after a complete one plans nothing. |
+
+---
+
+### R-SYN-002 — The first match
+
+**Requires:** R-SYN-001, R-CPY-002
+
+**Requirement.** The first time, BackSync adds and asks but does not remove.
+
+**Rationale.** The user's copies have drifted for years. A file missing on one side may have been deleted on purpose, but nothing records that. A file too many is a nuisance; a file too few may be a loss.
+
+Reading everything over the network could take days on an old NAS, so files that agree in name, size and time are taken as the same.
+
+**Verification.** Core tests with small trees for each choice.
+
+| | Statement |
+|---|---|
+| C1 | While a "same" link has no completed first match, A-CORE-1 MUST NOT plan any removal. |
+| C2 | A-CORE-1 MUST count files with equal contents as the same, whatever their times, and MUST record them without copying. |
+| C3 | A-CORE-1 MUST count files with equal path and size and times within 2 seconds as the same without reading them, and MUST read contents only when path and size are equal but the times are not. |
+| C4 | A-UI-1 MUST show the number of equal files, of files on either side only and of files that differ, before anything is copied. |
+| C5 | A-CORE-1 MUST apply one choice to all files that differ: the newer, the first side's, the second side's, both, or one by one. |
+| C6 | With "the newer", A-CORE-1 MUST leave a file whose times differ by at most 2 seconds as a question. |
+| C7 | With "both", A-CORE-1 MUST give the second side's version a name like "Budget (from NAS).xlsx", with the place's own name, and add a number when that name is taken. |
+| C8 | With "one by one", A-CORE-1 MUST carry out everything else and open a question for each file that differs. |
+| C9 | A-CORE-1 MUST start a first match again when the baseline is lost or its places were chosen anew. |
+| V1 | After any first match the number of different file contents, set-aside files included, is not smaller than before. |
+
+---
+
+### R-SYN-003 — Carrying out a plan
+
+**Requires:** R-SYN-001, R-CPY-001
+
+**Requirement.** A run is a series of small steps that are each complete in themselves. It can end anywhere.
+
+**Rationale.** Laptops are closed, drives pulled out and batteries empty.
+
+**Verification.** A test ends the run after every possible step and compares the final states.
+
+| | Statement |
+|---|---|
+| C1 | A-CORE-1 MUST check directly before each action that both files still have the size and time of the scan, and MUST leave the path to the next run otherwise. |
+| C2 | A-CORE-1 MUST update the baseline of a path only after the action on it has succeeded, and before the next action on that path. |
+| C3 | A-CORE-1 MUST go on with the other files when one fails, and record the reason. |
+| C4 | A-CORE-1 MUST stop within 2 seconds between files when asked, and discard an unfinished copy. |
+| C5 | After an interruption of any kind, the next run MUST reach the same final state as an uninterrupted run. |
+| C6 | A-CORE-1 MUST make folders before the files in them, and remove files before their folders. |
+| V1 | A run that is ended by force after each single step, and then repeated, always ends in the same state. |
+
+## Revision history
+
+| Version | Date | Change |
+|---|---|---|
+| 0.2.0 | 2026-12-25 | Page created |

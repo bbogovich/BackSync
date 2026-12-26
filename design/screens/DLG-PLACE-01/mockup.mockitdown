@@ -1,0 +1,25 @@
+import WinUI
+import "backsync/shell"
+@Screen(title: "What is this drive?", id: "DLG-PLACE-01", device: .desktop, chrome: "windows", window: "dialog")
+
+VStack(alignment: .leading, spacing: 14) {
+  Text("Is this Home drive?").font(.title2).bold()
+  Text("It carries Home drive's mark, but its serial number is different. This happens after a drive was copied or formatted.").frame(width: 600, alignment: .leading)
+  Panel(width: 600) {
+    LabeledContent("Partition name", value: "BACKUP_A")
+    LabeledContent("Serial number", value: "77B1-0C3E (Home drive had 5A2C-91F4)")
+    LabeledContent("Size and format", value: "4 TB, NTFS")
+    LabeledContent("Letter today", value: "F:")
+  }
+  .id("E1")
+  VStack(alignment: .leading, spacing: 8) {
+    RadioButton("It is Home drive after a repair or a copy")
+    RadioButton("It is a new drive that replaces Home drive")
+    RadioButton("Something else, leave it alone", checked: true)
+  }
+  .id("E4")
+  TextBox("Name in BackSync", text: "Home drive").frame(width: 600).id("E2")
+  CheckBox("This drive is kept somewhere else").id("E3")
+  HStack { Spacer(); Button("Cancel"); Button("Continue").buttonStyle(.accent) }
+}
+.padding(24).frame(width: 648)
