@@ -54,9 +54,14 @@ code is behind them.
   - A locked drive whose USB case reports no hardware serial number shows "Away", not "Locked".
   - A memory card put into a reader whose letter is always there is noticed by the notice of Windows only.
   - A refusal of the NAS through a mapped letter without an address shows as "Away", without the reason.
-- SCR-PLACE-01: "Unplug" (E3), "Check this drive" (E4), "Add a drive" (E5), "Forget this drive…" (I2), and when a drive was
+- SCR-PLACE-01: "Check this drive" (E4), "Add a drive" (E5), "Forget this drive…" (I2), and when a drive was
   last up to date. The window stays empty until a task can use a drive or a NAS. The help page about an older NAS (S4) does
   not exist, so the card has no link.
+- R-PLC-004 is written and tested with a made-up Windows, but **it cannot be reached yet**: the menu and the cards list
+  only drives that a task uses, and no task can use one. Its limits:
+  - When BackSync's own work does not end within 20 seconds, the text says that another program uses the drive.
+  - While Windows waits for the answer to "Safely remove", the window can stand still for up to 5 seconds.
+  - The two-way sync stops for a drive as the backup does, but no task runs it yet.
 - Pausing: the status "Paused" has its rule, word and icon, but nothing can pause a task yet, and a run does not ask.
 - **A last success in the future**, after the computer's clock was wrong, delays "Late" until that time has passed.
 - A backup whose folders could never be set up is not stored, so its age counts from the start of BackSync.
@@ -67,16 +72,16 @@ code is behind them.
   of each. Home names the first one, and one exact reason only when all are in use or all lack room.
 - Two computers that back up to the same folder at the same time can delete each other's unfinished copies. The file is
   then skipped and copied by a later run.
-- The navigation, "Pause everything", "Unplug", notifications other than that the backup is late, settings and the assistant for a new task.
+- The navigation, "Pause everything", notifications other than that the backup is late and that a drive can be unplugged, settings and the assistant for a new task.
 
 ## Not yet checked on Windows
 
 The code was written and compiled on macOS. The engine and the states of the window have automated tests; the window,
 the icon, the notification, the refresh after sleep, the dialog, the single instance, the button that makes room or answers the first run, the dialog about a drive, the window of the drives and
-places, the notices about devices and the network, the lock of BitLocker, the errors of a real NAS, the sign-in dialog, the list of
+places, the notices about devices and the network, the release of a drive with its button, menu entries and notification, the lock of BitLocker, the errors of a real NAS, the sign-in dialog, the list of
 external drives with `tools/BackSync.Drives`, the question for the address behind a drive letter, the one whether an item is a link and the one for the free room have only been compiled. That Windows refuses to
-open a file in use is known from its documentation; the tests ran against the locks of macOS. R-RUN-001.TC-M1, R-DAT-001.TC-M1 (a day of recording the network), R-SCN-001.TC-M1
-and R-PLC-002.TC-M1 have not been run. To check:
+open a file in use is known from its documentation; the tests ran against the locks of macOS. R-RUN-001.TC-M1, R-DAT-001.TC-M1 (a day of recording the network), R-SCN-001.TC-M1,
+R-PLC-002.TC-M1 and R-PLC-004.TC-M1 have not been run. To check:
 
 1. Closing and minimising the window leave the icon, and a click on it opens the window (C2).
 2. "Stop BackSync" asks, and during a large copy leaves no `.backsync-part` file (C3).
@@ -166,5 +171,21 @@ and R-PLC-002.TC-M1 have not been run. To check:
 52. An external drive and the disks of the NAS go to sleep while BackSync runs, apart from the hourly look (R-PLC-003.C9).
 53. The window "Drives and places" is laid out well with long names and at 150%, can be used with the keyboard and
     Narrator, which reads the serial number digit by digit, and closes with Esc (SCR-PLACE-01).
+54. "Unplug" releases a real USB drive without administrator rights, and Windows no longer needs "Safely remove". Try a
+    hard disk in a case, a stick and a card reader; the log names the result and the reason of a refusal (R-PLC-004.C2).
+55. A release that succeeds reports the result 0 and the reason 0. BackSync takes any other reason for a refusal.
+56. With a file of the drive open in another program, the drive is not released, "Drives and places" opens and says so, and
+    "Unplug" works after that program is closed (R-PLC-004.C3).
+57. "Safely remove" works at the first try while nothing is copied (R-PLC-004.TC-M1), and also during a run, which leaves no
+    `.backsync-part` file. That Windows accepts the handle opened without access rights, and sends the question to
+    the hidden window, is not confirmed (R-PLC-004.C4, C6).
+58. After a release the drive stays "Can be unplugged" while it is plugged in, and is connected again within 10 seconds of
+    being plugged in anew, also when that is done quickly. Note whether Windows still lists the letter, and whether the
+    device behind it gets another name (R-PLC-004.C5).
+59. With two partitions on one drive, both are released together (R-PLC-004.C7).
+60. The menu of the icon lists each connected drive, and disables the entry while the drive is released. The notification
+    names the drive, and a click opens "Drives and places" (SCR-HOME-02.E2, E3).
+61. The button "Unplug" is named with its drive by Narrator, and the keyboard focus stays in the window when the cards
+    change (SCR-PLACE-01.E3).
 
-Points 14 to 16, 28 to 30 and 43 to 53 need a small test program, or the dialog in which a folder is chosen.
+Points 14 to 16, 28 to 30 and 43 to 61 need a small test program, or the dialog in which a folder is chosen.

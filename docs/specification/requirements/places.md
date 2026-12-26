@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Places and drives"
-spec_version: 0.4.11
+spec_version: 0.4.12
 status: draft
 updated: 2026-12-26
 page_id: REQ.PLC
@@ -140,17 +140,24 @@ C9 is about the regular look. The hourly look for the status (R-HLT-001) still r
 | C3 | A-UI-1 MUST say that the drive can be unplugged only after Windows has confirmed it, and MUST otherwise say that another program is using it. |
 | C4 | A-WIN-1 MUST close its handles on a drive when Windows announces its removal through "Safely remove". |
 | C5 | A-RUN-1 MUST NOT start work on an ejected drive until it has arrived again. |
+| C6 | When Windows announces the removal of a drive, A-RUN-1 MUST give up the current file at once, and A-WIN-1 MUST answer Windows within 5 seconds. |
+| C7 | Unplugging MUST cover every partition on the same device. |
+| C8 | BackSync MUST use a drive again when its release was refused or failed, when the announced removal is cancelled, and when the drive is still there 30 seconds after the announcement. |
+| C9 | While no work uses a drive, BackSync MUST NOT keep a handle on it, and while Windows is asked to eject it, no look at the places may read from it. |
+| C10 | When the work on the drive has not ended 10 seconds after the current file was given up, BackSync MUST NOT ask Windows, and MUST report the drive as still in use. |
 | V1 | "Safely remove" in Windows is not refused because of BackSync. |
 
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.12 | 2026-12-26 | as built (#12): releasing a drive, from the window, the menu and Windows |
 | 0.4.11 | 2026-12-26 | as built (#11): how arrivals and departures are noticed, the states of a place, and the window Drives and places |
 | 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.4.0 | 2026-12-25 | NAS by network path; every order of attachment tested (#33) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.11 | 2026-12-26 | as built (#11): how arrivals and departures are noticed, the states of a place, and the window Drives and places |
 | 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.4.0 | 2026-12-25 | NAS by network path; every order of attachment tested (#33) |

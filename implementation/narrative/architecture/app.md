@@ -8,10 +8,10 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 |---|---|
 | `App` | puts the parts together. It ends only when told to, so closing the window ends nothing (C2) |
 | `MainWindow` | Home (SCR-HOME-01) with one task. Closing hides it |
-| `TrayIcon` | the icon, its tooltip and its menu (SCR-HOME-02), with the `NotifyIcon` of Windows Forms (ADR-1), which adds itself again when Windows restarts the taskbar (C7); it also shows the notification that the backup is late, and a click on that opens the window |
+| `TrayIcon` | the icon, its tooltip and its menu (SCR-HOME-02), with the `NotifyIcon` of Windows Forms (ADR-1), which adds itself again when Windows restarts the taskbar (C7); it also shows the notifications that the backup is late and that a drive can be unplugged; a click opens Home or "Drives and places". The menu is filled when it opens, with one entry "Unplug …" for each connected drive |
 | `StopDialog` | asks before the app ends (DLG-HOME-01) |
 | `DriveDialog`, `DriveDialogViewModel` | "What is this drive?" (DLG-PLACE-01), in its three states |
-| `PlacesWindow`, `PlacesViewModel` | "Drives and places" (SCR-PLACE-01), opened with a button on Home; Esc closes it |
+| `PlacesWindow`, `PlacesViewModel` | "Drives and places" (SCR-PLACE-01), opened with a button on Home; Esc closes it. "Unplug" is described in [Unplugging](unplugging.md) |
 | `HomeViewModel` | the status, its words, the attention bar, the hourly look and the reminder, the progress and the command "Update now" for both the window and the icon; the tries again for files in use, and the one button that answers: make room, go on with the first run, or sign in to the NAS |
 | `Texts` | every visible text, from `Texts.resx`; a test looks for the words that UXR-GEN-001 forbids |
 | `SingleInstance` | a named event of the Windows session. A second start sets it and ends; the first then shows its window (C4) |
@@ -63,7 +63,7 @@ says that "Update now" shows the rest.
 A folder that goes or comes back is noticed within about 30 seconds, mostly at once ([Arrivals and departures](watching.md));
 Home then reads the facts again. The status is then "Away", grey with a moon as in ST-1,
 unless a more serious one applies, and the sentence under it names the folder. For a locked drive, a refused sign-in and a
-NAS that Windows blocks it says that instead, and what to do; for the sign-in there is a button (I5). A folder that comes
+NAS that Windows blocks it says that instead, and what to do, and for a drive that was released, to connect it again; for the sign-in there is a button (I5). A folder that comes
 back does not start a run: that is R-RUN-002.
 
 ## Asking about a drive (DLG-PLACE-01)

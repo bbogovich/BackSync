@@ -184,7 +184,7 @@ flowchart TD
 
 The partition name and serial number help a person match the card to the label on the drive.
 
-The picture shows the target. As built it is a window of its own, opened with the button "Drives and places" on Home, until the app has its navigation. E3, E4, E5 and I2 are not built, nor are the parts of E1 that say when the drive was last up to date and that it is late. The states S2 to S7 are described only by their clauses.
+The picture shows the target. As built it is a window of its own, opened with the button "Drives and places" on Home, until the app has its navigation. The button of E3 is alone at the end of the card. E4, E5 and I2 are not built, nor are the parts of E1 that say when the drive was last up to date and that it is late. The states S2 to S10 are described only by their clauses.
 
 <div class="mock" style="--w:1034;--h:636" markdown="1">
 
@@ -229,6 +229,9 @@ Shell(page: "Drives") {
 - state unsure: BackSync is not certain whether a connected drive is this one → says so, and that "Update now" asks
 - state empty: no drive or NAS is used → "BackSync does not use an external drive or a NAS yet."
 - state unreadable: what BackSync knows could not be read → says so, and to close the window and open it again
+- state being released: after "Unplug" → "BackSync finishes the current file and lets go of the drive. Wait until it says that the drive can be unplugged."
+- state released: Windows has confirmed it → "Can be unplugged", until the drive is connected again
+- state in use: Windows did not release the drive → "Another program is using this drive, so do not unplug it yet. Close what is open on it, then click Unplug again."
 
 **Elements.**
 
@@ -236,7 +239,7 @@ Shell(page: "Drives") {
 |---|---|---|
 | Drive card | one per known drive | friendly name, partition name, serial number, size and free room while it is connected, connected or away since when, and the tasks that use it |
 | NAS card | one per network place | friendly name, connected or away since when, its network address, and the tasks that use it |
-| Unplug | — | finishes the current file and releases the drive |
+| Unplug | on the card of a connected drive; disabled while it is being released | finishes the current file and releases the drive; a notification says when it can be unplugged (SCR-HOME-02.E3) |
 | Check this drive | — | reads every backed-up file and compares it; can be stopped and continued |
 | Add a drive | connected drives that are not known | opens DLG-PLACE-01 |
 

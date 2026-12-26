@@ -2,8 +2,8 @@
 id: SCR-HOME-01
 title: Home
 status: active
-version: 0.3.9
-rev: 6
+version: 0.3.10
+rev: 7
 maturity: draft
 area: HOME
 order: 270
@@ -12,8 +12,8 @@ serves: [F-HLT-1, F-RUN-1, F-RUN-3, F-SAF-1 (E1 S4), F-SAF-3 (S9 I3)]
 satisfies: [F-HLT-1.AC1, F-HLT-1.AC4, F-RUN-3.AC4, F-SAF-1.AC4]
 w: 1034
 h: 636
-hash: b4eb5333910f
-pins: [definition@0.4.0]
+hash: e49f053c7332
+pins: [definition@0.4.1]
 refs: [DLG-SAFE-01, DLG-SAFE-02, DLG-SETUP-01, SCR-PLACE-01, SCR-TASK-01]
 ---
 
@@ -30,7 +30,7 @@ S4: state question: a file or a large change waits → the attention bar opens D
 S5: state paused: → a grey bar "Paused. Changes are not being copied."
 S6: state memory damaged: what BackSync remembers was damaged and started again → the attention bar says so, that no file was touched, where the damaged data is kept, and that the folders must be compared again; it stays until BackSync is stopped
 S7: state memory unusable: a newer BackSync wrote it, or it could not be opened → the attention bar says which, where the data is and what to do; the status is "Problem" and nothing can be started
-S8: state away: a folder is away, seen as soon as it goes or comes back, at the start, every hour, after sleep and when a run is started → the status is "Away" unless a more serious one applies, and a sentence names the folder, says that nothing is copied while it is away and asks to connect it or put it back; for a locked drive, a refused sign-in and a NAS that Windows blocks the sentence says that instead and what to do
+S8: state away: a folder is away, seen as soon as it goes or comes back, at the start, every hour, after sleep and when a run is started → the status is "Away" unless a more serious one applies, and a sentence names the folder, says that nothing is copied while it is away and asks to connect it or put it back; for a locked drive, a refused sign-in, a NAS that Windows blocks and a drive that BackSync has let go of to be unplugged the sentence says that instead and what to do
 S9: state no room: the drive has too little room for a run → the status is "Problem", and a sentence says that nothing was copied, on which drive and how much more is needed; when the oldest set-aside files would make up for it, it also says how many and how much, and that deleting them cannot be undone
 S10: state skipped: files were not copied, replaced or removed → the status counts them, and a sentence names the first and what to do; it gives the exact reason when all are open in another program, or all lack room, and otherwise the possible ones; for open files it says that BackSync tries again by itself while it does
 S11: state first match: the backup folder already holds files that differ from the original or that it lacks → the status is "Needs you", and a sentence names the folder, says how many files have to be replaced and how many removed, that nothing has been changed yet, and that these files are kept for 30 days and where

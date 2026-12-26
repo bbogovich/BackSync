@@ -43,7 +43,7 @@ R-HLT-003 | requirements | active | 0.3.0 r1 | REQ.HLT | Checking a drive
 R-PLC-001 | requirements | active | 0.4.4 r1 | REQ.PLC | Places and their markers
 R-PLC-002 | requirements | active | 0.4.10 r2 | REQ.PLC | Recognising a drive
 R-PLC-003 | requirements | active | 0.4.11 r1 | REQ.PLC | Noticing arrivals and departures
-R-PLC-004 | requirements | active | 0.2.0 r0 | REQ.PLC | Unplugging safely
+R-PLC-004 | requirements | active | 0.4.12 r1 | REQ.PLC | Unplugging safely
 R-RST-001 | requirements | active | 0.2.0 r0 | REQ.RST | Showing what changed since a checkpoint
 R-RST-002 | requirements | active | 0.2.0 r0 | REQ.RST | Putting files back
 R-RUN-001 | requirements | active | 0.2.0 r0 | REQ.RUN | In the background

@@ -20,7 +20,7 @@ flowchart LR
 | Symbol | What it does |
 |---|---|
 | `PlaceWatcher` | looks when Windows gives a notice, when asked, and every 30 seconds in case a notice was lost (C1 to C3) |
-| `PlaceState` | present, away, locked, sign-in needed, blocked by Windows, or unsure |
+| `PlaceState` | present, away, locked, sign-in needed, blocked by Windows, unsure, or [released](unplugging.md) |
 | `PlaceRegistry.Look`, `Last`, `Changed` | looks at one place now; its last known state without a look; tells that a state changed. The time it was last seen is stored while it is present and when it goes away (C11) |
 | `NetworkProbe` | tries for 2 seconds to connect to port 445 of the computer, and sends nothing (C3) |
 | `NetworkFolders` | stands in front of `PlaceFolders`: no answer, no access; an access runs on a thread of its own and counts as away after 20 seconds (C4) |
@@ -36,6 +36,8 @@ flowchart LR
 | notice of Windows | at once, and again after 3 seconds, because the partition may not be ready yet (C10) | the same, when the network changed |
 | every 30 seconds | only the list of letters is compared; the drives are asked when it differs, or while one is locked or cannot be read | the computer is probed; the folder is opened only when the place was not present |
 | start, after sleep, after an answer about a drive | asked | probed, then opened |
+
+A drive that was released to be unplugged is left out of every look until it arrives again ([Unplugging](unplugging.md)).
 
 So neither an external drive nor the disks of a NAS are kept awake by the regular look (C9). The hourly look of Home
 still opens the folders. The two columns are separate rounds: a NAS that hangs does not hold up a drive.
