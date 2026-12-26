@@ -27,6 +27,8 @@ Each change is one transaction in a write-ahead log, and `synchronous = FULL` ma
 before it returns. A test ends a writing process at 200 random moments and finds every entry it had reported. That
 cannot show what reached the disk, so another test checks the setting itself.
 
+The baseline of a file is written after each copy, in a transaction of its own (R-CPY-001.C3). Nothing reads it yet.
+
 A run is recorded as stopped when it starts and gets its result when it ends, so one that is cut off reads as stopped
 (M-RUN-1.I1).
 

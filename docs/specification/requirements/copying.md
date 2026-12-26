@@ -1,8 +1,8 @@
 ---
 title: "Requirements: Copying safely"
-spec_version: 0.3.0
+spec_version: 0.4.6
 status: draft
-updated: 2026-12-25
+updated: 2026-12-26
 page_id: REQ.CPY
 ---
 
@@ -10,7 +10,11 @@ page_id: REQ.CPY
 
 ### R-CPY-001 — Copying a file safely
 
-**Requirement.** Write beside, check, then rename. "Compare with what was written" means that the bytes are counted and fingerprinted on their way; reading the drive again is the job of the check in R-HLT-003.
+**Requirement.** Write beside, check, then rename. "Compare with what was written" means that the bytes are counted and fingerprinted on their way; reading the drive again is the job of the check in R-HLT-003. The program asks Windows to write the copy through to the drive before it is renamed.
+
+The original is closed as soon as its last byte is read, before the copy is flushed, so a slow drive keeps nobody from saving it. A time of C4 that passes while another run is going on is made up for right after that run; a run the user asks for starts the three times anew. The room a run needs is the most it takes at any moment: an earlier version still counts while its new one is written, and afterwards too if it is set aside (R-CPY-002).
+
+A power cut between setting the earlier version aside and the rename leaves the real name empty for the moment. The earlier version is then among the set-aside files, and the next run copies the file again.
 
 **Rationale.** A rename within a folder either happens or does not. A half-written file under its real name would look like a change next time and spread.
 
@@ -21,10 +25,12 @@ page_id: REQ.CPY
 | C1 | A-COPY-1 MUST write a copy to a temporary name ending in `.backsync-part` in the destination folder, and give it the real name only when it is complete. |
 | C2 | A-COPY-1 MUST flush the copy to the drive, and compare its size and the SHA-256 of the bytes read with what was written, before it gives the real name. |
 | C3 | A-COPY-1 MUST give the copy the original's modified time, and record the time the destination then reports. |
-| C4 | A-COPY-1 MUST skip a file that another program has open for writing, with the reason "in use", and MUST try again after 1, 5 and 15 minutes and at each later run. |
+| C4 | A-COPY-1 MUST skip a file that another program has open for writing, with the reason "in use", and MUST try again 1, 5 and 15 minutes after the end of the run that found it, and at each later run. |
 | C5 | A-COPY-1 MUST NOT keep the original from being opened or saved by other programs for longer than the reading takes. |
-| C6 | A-COPY-1 MUST delete leftover `.backsync-part` files of its own at the start of a run. |
+| C6 | A-COPY-1 MUST delete leftover `.backsync-part` files in the destination, and none in an original, at the start of a run. |
 | C7 | A-COPY-1 MUST check the free room before a run and before each file, and keep 1 GB or 1% of the drive free, whichever is less. |
+| C8 | A run whose plan needs more room at any moment than C7 allows MUST NOT copy anything, and MUST name the missing amount. |
+| C9 | A file for which the room no longer suffices during a run MUST be skipped, with the reason "no room". |
 | V1 | At no moment does a file under its real name hold incomplete contents. |
 
 ---
@@ -35,18 +41,25 @@ page_id: REQ.CPY
 
 **Requirement.** The set-aside files lie in the hidden folder of the place itself. Moving there takes no time and no extra room, because it is the same drive. The real folder still equals the other side exactly.
 
+The records lie on the same drive as the files, so they are still there when BackSync is installed anew. A line without a file means nothing: it is written first, and a power cut may come between the two. Others can write to the drive too, therefore C8. When the user changes keepDays, the new number counts for files already set aside; switching it to 0 does not delete them early (C9).
+
+The offer of C5 names how many files and how much, and says that it cannot be undone. It is not made when even all of them would not suffice.
+
 **Rationale.** A live copy repeats a mistake within a minute. This gives a month to notice.
 
 **Verification.** Core tests with a fake clock.
 
 | | Statement |
 |---|---|
-| C1 | A-COPY-1 MUST move each file it is about to replace or remove to `.backsync/removed/<date and time of the run>/<path>` of the same place, before it does so. |
-| C2 | A-COPY-1 MUST store with each set-aside file the time, the task and the reason. |
+| C1 | A-COPY-1 MUST move each file it is about to replace or remove to `.backsync/removed/<date and time of the run>/<path>` of the same place, before it does so; the date and time are in UTC, written `yyyy-MM-dd HH-mm-ssZ`, with `-2`, `-3` and so on after them when the path is taken there. |
+| C2 | A-COPY-1 MUST store with each set-aside file the time, the task, the reason and the keepDays that applied, as one line of JSON in `<date and time of the run>.jsonl` beside the folder, before it moves the file. |
 | C3 | A-COPY-1 MUST delete set-aside files older than the task's keepDays once a day while the place is present. |
 | C4 | With keepDays 0, A-COPY-1 MUST remove and replace directly, and A-UI-1 MUST warn when this is chosen. |
-| C5 | When a drive lacks room, A-COPY-1 MUST NOT delete set-aside files before their time, and MUST offer this to the user. |
-| C6 | Bringing a file back MUST put it at its old path and set aside a present file of that name. |
+| C5 | When a drive lacks room, A-COPY-1 MUST NOT delete set-aside files before their time, and MUST offer this to the user when the oldest of them would make up for the missing room. |
+| C6 | Bringing a file back MUST put it at its old path and set aside a present file of that name for at least 30 days, also with keepDays 0. |
+| C7 | When a new version does not get the real name, A-COPY-1 MUST put the earlier one back. |
+| C8 | A-COPY-1 MUST ignore a record whose path leads out of its folder, through a link, or to BackSync's own files. |
+| C9 | When the task is gone, or its keepDays is 0 now, the keepDays stored with a set-aside file MUST count for C3. |
 | V1 | No code path removes a user's file without passing through this requirement or keepDays 0. |
 
 ---
@@ -74,6 +87,8 @@ page_id: REQ.CPY
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.6 | 2026-12-26 | as built (#6): retry times, room for a run, the names and records of set-aside files, putting an earlier version back, and the states of Home for skipped files and too little room |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |

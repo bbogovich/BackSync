@@ -4,7 +4,7 @@ How the code on `main` realizes the specification: modules, data flow, build and
 decisions taken in code and known debt. Pages cite the A- and R- items they realize.
 
 - [Architecture](architecture/index.md): the projects and how they depend on each other
-- [Engine](architecture/engine.md): scanning, planning and copying
+- [Engine](architecture/engine.md): scanning, planning, copying and setting files aside
 - [Places](architecture/places.md): how a folder is recognised, and when it counts as away
 - [Store](architecture/store.md): what is remembered between runs, and how it survives a power cut
 - [App](architecture/app.md): the window, the icon beside the clock, starting and stopping

@@ -9,7 +9,7 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 | `MainWindow` | Home (SCR-HOME-01) with one task. Closing hides it |
 | `TrayIcon` | the icon, its tooltip and its menu (SCR-HOME-02), with the `NotifyIcon` of Windows Forms (ADR-1), which adds itself again when Windows restarts the taskbar (C7) |
 | `StopDialog` | asks before the app ends (DLG-HOME-01) |
-| `HomeViewModel` | the status, its words, the progress and the command "Update now" for both the window and the icon |
+| `HomeViewModel` | the status, its words, the progress and the command "Update now" for both the window and the icon; the tries again for files in use, and the offer to make room |
 | `Texts` | every visible text, from `Texts.resx`; a test looks for the words that UXR-GEN-001 forbids |
 | `SingleInstance` | a named event of the Windows session. A second start sets it and ends; the first then shows its window (C4) |
 
@@ -32,9 +32,16 @@ names the folder. The status changes only with the next "Update now"; nothing wa
 
 ## Skipped files
 
-When a run skipped something, the sentence under the status names the first item and gives the possible reasons: open in
-another program, a link, online only, or not allowed to be read. It says what to do, but not yet which reason applies to
-which file. Names left out by a pattern are not mentioned (R-HLT-001.C7).
+When a run skipped something, the sentence under the status names the first item and says what to
+do (SCR-HOME-01.S10). When all are open in another program, or all lack room, it gives that reason; otherwise it gives the
+possible ones: open in another program, a link, online only, or not allowed to be read. For open files it says that
+BackSync tries again by itself, as long as it does. Names left out by a pattern are not mentioned (R-HLT-001.C7).
+
+## Too little room (SCR-HOME-01.S9)
+
+When the backup's drive has too little room for a run, the status is "Problem" and the sentence names the drive and the
+missing amount. If the oldest set-aside files would make up for it, it adds how many and how large they are, and a button
+deletes them and starts the run (R-CPY-002.C5). The offer is gone as soon as another run starts.
 
 ## Stopping (R-RUN-001.C3)
 
@@ -45,3 +52,7 @@ allows about 5.
 ## Threads
 
 The backup runs on a thread of the pool (A-UI-1.K2). Progress returns to the window's thread, once for each whole percent.
+The timer of the tries again posts to the window's thread too, which then starts a run like "Update now" does.
+
+A second timer in `App` asks `StoredBackup` every hour, first after a minute, to delete set-aside files whose days are
+over. It does so once a day, when the backup is present; each run asks as well. An error goes to the log.

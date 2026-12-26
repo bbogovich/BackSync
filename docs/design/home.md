@@ -150,7 +150,11 @@ VStack(alignment: .leading, spacing: 14) {
 
 **Kind:** screen · **Use cases:** [UC-HOME-01](#uc-home-01), [UC-SETUP-01](setup.md#uc-setup-01), [UC-SETUP-02](setup.md#uc-setup-02), [UC-SETUP-03](setup.md#uc-setup-03), [UC-TASK-01](task.md#uc-task-01), [UC-PLACE-01](places.md#uc-place-01), [UC-PLACE-03](places.md#uc-place-03), [UC-SAFE-01](safety.md#uc-safe-01), [UC-SET-01](settings.md#uc-set-01) · **Status:** draft
 
-**Purpose.** Answers one question: are my files safe?
+**Purpose.**
+
+Answers one question: are my files safe?
+
+The picture shows Home on an ordinary day. The states S5 to S10 and the button of I3 are described only by their clauses.
 
 <div class="mock" style="--w:1034;--h:636" markdown="1">
 
@@ -219,6 +223,8 @@ Shell(page: "Home") {
 - state memory damaged: what BackSync remembers was damaged and started again → the attention bar says so, that no file was touched, where the damaged data is kept, and that the folders must be compared again; it stays until BackSync is stopped
 - state memory unusable: a newer BackSync wrote it, or it could not be opened → the attention bar says which, where the data is and what to do; the status is "Problem" and nothing can be started
 - state away: a folder is away when a task is started by hand → the status is "Away", and a sentence names the folder, says that nothing was copied and asks to connect it or put it back
+- state no room: the drive has too little room for a run → the status is "Problem", and a sentence says that nothing was copied, on which drive and how much more is needed; when the oldest set-aside files would make up for it, it also says how many and how much, and that deleting them cannot be undone
+- state skipped: files were not copied → the status counts them, and a sentence names the first and what to do; it gives the exact reason when all are open in another program, or all lack room, and otherwise the possible ones; for open files it says that BackSync tries again by itself while it does
 
 **Elements.**
 
@@ -235,3 +241,4 @@ Shell(page: "Home") {
 
 - entry: click on the icon beside the clock, or start BackSync
 - "Save one now" on a checkpoint card starts a checkpoint at once
+- "Delete 12 files kept there and update", only in S9 with an offer → deletes the files named, then starts the run; nothing is deleted without this click

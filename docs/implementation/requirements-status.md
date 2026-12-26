@@ -4,23 +4,22 @@
 
 Specification .. A requirement is **outdated** when the specification changed it after the version recorded here; `vio-docs ledger diff <ID>` shows the clauses to apply.
 
-## Partly implemented (3)
+## Partly implemented (4)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
-| R-BAK-001 | Planning a live backup | 0.2.0 | 0.2.0 | 2026-12-26 | #2 |
+| R-BAK-001 | Planning a live backup | 0.2.0 | 0.2.0 | 2026-12-26 | #6 |
+| R-CPY-002 | Setting files aside | 0.4.6 | 0.4.6 | 2026-12-26 | #6 |
 | R-DAT-001 | What is stored, and where | 0.2.0 | 0.2.0 | 2026-12-26 | #3 |
 | R-RUN-001 | In the background | 0.2.0 | 0.2.0 | 2026-12-26 | #2 |
 
-## Not started (25)
+## Not started (23)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
 | R-BAK-002 | Several destinations | — | 0.2.0 |  |  |
 | R-CHK-001 | Saving a checkpoint | — | 0.3.0 |  |  |
 | R-CHK-002 | Repeating checkpoints | — | 0.2.0 |  |  |
-| R-CPY-001 | Copying a file safely | — | 0.2.0 |  |  |
-| R-CPY-002 | Setting files aside | — | 0.2.0 |  |  |
 | R-CPY-003 | Names, sizes and formats | — | 0.3.0 |  |  |
 | R-HLT-001 | Status and lateness | — | 0.2.0 |  |  |
 | R-HLT-002 | History | — | 0.2.0 |  |  |
@@ -42,9 +41,10 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-UI-001 | Setting up a task | — | 0.4.1 |  |  |
 | R-UI-002 | Words, messages and access | — | 0.2.0 |  |  |
 
-## Implemented (2)
+## Implemented (3)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
+| R-CPY-001 | Copying a file safely | 0.4.6 | 0.4.6 | 2026-12-26 | #6 |
 | R-PLC-001 | Places and their markers | 0.4.4 | 0.4.4 | 2026-12-26 | #4 |
 | R-SCN-001 | Listing a folder | 0.4.5 | 0.4.5 | 2026-12-26 | #5 |

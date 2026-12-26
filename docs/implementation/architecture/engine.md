@@ -1,6 +1,7 @@
 # Engine
 
-Realizes A-CORE-1, A-SCAN-1 and A-COPY-1 in `src/BackSync.Core`; implements R-SCN-001 and a part of R-BAK-001.
+Realizes A-CORE-1, A-SCAN-1 and A-COPY-1 in `src/BackSync.Core`; implements R-SCN-001, R-CPY-001,
+R-CPY-002 except its warning (C4), and a part of R-BAK-001.
 
 ```mermaid
 flowchart LR
@@ -8,7 +9,11 @@ flowchart LR
   B[(Backup)] -->|FolderLister| S
   S -->|two scans| P[BackupPlanner]
   P -->|plan| E[SyncEngine]
-  E -->|FileMover| B
+  R[DriveRoom] -->|free room| E
+  E --> M[FileMover]
+  M -->|copy, check, rename| B
+  M -->|earlier version| K[SetAsideStore]
+  K --> A[(.backsync/removed)]
 ```
 
 | Symbol | What it does |
@@ -16,9 +21,13 @@ flowchart LR
 | `FolderLister` | lists one folder: names, sizes, times, attributes, and which items are links. It opens no file. `WindowsFolderLister` in `src/BackSync.Windows` adds the question to Windows whether a reparse point is a link |
 | `FolderScanner` | walks through a place with a lister and decides what is an entry, what is skipped with a reason, and what is left out. See [listing](#listing-r-scn-001) |
 | `BackupPlanner.Plan` | a pure function of two scans. It plans to make a folder, to copy or to replace; an action has no side, because it always concerns the backup (R-BAK-001.C1) |
-| `SyncEngine.RunBackup` | scans, plans and copies, reports progress, goes on after a file that fails, and stops when asked |
-| `StoredBackup` | the fixed task until tasks can be set up: keeps it in [the store](store.md), makes its two folders and has them marked, and at each run asks for [the places](places.md), runs the engine and records the start and the result |
-| `FileMover` | the only code that writes. It copies to `<name>.backsync-part` and renames when the copy is complete, so a stopped copy never leaves half a file under its real name. It also writes the markers |
+| `SyncEngine.RunBackup` | scans, deletes leftovers, plans, checks the room and copies; it reports progress, goes on after a file that fails, and stops when asked |
+| `StoredBackup` | the fixed task until tasks can be set up: keeps it in [the store](store.md), makes its two folders and has them marked, and at each run asks for [the places](places.md), runs the engine and records the start, each copy and the result. Once a day it has old set-aside files deleted, and it works out which to offer when the drive is full |
+| `FileMover` | the only code that writes to a place. See [copying](#copying-r-cpy-001). It also writes the markers |
+| `SetAsideStore` | the files that were replaced or removed: keep, list, bring back, delete. See [setting aside](#setting-aside-r-cpy-002) |
+| `DestinationFiles` | the four changes that the two above make to files (create, set the time, move, delete). The tests replace it with one that fails after any number of bytes |
+| `InUseRetries` | the timer that asks for another run after 1, 5 and 15 minutes while files are in use |
+| `IDriveRoom` | the free room and the size of a drive. `WindowsDriveRoom` in `src/BackSync.Windows` asks `GetDiskFreeSpaceExW`, which also answers for network addresses. Without an answer nothing is held back |
 
 ## Listing (R-SCN-001)
 
@@ -38,11 +47,51 @@ counts as a link, so that nothing is concluded from it. On other systems every r
 
 Long paths (C6) work without a setting in Windows: .NET, and `WindowsFolderLister` itself, put `\\?\` before the path.
 
+## Copying (R-CPY-001)
+
+1. The original is opened so that others may read, rename or delete it, but not write. If another program has it open for
+   writing, Windows refuses, and the file is skipped as `InUse` (C4).
+2. The bytes go to `<name>.backsync-part`, and are counted and fingerprinted as they are read and as they are handed to
+   the drive. The original is closed as soon as it is read (C5); then the copy is flushed through to the drive.
+3. Length and SHA-256 are compared (C2). This shows an error of the program or a file cut short. It does not show a drive
+   that stores something else than it was given: nothing is read back before R-HLT-003.
+4. The copy gets the original's time, and the time the drive then reports goes into the baseline with the fingerprint (C3).
+5. The earlier version is set aside, and the copy gets the real name (C1). If that fails, the earlier version is put back.
+
+A power cut in the middle of step 5 leaves no file under the real name for the moment. The earlier version is then among
+the set-aside files, and the next run copies the file again. V1 holds: there is never a half-written file under a real name.
+
+**Room.** Before a run the engine adds up the most room the plan takes at any moment. If that would leave less than 1 GB
+or 1% free, nothing is copied and the result names the missing amount (C8). It asks again before each file, because
+others use the drive too (C7, C9).
+
+**Tries.** The times of C4 count from the end of the run that found the file. One that passes during a run is made up for
+right after it. Each try is a whole run, so it also copies what else has changed.
+
+## Setting aside (R-CPY-002)
+
+```text
+.backsync/removed/
+  2026-12-26 14-05-09Z/photos/a.jpg     the file, moved there
+  2026-12-26 14-05-09Z.jsonl            one line for each file: path, time, task, reason, days
+```
+
+- The line is written through to the drive before the file is moved, and never changed. A line without a file is ignored,
+  and so is a torn one.
+- The drive may be written to by others, so a path from a line is used only if it stays in its folder, passes no link and
+  is not one of BackSync's own files (C8).
+- Expiry uses the task's days as they are now, and the days in the line when the task is gone or keeps nothing now (C9). A
+  file that made way for one brought back stays at least 30 days.
+- A read-only file is moved or deleted like any other.
+- When the drive is full, `StoredBackup` offers the oldest files that together make up for the missing room, or none when
+  all of them would not. Only the button on Home deletes them (C5).
+
 ## Decisions in the code
 
 - **The engine never makes the root of a backup.** One that is missing at the start of a run ends the run as failed.
 - **The same or different** is decided by size and modified time, with 2 seconds of tolerance because FAT and exFAT
   store times less exactly. Upper and lower case are the same path.
-- **A file that another program has open for writing** is skipped and copied by a later run.
+- **Leftovers** are deleted in the backup only. A file named `*.backsync-part` in the original is not touched, and not copied.
+- **The baseline** is written after each copy, so a run that is cut off loses nothing it did. Planning does not use it yet.
 - **A path that is a file on one side and a folder on the other** is skipped and reported.
 - **Files that only the backup has** are left alone. See [what is not built yet](../open.md).

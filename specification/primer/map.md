@@ -33,8 +33,8 @@ R-BAK-001 | requirements | active | 0.2.0 r0 | REQ.BAK | Planning a live backup
 R-BAK-002 | requirements | active | 0.2.0 r0 | REQ.BAK | Several destinations
 R-CHK-001 | requirements | active | 0.3.0 r1 | REQ.CHK | Saving a checkpoint
 R-CHK-002 | requirements | active | 0.2.0 r0 | REQ.CHK | Repeating checkpoints
-R-CPY-001 | requirements | active | 0.2.0 r0 | REQ.CPY | Copying a file safely
-R-CPY-002 | requirements | active | 0.2.0 r0 | REQ.CPY | Setting files aside
+R-CPY-001 | requirements | active | 0.4.6 r1 | REQ.CPY | Copying a file safely
+R-CPY-002 | requirements | active | 0.4.6 r1 | REQ.CPY | Setting files aside
 R-CPY-003 | requirements | active | 0.3.0 r1 | REQ.CPY | Names, sizes and formats
 R-DAT-001 | requirements | active | 0.2.0 r0 | REQ.DAT | What is stored, and where
 R-HLT-001 | requirements | active | 0.2.0 r0 | REQ.HLT | Status and lateness
