@@ -1,6 +1,6 @@
 namespace BackSync.Core.Tests;
 
-/// <summary>R-SYN-001.TC-3 and TC-5, and R-SYN-003.TC-2 and TC-3: two-way runs on places in memory.</summary>
+/// <summary>R-SYN-001.TC-3 and TC-5, R-SYN-003.TC-2 and TC-3, and R-RUN-001.TC-2: two-way runs on places in memory.</summary>
 public sealed class SyncRunTests : IDisposable
 {
     private const string A = "laptop:";
@@ -21,8 +21,10 @@ public sealed class SyncRunTests : IDisposable
     public void Dispose() => _store.Dispose();
 
     private RunResult Run(
-        IProgress<RunProgress>? progress = null, IDriveRoom? room = null, IReadOnlyList<LargeChange>? agreed = null) =>
-        new SyncEngine(_places, _places, room ?? new FakeRoom()).RunSync(A, B, _store, _link, Rule, Matches.Done, agreed, progress, default);
+        IProgress<RunProgress>? progress = null, IDriveRoom? room = null, IReadOnlyList<LargeChange>? agreed = null,
+        Func<long, bool>? putsOff = null) =>
+        new SyncEngine(_places, _places, room ?? new FakeRoom())
+            .RunSync(A, B, _store, _link, Rule, Matches.Done, agreed, progress, default, putsOff: putsOff);
 
     private SyncPlan Plan() => SyncPlanner.Plan(
         _places.Scan(A, default), _places.Scan(B, default), _store.GetBaseline(_link), long.MaxValue, long.MaxValue, null,
@@ -179,6 +181,28 @@ public sealed class SyncRunTests : IDisposable
 
         Assert.Equal((RunOutcome.Failed, 2L), (result.Outcome, result.MissingBytes));
         Assert.Empty(_places.WrittenRoots);
+    }
+
+    /// <summary>R-RUN-001.TC-2 (C6): a large file that is new on one side waits, a small one does not, and a run that puts nothing off copies it.</summary>
+    [Theory]
+    [InlineData(A, B)]
+    [InlineData(B, A)]
+    public void OnlyTheLargeCopyIsPutOff(string from, string to)
+    {
+        _places[from]["film.mp4"] = new("film", Noon, 200L * 1024 * 1024);
+        _places[from]["photo.jpg"] = new("photo", Noon, 1024 * 1024);
+
+        var result = Run(putsOff: size => size > Scheduler.LargeCopy);
+
+        Assert.Equal((RunOutcome.CompleteWithSkips, 1), (result.Outcome, result.Copied));
+        Assert.Equal(new SkippedPath("film.mp4", SkipReason.SavesPower), Assert.Single(result.Skipped));
+        Assert.Equal(["photo.jpg"], _places[to].Keys);
+
+        result = Run();
+
+        Assert.Equal((RunOutcome.Complete, 1), (result.Outcome, result.Copied));
+        Assert.Equal(_places[from], _places[to]);
+        Assert.Equal(["film.mp4", "photo.jpg"], _places[to].Keys);
     }
 
     /// <summary>TC-5 (C2, C3, C8, V1): 10,000 random cases, each with changes on both sides, then two runs.</summary>

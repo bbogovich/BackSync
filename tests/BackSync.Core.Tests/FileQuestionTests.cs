@@ -1,6 +1,6 @@
 namespace BackSync.Core.Tests;
 
-/// <summary>R-SAF-001.TC-1 and TC-2: what two-way runs do with a file in question, on places in memory.</summary>
+/// <summary>R-SAF-001.TC-1 and TC-2, and R-RUN-001.TC-2: what two-way runs do with a file in question, on places in memory.</summary>
 public sealed class FileQuestionTests : IDisposable
 {
     private const string A = "laptop:";
@@ -25,9 +25,9 @@ public sealed class FileQuestionTests : IDisposable
 
     public void Dispose() => _store.Dispose();
 
-    private RunResult Run(SetAsideRule? rule = null, SyncMatch? match = null) =>
+    private RunResult Run(SetAsideRule? rule = null, SyncMatch? match = null, Func<long, bool>? putsOff = null) =>
         new SyncEngine(_places, _places, new FakeRoom(), _time)
-            .RunSync(A, B, _store, _link, rule ?? Rule, match ?? Matches.Done, null, null, default);
+            .RunSync(A, B, _store, _link, rule ?? Rule, match ?? Matches.Done, null, null, default, putsOff: putsOff);
 
     private OpenQuestion Open() => Assert.Single(_store.GetQuestions());
 
@@ -190,6 +190,36 @@ public sealed class FileQuestionTests : IDisposable
 
         Assert.Equal((Mine, Mine), (At(A), At(B)));
         Assert.Equal((Yours, Yours), (At(A, "Budget (from NAS).xlsx"), At(B, "Budget (from NAS).xlsx")));
+        AssertSettled();
+    }
+
+    /// <summary>R-RUN-001.TC-2 (C6): "both" waits as a whole while one of the versions is too large, whichever it is, and keeps its answer.</summary>
+    [Theory]
+    [InlineData(200, 1)]
+    [InlineData(1, 200)]
+    public void BothVersionsWaitWhileOneOfThemIsPutOff(int megabytesOfMine, int megabytesOfYours)
+    {
+        var mine = Mine with { Size = megabytesOfMine * 1024L * 1024 };
+        var yours = Yours with { Size = megabytesOfYours * 1024L * 1024 };
+        Raise(mine, yours);
+        Answer(FileAnswer.Both);
+        var asked = Open();
+        var baseline = _store.GetBaseline(_link);
+        _places.WrittenRoots.Clear();
+
+        var result = Run(putsOff: size => size > Scheduler.LargeCopy);
+
+        Assert.Equal((RunOutcome.CompleteWithSkips, 0, 0), (result.Outcome, result.Copied, result.Replaced));
+        Assert.Equal(new SkippedPath("Budget.xlsx", SkipReason.SavesPower), Assert.Single(result.Skipped));
+        Assert.Empty(_places.WrittenRoots);
+        Assert.Equal((mine, yours), (At(A), At(B)));
+        Assert.Equal((asked, FileAnswer.Both), (Open(), Open().Answer));
+        Assert.Equal(baseline, _store.GetBaseline(_link));
+
+        Run();
+
+        Assert.Equal((mine, mine), (At(A), At(B)));
+        Assert.Equal((yours, yours), (At(A, "Budget (from NAS).xlsx"), At(B, "Budget (from NAS).xlsx")));
         AssertSettled();
     }
 
