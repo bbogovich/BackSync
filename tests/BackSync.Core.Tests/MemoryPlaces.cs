@@ -19,7 +19,7 @@ internal sealed class MemoryPlaces : IScanner, IFileMover, IPlaceFolders
     /// <summary>What was replaced or removed and set aside, for each place.</summary>
     public List<(string Root, string Path, StoredFile File)> Aside { get; } = [];
 
-    /// <summary>How each file that was replaced was to be set aside.</summary>
+    /// <summary>How each file that was replaced or removed was to be set aside.</summary>
     public List<SetAsideRule?> Rules { get; } = [];
 
     /// <summary>The files whose contents were compared.</summary>
@@ -188,6 +188,7 @@ internal sealed class MemoryPlaces : IScanner, IFileMover, IPlaceFolders
     {
         WrittenRoots.Add(root);
         Aside.Add((root, path, this[root][path]!));
+        Rules.Add(rule);
         this[root].Remove(path);
     }
 

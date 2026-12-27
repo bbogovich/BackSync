@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Windows;
@@ -33,6 +34,7 @@ public partial class App : Application
     private TrayIcon? _icon;
     private StopDialog? _stopDialog;
     private LargeChangeDialog? _changeDialog;
+    private FileQuestionsDialog? _filesDialog;
     private DeviceNotices? _notices;
     private HwndSource? _messages;
     private PlaceWatcher? _watcher;
@@ -71,6 +73,7 @@ public partial class App : Application
         _icon = new TrayIcon(_home, _places, _window.BringToFront, AskToStop);
         notifier.Opened += (_, e) => Open(e);
         _home.QuestionOpened += (_, e) => AskAboutChange(e);
+        _home.FilesOpened += (_, e) => AskAboutFiles(e);
         _instance.Listen(() => Dispatcher.BeginInvoke(_window.BringToFront));
         _window.BringToFront();
 
@@ -206,7 +209,11 @@ public partial class App : Application
         else
         {
             _window!.BringToFront(); // the message of the backup is there, with its answer
-            if (notification is { Kind: NotificationKind.Question, About: Guid link })
+            if (notification.About is SyncQuestion file)
+            {
+                _ = _home!.OpenFilesAsync(file);
+            }
+            else if (notification is { Kind: NotificationKind.Question, About: Guid link })
             {
                 _home!.OpenQuestion(link);
             }
@@ -227,6 +234,7 @@ public partial class App : Application
         var opening = SqliteStore.Open(_data, TimeProvider.System);
         _store = opening.Store;
         StoredBackup? stored = null;
+        WaitingFiles? waiting = null;
         if (_store is not null)
         {
             try
@@ -237,11 +245,13 @@ public partial class App : Application
                 var folders = new NetworkFolders(new PlaceFolders(), letters, probe, TimeProvider.System);
                 _drives = new DriveRegistry(_store, partitions, folders, mover, TimeProvider.System);
                 var places = new PlaceRegistry(_store, folders, mover, letters, _drives, TimeProvider.System);
+                var scanner = new FolderScanner(new WindowsFolderLister());
+                waiting = new WaitingFiles(_store, places, scanner, TimeProvider.System);
                 var removal = new DriveRemoval();
                 var work = new DriveWork(_drives, removal, TimeProvider.System);
                 stored = new StoredBackup(
                     _store, places, work, mover, mover.SetAside,
-                    new SyncEngine(new FolderScanner(new WindowsFolderLister()), mover, room, TimeProvider.System),
+                    new SyncEngine(scanner, mover, room, TimeProvider.System),
                     TimeProvider.System, Texts.TaskName, original, backup);
                 Watch(places, partitions, probe, removal);
                 _places = new PlacesViewModel(
@@ -261,10 +271,13 @@ public partial class App : Application
         }
 
         var notice = HomeViewModel.NoticeFor(opening);
-        if (stored is null)
+        if (stored is null || waiting is null)
         {
             return new HomeViewModel(null, null, original, backup, notice: notice, notifier: notifier);
         }
+
+        var copies = Path.Combine(_data, "Opened");
+        _ = Task.Run(() => Try("Deleting the copies that were opened", () => WaitingFiles.DeleteCopies(copies)));
 
         // Asked every hour, because the backup may be away when a day is over; it is done once a day (R-CPY-002.C3).
         _cleaning = TimeProvider.System.CreateTimer(_ => DeleteExpired(), null, TimeSpan.FromMinutes(1), TimeSpan.FromHours(1));
@@ -272,7 +285,30 @@ public partial class App : Application
             Run, Facts, stored.OriginalFolder, backup, notice: notice,
             reminded: link => Try("Remembering the reminder", () => stored.Reminded(link)),
             makeRoom: (link, files) => Try("Deleting files that were set aside to make room", () => stored.MakeRoom(link, files)),
-            agree: stored.Agree, signIn: SignIn, notifier: notifier, large: new(stored.Agree, PutBack));
+            agree: stored.Agree, signIn: SignIn, notifier: notifier, large: new(stored.Agree, PutBack),
+            files: new(
+                () => [.. _store!.GetQuestions().Where(q => q.Answer is null).Select(q => q.Asked.Path)],
+                waiting.Look, waiting.Answer, OpenVersion));
+
+        // A copy, so that the version itself cannot be changed (DLG-SAFE-01.I2).
+        bool OpenVersion(Guid question, Side side)
+        {
+            try
+            {
+                if (waiting.CopyTo(copies, question, side) is not { } copy)
+                {
+                    return false;
+                }
+
+                using var program = Process.Start(new ProcessStartInfo(copy) { UseShellExecute = true });
+                return true;
+            }
+            catch (Exception e)
+            {
+                _log.Write("Opening a version of a file failed.", e);
+                return false;
+            }
+        }
 
         RunResult PutBack(Guid link, LargeChange change, CancellationToken cancel)
         {
@@ -550,6 +586,20 @@ public partial class App : Application
         {
             _ = putsBack ? change.PutBackAsync() : change.ProceedAsync();
         }
+    }
+
+    /// <summary>Asks about files with two versions. The answers are taken while the dialog is open (DLG-SAFE-01).</summary>
+    private void AskAboutFiles(FileQuestionsViewModel files)
+    {
+        if (_filesDialog is not null)
+        {
+            _filesDialog.Activate();
+            return;
+        }
+
+        _filesDialog = new FileQuestionsDialog(files);
+        Ask(_filesDialog);
+        _filesDialog = null;
     }
 
     private void AskToStop()

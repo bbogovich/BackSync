@@ -72,6 +72,29 @@ internal sealed class MemoryStore : IStore
 
     public void SetWaiting(Guid linkId, IEnumerable<SidePath> files) => _waiting[linkId] = [.. files];
 
+    private readonly List<OpenQuestion> _questions = [];
+
+    public IReadOnlyList<OpenQuestion> GetQuestions() => [.. _questions];
+
+    public void SaveQuestion(OpenQuestion question)
+    {
+        _questions.RemoveAll(q => q.LinkId == question.LinkId && PathNames.Comparer.Equals(q.Asked.Path, question.Asked.Path));
+        _questions.Add(question);
+    }
+
+    public void RemoveQuestion(Guid questionId) => _questions.RemoveAll(q => q.Id == questionId);
+
+    public bool AnswerQuestion(Guid questionId, FileAnswer answer)
+    {
+        var at = _questions.FindIndex(q => q.Id == questionId);
+        if (at >= 0)
+        {
+            _questions[at] = _questions[at] with { Answer = answer };
+        }
+
+        return at >= 0;
+    }
+
     public void StartRun(Guid runId, Guid linkId, DateTime startedUtc) => throw new NotSupportedException();
 
     public void FinishRun(Guid runId, DateTime endedUtc, RunResult result) => throw new NotSupportedException();

@@ -67,8 +67,10 @@ internal sealed class MatchRules(IReadOnlyList<ComparedFile> compared, string na
             }
             : MatchChoice.OneByOne;
 
+    public string NameOfB => nameOfB;
+
     /// <summary>The first name for side B's version that is free (C7), like "Budget (from NAS) 2.xlsx".</summary>
-    public string NewNameFor(string name, Func<string, bool> isFree)
+    public static string NewNameFor(string name, string nameOfB, Func<string, bool> isFree)
     {
         var dot = name.LastIndexOf('.') is > 0 and var last ? last : name.Length;
         var stem = $"{name[..dot]} (from {WindowsNames.Clean(nameOfB)})";

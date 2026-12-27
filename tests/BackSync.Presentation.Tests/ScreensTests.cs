@@ -51,6 +51,20 @@ public class ScreensTests
         }
     }
 
+    /// <summary>R-SAF-001.TC-3 (C8): both versions have one look, and no answer is the default or has the focus.</summary>
+    [Fact]
+    public void NoVersionIsRecommended()
+    {
+        var all = Read("FileQuestionsDialog.xaml");
+
+        Assert.DoesNotContain(all.Attributes(), a => a.Name.LocalName == "IsDefault");
+        Assert.Equal("{Binding ElementName=FileName}", (string?)all[0].Attribute("FocusManager.FocusedElement"));
+        Assert.Equal("TextBlock", all.Single(e => e.Attributes().Any(a => a is { Name.LocalName: "Name", Value: "FileName" })).Name.LocalName);
+        Assert.Equal(
+            ["{Binding First}", "{Binding Second}"],
+            all.Where(e => (string?)e.Attribute("ContentTemplate") == "{StaticResource Version}").Select(e => (string?)e.Attribute("Content")));
+    }
+
     private static List<XElement> Read(string screen) => [.. XDocument.Load(Path.Combine(Folder(), screen)).Root!.DescendantsAndSelf()];
 
     private static string Folder([CallerFilePath] string here = "") =>

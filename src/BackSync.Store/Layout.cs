@@ -133,5 +133,28 @@ internal static class Layout
             PRIMARY KEY (link_id, arose, path_key)
         ) STRICT, WITHOUT ROWID;
         """,
+
+        // Questions about files (R-SAF-001): what each side held when the user was asked, nothing for a side without
+        // the file, and the answer until it is carried out.
+        """
+        CREATE TABLE question (
+            link_id TEXT NOT NULL REFERENCES link (id) ON DELETE CASCADE,
+            path_key TEXT NOT NULL,
+            path TEXT NOT NULL,
+            id TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL,
+            raised INTEGER NOT NULL,
+            path_a TEXT,
+            is_folder_a INTEGER,
+            size_a INTEGER,
+            time_a INTEGER,
+            path_b TEXT,
+            is_folder_b INTEGER,
+            size_b INTEGER,
+            time_b INTEGER,
+            answer TEXT,
+            PRIMARY KEY (link_id, path_key)
+        ) STRICT, WITHOUT ROWID;
+        """,
     ];
 }

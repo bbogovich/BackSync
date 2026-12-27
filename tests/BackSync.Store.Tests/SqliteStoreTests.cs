@@ -107,6 +107,51 @@ public sealed class SqliteStoreTests : TempFolder
         Assert.Empty(again.GetWaiting(link));
     }
 
+    /// <summary>R-SAF-001.C3, M-QUE-1.I1: a question and its answer are known after a restart, and there is one for each path.</summary>
+    [Fact]
+    public void QuestionsAboutFilesOutliveARestart()
+    {
+        OpenQuestion first, second;
+        using (var store = Open())
+        {
+            var link = Samples.AddTask(store).Links[0].Id;
+            var file = new FileEntry("Budget.xlsx", false, 12, Samples.Noon.AddTicks(1));
+            first = new(Guid.NewGuid(), link, new(QuestionKind.TwoVersions, "Budget.xlsx", file, file with { Path = "budget.xlsx", Size = 13 }), Samples.Noon);
+            second = new(Guid.NewGuid(), link, new(QuestionKind.EditedAndDeleted, "d", null, new("d", true, 5, Samples.Noon)), Samples.Noon.AddDays(1));
+            store.SaveQuestion(second);
+            store.SaveQuestion(first with { Id = Guid.NewGuid(), Asked = first.Asked with { Path = "BUDGET.xlsx" } });
+            store.SaveQuestion(first);
+            Assert.True(store.AnswerQuestion(second.Id, FileAnswer.Delete));
+        }
+
+        using var again = Open();
+        Assert.Equal([first, second with { Answer = FileAnswer.Delete }], again.GetQuestions());
+
+        // An answer to a question that has been asked again since counts for nothing.
+        var asked = second with { Id = Guid.NewGuid() };
+        again.SaveQuestion(asked);
+        Assert.False(again.AnswerQuestion(second.Id, FileAnswer.Second));
+        Assert.Equal([first, asked], again.GetQuestions());
+
+        again.RemoveQuestion(first.Id);
+        Assert.Equal([asked], again.GetQuestions());
+    }
+
+    /// <summary>A question goes with the folders it is about.</summary>
+    [Fact]
+    public void QuestionsGoWithTheirLink()
+    {
+        using var store = Open();
+        var task = Samples.AddTask(store);
+        store.SaveQuestion(new(Guid.NewGuid(), task.Links[0].Id, new(QuestionKind.EditedAndDeleted, "f", null, new("f", false, 5, Samples.Noon)), Samples.Noon));
+
+        store.SaveTask(task with { Name = "Letters" });
+        Assert.Single(store.GetQuestions());
+
+        store.SaveTask(task with { Links = [task.Links[0] with { Id = Guid.NewGuid() }] });
+        Assert.Empty(store.GetQuestions());
+    }
+
     /// <summary>R-HLT-001.C6: neither a restart nor a change of the task makes BackSync forget that it has told the user.</summary>
     [Fact]
     public void TheTimeOfTheLastReminderIsRemembered()

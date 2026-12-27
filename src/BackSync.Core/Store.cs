@@ -54,6 +54,17 @@ public interface IStore : IDisposable
     /// <summary>Takes the place of all that waited before.</summary>
     void SetWaiting(Guid linkId, IEnumerable<SidePath> files);
 
+    /// <summary>The questions about files that are not settled yet, the oldest first (R-SAF-001.C3).</summary>
+    IReadOnlyList<OpenQuestion> GetQuestions();
+
+    /// <summary>Takes the place of the question about the same path of the link, if there is one (M-QUE-1.I1).</summary>
+    void SaveQuestion(OpenQuestion question);
+
+    void RemoveQuestion(Guid questionId);
+
+    /// <summary>Remembers the answer. False when the question is not open any more, or asked again about other versions.</summary>
+    bool AnswerQuestion(Guid questionId, FileAnswer answer);
+
     void StartRun(Guid runId, Guid linkId, DateTime startedUtc);
 
     /// <summary>Records the result, and the times of the link: the last run, and the last success if it was one.</summary>

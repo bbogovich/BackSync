@@ -105,6 +105,38 @@
   <data name="LargeProceedBoth" xml:space="preserve"><value>Remove {0} and replace {1} files in the backup</value></data>
   <data name="LargePutBack" xml:space="preserve"><value>Put them back</value></data>
   <data name="LargeLeave" xml:space="preserve"><value>Leave everything as it is</value></data>
+  <data name="FilesOpen" xml:space="preserve"><value>Choose</value></data>
+  <data name="FilesWaitingOne" xml:space="preserve"><value>“{0}” is not the same in both places. It stays as it is until you choose.</value></data>
+  <data name="FilesWaitingMany" xml:space="preserve"><value>{0} files are not the same in both places. They stay as they are until you choose.</value></data>
+  <data name="FileWhatTwo" xml:space="preserve"><value>It is not the same in “{0}” and in “{1}”. Which one is right?</value></data>
+  <data name="FileWhatFolder" xml:space="preserve"><value>It is a file in one place and a folder in the other. Only one of them can stay.</value></data>
+  <data name="FileWhatDeleted" xml:space="preserve"><value>It was changed in “{0}” and deleted in “{1}”. Do you still need it?</value></data>
+  <data name="FileDetails" xml:space="preserve"><value>Changed {0:g}
+Size {1}</value></data>
+  <data name="FileFolderDetails" xml:space="preserve"><value>Folder, last changed {0:g}
+Size {1}</value></data>
+  <data name="FileDeleted" xml:space="preserve"><value>Deleted</value></data>
+  <data name="FileKeepThis" xml:space="preserve"><value>Keep this one</value></data>
+  <data name="FileKeepName" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="FileKeep" xml:space="preserve"><value>Keep the file</value></data>
+  <data name="FileKeepFolder" xml:space="preserve"><value>Keep the folder</value></data>
+  <data name="FileDelete" xml:space="preserve"><value>Delete it on both sides</value></data>
+  <data name="FileKeepBoth" xml:space="preserve"><value>Keep both</value></data>
+  <data name="FileLater" xml:space="preserve"><value>Decide later</value></data>
+  <data name="FileOpen" xml:space="preserve"><value>Open</value></data>
+  <data name="FileOpenName" xml:space="preserve"><value>Open the version in {0}</value></data>
+  <data name="FileJustChanged" xml:space="preserve"><value>This version has just changed.</value></data>
+  <data name="FileAway" xml:space="preserve"><value>“{0}” is away. You can decide now; it is carried out when “{0}” is back.</value></data>
+  <data name="FileKept" xml:space="preserve"><value>What you do not keep can be brought back for 30 days.</value></data>
+  <data name="FileForAllOne" xml:space="preserve"><value>Do the same for the other file</value></data>
+  <data name="FileForAllMany" xml:space="preserve"><value>Do the same for the other {0} files</value></data>
+  <data name="FilePosition" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="FilePrevious" xml:space="preserve"><value>Previous file</value></data>
+  <data name="FileNext" xml:space="preserve"><value>Next file</value></data>
+  <data name="FileInTop" xml:space="preserve"><value>In the folder itself</value></data>
+  <data name="FileNotOpened.What" xml:space="preserve"><value>The version in {about} could not be opened.</value></data>
+  <data name="FileNotOpened.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="FileNotOpened.Do" xml:space="preserve"><value>Check that the folder is connected, and try again.</value></data>
   <data name="NotifyLargeGone" xml:space="preserve"><value>“{0}”: {1} would be removed from the backup. Nothing was changed yet.</value></data>
   <data name="NotifyLargeChanged" xml:space="preserve"><value>“{0}”: {1} would be replaced in the backup. Nothing was changed yet.</value></data>
   <data name="NotifyLargeBoth" xml:space="preserve"><value>“{0}”: {1} would be removed from the backup or replaced in it. Nothing was changed yet.</value></data>

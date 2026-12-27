@@ -82,7 +82,8 @@ internal sealed record PlannedChanges(Side Arose, ScanResult Now, IReadOnlyList<
 
     public static PlannedChanges Of(SyncPlan plan, Side arose, ScanResult now)
     {
-        var steps = plan.Steps.Where(s => s.Target != arose).ToList();
+        // The user has decided about each file in question, so those are not asked about again.
+        var steps = plan.Steps.Where(s => s.Target != arose && s.Answers is null).ToList();
         return new(
             arose, now,
             [

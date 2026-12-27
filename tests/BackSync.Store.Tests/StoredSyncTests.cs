@@ -42,6 +42,44 @@ public sealed class StoredSyncTests : TempFolder
             .RunSync(a, b, store, link, new SetAsideRule(link, "Papers", Samples.Noon, 30), new SyncMatch(isMatched, "B", answer, done => isMatched = done), null, null, default);
     }
 
+    /// <summary>R-SAF-001.TC-1 and TC-2: a question and its answer outlive a restart, and what was not chosen can be brought back.</summary>
+    [Fact]
+    public void AQuestionIsAskedAndAnsweredAcrossRestarts()
+    {
+        var a = Directory.CreateDirectory(Path.Combine(Folder, "A")).FullName;
+        var b = Directory.CreateDirectory(Path.Combine(Folder, "B")).FullName;
+        File.WriteAllText(Path.Combine(a, "Budget.txt"), "mine");
+        File.WriteAllText(Path.Combine(b, "Budget.txt"), "yours, longer");
+        Guid link;
+        using (var store = Open())
+        {
+            link = Samples.AddTask(store).Links[0].Id;
+            store.SaveBaseline(link, [new("", true, 0, DateTime.UnixEpoch, 0, DateTime.UnixEpoch)]);
+            Run(store);
+        }
+
+        for (var n = 0; n < 5; n++)
+        {
+            using var store = Open();
+            Run(store);
+            Assert.Equal(("mine", "yours, longer"), (File.ReadAllText(Path.Combine(a, "Budget.txt")), File.ReadAllText(Path.Combine(b, "Budget.txt"))));
+        }
+
+        using (var store = Open())
+        {
+            Assert.True(store.AnswerQuestion(Assert.Single(store.GetQuestions()).Id, FileAnswer.First));
+        }
+
+        using var last = Open();
+        Assert.Equal(RunOutcome.Complete, Run(last).Outcome);
+        Assert.Equal("mine", File.ReadAllText(Path.Combine(b, "Budget.txt")));
+        Assert.Empty(last.GetQuestions());
+        Assert.Equal("Budget.txt", Assert.Single(new FileMover().SetAside.List(b)).Path);
+
+        RunResult Run(IStore store) => new SyncEngine(new FolderScanner(), new FileMover(), new NoRoomKnown())
+            .RunSync(a, b, store, link, new SetAsideRule(link, "Papers", Samples.Noon, 0), new SyncMatch(true, "B", null, _ => { }), null, null, default);
+    }
+
     private IStore Open() => SqliteStore.Open(Path.Combine(Folder, "data"), TimeProvider.System).Store!;
 
     private sealed class NoRoomKnown : IDriveRoom

@@ -24,7 +24,9 @@ public sealed class SyncRunTests : IDisposable
         IProgress<RunProgress>? progress = null, IDriveRoom? room = null, IReadOnlyList<LargeChange>? agreed = null) =>
         new SyncEngine(_places, _places, room ?? new FakeRoom()).RunSync(A, B, _store, _link, Rule, Matches.Done, agreed, progress, default);
 
-    private SyncPlan Plan() => SyncPlanner.Plan(_places.Scan(A, default), _places.Scan(B, default), _store.GetBaseline(_link));
+    private SyncPlan Plan() => SyncPlanner.Plan(
+        _places.Scan(A, default), _places.Scan(B, default), _store.GetBaseline(_link), long.MaxValue, long.MaxValue, null,
+        new FileQuestions(_store, _link, "NAS", Noon));
 
     /// <summary>TC-3 (C4): equal contents with other times are agreed without a copy.</summary>
     [Fact]
@@ -204,8 +206,15 @@ public sealed class SyncRunTests : IDisposable
                 Change(random, random.Next(2) == 0 ? A : B, n);
             }
 
+            foreach (var question in _store.GetQuestions().Where(_ => random.Next(3) == 0))
+            {
+                _store.AnswerQuestion(question.Id, (FileAnswer)random.Next(4));
+            }
+
             _places.Aside.Clear();
+            var waiting = _store.GetQuestions().Where(q => q.Answer is null).Select(q => q.Asked.Path).ToList();
             var before = Versions();
+            var inQuestion = VersionsAt(waiting);
             var both = _places.Describe(A) + _places.Describe(B);
 
             var result = Run();
@@ -215,16 +224,18 @@ public sealed class SyncRunTests : IDisposable
                 result = Run(agreed: result.Large);
             }
 
+            // R-SAF-001.V1: without an answer, nothing changes a version in question.
+            Assert.Equal(inQuestion, VersionsAt(waiting));
+
             var kept = _places.Aside.Select(f => (f.Root, f.Path.ToUpperInvariant(), f.File)).ToHashSet();
             Assert.All(before.Except(Versions()), lost => Assert.Contains(lost, kept));
             var open = result.Questions.Select(q => q.Path).Concat(result.Skipped.Select(s => s.Path)).ToList();
             AssertEqualApartFrom(open, n);
             Assert.Equal(open.Count == 0 ? RunOutcome.Complete : RunOutcome.CompleteWithSkips, result.Outcome);
-            Assert.All(result.Skipped, s => Assert.Equal(SkipReason.OnlineOnly, s.Reason));
+            Assert.All(result.Skipped, s => Assert.True(s.Reason is SkipReason.OnlineOnly or SkipReason.FileAndFolder));
 
-            // Files of equal size in question are read again until they are answered; that changes nothing.
             var plan = Plan();
-            Assert.All(plan.Steps, s => Assert.True(s.Kind == StepKind.Compare && open.Contains(s.Path), $"{n}: {s}"));
+            Assert.Empty(plan.Steps); // files in question are not even read again
             Assert.Empty(plan.Agreed);
             Assert.Empty(plan.Forgotten);
             var again = Run();
@@ -241,6 +252,10 @@ public sealed class SyncRunTests : IDisposable
 
     private HashSet<(string Root, string Path, MemoryPlaces.StoredFile File)> Versions() =>
         [.. ((string[])[A, B]).SelectMany(r => _places[r].Where(p => p.Value is not null).Select(p => (r, p.Key.ToUpperInvariant(), p.Value!)))];
+
+    private List<(string Root, string Path, MemoryPlaces.StoredFile File)> VersionsAt(List<string> paths) =>
+        [.. Versions().Where(v => paths.Contains(v.Path, StringComparer.OrdinalIgnoreCase)).Order(Comparer<(string Root, string Path, MemoryPlaces.StoredFile File)>.Create(
+            (one, other) => string.CompareOrdinal(one.Root + one.Path, other.Root + other.Path)))];
 
     private void Change(Random random, string side, int n)
     {

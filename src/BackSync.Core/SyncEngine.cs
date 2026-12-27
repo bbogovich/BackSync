@@ -336,6 +336,7 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
         int copied = 0, replaced = 0, removed = 0;
         List<SkippedPath> skipped = [];
         List<SyncQuestion> questions = [];
+        var asked = new FileQuestions(store, linkId, match.NameOfB, _time.GetUtcNow().UtcDateTime);
         try
         {
             var a = scanner.Scan(rootA, stopping.Token);
@@ -361,7 +362,7 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
             }
 
             StopIfGone(rootA, rootB);
-            var plan = SyncPlanner.Plan(a, b, first is null ? baseline : [], LargestOn(rootA), LargestOn(rootB), first);
+            var plan = SyncPlanner.Plan(a, b, first is null ? baseline : [], LargestOn(rootA), LargestOn(rootB), first, asked);
             if (first is null)
             {
                 large = new LargeChangeCheck(store, linkId, _time);
@@ -405,6 +406,7 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
                 }
             }
 
+            asked.Look(plan);
             skipped.AddRange(plan.Skipped);
             questions.AddRange(plan.Questions);
             if (plan.Agreed.Count > 0)
@@ -416,9 +418,16 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
             var done = 0;
             progress?.Report(new RunProgress(0, total));
 
+            // An answer about a folder takes several steps. When one that makes way fails, the rest make no sense.
+            var failed = new HashSet<string>();
             foreach (var step in plan.Steps)
             {
                 stopping.Token.ThrowIfCancellationRequested();
+                if (step.Answers is { } question && failed.Contains(question))
+                {
+                    continue;
+                }
+
                 if (step.Kind == StepKind.RemoveFolder && skipped.Any(s => IsBelow(s.Path, step.Path)))
                 {
                     continue; // what is left in it has been reported
@@ -433,6 +442,10 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
                 {
                     StopIfGone(rootA, rootB);
                     skipped.Add(new SkippedPath(step.Path, reason));
+                    if (step is { Answers: not null, Kind: StepKind.RemoveFile or StepKind.RemoveFolder or StepKind.CreateFolder })
+                    {
+                        failed.Add(step.Answers);
+                    }
                 }
 
                 if (IsOnFile(step))
@@ -485,6 +498,7 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
                         if (hash != mover.Hash(rootB, step.B!.Path, cancellationToken))
                         {
                             questions.Add(new SyncQuestion(QuestionKind.TwoVersions, step.Path, step.A, step.B));
+                            asked.Ask(questions[^1]);
                             return null;
                         }
 
@@ -512,7 +526,7 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
                         break;
 
                     case StepKind.RemoveFile:
-                        mover.RemoveFile(target, step.TargetPath, rule);
+                        mover.RemoveFile(target, step.TargetPath, RuleFor(step));
                         removed++;
                         break;
 
@@ -539,14 +553,22 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
                 store.SaveBaseline(linkId, [agreed]);
             }
 
+            if (step.Answers is null || step.Settles)
+            {
+                asked.Close(step.Path);
+            }
+
             large?.Count(step.Target == Side.A ? Side.B : Side.A, step.Path);
             return null;
         }
 
+        // The version that was not chosen can be brought back, also when the task keeps nothing (R-SAF-001.C4).
+        SetAsideRule RuleFor(SyncStep step) => step.Answers is null ? rule : rule.AtLeastThirtyDays();
+
         BaselineEntry CopyTo(SyncStep step)
         {
             var (from, to) = step.Target == Side.A ? (rootB, rootA) : (rootA, rootB);
-            var copy = mover.CopyFile(from, to, step.Path, step.Old is null ? null : rule, cancellationToken, step.TargetPath);
+            var copy = mover.CopyFile(from, to, step.Path, step.Old is null ? null : RuleFor(step), cancellationToken, step.TargetPath);
             _ = step.Old is null ? copied++ : replaced++;
             return EntryOf(step.Target, step.Path, copy);
         }
@@ -596,9 +618,9 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
     /// <summary>The sizes of what the step copies to a side, and of what is there in its place.</summary>
     private static (long Size, long OldSize)[] CopiesTo(Side side, SyncStep step) => step.Kind switch
     {
-        StepKind.Copy when step.Target == side => [(step.New!.Size, step.Old?.Size ?? 0)],
+        StepKind.Copy when step.Target == side => [(step.New!.Size, step.Answers is null ? step.Old?.Size ?? 0 : 0)],
         StepKind.KeepBoth when side == Side.A => [(step.B!.Size, 0)],
-        StepKind.KeepBoth => [(step.B!.Size, 0), (step.A!.Size, step.B.Size)],
+        StepKind.KeepBoth => [(step.B!.Size, 0), (step.A!.Size, step.Answers is null ? step.B.Size : 0)],
         _ => [],
     };
 

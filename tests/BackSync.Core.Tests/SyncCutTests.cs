@@ -183,6 +183,84 @@ public sealed class SyncCutTests : IDisposable
         }
     }
 
+    /// <summary>R-SAF-001.C4 (R-SYN-003.C2): an answer whose run ends anywhere loses no version. What it left open is asked again.</summary>
+    [Theory]
+    [InlineData(FileAnswer.First)]
+    [InlineData(FileAnswer.Second)]
+    [InlineData(FileAnswer.Both)]
+    public void AnAnswerThatEndsAnywhereLosesNoVersion(FileAnswer answer)
+    {
+        var expected = TryAnswer(int.MaxValue, answer, out var steps);
+        Assert.InRange(steps, 10, 1000);
+
+        for (var n = 0; n < steps; n++)
+        {
+            var state = TryAnswer(n, answer, out _);
+            Assert.True(expected == state, $"Ended before change {n + 1} of {steps}:\n{state}\ninstead of\n{expected}");
+        }
+    }
+
+    private string TryAnswer(int cutAfter, FileAnswer answer, out int steps)
+    {
+        var home = Directory.CreateDirectory(Path.Combine(_root, Guid.NewGuid().ToString())).FullName;
+        var a = Directory.CreateDirectory(Path.Combine(home, "a")).FullName;
+        var b = Directory.CreateDirectory(Path.Combine(home, "b")).FullName;
+        using var store = new MemoryStore();
+        store.SaveBaseline(_link, [Matches.Root]);
+        Write(a, "asked.txt", "mine");
+        Write(b, "asked.txt", "yours, longer", 1);
+        Write(a, "mixed/1", "in the folder");
+        Write(a, "mixed/deep/2", "deep in the folder");
+        Write(b, "mixed", "a file");
+        Assert.Equal(2, Run(new FileMover()).Questions.Count);
+        var versions = Contents();
+
+        AnswerAll();
+        var cut = new Cut(cutAfter);
+        store.BeforeWrite = cut.Step;
+        try
+        {
+            Run(new CutMover(cut));
+        }
+        catch (PowerCutException)
+        {
+        }
+
+        steps = cut.Steps;
+        store.BeforeWrite = null;
+        Assert.Subset(Contents(), versions);
+        for (var n = 0; n < 2; n++)
+        {
+            Run(new FileMover());
+            Assert.Subset(Contents(), versions);
+            AnswerAll();
+        }
+
+        Assert.Equal(RunOutcome.Complete, Run(new FileMover()).Outcome);
+        Assert.Empty(store.GetQuestions());
+        Assert.Subset(Contents(), versions);
+        Assert.Equal(Describe(a), Describe(b));
+        var state = Describe(a);
+        Directory.Delete(home, true);
+        return state;
+
+        // Both cannot be kept when one of them is a folder.
+        void AnswerAll()
+        {
+            foreach (var question in store.GetQuestions())
+            {
+                var chosen = question.Asked.CanBeAnswered(answer) ? answer : FileAnswer.First;
+                store.AnswerQuestion(question.Id, question.Asked.CanBeAnswered(chosen) ? chosen : FileAnswer.Second);
+            }
+        }
+
+        HashSet<string> Contents() =>
+            [.. Directory.EnumerateFiles(home, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 }).Select(File.ReadAllText)];
+
+        RunResult Run(IFileMover mover) => new SyncEngine(new FolderScanner(), mover, new FakeRoom())
+            .RunSync(a, b, store, _link, Rule with { KeepDays = 0 }, Matches.Done, null, null, default);
+    }
+
     private static string Describe(string root) => string.Join(
         '\n',
         Directory.EnumerateFileSystemEntries(root, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 })

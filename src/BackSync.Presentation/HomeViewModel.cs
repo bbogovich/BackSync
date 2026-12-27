@@ -25,6 +25,8 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     private readonly SynchronizationContext? _context = SynchronizationContext.Current;
     private readonly Lock _reading = new();
     private ITimer? _clock;
+    private readonly FileQuestionSource? _files;
+    private IReadOnlyList<string> _waitingFiles = [];
     private int _isLooking;
     private Task? _running;
     private RunProgress? _progress;
@@ -43,6 +45,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     /// <param name="signIn">Lets the user sign in to the computer of a folder; without it that is not offered.</param>
     /// <param name="notifier">Tells the user beside the clock; one of its own without it.</param>
     /// <param name="large">Carries out the answers about a large change; without it they are not offered.</param>
+    /// <param name="files">The files with two versions; without it none are shown.</param>
     public HomeViewModel(
         BackupRun? run,
         Func<bool, IReadOnlyList<DestinationFacts>>? facts,
@@ -55,7 +58,8 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         Action<Guid, HeldChanges>? agree = null,
         Action<string>? signIn = null,
         Notifier? notifier = null,
-        LargeChangeAnswers? large = null)
+        LargeChangeAnswers? large = null,
+        FileQuestionSource? files = null)
     {
         _run = run;
         _read = facts;
@@ -68,11 +72,13 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         AgreeTo = agree;
         SignIn = signIn;
         Large = large;
-        _openQuestion = new RelayCommand(() => OpenQuestion(), () => QuestionText is not null && CanRun);
+        _files = files;
+        _openQuestion = new RelayCommand(OpenMostSerious, () => HasLarge ? CanRun : _waitingFiles.Count > 0);
         _update = new RelayCommand(() => _ = UpdateAsync(), () => CanRun);
         _retries = new InUseRetries(_time, () => Post(() => _ = RunAsync(null, isRetry: true)));
         Backups = [new BackupLine(this, Guid.Empty, backupFolder)];
         Take(TryRead(look: false));
+        _waitingFiles = TryReadFiles();
         Show();
     }
 
@@ -80,6 +86,9 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>A question about a large change is to be shown (DLG-SAFE-02).</summary>
     public event EventHandler<LargeChangeViewModel>? QuestionOpened;
+
+    /// <summary>The questions about files are to be shown (DLG-SAFE-01).</summary>
+    public event EventHandler<FileQuestionsViewModel>? FilesOpened;
 
     /// <summary>
     /// Told when a backup is late, at most once a day for each, and what a run ended with, if that is on the list of
@@ -104,7 +113,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>The text of the attention bar (SCR-HOME-01.E1), or null when there is none.</summary>
     public string? Notice { get; private set; }
 
-    /// <summary>What the button of the attention bar says, or null when no large change waits.</summary>
+    /// <summary>What the button of the attention bar says, or null when no question waits.</summary>
     public string? QuestionText { get; private set; }
 
     public bool IsRunning { get; private set; }
@@ -121,7 +130,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 
     public ICommand UpdateCommand => _update;
 
-    /// <summary>Opens the question of the first backup that has one.</summary>
+    /// <summary>Opens the most serious question: a large change before a file.</summary>
     public ICommand OpenQuestionCommand => _openQuestion;
 
     internal Action<Guid, IReadOnlyList<SetAsideFile>>? DeleteKept { get; }
@@ -184,6 +193,52 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
                 _ = answers.PutBack(line.Id, change, _stop.Token);
             })));
         return true;
+    }
+
+    /// <summary>Shows the questions about files, beginning with this one if it is still open (R-UI-002.C4).</summary>
+    /// <returns>Whether there were any.</returns>
+    public async Task<bool> OpenFilesAsync(SyncQuestion? first = null)
+    {
+        if (_files is not { } files)
+        {
+            return false;
+        }
+
+        var source = files with { Look = Look };
+        var waiting = await Task.Run(Look);
+        if (waiting.Count == 0)
+        {
+            return false;
+        }
+
+        FilesOpened?.Invoke(this, new FileQuestionsViewModel(
+            source, waiting, first, _time, q => Notifier.Forget((q.LinkId, q.Asked.Path))));
+        return true;
+
+        IReadOnlyList<WaitingFile> Look()
+        {
+            var found = files.Look();
+            if (found.Count != _waitingFiles.Count)
+            {
+                ReadAgain(); // some were answered or withdrawn
+            }
+
+            return found;
+        }
+    }
+
+    private bool HasLarge => Backups.Any(b => b.Large is not null);
+
+    private void OpenMostSerious()
+    {
+        if (HasLarge)
+        {
+            OpenQuestion();
+        }
+        else
+        {
+            _ = OpenFilesAsync();
+        }
     }
 
     /// <summary>A run may have started since the question was opened: the answer waits for its end.</summary>
@@ -249,6 +304,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         {
             // After a long look this reads again, because a run may have ended meanwhile.
             var facts = isReadable ? TryRead(look: false) : null;
+            var files = TryReadFiles();
             var late = mayRemind && facts is not null
                 ? facts.Where(f => LinkHealth.ShouldRemind(f.Facts, Now)).Select(f => f.LinkId).ToList() : [];
             foreach (var id in late)
@@ -266,6 +322,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
             Post(() =>
             {
                 Take(facts);
+                _waitingFiles = files;
                 before?.Invoke();
                 Show();
                 foreach (var line in Backups.Where(b => late.Contains(b.Id)))
@@ -287,6 +344,18 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         catch (Exception)
         {
             return null; // shown as a problem
+        }
+    }
+
+    private IReadOnlyList<string> TryReadFiles()
+    {
+        try
+        {
+            return _files?.Paths() ?? [];
+        }
+        catch (Exception)
+        {
+            return []; // that the data cannot be read is shown with the backup
         }
     }
 
@@ -443,14 +512,21 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
             : LinkHealth.Overall(Backups.Select(b => b.Facts!), Now) ?? LinkStatus.Problem;
         ProgressPercent = _progress is { } p && IsRunning ? (int)(100L * p.Done / p.Total) : 0;
         ProgressText = IsRunning && Status != LinkStatus.Working ? Progress : null;
-        string?[] notices = [_storeNotice, .. Backups.Select(b => b.LargeNotice), .. Backups.Select(b => b.LateNotice)];
+        string?[] notices = [_storeNotice, .. Backups.Select(b => b.LargeNotice), FilesNotice, .. Backups.Select(b => b.LateNotice)];
         Notice = notices.Any(n => n is not null) ? string.Join("\n\n", notices.Where(n => n is not null)) : null;
 
-        QuestionText = Backups.Any(b => b.Large is not null) ? Texts.LargeOpen : null;
+        QuestionText = HasLarge ? Texts.LargeOpen : _waitingFiles.Count > 0 ? Texts.FilesOpen : null;
 
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // every property
         RaiseCanExecuteChanged();
     }
+
+    private string? FilesNotice => _waitingFiles switch
+    {
+        [] => null,
+        [var one] => Texts.Format(Texts.FilesWaitingOne, FileQuestionsViewModel.NameOf(one)),
+        var many => Texts.Format(Texts.FilesWaitingMany, many.Count),
+    };
 
     private void RaiseCanExecuteChanged()
     {

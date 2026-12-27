@@ -84,6 +84,7 @@ public sealed class SqliteStore : IStore
             run($"DELETE FROM run WHERE link_id IN ({Links})", [replacedId]);
             run($"DELETE FROM recent_change WHERE link_id IN ({Links})", [replacedId]);
             run($"DELETE FROM waiting_change WHERE link_id IN ({Links})", [replacedId]);
+            run($"DELETE FROM question WHERE link_id IN ({Links})", [replacedId]);
             run(
                 $"""
                 UPDATE link SET matched = 0, last_run = NULL, last_success = NULL, reminded = NULL, created = $2
@@ -149,7 +150,7 @@ public sealed class SqliteStore : IStore
             // What was agreed on with another folder says nothing about this one; without it the first match is needed (R-SYN-002.C9).
             foreach (var link in task.Links)
             {
-                foreach (var table in (string[])["baseline", "recent_change", "waiting_change"])
+                foreach (var table in (string[])["baseline", "recent_change", "waiting_change", "question"])
                 {
                     run(
                         $"""
@@ -260,6 +261,44 @@ public sealed class SqliteStore : IStore
         });
 
     // Recorded as stopped until it has an end, so that a run that is cut off reads as stopped (M-RUN-1.I1).
+    public IReadOnlyList<OpenQuestion> GetQuestions() =>
+        Read(
+            """
+            SELECT id, link_id, kind, path, raised, answer,
+                path_a, is_folder_a, size_a, time_a, path_b, is_folder_b, size_b, time_b
+            FROM question ORDER BY raised, path_key
+            """,
+            r => new OpenQuestion(
+                r.GetGuid(0), r.GetGuid(1), new SyncQuestion(Name<QuestionKind>(r, 2), r.GetString(3), State(r, 6), State(r, 10)),
+                Time(r, 4)!.Value, r.IsDBNull(5) ? null : Name<FileAnswer>(r, 5)));
+
+    public void SaveQuestion(OpenQuestion question)
+    {
+        var (kind, path, a, b) = question.Asked;
+        Write(run => run(
+            """
+            INSERT OR REPLACE INTO question
+                (link_id, path_key, path, id, kind, raised, answer,
+                 path_a, is_folder_a, size_a, time_a, path_b, is_folder_b, size_b, time_b)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+            """,
+            [
+                question.LinkId, PathNames.Key(path), path, question.Id, kind, question.RaisedUtc, question.Answer,
+                a?.Path, a?.IsFolder, a?.Size, a?.ModifiedUtc, b?.Path, b?.IsFolder, b?.Size, b?.ModifiedUtc,
+            ]));
+    }
+
+    public void RemoveQuestion(Guid questionId) => Write(run => run("DELETE FROM question WHERE id = $1", [questionId]));
+
+    public bool AnswerQuestion(Guid questionId, FileAnswer answer)
+    {
+        lock (_lock)
+        {
+            Write(run => run("UPDATE question SET answer = $2 WHERE id = $1", [questionId, answer]));
+            return Read("SELECT 1 FROM question WHERE id = $1", r => r.GetInt32(0), questionId).Count > 0;
+        }
+    }
+
     public void StartRun(Guid runId, Guid linkId, DateTime startedUtc) =>
         Write(run => run(
             "INSERT INTO run (id, link_id, started, outcome, copied, replaced) VALUES ($1, $2, $3, $4, 0, 0)",
@@ -465,6 +504,11 @@ public sealed class SqliteStore : IStore
                 drive.Id, drive.Name, drive.PartitionName, drive.PartitionSerial, drive.HardwareSerial, drive.Model,
                 drive.Format, drive.Size, drive.OffSite, drive.LastLetter,
             ]);
+
+    /// <summary>What a side held, in four columns that are all empty when it held nothing.</summary>
+    private static FileEntry? State(SqliteDataReader reader, int column) => reader.IsDBNull(column)
+        ? null
+        : new(reader.GetString(column), reader.GetBoolean(column + 1), reader.GetInt64(column + 2), Time(reader, column + 3)!.Value);
 
     private static string? Text(SqliteDataReader reader, int column) =>
         reader.IsDBNull(column) ? null : reader.GetString(column);
