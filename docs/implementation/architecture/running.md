@@ -81,8 +81,11 @@ A single task is paused apart from this, on [its page](app.md#the-page-of-a-task
 
 While the computer runs on battery below 20 %, an automatic run leaves out each file of more than 100 MB. The link is run again when the
 power is back or the switch is turned off. A checkpoint
-is put off as a whole instead (R-CHK-002.C6). A run that the user started copies everything. The tests reach this through a
-backup only; the two places in `RunSync` that put a file off have no test yet (#44).
+is put off as a whole instead (R-CHK-002.C6). A run that the user started copies everything.
+
+Between two folders kept the same, a "both" answer waits as a whole while either version is that large: nothing is copied or renamed, and
+the question stays open with its answer. `SchedulerTests` test the rule with made-up power; `SyncRunTests` and `FileQuestionTests` test what
+a two-way run leaves out.
 
 While a run is going on and the computer is on mains power, it is asked not to go to sleep by itself (R-RUN-002.C8).
 

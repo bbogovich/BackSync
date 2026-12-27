@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.4.36 | 2026-12-27 | `REQ.RUN` | R-RUN-001.TC-2 names its tests; nothing required changes |
 | 0.4.35 | 2026-12-27 | `REQ.RUN` | as built (#45): the rest of a run on request waits for its place |
 | 0.4.34 | 2026-12-27 | `ARCH.1`, `ARCH.3`, `REQ.RUN` | R-RUN-004 and ADR-9: BackSync installs, updates and removes itself; R-RUN-001: starting with Windows as built (#31) |
 | 0.4.33 | 2026-12-27 | `ARCH.2`, `REQ.CPY`, `REQ.DAT`, `REQ.SCN` | as built (#30): files to leave out and what happens when the list changes, the copy of the settings on each backup drive, loading it on a new computer, about and report |
