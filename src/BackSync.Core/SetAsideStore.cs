@@ -15,6 +15,9 @@ public sealed record SetAsideRule(Guid TaskId, string TaskName, DateTime RunUtc,
     /// <summary>The rule for the first match of a two-way sync, whose answer is about many files at once (R-SYN-002.V1).</summary>
     internal SetAsideRule ForFirstMatch() => AtLeastThirtyDays() with { WhenReplaced = SetAsideReason.Matched };
 
+    /// <summary>The rule for what makes way for a file that the user puts back (R-RST-002.C2).</summary>
+    internal SetAsideRule ForPuttingBack() => AtLeastThirtyDays() with { WhenReplaced = SetAsideReason.BroughtBack };
+
     /// <summary>
     /// Whether <see cref="KeepDays"/> stay as they are for the files set aside by this rule; otherwise the days that
     /// their task has later replace them (R-CPY-002.C3).
@@ -92,7 +95,8 @@ public sealed class SetAsideStore
     }
 
     /// <summary>Puts the file back at its path. A file that is there now is set aside, whatever the rule says.</summary>
-    public void BringBack(string root, SetAsideFile file, SetAsideRule rule)
+    /// <returns>The run folder of the file that was there; null when there was none.</returns>
+    public string? BringBack(string root, SetAsideFile file, SetAsideRule rule)
     {
         lock (_lock)
         {
@@ -117,6 +121,7 @@ public sealed class SetAsideStore
             }
 
             Tidy(root, file.Folder);
+            return present is null ? null : RunFolderOf(root, present);
         }
     }
 
@@ -131,15 +136,7 @@ public sealed class SetAsideStore
         lock (_lock)
         {
             Delete(root, List(root).Where(file =>
-            {
-                var days = (file.HasOwnDays, keepDaysOfTask(file.TaskId)) switch
-                {
-                    (false, > 0 and var now) => now,
-                    (null, > 0 and var now) => Math.Max(now, file.KeepDays),
-                    _ => file.KeepDays,
-                };
-                return nowUtc - file.TimeUtc > TimeSpan.FromDays(days);
-            }), cancellationToken);
+                nowUtc - file.TimeUtc > TimeSpan.FromDays(DaysOf(file, keepDaysOfTask(file.TaskId)))), cancellationToken);
 
             // What a run that was cut off may have left behind.
             if (Directory.Exists(RemovedIn(root)))
@@ -152,6 +149,21 @@ public sealed class SetAsideStore
             }
         }
     }
+
+    /// <summary>For how many days the file is kept, when its task keeps files this long now; null when the task is gone.</summary>
+    internal static int DaysOf(SetAsideFile file, int? keepDaysNow) => (file.HasOwnDays, keepDaysNow) switch
+    {
+        (false, > 0 and var now) => now,
+        (null, > 0 and var now) => Math.Max(now, file.KeepDays),
+        _ => file.KeepDays,
+    };
+
+    /// <summary>The folder that holds what was set aside in one run.</summary>
+    internal static string FolderOf(string root, string runFolder) => Path.Combine(RemovedIn(root), runFolder);
+
+    /// <summary>The name of the run folder that a file set aside is in.</summary>
+    internal static string RunFolderOf(string root, string kept) =>
+        Path.GetRelativePath(RemovedIn(root), kept).Split(Path.DirectorySeparatorChar)[0];
 
     /// <summary>Deletes files for good before their time. Only the user can decide that.</summary>
     /// <param name="cancellationToken">Stops it before the next file; the rest is still set aside then.</param>
@@ -223,7 +235,7 @@ public sealed class SetAsideStore
         lock (_lock)
         {
             Quietly(() => _files.Move(kept, Paths.Full(root, path), false));
-            Tidy(root, Path.GetRelativePath(RemovedIn(root), kept).Split(Path.DirectorySeparatorChar)[0]);
+            Tidy(root, RunFolderOf(root, kept));
         }
     }
 
@@ -280,7 +292,7 @@ public sealed class SetAsideStore
     /// The full path of a file set aside, or null when there is none. The records are on a drive that others can
     /// write to, so a path that leads out of the folder or of the place, or to BackSync's own files, is none.
     /// </summary>
-    private static string? Locate(string root, string folder, string path)
+    internal static string? Locate(string root, string folder, string path)
     {
         var home = Path.GetFullPath(Path.Combine(RemovedIn(root), folder));
         var kept = Path.GetFullPath(Paths.Full(home, path));

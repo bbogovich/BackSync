@@ -128,7 +128,8 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
             var compared = first is null ? [] : CompareContents(originalRoot, backupRoot, original, backup, first.Agreed?.Compared, null, stopping.Token);
             StopIfGone(originalRoot, backupRoot);
             var equal = compared.Where(c => c.Hash is not null).ToDictionary(c => c.Original.Path, c => c.Hash);
-            var plan = BackupPlanner.Plan(original, backup, equal.Keys.ToHashSet(), LargestOn(backupRoot));
+            var baseline = store.GetBaseline(linkId);
+            var plan = BackupPlanner.Plan(original, backup, equal.Keys.ToHashSet(), LargestOn(backupRoot), baseline);
             if (first is not null)
             {
                 var changes = new HeldChanges(
@@ -143,7 +144,6 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
             else
             {
                 large = new LargeChangeCheck(store, linkId, _time);
-                var baseline = store.GetBaseline(linkId);
                 large.Look(baseline, plan.Skipped, PlannedChanges.Of(plan, original, baseline));
                 if (!large.MayGoAhead(agreed))
                 {

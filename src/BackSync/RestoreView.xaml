@@ -4,69 +4,158 @@
              xmlns:p="clr-namespace:BackSync.Presentation;assembly=BackSync.Presentation"
              xmlns:b="clr-namespace:BackSync"
              Focusable="False">
+    <UserControl.Resources>
+        <!-- the space bar ticks the row, too -->
+        <DataTemplate x:Key="TickCell">
+            <CheckBox IsChecked="{Binding IsTicked}" AutomationProperties.Name="{Binding Announcement}" />
+        </DataTemplate>
+    </UserControl.Resources>
     <StackPanel>
         <TextBlock Text="{x:Static p:Texts.Restore}" Focusable="True" Loaded="OnFocusLoaded" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold"
                    TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level1" />
         <TextBlock Text="{x:Static p:Texts.RestoreAbout}" Margin="0,4,0,0" TextWrapping="Wrap" />
 
-        <!-- S1 -->
-        <StackPanel Tag="{Binding IsEmpty}" Style="{StaticResource ShownWhenTagged}">
-            <TextBlock Text="{x:Static p:Texts.TaskCheckpointsNone}" Style="{StaticResource Heading}" />
-            <TextBlock Text="{x:Static p:Texts.PurposeCheckpointAbout}" Margin="0,4,0,0" TextWrapping="Wrap" />
-            <Button Content="{Binding SaveText}" Command="{Binding SaveCommand}" Padding="16,6" Margin="0,8,0,0" HorizontalAlignment="Left" />
+        <!-- E6 -->
+        <ItemsControl ItemsSource="{Binding Sections.Items}" Style="{StaticResource ChoiceList}" Margin="0,8,0,0"
+                      AutomationProperties.Name="{x:Static p:Texts.RestoreSections}" />
+
+        <!-- S6: it stays when the other list is chosen -->
+        <StackPanel DataContext="{Binding Restoring}">
+            <StackPanel Tag="{Binding IsWorking}" Style="{StaticResource ShownWhenTagged}" Margin="0,12,0,0">
+                <TextBlock Text="{Binding Progress}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Loaded="OnLiveLoaded" />
+                <Button Content="{x:Static p:Texts.RestoreStop}" Command="{Binding StopCommand}" Padding="16,6" Margin="0,8,0,0" HorizontalAlignment="Left" />
+            </StackPanel>
+            <TextBlock Text="{Binding Result}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite" Loaded="OnLiveLoaded" />
+            <TextBlock Text="{Binding Problem}" Style="{StaticResource OptionalText}" FontWeight="SemiBold"
+                       AutomationProperties.LiveSetting="Assertive" Loaded="OnLiveLoaded" />
+            <StackPanel Tag="{Binding HasLeft}" Style="{StaticResource ShownWhenTagged}">
+                <ListView ItemsSource="{Binding Left}" ItemContainerStyle="{StaticResource Row}" Margin="0,8,0,0" MaxHeight="200"
+                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                          b:Tables.PassesWheelOn="True" AutomationProperties.Name="{x:Static p:Texts.RestoreLeft}">
+                    <ListView.View>
+                        <GridView AllowsColumnReorder="False">
+                            <b:TextColumn Header="{x:Static p:Texts.RestoreFile}" Width="300" Text="{Binding Path}" />
+                            <b:TextColumn Header="{x:Static p:Texts.RestoreWhy}" Width="420" Text="{Binding Why}" />
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+            </StackPanel>
+            <StackPanel Tag="{Binding CanUndo}" Style="{StaticResource ShownWhenTagged}">
+                <Button Content="{x:Static p:Texts.RestoreUndo}" Command="{Binding UndoCommand}" Padding="16,6" Margin="0,8,0,0"
+                        HorizontalAlignment="Left" AutomationProperties.HelpText="{x:Static p:Texts.RestoreUndoAbout}" />
+                <TextBlock Text="{x:Static p:Texts.RestoreUndoAbout}" Margin="0,4,0,0" TextWrapping="Wrap" />
+            </StackPanel>
         </StackPanel>
 
-        <!-- E1, E2 -->
-        <WrapPanel>
-            <StackPanel Tag="{Binding Folders.Items.Count}" Margin="0,16,16,0">
-                <Label Content="{x:Static p:Texts.RestoreFolder}" Target="{Binding ElementName=Folder}" Padding="0" />
-                <ComboBox x:Name="Folder" ItemsSource="{Binding Folders.Items}" SelectedItem="{Binding Folders.Chosen}" DisplayMemberPath="Text"
-                          Width="320" Padding="4" Margin="0,4,0,0" AutomationProperties.Name="{x:Static p:Texts.RestoreFolder}" />
+        <StackPanel Tag="{Binding IsCheckpointShown}" Style="{StaticResource ShownWhenTagged}">
+            <!-- S1 -->
+            <StackPanel Tag="{Binding IsEmpty}" Style="{StaticResource ShownWhenTagged}">
+                <TextBlock Text="{x:Static p:Texts.TaskCheckpointsNone}" Style="{StaticResource Heading}" />
+                <TextBlock Text="{x:Static p:Texts.PurposeCheckpointAbout}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                <Button Content="{Binding SaveText}" Command="{Binding SaveCommand}" Padding="16,6" Margin="0,8,0,0" HorizontalAlignment="Left" />
             </StackPanel>
-            <StackPanel Tag="{Binding HasCheckpoints}" Style="{StaticResource ShownWhenTagged}" Margin="0,16,0,0">
-                <Label Content="{x:Static p:Texts.RestoreAsItWas}" Target="{Binding ElementName=Checkpoint}" Padding="0" />
-                <ComboBox x:Name="Checkpoint" ItemsSource="{Binding Checkpoints.Items}" SelectedItem="{Binding Checkpoints.Chosen}" DisplayMemberPath="Text"
-                          Width="360" Padding="4" Margin="0,4,0,0" AutomationProperties.Name="{x:Static p:Texts.RestoreAsItWas}" />
-            </StackPanel>
-        </WrapPanel>
 
-        <!-- S2, S3 -->
-        <TextBlock Text="{Binding Status}" Style="{StaticResource OptionalText}" Margin="0,12,0,0" AutomationProperties.LiveSetting="Polite"
-                   Loaded="OnLiveLoaded" />
-        <TextBlock Text="{Binding Problem}" Style="{StaticResource OptionalText}" FontWeight="SemiBold"
-                   AutomationProperties.LiveSetting="Assertive" Loaded="OnLiveLoaded" />
-        <TextBlock Text="{Binding Note}" Style="{StaticResource OptionalText}" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite"
-                   Loaded="OnLiveLoaded" />
-
-        <StackPanel Tag="{Binding HasCheckpoints}" Style="{StaticResource ShownWhenTagged}">
-            <!-- E3 -->
-            <ItemsControl ItemsSource="{Binding Filters.Items}" Style="{StaticResource ChoiceList}" Margin="0,8,0,0"
-                          AutomationProperties.Name="{x:Static p:Texts.RestoreShow}" />
-            <Label Content="{x:Static p:Texts.RestoreSearch}" Target="{Binding ElementName=Search}" Padding="0" Margin="0,12,0,0" />
-            <!-- it waits for a pause in typing, because a long list is searched as a whole -->
-            <TextBox x:Name="Search" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=250}" MaxWidth="320" MinWidth="200"
-                     HorizontalAlignment="Left" Padding="4" Margin="0,4,0,0" AutomationProperties.Name="{x:Static p:Texts.RestoreSearch}" />
-            <TextBlock Text="{Binding NoRows}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite" Loaded="OnLiveLoaded" />
-
-            <!-- E4; only because its height is limited does it make no more rows than are seen -->
-            <ListView ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" SelectionMode="Single" ItemContainerStyle="{StaticResource Row}"
-                      Margin="0,8,0,0" MaxHeight="400" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
-                      b:Tables.PassesWheelOn="True" AutomationProperties.Name="{x:Static p:Texts.RestoreFiles}">
-                <ListView.View>
-                    <GridView AllowsColumnReorder="False">
-                        <b:TextColumn Header="{x:Static p:Texts.RestoreFile}" Width="250" Text="{Binding Path}" />
-                        <b:TextColumn Header="{x:Static p:Texts.RestoreWhat}" Width="150" Text="{Binding What}" />
-                        <b:TextColumn Header="{x:Static p:Texts.RestoreThen}" Width="165" Text="{Binding Then}" />
-                        <b:TextColumn Header="{x:Static p:Texts.RestoreNow}" Width="165" Text="{Binding Now}" />
-                    </GridView>
-                </ListView.View>
-            </ListView>
+            <!-- E1, E2 -->
             <WrapPanel>
-                <Button Content="{x:Static p:Texts.RestoreOpen}" Command="{Binding OpenCommand}" AutomationProperties.HelpText="{x:Static p:Texts.RestoreOpenAbout}"
-                        Padding="16,6" Margin="0,12,8,0" />
-                <Button Content="{x:Static p:Texts.RestoreAgain}" Command="{Binding AgainCommand}" Padding="16,6" Margin="0,12,0,0" />
+                <StackPanel Tag="{Binding Folders.Items.Count}" Margin="0,16,16,0">
+                    <Label Content="{x:Static p:Texts.RestoreFolder}" Target="{Binding ElementName=Folder}" Padding="0" />
+                    <ComboBox x:Name="Folder" ItemsSource="{Binding Folders.Items}" SelectedItem="{Binding Folders.Chosen}" DisplayMemberPath="Text"
+                              Width="320" Padding="4" Margin="0,4,0,0" AutomationProperties.Name="{x:Static p:Texts.RestoreFolder}" />
+                </StackPanel>
+                <StackPanel Tag="{Binding HasCheckpoints}" Style="{StaticResource ShownWhenTagged}" Margin="0,16,0,0">
+                    <Label Content="{x:Static p:Texts.RestoreAsItWas}" Target="{Binding ElementName=Checkpoint}" Padding="0" />
+                    <ComboBox x:Name="Checkpoint" ItemsSource="{Binding Checkpoints.Items}" SelectedItem="{Binding Checkpoints.Chosen}" DisplayMemberPath="Text"
+                              Width="360" Padding="4" Margin="0,4,0,0" AutomationProperties.Name="{x:Static p:Texts.RestoreAsItWas}" />
+                </StackPanel>
             </WrapPanel>
-            <TextBlock Text="{x:Static p:Texts.RestoreOpenAbout}" Margin="0,4,0,0" TextWrapping="Wrap" />
+
+            <!-- S2, S3 -->
+            <TextBlock Text="{Binding Status}" Style="{StaticResource OptionalText}" Margin="0,12,0,0" AutomationProperties.LiveSetting="Polite"
+                       Loaded="OnLiveLoaded" />
+            <TextBlock Text="{Binding Problem}" Style="{StaticResource OptionalText}" FontWeight="SemiBold"
+                       AutomationProperties.LiveSetting="Assertive" Loaded="OnLiveLoaded" />
+            <TextBlock Text="{Binding Note}" Style="{StaticResource OptionalText}" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite"
+                       Loaded="OnLiveLoaded" />
+
+            <StackPanel Tag="{Binding HasCheckpoints}" Style="{StaticResource ShownWhenTagged}">
+                <!-- E3 -->
+                <ItemsControl ItemsSource="{Binding Filters.Items}" Style="{StaticResource ChoiceList}" Margin="0,8,0,0"
+                              AutomationProperties.Name="{x:Static p:Texts.RestoreShow}" />
+                <Label Content="{x:Static p:Texts.RestoreSearch}" Target="{Binding ElementName=Search}" Padding="0" Margin="0,12,0,0" />
+                <!-- it waits for a pause in typing, because a long list is searched as a whole -->
+                <TextBox x:Name="Search" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=250}" MaxWidth="320" MinWidth="200"
+                         HorizontalAlignment="Left" Padding="4" Margin="0,4,0,0" AutomationProperties.Name="{x:Static p:Texts.RestoreSearch}" />
+                <TextBlock Text="{Binding NoRows}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite" Loaded="OnLiveLoaded" />
+
+                <!-- E4; only because its height is limited does it make no more rows than are seen -->
+                <ListView ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" SelectionMode="Single" ItemContainerStyle="{StaticResource Row}"
+                          Margin="0,8,0,0" MaxHeight="400" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                          b:Tables.PassesWheelOn="True" PreviewKeyDown="OnListKey" AutomationProperties.Name="{x:Static p:Texts.RestoreFiles}">
+                    <ListView.View>
+                        <GridView AllowsColumnReorder="False">
+                            <GridViewColumn Header="{x:Static p:Texts.RestoreTick}" Width="70" CellTemplate="{StaticResource TickCell}" />
+                            <b:TextColumn Header="{x:Static p:Texts.RestoreFile}" Width="220" Text="{Binding Path}" />
+                            <b:TextColumn Header="{x:Static p:Texts.RestoreWhat}" Width="150" Text="{Binding What}" />
+                            <b:TextColumn Header="{x:Static p:Texts.RestoreThen}" Width="150" Text="{Binding Then}" />
+                            <b:TextColumn Header="{x:Static p:Texts.RestoreNow}" Width="150" Text="{Binding Now}" />
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+                <WrapPanel>
+                    <Button Content="{x:Static p:Texts.RestoreOpen}" Command="{Binding OpenCommand}" AutomationProperties.HelpText="{x:Static p:Texts.RestoreOpenAbout}"
+                            Padding="16,6" Margin="0,12,8,0" />
+                    <Button Content="{x:Static p:Texts.RestoreAgain}" Command="{Binding AgainCommand}" Padding="16,6" Margin="0,12,0,0" />
+                </WrapPanel>
+                <TextBlock Text="{x:Static p:Texts.RestoreOpenAbout}" Margin="0,4,0,0" TextWrapping="Wrap" />
+
+                <!-- E5, I2 -->
+                <WrapPanel>
+                    <Button Content="{Binding TickFolderText}" Command="{Binding TickFolderCommand}" Padding="16,6" Margin="0,12,8,0" />
+                    <Button Content="{x:Static p:Texts.RestoreTickListed}" Command="{Binding TickListedCommand}" Padding="16,6" Margin="0,12,8,0" />
+                    <Button Content="{x:Static p:Texts.RestoreUntick}" Command="{Binding UntickCommand}" Padding="16,6" Margin="0,12,0,0" />
+                </WrapPanel>
+                <TextBlock Text="{Binding TickedText}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite" Loaded="OnLiveLoaded" />
+                <TextBlock Text="{Binding PutBackNote}" Style="{StaticResource OptionalText}" Margin="0,4,0,0" />
+                <WrapPanel>
+                    <Button Content="{x:Static p:Texts.RestorePutElsewhere}" Command="{Binding PutElsewhereCommand}" Padding="16,6" Margin="0,12,8,0" />
+                    <Button Content="{Binding PutBackText}" Command="{Binding PutBackCommand}" Padding="16,6" Margin="0,12,0,0" />
+                </WrapPanel>
+            </StackPanel>
+
+            <!-- E1: a drive of another computer -->
+            <Button Content="{x:Static p:Texts.RestoreLookOn}" Command="{Binding LookOnCommand}" Padding="16,6" Margin="0,24,0,0"
+                    HorizontalAlignment="Left" AutomationProperties.HelpText="{x:Static p:Texts.RestoreLookOnAbout}" />
+            <TextBlock Text="{x:Static p:Texts.RestoreLookOnAbout}" Margin="0,4,0,0" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding LookNote}" Style="{StaticResource OptionalText}" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite"
+                       Loaded="OnLiveLoaded" />
+        </StackPanel>
+
+        <!-- E6: what was set aside -->
+        <StackPanel Tag="{Binding IsRemovedShown}" Style="{StaticResource ShownWhenTagged}">
+            <StackPanel DataContext="{Binding Removed}">
+                <TextBlock Text="{x:Static p:Texts.RemovedAbout}" Margin="0,12,0,0" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static p:Texts.RemovedBackupAbout}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                <Label Content="{x:Static p:Texts.RestoreSearch}" Target="{Binding ElementName=RemovedSearch}" Padding="0" Margin="0,12,0,0" />
+                <TextBox x:Name="RemovedSearch" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=250}" MaxWidth="320" MinWidth="200"
+                         HorizontalAlignment="Left" Padding="4" Margin="0,4,0,0" AutomationProperties.Name="{x:Static p:Texts.RestoreSearch}" />
+                <TextBlock Text="{Binding NoRows}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite" Loaded="OnLiveLoaded" />
+                <ListView ItemsSource="{Binding Rows}" SelectionMode="Single" ItemContainerStyle="{StaticResource Row}" Margin="0,8,0,0" MaxHeight="400"
+                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" b:Tables.PassesWheelOn="True"
+                          PreviewKeyDown="OnListKey" AutomationProperties.Name="{x:Static p:Texts.RemovedFiles}">
+                    <ListView.View>
+                        <GridView AllowsColumnReorder="False">
+                            <GridViewColumn Header="{x:Static p:Texts.RestoreTick}" Width="70" CellTemplate="{StaticResource TickCell}" />
+                            <b:TextColumn Header="{x:Static p:Texts.RestoreFile}" Width="220" Text="{Binding Path}" />
+                            <b:TextColumn Header="{x:Static p:Texts.RemovedPlace}" Width="130" Text="{Binding Place}" />
+                            <b:TextColumn Header="{x:Static p:Texts.RestoreWhat}" Width="90" Text="{Binding What}" />
+                            <b:TextColumn Header="{x:Static p:Texts.RemovedWhen}" Width="150" Text="{Binding Then}" />
+                            <b:TextColumn Header="{x:Static p:Texts.RemovedLeft}" Width="80" Text="{Binding DaysLeft}" />
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+                <TextBlock Text="{Binding TickedText}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite" Loaded="OnLiveLoaded" />
+                <Button Content="{Binding BringBackText}" Command="{Binding BringBackCommand}" Padding="16,6" Margin="0,12,0,0" HorizontalAlignment="Left" />
+            </StackPanel>
         </StackPanel>
     </StackPanel>
 </UserControl>

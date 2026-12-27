@@ -4,14 +4,18 @@ using BackSync.Core;
 namespace BackSync.Presentation;
 
 /// <summary>A file of a checkpoint in the list of "Get files back" (SCR-REST-01.E4).</summary>
-public sealed class FileRow : INotifyPropertyChanged
+public sealed class FileRow : INotifyPropertyChanged, ITicked
 {
-    private readonly TaskCard _card;
+    private readonly Func<DateTime, DateTime> _local;
+    private readonly bool _isCompared;
+    private readonly Action _ticked;
     private readonly string _key;
 
-    internal FileRow(FileSinceCheckpoint file, TaskCard card)
+    /// <param name="isCompared">False when there is nothing on this computer to compare it with.</param>
+    /// <param name="ticked">Told when it is ticked or no longer ticked.</param>
+    internal FileRow(FileSinceCheckpoint file, Func<DateTime, DateTime> local, bool isCompared, Action ticked)
     {
-        (File, _card) = (file, card);
+        (File, _local, _isCompared, _ticked) = (file, local, isCompared, ticked);
         Path = file.Then.Path.Replace('/', '\\');
         _key = PathNames.Key(Path);
     }
@@ -33,7 +37,7 @@ public sealed class FileRow : INotifyPropertyChanged
         FileChange.ToBeRead => Texts.RestoreToBeRead,
         _ => Texts.Format(Texts.RestoreUnknown, File.Reason switch
         {
-            null => Texts.RestoreNotLooked,
+            null => _isCompared ? Texts.RestoreNotLooked : Texts.RestoreNotCompared,
             SkipReason.Link => Texts.SkipLink,
             SkipReason.OnlineOnly => Texts.SkipOnlineOnly,
             SkipReason.InUse => Texts.SkipInUse,
@@ -49,6 +53,21 @@ public sealed class FileRow : INotifyPropertyChanged
 
     /// <summary>The row as one sentence, for screen readers.</summary>
     public string Announcement => Texts.Format(Texts.RestoreRow, Path, What, Then, Now);
+
+    /// <summary>Whether it is to be put back.</summary>
+    public bool IsTicked
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsTicked)));
+                _ticked();
+            }
+        }
+    }
 
     /// <summary>Its place in the whole list.</summary>
     internal int Order { get; set; }
@@ -70,5 +89,5 @@ public sealed class FileRow : INotifyPropertyChanged
     }
 
     private string VersionOf(DateTime modifiedUtc, long size) =>
-        Texts.Format(Texts.RestoreVersion, _card.Local(modifiedUtc), SizeText.Of(size));
+        Texts.Format(Texts.RestoreVersion, _local(modifiedUtc), SizeText.Of(size));
 }

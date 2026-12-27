@@ -171,5 +171,8 @@ internal static class Layout
         // The last run of a link is the row added last, whatever the clock said (R-CHK-002.C5). The index holds the
         // order of the rows by itself.
         "DROP INDEX run_link; CREATE INDEX run_link ON run (link_id);",
+
+        // The side to which the user brought a path back; it is new there for the other side (R-RST-002.C7).
+        "ALTER TABLE baseline ADD COLUMN brought_back TEXT;",
     ];
 }

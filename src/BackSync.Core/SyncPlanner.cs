@@ -182,6 +182,13 @@ public static class SyncPlanner
                 (last, open) = (null, null);
             }
 
+            // The user brought it back, so it is new on the side that lacks it (R-RST-002.C7).
+            if (last?.BroughtBack is { } side && (side == Side.A ? inA : inB) is not null && (side == Side.A ? inB : inA) is null)
+            {
+                forgotten.Add(last.Path);
+                (last, open) = (null, null);
+            }
+
             var isShown = open?.Asked.IsSame(Question()) == true;
             if (match is null && isShown && open!.Answer is { } answer && open.Asked.CanBeAnswered(answer))
             {
@@ -202,7 +209,7 @@ public static class SyncPlanner
             }
             else if (any.IsFolder)
             {
-                folders.Add((any.Path, inA, inB, last is { IsFolder: true }, answers));
+                folders.Add((any.Path, inA, inB, last is { IsFolder: true } && (last.BroughtBack is null || inA is null || inB is null), answers));
             }
             else
             {
@@ -226,6 +233,10 @@ public static class SyncPlanner
                     else if (sameA && sameB)
                     {
                         // Nothing to do. A question about it is withdrawn.
+                        if (before!.BroughtBack is not null)
+                        {
+                            equal.Add(before with { BroughtBack = null });
+                        }
                     }
                     else if (inA.Size == inB.Size && !isShown)
                     {

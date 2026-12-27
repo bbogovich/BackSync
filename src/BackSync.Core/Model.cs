@@ -72,7 +72,17 @@ public sealed record Link(
 
 /// <summary>What both sides of a link held when they last agreed on a path (M-FIL-1).</summary>
 public sealed record BaselineEntry(
-    string Path, bool IsFolder, long SizeA, DateTime TimeAUtc, long SizeB, DateTime TimeBUtc, string? Hash = null);
+    string Path, bool IsFolder, long SizeA, DateTime TimeAUtc, long SizeB, DateTime TimeBUtc, string? Hash = null)
+{
+    /// <summary>No file has this size: a side with it counts as changed, though its size and time tell nothing.</summary>
+    internal const long Changed = -1;
+
+    /// <summary>
+    /// The side to which the user has brought the path back since then (R-RST-002.C7). While the other side lacks it, it
+    /// is new there, and not deleted.
+    /// </summary>
+    public Side? BroughtBack { get; init; }
+}
 
 /// <summary>A run as it is remembered (M-RUN-1). One without an end was cut off and reads as stopped.</summary>
 /// <param name="Skipped">How many files were left as they are; null for a run from before this was counted.</param>

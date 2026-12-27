@@ -116,6 +116,8 @@ internal sealed class LargeChangeCheck(IStore store, Guid linkId, TimeProvider t
     /// </summary>
     public IReadOnlyList<SidePath> Waiting => [.. _unseen, .. Large.SelectMany(l => l.Files.Select(f => new SidePath(l.Arose, f.Path)))];
 
+    internal static bool IsMany(int count, int files) => count >= LeastFiles && (long)count * LeastShare >= files;
+
     /// <param name="skipped">Paths that the plan leaves alone, so that nothing is known about a change below them.</param>
     public void Look(IReadOnlyList<BaselineEntry> baseline, IReadOnlyList<SkippedPath> skipped, params IReadOnlyList<PlannedChanges> sides)
     {
@@ -129,7 +131,7 @@ internal sealed class LargeChangeCheck(IStore store, Guid linkId, TimeProvider t
             var earlier = recent.Count(r => r.Arose == side.Arose && !planned.Contains(r.Path));
             var isEmpty = side.Now.Entries.All(e => e.IsFolder);
             var count = planned.Count + earlier;
-            if (isEmpty || (count >= LeastFiles && (long)count * LeastShare >= files)
+            if (isEmpty || IsMany(count, files)
                 || waiting.Any(w => w.Arose == side.Arose && planned.Contains(w.Path)))
             {
                 large.Add(new LargeChange(side.Arose, side.Files, side.Folders, files, earlier, isEmpty));

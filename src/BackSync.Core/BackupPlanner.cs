@@ -47,7 +47,9 @@ public static class BackupPlanner
     /// </summary>
     /// <param name="equal">Files of the original whose contents are known to be those of the backup.</param>
     /// <param name="largest">The size of the largest file that the backup's drive can hold.</param>
-    public static BackupPlan Plan(ScanResult original, ScanResult backup, IReadOnlySet<string>? equal = null, long largest = long.MaxValue)
+    /// <param name="baseline">Tells which files were put back since the last run (R-RST-002.C7).</param>
+    public static BackupPlan Plan(ScanResult original, ScanResult backup, IReadOnlySet<string>? equal = null, long largest = long.MaxValue,
+        IReadOnlyList<BaselineEntry>? baseline = null)
     {
         var names = PathNames.Comparer;
         var skipped = new List<SkippedPath>();
@@ -60,6 +62,8 @@ public static class BackupPlanner
             }
         }
 
+        // A file that was put back with the size and time of the last run has other contents all the same.
+        var changed = (baseline ?? []).Where(e => e.SizeA == BaselineEntry.Changed).Select(e => e.Path).ToHashSet(names);
         var wanted = Index(original);
         var present = Index(backup);
 
@@ -124,7 +128,7 @@ public static class BackupPlanner
                         Target = Paths.SpelledIn(present, entry.Path),
                     });
             }
-            else if (!entry.IsFolder && Differs(entry, known))
+            else if (!entry.IsFolder && (Differs(entry, known) || changed.Contains(entry.Path)))
             {
                 var isEqual = equal?.Contains(entry.Path) == true;
                 files.Add(new PlanAction(isEqual ? ActionKind.SetTime : ActionKind.Replace, entry.Path, entry, known));

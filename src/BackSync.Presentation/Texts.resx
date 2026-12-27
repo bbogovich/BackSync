@@ -688,7 +688,7 @@ Size {1}</value></data>
   <data name="MessageCheckpointPowerMany.About" xml:space="preserve"><value>“{1}”</value></data>
   <data name="MessageCheckpointPowerMany.Do" xml:space="preserve"><value>Nothing needs to be done: BackSync saves one by itself when the computer is plugged in. To save it now, click Save one now.</value></data>
   <data name="Restore" xml:space="preserve"><value>Get files back</value></data>
-  <data name="RestoreAbout" xml:space="preserve"><value>See which files were deleted or changed since a checkpoint, and open their old versions.</value></data>
+  <data name="RestoreAbout" xml:space="preserve"><value>See which files were deleted or changed since a checkpoint, open their old versions, or put them back.</value></data>
   <data name="RestoreFolder" xml:space="preserve"><value>Folder</value></data>
   <data name="RestoreAsItWas" xml:space="preserve"><value>As it was on</value></data>
   <data name="RestoreShow" xml:space="preserve"><value>Which files to show</value></data>
@@ -739,4 +739,106 @@ Size {1}</value></data>
   <data name="RestoreListUnreadable.What" xml:space="preserve"><value>The checkpoint of {about} cannot be compared, because its list of files is missing or damaged.</value></data>
   <data name="RestoreListUnreadable.About" xml:space="preserve"><value>{0}</value></data>
   <data name="RestoreListUnreadable.Do" xml:space="preserve"><value>Choose another checkpoint. The files of this one can still be opened from the page of the task.</value></data>
+  <data name="RestoreFromCheckpoint" xml:space="preserve"><value>From a checkpoint</value></data>
+  <data name="RestoreRemoved" xml:space="preserve"><value>Recently removed</value></data>
+  <data name="RestoreSections" xml:space="preserve"><value>Where to get files from</value></data>
+  <data name="RestoreLookOn" xml:space="preserve"><value>Look on a drive…</value></data>
+  <data name="RestoreLookOnAbout" xml:space="preserve"><value>For checkpoints and backups of another computer. BackSync only reads that drive.</value></data>
+  <data name="RestoreChooseDrive" xml:space="preserve"><value>Choose the drive or folder to look on</value></data>
+  <data name="RestoreChooseTarget" xml:space="preserve"><value>Choose the folder to put the files in</value></data>
+  <data name="RestoreLooking" xml:space="preserve"><value>Looking for checkpoints and backups…</value></data>
+  <data name="RestoreAsItIs" xml:space="preserve"><value>The files as they are there now</value></data>
+  <data name="RestoreUnknownDrive" xml:space="preserve"><value>This computer does not know where these files were, so it compares them with nothing. Tick files, then put them in another folder.</value></data>
+  <data name="RestoreNoList" xml:space="preserve"><value>This is a backup and not a checkpoint, so there is no list to check its files with. BackSync can only make sure that each copy is the same as the file on the drive.</value></data>
+  <data name="RestoreNotCompared" xml:space="preserve"><value>There is nothing on this computer to compare it with.</value></data>
+  <data name="RestoreTick" xml:space="preserve"><value>Put back</value></data>
+  <data name="RestoreTickFolder" xml:space="preserve"><value>Tick everything in “{0}”</value></data>
+  <data name="RestoreTickNoFolder" xml:space="preserve"><value>Tick everything in the folder of the selected file</value></data>
+  <data name="RestoreTickListed" xml:space="preserve"><value>Tick all files in this list</value></data>
+  <data name="RestoreUntick" xml:space="preserve"><value>Remove all ticks</value></data>
+  <data name="RestoreTickedOne" xml:space="preserve"><value>1 file is ticked.</value></data>
+  <data name="RestoreTickedMany" xml:space="preserve"><value>{0:N0} files are ticked.</value></data>
+  <data name="RestoreTickedHidden" xml:space="preserve"><value>{0:N0} of them are not in this list now.</value></data>
+  <data name="RestorePutBack" xml:space="preserve"><value>Put back</value></data>
+  <data name="RestorePutBackOne" xml:space="preserve"><value>Put back 1 file</value></data>
+  <data name="RestorePutBackMany" xml:space="preserve"><value>Put back {0:N0} files</value></data>
+  <data name="RestorePutElsewhere" xml:space="preserve"><value>Put them in another folder…</value></data>
+  <data name="RestoreWillReplace" xml:space="preserve"><value>The versions that are there now are kept under Recently removed for at least 30 days.</value></data>
+  <data name="RestoreAlsoIn" xml:space="preserve"><value>These files will also appear in {0}.</value></data>
+  <data name="RestoreStarting" xml:space="preserve"><value>Starting. If BackSync is just working on this folder, it finishes that first…</value></data>
+  <data name="RestoreProgress" xml:space="preserve"><value>Putting files back: {0:N0} of {1:N0}</value></data>
+  <data name="RestoreStop" xml:space="preserve"><value>Stop</value></data>
+  <data name="RestoreUndo" xml:space="preserve"><value>Undo</value></data>
+  <data name="RestoreUndoAbout" xml:space="preserve"><value>The folder is then as it was before. What you have changed since stays.</value></data>
+  <data name="RestoreBackOne" xml:space="preserve"><value>1 file is back.</value></data>
+  <data name="RestoreBackMany" xml:space="preserve"><value>{0:N0} files are back.</value></data>
+  <data name="RestoreElsewhereOne" xml:space="preserve"><value>1 file is in “{1}” now.</value></data>
+  <data name="RestoreElsewhereMany" xml:space="preserve"><value>{0:N0} files are in “{1}” now.</value></data>
+  <data name="RestoreNoneBack" xml:space="preserve"><value>No file was put back.</value></data>
+  <data name="RestoreReplacedOne" xml:space="preserve"><value>The version it replaced is under Recently removed.</value></data>
+  <data name="RestoreReplacedMany" xml:space="preserve"><value>The versions they replaced are under Recently removed.</value></data>
+  <data name="RestoreThereOne" xml:space="preserve"><value>1 file was there already, with the same contents.</value></data>
+  <data name="RestoreThereMany" xml:space="preserve"><value>{0:N0} files were there already, with the same contents.</value></data>
+  <data name="RestoreMayAsk" xml:space="preserve"><value>“{0}” will ask before it carries so many replaced files on. Choose there to replace them: “Put them back” would undo what you have just done.</value></data>
+  <data name="RestoreUndoneOne" xml:space="preserve"><value>1 file is as it was before.</value></data>
+  <data name="RestoreUndoneMany" xml:space="preserve"><value>{0:N0} files are as they were before.</value></data>
+  <data name="RestoreNoneUndone" xml:space="preserve"><value>No file was changed.</value></data>
+  <data name="RestoreLeftOne" xml:space="preserve"><value>1 file was not put back. The list tells why.</value></data>
+  <data name="RestoreLeftMany" xml:space="preserve"><value>{0:N0} files were not put back. The list tells why.</value></data>
+  <data name="RestoreNotUndoneOne" xml:space="preserve"><value>1 file was left as it is. The list tells why.</value></data>
+  <data name="RestoreNotUndoneMany" xml:space="preserve"><value>{0:N0} files were left as they are. The list tells why.</value></data>
+  <data name="RestoreLeft" xml:space="preserve"><value>Files that were not put back</value></data>
+  <data name="RestoreWhy" xml:space="preserve"><value>Why</value></data>
+  <data name="RestoreEndedStopped.What" xml:space="preserve"><value>Putting files into {about} was stopped.</value></data>
+  <data name="RestoreEndedStopped.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="RestoreEndedStopped.Do" xml:space="preserve"><value>Each file there is either the old one or the new one. To go on, do the same again for the other files.</value></data>
+  <data name="RestoreEndedSourceAway.What" xml:space="preserve"><value>The drive with the saved files went away before all files were in {about}.</value></data>
+  <data name="RestoreEndedSourceAway.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="RestoreEndedSourceAway.Do" xml:space="preserve"><value>Each file there is either the old one or the new one. Connect the drive, then do the same again for the other files.</value></data>
+  <data name="RestoreEndedTargetAway.What" xml:space="preserve"><value>BackSync cannot reach {about}.</value></data>
+  <data name="RestoreEndedTargetAway.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="RestoreEndedTargetAway.Do" xml:space="preserve"><value>Each file there is either the old one or the new one. Connect it, then try again.</value></data>
+  <data name="RestoreEndedNoRoom.What" xml:space="preserve"><value>There is not enough room for these files in {about}: {1} more is needed.</value></data>
+  <data name="RestoreEndedNoRoom.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="RestoreEndedNoRoom.Do" xml:space="preserve"><value>Each file there is either the old one or the new one. Make room or tick fewer files, then try again.</value></data>
+  <data name="RestoreEndedRefused.What" xml:space="preserve"><value>Files cannot be put into {about}, because BackSync keeps a backup or checkpoints there.</value></data>
+  <data name="RestoreEndedRefused.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="RestoreEndedRefused.Do" xml:space="preserve"><value>Choose another folder.</value></data>
+  <data name="RestoreEndedLetGo.What" xml:space="preserve"><value>Nothing was put into {about}, because a drive is to be unplugged.</value></data>
+  <data name="RestoreEndedLetGo.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="RestoreEndedLetGo.Do" xml:space="preserve"><value>Connect the drive again, then try again.</value></data>
+  <data name="RestoreEndedFailed.What" xml:space="preserve"><value>Putting files back into {about} ended with an error.</value></data>
+  <data name="RestoreEndedFailed.About" xml:space="preserve"><value>the folder</value></data>
+  <data name="RestoreEndedFailed.Do" xml:space="preserve"><value>Each file there is either the old one or the new one. Try again.</value></data>
+  <data name="RestoreLookedNone.What" xml:space="preserve"><value>No checkpoint and no backup was found in {about}.</value></data>
+  <data name="RestoreLookedNone.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="RestoreLookedNone.Do" xml:space="preserve"><value>Choose the folder that you once chose for the backup, or another drive.</value></data>
+  <data name="LeftDamaged" xml:space="preserve"><value>The saved file is damaged: it is not what the checkpoint's list says. The file in your folder was not touched. Try another checkpoint.</value></data>
+  <data name="LeftNotInCopy" xml:space="preserve"><value>The saved file is no longer there.</value></data>
+  <data name="LeftInUse" xml:space="preserve"><value>A program is using the file in your folder. Close it, then try again.</value></data>
+  <data name="LeftNoRoom" xml:space="preserve"><value>There is not enough room for it.</value></data>
+  <data name="LeftTooLarge" xml:space="preserve"><value>The format of the drive does not allow files that large.</value></data>
+  <data name="LeftName" xml:space="preserve"><value>Windows does not allow this name.</value></data>
+  <data name="LeftTooLong" xml:space="preserve"><value>Its name or path is too long.</value></data>
+  <data name="LeftSameName" xml:space="preserve"><value>Several of the ticked files have this name, apart from upper and lower case. Tick one of them, or put them in another folder.</value></data>
+  <data name="LeftLeadsElsewhere" xml:space="preserve"><value>Its path leads out of the folder, so BackSync does not follow it.</value></data>
+  <data name="LeftInTheWay" xml:space="preserve"><value>A folder has the name of the file, or a file the name of its folder.</value></data>
+  <data name="LeftOnlineOnly" xml:space="preserve"><value>The file in your folder is only online. Download it, then try again.</value></data>
+  <data name="LeftChangedSince" xml:space="preserve"><value>It was changed since then, so it stays as it is.</value></data>
+  <data name="LeftInBackup" xml:space="preserve"><value>The path is in a backup, which only BackSync's own runs change.</value></data>
+  <data name="LeftFailed" xml:space="preserve"><value>It could not be written. The file in your folder is as it was.</value></data>
+  <data name="RemovedAbout" xml:space="preserve"><value>Files that BackSync replaced or removed, in all places that are connected. They are deleted when their days are over.</value></data>
+  <data name="RemovedBackupAbout" xml:space="preserve"><value>A file that a backup replaced or removed goes back to the original folder.</value></data>
+  <data name="RemovedFiles" xml:space="preserve"><value>Recently removed files</value></data>
+  <data name="RemovedPlace" xml:space="preserve"><value>Where</value></data>
+  <data name="RemovedWhen" xml:space="preserve"><value>Set aside</value></data>
+  <data name="RemovedLeft" xml:space="preserve"><value>Kept for</value></data>
+  <data name="RemovedReplaced" xml:space="preserve"><value>Replaced</value></data>
+  <data name="RemovedRemoved" xml:space="preserve"><value>Removed</value></data>
+  <data name="RemovedDay" xml:space="preserve"><value>1 day</value></data>
+  <data name="RemovedDays" xml:space="preserve"><value>{0:N0} days</value></data>
+  <data name="RemovedRow" xml:space="preserve"><value>{0}, in {1}. {2}: {3}. Kept for {4}</value></data>
+  <data name="RemovedReading" xml:space="preserve"><value>Looking for files…</value></data>
+  <data name="RemovedNone" xml:space="preserve"><value>BackSync has replaced or removed no file that it still keeps.</value></data>
+  <data name="RemovedUnreadable" xml:space="preserve"><value>BackSync could not look for these files. Open this page again to try once more.</value></data>
 </root>

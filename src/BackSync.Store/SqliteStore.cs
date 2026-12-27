@@ -227,10 +227,13 @@ public sealed class SqliteStore : IStore
 
     public IReadOnlyList<BaselineEntry> GetBaseline(Guid linkId) =>
         Read(
-            "SELECT path, is_folder, size_a, time_a, size_b, time_b, hash FROM baseline WHERE link_id = $1 ORDER BY path_key",
+            "SELECT path, is_folder, size_a, time_a, size_b, time_b, hash, brought_back FROM baseline WHERE link_id = $1 ORDER BY path_key",
             r => new BaselineEntry(
                 r.GetString(0), r.GetBoolean(1), r.GetInt64(2), Time(r, 3)!.Value, r.GetInt64(4), Time(r, 5)!.Value,
-                r.IsDBNull(6) ? null : r.GetString(6)),
+                r.IsDBNull(6) ? null : r.GetString(6))
+            {
+                BroughtBack = r.IsDBNull(7) ? null : Enum.Parse<Side>(r.GetString(7)),
+            },
             linkId);
 
     public void SaveBaseline(Guid linkId, IEnumerable<BaselineEntry> entries) =>
@@ -241,10 +244,10 @@ public sealed class SqliteStore : IStore
                 run(
                     """
                     INSERT OR REPLACE INTO baseline
-                        (link_id, path_key, path, is_folder, size_a, time_a, size_b, time_b, hash)
-                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                        (link_id, path_key, path, is_folder, size_a, time_a, size_b, time_b, hash, brought_back)
+                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
                     """,
-                    [linkId, PathNames.Key(e.Path), e.Path, e.IsFolder, e.SizeA, e.TimeAUtc, e.SizeB, e.TimeBUtc, e.Hash]);
+                    [linkId, PathNames.Key(e.Path), e.Path, e.IsFolder, e.SizeA, e.TimeAUtc, e.SizeB, e.TimeBUtc, e.Hash, e.BroughtBack?.ToString()]);
             }
         });
 

@@ -184,4 +184,24 @@ public class SyncPlannerTests
 
         Assert.Equal("Copy f on B; forget f", Describe(plan));
     }
+
+    /// <summary>R-RST-002.C7: a path that the user brought back is new on the side that lacks it, and agreed once both have it.</summary>
+    [Fact]
+    public void WhatWasBroughtBackIsNotDeletedAgain()
+    {
+        BaselineEntry[] baseline =
+            [KnownFolder("d") with { BroughtBack = Side.A }, Known("d/f") with { BroughtBack = Side.A }, Known("g")];
+        var there = Scan(Folder("d"), File("d/f", Noon), File("g", Noon));
+
+        Assert.Equal("CreateFolder d on B; Copy d/f on B; RemoveFile g on A; forget d; forget d/f",
+            Describe(SyncPlanner.Plan(there, Scan(), baseline)));
+
+        var both = SyncPlanner.Plan(there, Scan(Folder("d"), File("d/f", NoonOnB), File("g", NoonOnB)), baseline);
+        Assert.Equal("agree d; agree d/f", Describe(both));
+        Assert.All(both.Agreed, e => Assert.Null(e.BroughtBack));
+
+        // it is gone from the side it was brought back to: the user deleted it again
+        Assert.Equal("RemoveFile f on B", Describe(SyncPlanner.Plan(
+            Scan(), Scan(File("f", NoonOnB)), [Known("f") with { BroughtBack = Side.A }])));
+    }
 }

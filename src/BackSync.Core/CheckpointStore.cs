@@ -15,7 +15,7 @@ namespace BackSync.Core;
 /// </remarks>
 public sealed class CheckpointStore : ICheckpoints
 {
-    private const string HomeName = "BackSync Checkpoints";
+    internal const string HomeName = "BackSync Checkpoints";
     private const string ListSuffix = ".jsonl";
     private const int LongestName = 100;
 
@@ -34,7 +34,16 @@ public sealed class CheckpointStore : ICheckpoints
 
     internal CheckpointStore(DestinationFiles files) => _files = files;
 
-    public IReadOnlyList<Checkpoint> List(string root, Guid taskId) =>
+    public IReadOnlyList<Checkpoint> List(string root, Guid taskId) => ListOf(root, taskId);
+
+    /// <summary>The finished checkpoints of all tasks, also of those of another computer, newest first (R-RST-002.C5).</summary>
+    internal static IReadOnlyList<Checkpoint> ListAll(string root) => ListOf(root, null);
+
+    /// <summary>The folder with the files of the checkpoint; null when it is not there any more.</summary>
+    internal static string? FolderOf(string root, Checkpoint checkpoint) =>
+        FileOf(root, checkpoint) is { } file && Directory.Exists(FolderOf(file)) ? FolderOf(file) : null;
+
+    private static IReadOnlyList<Checkpoint> ListOf(string root, Guid? taskId) =>
     [
         .. ListsOf(root, taskId)
             .Where(l => l.Head.IsFinished && Directory.Exists(FolderOf(l.File)))
@@ -155,11 +164,11 @@ public sealed class CheckpointStore : ICheckpoints
     private static IEnumerable<string> PartsOf(string root, Guid taskId) =>
         TaskFolders(root).SelectMany(f => Directory.GetFiles(f, "*" + PartSuffixOf(taskId)));
 
-    private static IEnumerable<(string File, Head Head)> ListsOf(string root, Guid taskId)
+    private static IEnumerable<(string File, Head Head)> ListsOf(string root, Guid? taskId)
     {
         foreach (var file in TaskFolders(root).SelectMany(f => Directory.GetFiles(f, "*" + ListSuffix)))
         {
-            if (ReadHead(file) is { } head && head.TaskId == taskId)
+            if (ReadHead(file) is { } head && (taskId is null || head.TaskId == taskId))
             {
                 yield return (file, head);
             }
@@ -293,7 +302,7 @@ public sealed class CheckpointStore : ICheckpoints
     /// The full path of a file of the checkpoint, or null when its folder is not there. The list is on a drive that
     /// others can write to, so a path that leads out of the folder is none.
     /// </summary>
-    private static string? Locate(string folder, string path, HashSet<string> known)
+    internal static string? Locate(string folder, string path, HashSet<string> known)
     {
         var full = Path.GetFullPath(Paths.Full(folder, path));
         return full.StartsWith(Path.GetFullPath(folder) + Path.DirectorySeparatorChar, StringComparison.Ordinal)

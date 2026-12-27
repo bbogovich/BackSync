@@ -6,12 +6,23 @@ using BackSync.Core;
 namespace BackSync.Presentation;
 
 /// <summary>A task that saves checkpoints, and how to look into them. The functions are not for the thread of the user interface.</summary>
+/// <param name="Card">Null for what was found on a drive that this computer does not know.</param>
 /// <param name="Folder">Its original, as <see cref="PlaceRegistry.Describe"/> calls it.</param>
 /// <param name="Away">The destinations whose checkpoints cannot be listed now.</param>
 /// <param name="Open">Opens a copy of the version that the checkpoint holds; false when that failed.</param>
 public sealed record CheckpointSource(
-    TaskCard Card, string Folder, Func<IReadOnlyList<TaskCheckpoint>> List, Func<IReadOnlyList<string>> Away,
-    CompareFiles Compare, Func<TaskCheckpoint, string, CancellationToken, bool> Open);
+    TaskCard? Card, string Folder, Func<IReadOnlyList<TaskCheckpoint>> List, Func<IReadOnlyList<string>> Away,
+    CompareFiles Compare, Func<TaskCheckpoint, string, CancellationToken, bool> Open)
+{
+    /// <summary>Where its files were; null when that is not known here, as for a drive of another computer.</summary>
+    public RestoreTarget? Original { get; init; }
+
+    /// <summary>Where to copy the files of a checkpoint from; null when that is not known any more.</summary>
+    public Func<TaskCheckpoint, RestoreSource?>? From { get; init; }
+
+    /// <summary>It is a backup and no checkpoint, so that no list tells how its files should be.</summary>
+    internal bool IsLive { get; init; }
+}
 
 /// <summary><see cref="StoredTask.Compare"/>.</summary>
 public delegate CheckpointComparison CompareFiles(
@@ -25,9 +36,9 @@ public enum RestoreFilter
     All,
 }
 
-/// <summary>"Get files back": what was deleted or changed since a checkpoint (SCR-REST-01, R-RST-001). It changes nothing.</summary>
+/// <summary>"Get files back": what was deleted or changed since a checkpoint (SCR-REST-01, R-RST-001), and putting it back (R-RST-002).</summary>
 /// <remarks>Make and use it on the thread of the user interface.</remarks>
-public sealed class RestoreViewModel : INotifyPropertyChanged, IDisposable
+public sealed partial class RestoreViewModel : INotifyPropertyChanged, IDisposable
 {
     // Results that come one by one are shown together, so that the list stays usable meanwhile.
     private static readonly TimeSpan Between = TimeSpan.FromMilliseconds(300);
@@ -39,6 +50,7 @@ public sealed class RestoreViewModel : INotifyPropertyChanged, IDisposable
     private readonly RelayCommand _again;
     private TaskCheckpoint? _wanted;
     private TaskCheckpoint? _compared;
+    private readonly CancellationTokenSource _closed = new();
     private CancellationTokenSource _stop = new();
     private FileRow[]? _all;
     private int[] _counts = [];
@@ -52,10 +64,26 @@ public sealed class RestoreViewModel : INotifyPropertyChanged, IDisposable
     private bool _isClosed;
 
     /// <param name="setUp">Sets up a task that saves checkpoints, for when there is none.</param>
+    /// <param name="restoring">Null when files can only be looked at.</param>
     /// <param name="chosen">The checkpoint to begin with (I1); otherwise the newest one of the first folder.</param>
-    public RestoreViewModel(IReadOnlyList<CheckpointSource> sources, ICommand? setUp = null, TaskCheckpoint? chosen = null)
+    public RestoreViewModel(IReadOnlyList<CheckpointSource> sources, ICommand? setUp = null, TaskCheckpoint? chosen = null,
+        Restoring? restoring = null, TimeProvider? time = null)
     {
-        (_sources, _setUp, _wanted) = (sources, setUp, chosen);
+        (_sources, _setUp, _wanted, _restoring, _time) = (sources, setUp, chosen, restoring, time ?? TimeProvider.System);
+        _putBack = new RelayCommand(() => Put(Folders?.Chosen?.Value.Original), CanPutBack);
+        _putElsewhere = new RelayCommand(PutElsewhere, CanPutElsewhere);
+        _tickFolder = new RelayCommand(TickFolder, () => FolderOfSelected is { Length: > 0 });
+        _tickListed = new RelayCommand(() => Tick(Rows, true), () => Rows.Count > 0);
+        _untick = new RelayCommand(() => Tick(_all ?? [], false), () => _ticked > 0);
+        _lookOn = new RelayCommand(
+            () =>
+            {
+                if (_restoring?.ChooseFolder(Texts.RestoreChooseDrive) is { } folder)
+                {
+                    Working = LookOnAsync(folder);
+                }
+            },
+            () => _restoring is not null && !_isLooking);
         _open = new RelayCommand(() => _ = OpenAsync(), () => Selected is not null && !_isOpening);
         _again = new RelayCommand(() => _ = CompareAgainAsync(), () => !IsComparing && Folders?.Chosen is not null);
         Filters = new(OnFilter, (RestoreFilter.Deleted, "", null), (RestoreFilter.Changed, "", null), (RestoreFilter.All, "", null));
@@ -63,11 +91,21 @@ public sealed class RestoreViewModel : INotifyPropertyChanged, IDisposable
         Folders = new(OnFolder, sources.Select(s => (s, NameOf(s), (string?)null)));
         foreach (var source in sources)
         {
-            source.Card.PropertyChanged += OnCardChanged;
+            source.Card!.PropertyChanged += OnCardChanged;
+        }
+
+        if (restoring is not null)
+        {
+            Removed = new(restoring.Files, restoring.Action, _time);
+            Sections = new(
+                OnSection, (RestoreSection.Checkpoint, Texts.RestoreFromCheckpoint, null), (RestoreSection.Removed, Texts.RestoreRemoved, null));
+            Sections.Choose(RestoreSection.Checkpoint);
+            restoring.Action.PropertyChanged += OnRestoring;
+            restoring.Action.Ended += OnRestored;
         }
 
         Filters.Choose(RestoreFilter.Deleted);
-        if ((sources.FirstOrDefault(s => chosen is not null && s.Card.Backups.Any(b => b.Id == chosen.LinkId)) ?? (sources.Count > 0 ? sources[0] : null)) is { } first)
+        if ((sources.FirstOrDefault(s => chosen is not null && s.Card!.Backups.Any(b => b.Id == chosen.LinkId)) ?? (sources.Count > 0 ? sources[0] : null)) is { } first)
         {
             Folders.Choose(first);
         }
@@ -78,7 +116,7 @@ public sealed class RestoreViewModel : INotifyPropertyChanged, IDisposable
     public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <summary>The folders with checkpoints (E1).</summary>
-    public Choices<CheckpointSource> Folders { get; }
+    public Choices<CheckpointSource> Folders { get; private set; }
 
     /// <summary>The finished checkpoints of the folder on the places that are connected, the newest first (E2).</summary>
     public Choices<TaskCheckpoint> Checkpoints { get; private set; }
@@ -111,7 +149,9 @@ public sealed class RestoreViewModel : INotifyPropertyChanged, IDisposable
         {
             field = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Selected)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TickFolderText)));
             _open.RaiseCanExecuteChanged();
+            _tickFolder.RaiseCanExecuteChanged();
         }
     }
 
@@ -121,21 +161,21 @@ public sealed class RestoreViewModel : INotifyPropertyChanged, IDisposable
     public bool IsComparing { get; private set; }
 
     /// <summary>There is no checkpoint yet (S1). It is not said when some could be on a drive that is away.</summary>
-    public bool IsEmpty => _sources.Count == 0 || (_isRead && Checkpoints.Items.Count == 0 && _away.Count == 0);
+    public bool IsEmpty => Folders.Items.Count == 0 || (_isRead && Checkpoints.Items.Count == 0 && _away.Count == 0);
 
     public bool HasCheckpoints => Checkpoints.Items.Count > 0;
 
     /// <summary>"Save one now", or setting it up when no task saves checkpoints (S1).</summary>
     public string SaveText => _sources.Count == 0 ? Texts.PurposeCheckpoint : Texts.SaveOneNow;
 
-    public ICommand? SaveCommand => _sources.Count == 0 ? _setUp : Folders.Chosen?.Value.Card.UpdateCommand;
+    public ICommand? SaveCommand => _sources.Count == 0 ? _setUp : Folders.Chosen?.Value.Card?.UpdateCommand;
 
     /// <summary>How far it is, or what came of it.</summary>
     public string? Status
     {
         get
         {
-            if (Folders.Chosen?.Value.Card is not { } card)
+            if (Folders.Chosen?.Value is not { } source)
             {
                 return null;
             }
@@ -147,7 +187,7 @@ public sealed class RestoreViewModel : INotifyPropertyChanged, IDisposable
 
             if (Checkpoints.Chosen is not { } checkpoint)
             {
-                return card.IsRunning ? card.StatusText : IsEmpty ? null : Texts.TaskCheckpointsNone;
+                return source.Card is { IsRunning: true } card ? card.StatusText : IsEmpty ? null : Texts.TaskCheckpointsNone;
             }
 
             if (IsComparing)
@@ -161,7 +201,7 @@ public sealed class RestoreViewModel : INotifyPropertyChanged, IDisposable
                 return null; // the problem says it
             }
 
-            var date = card.Local(checkpoint.Value.Checkpoint.TakenUtc);
+            var date = Local(source, checkpoint.Value.Checkpoint.TakenUtc);
             var (deleted, changed) = (Count(FileChange.Deleted), Count(FileChange.Changed));
             return deleted + changed > 0 ? Texts.Format(Texts.RestoreFound, deleted, changed, date)
                 : Count(FileChange.Unknown) == 0 ? Texts.Format(Texts.RestoreNoChange, date) // S3
@@ -175,8 +215,11 @@ public sealed class RestoreViewModel : INotifyPropertyChanged, IDisposable
         get
         {
             var unknown = _state == ComparisonState.Complete && !IsComparing ? Count(FileChange.Unknown) : 0;
+            var isFound = Folders.Chosen?.Value is { Card: null } && _all is not null;
             string?[] parts =
             [
+                isFound ? Texts.RestoreUnknownDrive : null,
+                isFound && Folders.Chosen!.Value.IsLive ? Texts.RestoreNoList : null,
                 unknown switch
                 {
                     0 => null,
@@ -257,15 +300,22 @@ public sealed class RestoreViewModel : INotifyPropertyChanged, IDisposable
     {
         _isClosed = true;
         _stop.Cancel();
+        _closed.Cancel();
         foreach (var source in _sources)
         {
-            source.Card.PropertyChanged -= OnCardChanged;
+            source.Card!.PropertyChanged -= OnCardChanged;
+        }
+
+        if (_restoring is not null)
+        {
+            _restoring.Action.PropertyChanged -= OnRestoring; // which goes on
+            _restoring.Action.Ended -= OnRestored;
         }
     }
 
     /// <summary>Two tasks can save the same folder.</summary>
     private string NameOf(CheckpointSource source) =>
-        _sources.Count(s => s.Folder == source.Folder) == 1 ? source.Folder : $"{source.Folder} · {source.Card.Name}";
+        source.Card is null || _sources.Count(s => s.Folder == source.Folder) == 1 ? source.Folder : $"{source.Folder} · {source.Card.Name}";
 
     private int Count(FileChange change) => _all is null ? 0 : _counts[(int)change];
 
@@ -276,6 +326,8 @@ public sealed class RestoreViewModel : INotifyPropertyChanged, IDisposable
         {
             _counts[(int)row.File.Change]++;
         }
+
+        CountTicked();
     }
 
     private void OnFolder()
@@ -309,16 +361,17 @@ public sealed class RestoreViewModel : INotifyPropertyChanged, IDisposable
         }
 
         var read = ++_reads;
-        _shownPlaces = source.Card.PlacesSeen;
+        _shownPlaces = source.Card?.PlacesSeen ?? "";
         IReadOnlyList<TaskCheckpoint> found = [];
         IReadOnlyList<string> away = [];
         try
         {
-            (found, away) = await Task.Run(() => (source.List(), source.Away()));
+            (found, away, _alsoIn) = await Task.Run(() => (
+                source.List(), source.Away(), source.Original is { } original ? _restoring?.Files.AlsoIn(original) ?? [] : []));
         }
         catch (Exception)
         {
-            away = [source.Card.Name]; // not known, so not none
+            away = [source.Card?.Name ?? source.Folder]; // not known, so not none
         }
 
         if (read != _reads || _isClosed)
@@ -353,7 +406,12 @@ public sealed class RestoreViewModel : INotifyPropertyChanged, IDisposable
 
         string TextOf(TaskCheckpoint c)
         {
-            var text = $"{Texts.Format(Texts.TaskOn, source.Card.Local(c.Checkpoint.TakenUtc))} · {LargeChangeViewModel.FilesOf(c.Checkpoint.FileCount)}";
+            if (source.IsLive)
+            {
+                return Texts.RestoreAsItIs;
+            }
+
+            var text = $"{Texts.Format(Texts.TaskOn, Local(source, c.Checkpoint.TakenUtc))} · {LargeChangeViewModel.FilesOf(c.Checkpoint.FileCount)}";
             return severalPlaces ? $"{text} · {c.Folder}" : text;
         }
     }
@@ -370,7 +428,7 @@ public sealed class RestoreViewModel : INotifyPropertyChanged, IDisposable
         _compared = checkpoint;
         IsComparing = true;
         Show();
-        var live = new Live(this, source.Card, stop);
+        var live = new Live(this, source, stop);
         CheckpointComparison? result = null;
         try
         {
@@ -398,9 +456,10 @@ public sealed class RestoreViewModel : INotifyPropertyChanged, IDisposable
             live.Finish(result);
         }
 
-        var date = Texts.Format(Texts.TaskOn, source.Card.Local(checkpoint.Checkpoint.TakenUtc));
+        var date = source.IsLive ? Texts.RestoreAsItIs : Texts.Format(Texts.TaskOn, Local(source, checkpoint.Checkpoint.TakenUtc));
         Problem = _state switch
         {
+            ComparisonState.OriginalAway when source.Card is null => null, // the note says it
             ComparisonState.OriginalAway => Texts.RestoreOriginalAway.With(source.Folder),
             ComparisonState.Stopped => Texts.RestoreStopped.With(source.Folder),
             ComparisonState.CheckpointAway => Texts.RestoreCheckpointAway.With(date, checkpoint.Folder),
@@ -421,6 +480,7 @@ public sealed class RestoreViewModel : INotifyPropertyChanged, IDisposable
         _stop.Cancel();
         _stop = new CancellationTokenSource();
         (_compared, _all, _state, _missing, IsComparing, Problem) = (null, null, null, 0, false, null);
+        CountTicked();
         Filter();
         Show();
     }
@@ -500,12 +560,16 @@ public sealed class RestoreViewModel : INotifyPropertyChanged, IDisposable
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // every property
         _open.RaiseCanExecuteChanged();
         _again.RaiseCanExecuteChanged();
+        foreach (var command in (RelayCommand[])[_putBack, _putElsewhere, _tickFolder, _tickListed, _untick, _lookOn])
+        {
+            command.RaiseCanExecuteChanged();
+        }
 
         string Numbered(string text, int count) => _all is null ? text : $"{text} ({count:N0})";
     }
 
     /// <summary>Brings the results of one comparison to the thread of the user interface.</summary>
-    private sealed class Live(RestoreViewModel page, TaskCard card, CancellationToken stop)
+    private sealed class Live(RestoreViewModel page, CheckpointSource source, CancellationToken stop)
     {
         // In the order of the checkpoint's list. Written before it is posted, and then only read.
         private FileRow[]? _rows;
@@ -514,7 +578,7 @@ public sealed class RestoreViewModel : INotifyPropertyChanged, IDisposable
 
         public void Listed(CheckpointComparison comparison)
         {
-            _rows = [.. comparison.Files.Select(f => new FileRow(f, card))];
+            _rows = [.. comparison.Files.Select(f => new FileRow(f, utc => page.Local(source, utc), source.Card is not null, page.OnTicked))];
             var sorted = _rows.OrderBy(r => r.Path, PathNames.Comparer).ToArray();
             for (var i = 0; i < sorted.Length; i++)
             {

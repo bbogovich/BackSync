@@ -45,6 +45,7 @@ public partial class App : Application
     private DeviceNotices? _notices;
     private HwndSource? _messages;
     private PlaceWatcher? _watcher;
+    private RestoreActionViewModel? _restoring;
     private PlacesViewModel? _places;
     private PlacesWindow? _placesWindow;
     private nint _windowHandle;
@@ -101,13 +102,16 @@ public partial class App : Application
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
         _scheduler?.Hold(); // nothing begins by itself while the runs are stopped
-        _home?.StopAndWait(SessionEndLimit);
+        _restoring?.StopAndWait(SessionEndLimit / 2);
+        _home?.StopAndWait(SessionEndLimit / 2);
         base.OnSessionEnding(e);
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
         SystemEvents.PowerModeChanged -= OnPowerModeChanged; // it would keep the app in memory
+        _restoring?.StopAndWait(StopLimit); // before what it needs is gone
+        _restoring?.Dispose();
         _scheduler?.Dispose(); // first, so that no run begins any more
         _finder?.Dispose();
         _watcher?.Dispose();

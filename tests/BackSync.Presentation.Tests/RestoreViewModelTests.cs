@@ -4,7 +4,7 @@ using BackSync.Core.Tests;
 namespace BackSync.Presentation.Tests;
 
 /// <summary>SCR-REST-01: what was deleted or changed since a checkpoint (R-RST-001).</summary>
-public class RestoreViewModelTests
+public partial class RestoreViewModelTests
 {
     private static readonly DateTime Then = new(2026, 12, 1, 20, 15, 0, DateTimeKind.Utc);
     private readonly FakeTime _time = new(TaskCardTests.Now);

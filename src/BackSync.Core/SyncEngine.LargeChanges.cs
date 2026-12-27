@@ -16,7 +16,7 @@ public sealed partial class SyncEngine
         }
 
         var baseline = store.GetBaseline(linkId);
-        var plan = BackupPlanner.Plan(original, backup, largest: LargestOn(backupRoot));
+        var plan = BackupPlanner.Plan(original, backup, largest: LargestOn(backupRoot), baseline: baseline);
         return Look(store, linkId, baseline, plan.Skipped, PlannedChanges.Of(plan, original, baseline));
     }
 

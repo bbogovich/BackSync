@@ -141,7 +141,24 @@ public sealed partial class Scheduler : IDisposable
     /// </summary>
     public RunRequest Ask(Guid taskId, IEnumerable<Guid> links)
     {
-        List<Asked> asked = [.. links.Select(l => new Asked(taskId, l))];
+        return Ask([.. links.Select(l => new Asked(taskId, l))]);
+    }
+
+    /// <summary>
+    /// The user puts files back (R-RST-002). It is no run of a link, but takes its turn like one, so that no run works on
+    /// these folders meanwhile.
+    /// </summary>
+    internal RunRequest Ask(IReadOnlyList<string> read, IReadOnlyList<string> written)
+    {
+        var shared = read.Concat(written).Select(f => _places.Spot(f).Spot).OfType<FolderSpot>()
+            .Select(s => s.Kind == PlaceKind.Network ? NetworkPath.HostOf(s.Location) : s.DriveId?.ToString())
+            .OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var use = new LinkUse(Guid.NewGuid(), Guid.NewGuid(), default, shared, read, written);
+        return Ask([new Asked(use.Task, use.Link) { Use = use }]);
+    }
+
+    private RunRequest Ask(List<Asked> asked)
+    {
         lock (_lock)
         {
             _asked.AddRange(asked);
@@ -345,7 +362,7 @@ public sealed partial class Scheduler : IDisposable
         foreach (var asked in _asked.ToList())
         {
             // A link that is gone needs nothing, and its run finds that out.
-            var use = UseOf(tasks, asked.Link)
+            var use = asked.Use ?? UseOf(tasks, asked.Link)
                 ?? new LinkUse(asked.Task, asked.Link, default, new HashSet<string>(), [], []);
             if (IsFree(use))
             {
@@ -585,6 +602,9 @@ public sealed partial class Scheduler : IDisposable
 
         public Guid Link { get; } = link;
 
+        /// <summary>What it touches, when it is no run of a link.</summary>
+        public LinkUse? Use { get; init; }
+
         public TaskCompletionSource<Turn> Turn { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 }
@@ -600,10 +620,16 @@ public sealed class RunRequest : IDisposable
 
     /// <summary>Waits until the link may run. The turn is to be disposed when it has.</summary>
     /// <exception cref="OperationCanceledException">It was cancelled before.</exception>
-    public Turn Take(Guid linkId, CancellationToken cancellationToken)
+    public Turn Take(Guid linkId, CancellationToken cancellationToken) =>
+        Take(_asked.First(a => a.Link == linkId), cancellationToken);
+
+    /// <summary>The same when only one thing was asked for.</summary>
+    internal Turn Take(CancellationToken cancellationToken) => Take(_asked.Single(), cancellationToken);
+
+    private static Turn Take(Scheduler.Asked asked, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var turn = _asked.First(a => a.Link == linkId).Turn.Task;
+        var turn = asked.Turn.Task;
         turn.Wait(cancellationToken);
         return turn.Result;
     }

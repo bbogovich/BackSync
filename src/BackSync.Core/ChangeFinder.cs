@@ -428,7 +428,7 @@ public sealed class ChangeFinder : IDisposable
         { IsKnown: false } => true,
         { Entry: null } => known is not null,
         { Entry.IsFolder: true } => isNamed || known is { IsFolder: false },
-        { Entry: { } file } => known is null or { IsFolder: true } || !(side == Side.A
+        { Entry: { } file } => known is null or { IsFolder: true } or { BroughtBack: not null } || !(side == Side.A
             ? SyncPlanner.IsSame(file, known.SizeA, known.TimeAUtc)
             : SyncPlanner.IsSame(file, known.SizeB, known.TimeBUtc)),
     };

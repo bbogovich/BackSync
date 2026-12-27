@@ -49,7 +49,14 @@ public interface IFileMover
 /// <summary>A copy that was made.</summary>
 /// <param name="CopyModifiedUtc">The time as the destination reports it, which may be less exact than the original's.</param>
 /// <param name="Hash">The SHA-256 of the contents, in hexadecimal digits.</param>
-public sealed record CopiedFile(long Size, DateTime OriginalModifiedUtc, DateTime CopyModifiedUtc, string Hash);
+public sealed record CopiedFile(long Size, DateTime OriginalModifiedUtc, DateTime CopyModifiedUtc, string Hash)
+{
+    /// <summary>Where the file that was replaced is now, in full; null when there was none or it was not kept.</summary>
+    internal string? Aside { get; init; }
+}
+
+/// <summary>What was copied is not what it was to be, so it was given up (R-RST-002.C3).</summary>
+internal sealed class DamagedFileException() : IOException("The contents are not those that were expected.");
 
 /// <summary>A file cannot be used now because another program has it open.</summary>
 public sealed class FileInUseException(IOException inner) : IOException(inner.Message, inner);
@@ -82,9 +89,51 @@ public sealed class FileMover : IFileMover
     /// <inheritdoc/>
     public CopiedFile CopyFile(
         string fromRoot, string toRoot, string path, SetAsideRule? replace, CancellationToken cancellationToken,
-        string? target = null, Action<long>? copied = null)
+        string? target = null, Action<long>? copied = null) =>
+        Copy(fromRoot, toRoot, path, replace, target ?? path, copied, null, cancellationToken);
+
+    /// <summary>Copies a file only if its contents have this fingerprint. The place is unchanged until that is known.</summary>
+    /// <param name="placing">Called when the copy is complete and right, just before it gets its name.</param>
+    /// <exception cref="DamagedFileException">They have another.</exception>
+    internal CopiedFile CopyChecked(
+        string fromRoot, string toRoot, string path, string target, SetAsideRule? replace, string expected, Action placing,
+        CancellationToken cancellationToken) =>
+        Copy(fromRoot, toRoot, path, replace, target, null, hash =>
+        {
+            if (!string.Equals(hash, expected, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new DamagedFileException();
+            }
+
+            if (replace is not null)
+            {
+                CheckNotInUse(toRoot, target);
+            }
+
+            placing();
+        }, cancellationToken);
+
+    /// <summary>Whether a file that is there can be set aside now, as far as that can be told without trying.</summary>
+    /// <exception cref="FileInUseException">Another program has it open.</exception>
+    internal static void CheckNotInUse(string root, string path)
     {
-        target ??= path;
+        try
+        {
+            if (File.Exists(Paths.Full(root, path)))
+            {
+                OpenToRead(root, path).Dispose();
+            }
+        }
+        catch (IOException e) when (IsInUse(e))
+        {
+            throw new FileInUseException(e);
+        }
+    }
+
+    private CopiedFile Copy(
+        string fromRoot, string toRoot, string path, SetAsideRule? replace, string target, Action<long>? copied,
+        Action<string>? check, CancellationToken cancellationToken)
+    {
         var part = Paths.Full(toRoot, target) + PartSuffix;
         cancellationToken.ThrowIfCancellationRequested();
         try
@@ -95,8 +144,9 @@ public sealed class FileMover : IFileMover
                 var (size, modified, hash) = WritePart(source, part, copied, cancellationToken);
                 _files.SetModified(part, modified);
                 var reported = File.GetLastWriteTimeUtc(part);
-                GiveName(part, toRoot, target, replace);
-                return new CopiedFile(size, modified, reported, hash);
+                check?.Invoke(hash);
+                var aside = GiveName(part, toRoot, target, replace);
+                return new CopiedFile(size, modified, reported, hash) { Aside = aside };
             }
             catch
             {
@@ -299,7 +349,7 @@ public sealed class FileMover : IFileMover
     /// Gives a complete copy its real name. The earlier file is set aside first, and put back if the new one does not
     /// get the name. A power cut between the two leaves it set aside, and the next run copies the file again.
     /// </summary>
-    private void GiveName(string part, string root, string path, SetAsideRule? replace)
+    private string? GiveName(string part, string root, string path, SetAsideRule? replace)
     {
         var target = Paths.Full(root, path);
         var kept = replace is { KeepDays: > 0 } && File.Exists(target)
@@ -308,6 +358,7 @@ public sealed class FileMover : IFileMover
         try
         {
             _files.Move(part, target, replace is { KeepDays: 0 });
+            return kept;
         }
         catch when (kept is not null)
         {

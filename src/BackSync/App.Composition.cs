@@ -6,6 +6,7 @@ using BackSync.Core;
 using BackSync.Presentation;
 using BackSync.Store;
 using BackSync.Windows;
+using Microsoft.Win32;
 
 namespace BackSync;
 
@@ -22,6 +23,7 @@ public partial class App
         List<StoredTask> found = [];
         ConcurrentDictionary<Guid, (StoredTask Stored, TaskCard Card)> tasks = []; // runs are asked for on other threads
         WaitingFiles? waiting = null;
+        FileRestorer? restorer = null;
         if (_store is not null)
         {
             try
@@ -49,6 +51,8 @@ public partial class App
                 power.Reported += text => _log.Write(text);
                 scheduler = _scheduler = new Scheduler(_store, places, work, power, TimeProvider.System, finder);
                 scheduler.Failed += e => _log.Write("Starting a run failed.", e);
+                restorer = new FileRestorer(
+                    _store, places, work, scheduler, mover, new CheckpointStore(), scanner, room, TimeProvider.System);
                 open = id => new StoredTask(_store, places, work, mover.SetAside, engine, TimeProvider.System, scheduler, id, finder);
                 found.AddRange(_store.GetTasks().Select(t => open(t.Id)));
                 Watch(places, partitions, probe, removal);
@@ -69,7 +73,7 @@ public partial class App
         }
 
         var notice = HomeViewModel.NoticeFor(opening);
-        if (opening.State == StoreState.Unavailable || setup is null || open is null || waiting is null || scheduler is null)
+        if (opening.State == StoreState.Unavailable || setup is null || open is null || waiting is null || scheduler is null || restorer is null)
         {
             return new HomeViewModel([], notice: notice, notifier: notifier);
         }
@@ -80,6 +84,8 @@ public partial class App
         // Asked every hour, because a place may be away when a day is over; it is done once a day (R-CPY-002.C3).
         _cleaning = TimeProvider.System.CreateTimer(_ => DeleteExpired(), null, TimeSpan.FromMinutes(1), TimeSpan.FromHours(1));
         _tidy = RemoveUnfinished;
+        _restoring = new RestoreActionViewModel(restorer);
+        _restoring.Failed += e => _log.Write("Putting files back failed.", e);
         List<TaskCard> cards = [.. found.Select(CardOf)];
 
         // A turn comes on any thread; the card belongs to the thread of the windows.
@@ -120,8 +126,40 @@ public partial class App
                 .Select(t => new CheckpointSource(
                     t.Card, t.Stored.OriginalFolder, t.Stored.Checkpoints, t.Stored.PlacesAway,
                     (checkpoint, listed, read, stop) => Compare(t.Stored, checkpoint, listed, read, stop),
-                    (checkpoint, path, stop) => OpenCopy(() => t.Stored.CopyOldVersion(checkpoint, path, copies, stop))))],
-            _home!.AddCheckpointCommand, chosen);
+                    (checkpoint, path, stop) => OpenCopy(() => t.Stored.CopyOldVersion(checkpoint, path, copies, stop)))
+                {
+                    Original = new RestoreTarget(t.Stored.OriginalFolder, t.Stored.Task.SourceId),
+                    From = checkpoint => t.Stored.Task.Links.FirstOrDefault(l => l.Id == checkpoint.LinkId) is { } link
+                        ? new RestoreSource("", checkpoint.Checkpoint, link.DestinationId) : null,
+                })],
+            _home!.AddCheckpointCommand, chosen, restoring: new(restorer, _restoring!, ChooseFolder, OpenFound));
+
+        string? ChooseFolder(string title)
+        {
+            var dialog = new OpenFolderDialog { Title = title };
+            return dialog.ShowDialog(_window) == true ? dialog.FolderName : null;
+        }
+
+        // A copy as well, checked like a file that is put back; the copies are deleted at the next start.
+        bool OpenFound(RestoreSource source, CheckpointFile file, CancellationToken stop) => OpenCopy(() =>
+        {
+            var folder = Directory.CreateDirectory(Path.Combine(copies, Guid.NewGuid().ToString("N"))).FullName;
+            if (restorer.PutBack(source, [file], new RestoreTarget(folder), null, stop).Restored is not [var copy])
+            {
+                return null;
+            }
+
+            // beside its folders, because only what is there is deleted later
+            var path = Path.Combine(folder, Path.GetFileName(copy.Target));
+            if (copy.Target.Split('/', '\\') is [var top, _, ..])
+            {
+                File.Move(Path.Combine(folder, copy.Target), path);
+                Directory.Delete(Path.Combine(folder, top), recursive: true);
+            }
+
+            File.SetAttributes(path, File.GetAttributes(path) | FileAttributes.ReadOnly);
+            return path;
+        });
 
         CheckpointComparison Compare(
             StoredTask stored, TaskCheckpoint checkpoint, Action<CheckpointComparison>? listed, Action<int, FileSinceCheckpoint>? read,
