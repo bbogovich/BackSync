@@ -247,6 +247,9 @@ control whose content is null (the optional buttons and forms, and "do the same 
 `GoneWithoutTag`, for an element whose `Tag` is null (the attention bar and the paused bar, whose `Tag` is bound to their
 text).
 
+A text that is there only when it has something to say takes `OptionalText` of `App.xaml`, which collapses it while its
+`Text` is empty or null; `WhenThere` in `PlacesWindow` is based on it and sets only a smaller margin.
+
 ## Files with two versions (DLG-SAFE-01)
 
 ```mermaid
