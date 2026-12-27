@@ -7,14 +7,8 @@
         Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
         Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}">
     <Window.Resources>
-        <Style x:Key="WhenThere" TargetType="TextBlock">
-            <Setter Property="TextWrapping" Value="Wrap" />
+        <Style x:Key="WhenThere" TargetType="TextBlock" BasedOn="{StaticResource OptionalText}">
             <Setter Property="Margin" Value="0,8,0,0" />
-            <Style.Triggers>
-                <Trigger Property="Text" Value="">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                </Trigger>
-            </Style.Triggers>
         </Style>
     </Window.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
