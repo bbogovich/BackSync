@@ -10,6 +10,7 @@ order: 90
 requires: [F-CHK-1]
 source: [SRC-1]
 hash: 90ce8397427f
+pins: [definition@0.4.2]
 ---
 
 G1: Recover the right version of a file without knowing where backups are stored.

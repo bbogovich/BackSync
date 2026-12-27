@@ -9,9 +9,9 @@ specification. Version: `definition/VERSION` (0.x until the definition is stable
 
 | Path | Holds | Normative? |
 |---|---|---|
-| `definition/features/F-<n>/requirement.md` | the feature as clauses: `G` problem/goal · `C` capability · `AC` acceptance criterion · `A` affects · `N` note | yes |
+| `definition/features/F-AREA-n/requirement.md` | the feature as clauses: `G` problem/goal · `C` capability · `AC` acceptance criterion · `A` affects · `N` note | yes |
 | `…/prose.md` | the feature written for readers | no — explains |
-| `…/usecases/UC-<n>.md` | the feature's use cases, cited `F-<n>.UC-<n>` | yes |
+| `…/usecases/UC-<n>.md` | the feature's use cases, cited `F-AREA-n.UC-n` | yes |
 | `…/design/UX-<n>/` | a design object serving only this feature | yes |
 | `definition/design/UX-<n>/` | a design object shared by several features | yes |
 | `…/base.md`, `…/CR-<n>.md` | first released state, then each change request | history |
@@ -19,12 +19,12 @@ specification. Version: `definition/VERSION` (0.x until the definition is stable
 | `primer/glossary.md` | every term in one line | reference |
 | `primer/map.md` | one line per item (generated) | index |
 
-**IDs.** `F-<n>` feature. `UX-<n>` design object, `UC-<n>` use case (local to its feature). A change request is the
-feature's `CR-<n>` — `F-12.CR-1`, as in P13.
+**IDs.** `F-AREA-n` feature (area codes: `areas.md`). `UX-<n>` design object, `UC-<n>` use case (local to its feature). A change request is the
+feature's `CR-n`, for example `F-SAF-2.CR-1`.
 
 **Design objects** (`design.md`): `E` element (`name: kind — what`) · `S` state (`state x: condition →
 shown`) · `I` interaction (`event → effect`) · `A` accessibility · `T` design token. The layout is
 `layout.md` (ASCII, or a MockItOut block).
 
-**Reading and changing:** as in the specification — `tools/sio_docs.py show | changes | draft | record |
+**Reading and changing:** as in the specification — `vio-docs show | changes | draft | record |
 release | build | check`; conventions in `primer/conventions.md` of the specification apply unchanged.

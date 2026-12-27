@@ -1,8 +1,8 @@
 ---
 title: "Features: Keeping folders the same"
-def_version: 0.2.0
+def_version: 0.4.2
 status: draft
-updated: 2026-12-25
+updated: 2026-12-27
 page_id: FEAT.MIR
 ---
 
@@ -33,15 +33,15 @@ page_id: FEAT.MIR
 | C2 | It works between any two kinds of place: laptop and laptop, laptop and NAS, laptop and USB drive, NAS and USB drive. |
 | C3 | What changed is judged against what both folders held after the last sync, never by which file looks newer. |
 | C4 | A file that a sync replaces or deletes is kept for a while in case it was a mistake (F-SAF-3). |
-| AC1 | A file saved in folder A appears in folder B, and a file saved in B appears in A, without the user doing anything (UC-1). |
+| AC1 | For a task that runs by itself, a file saved in folder A appears in folder B, and a file saved in B appears in A, without the user doing anything (UC-1). |
 | AC2 | A file deleted in one folder is removed from the other (UC-1). |
-| AC3 | A change made straight on the NAS, by another computer, reaches the laptop within 20 minutes on a NAS of normal size (UC-1). |
+| AC3 | A change made straight on the NAS, by another computer, reaches the laptop within 20 minutes when comparing the two folders takes no more than 90 seconds (UC-1). |
 | AC4 | Changes made in both folders while they were apart are exchanged when they meet, file by file (UC-1). |
 | AC5 | A wrong clock on the NAS or another computer never makes an old version win (UC-1). |
 
 ### F-MIR-2 — Match two folders that have already drifted apart
 
-**Requires:** F-MIR-1
+**Requires:** F-MIR-1, F-SAF-3
 
 **Problem.** The first sync is the dangerous one. There is no memory yet of what the folders used to agree on, so a file missing on one side may be new or may have been deleted, and nobody can tell.
 
@@ -66,10 +66,12 @@ page_id: FEAT.MIR
 | AC1 | Identical files on both sides are recognised by their contents and not copied again, even when their dates differ (UC-1). |
 | AC2 | Before the first sync the user is shown how many files will be copied each way and how many differ (UC-1). |
 | AC3 | For files that differ the user can keep the newer one everywhere, keep one side everywhere, keep both, or decide one by one (UC-1). |
-| AC4 | Every version that is not kept can still be brought back afterwards (UC-1). |
+| AC4 | Every version that is not kept can still be brought back for at least 30 days, also when setting aside is switched off (UC-1). |
 
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.2 | 2026-12-27 | audit (#35): acceptance criteria made measurable and in line with what is built; missing requires added |
+| 0.2.0 | 2026-12-25 | Page created |
 | 0.2.0 | 2026-12-25 | Page created |

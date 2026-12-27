@@ -1,8 +1,8 @@
 ---
 title: "Features: Setting up"
-def_version: 0.2.0
+def_version: 0.4.2
 status: draft
-updated: 2026-12-25
+updated: 2026-12-27
 page_id: FEAT.SET
 ---
 
@@ -33,7 +33,7 @@ page_id: FEAT.SET
 | C2 | Each choice says what happens to deleted files, which is the difference that matters most. |
 | C3 | Before a task is created, a summary says in full sentences what BackSync will do and what it will never do. |
 | AC1 | Setting up any of the scenarios in SRC-1 needs no word from this list: sync direction, mirror, incremental, snapshot, UNC, volume, GUID, hash (UC-1). |
-| AC2 | A pair of folders that cannot work, such as a folder inside the other, is refused with the reason (UC-1). |
+| AC2 | Folders that cannot work together are refused with the reason: one folder twice, a folder inside the other, a whole drive as destination, a folder that a backup and another task would both write to, or tasks that would pass changes on in a circle (UC-1). |
 | AC3 | The summary names both folders, the direction, what happens to deleted files and when it runs (UC-1). |
 | AC4 | Before the first run BackSync checks that there is enough room and that the drive can hold the largest files (UC-1). |
 
@@ -41,4 +41,6 @@ page_id: FEAT.SET
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.2 | 2026-12-27 | audit (#35): acceptance criteria made measurable and in line with what is built; missing requires added |
+| 0.2.0 | 2026-12-25 | Page created |
 | 0.2.0 | 2026-12-25 | Page created |

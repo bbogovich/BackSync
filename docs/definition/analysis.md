@@ -51,7 +51,7 @@ Files that exist **only on the NAS** start with one copy, so backing up those fo
 | Windows volume GUID | Made by Windows for finding volumes; [assigned at installation and at formatting](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-volume), and a volume can have several |
 | Marker file written by BackSync | Copied along when a drive is cloned |
 
-Together, marker and partition serial number tell all likely cases apart, with the hardware serial number as a witness. Doubt leads to a question, not to copying. → [F-PLC-2](features/places.md)
+Together, marker and partition serial number tell all likely cases apart, with the hardware serial number as a witness. Doubt leads to a question, not to copying. One case is not told apart: a sector-by-sector copy connected without its original carries both and is taken for it. → [F-PLC-2](features/places.md)
 
 **6. Change notices from a network drive cannot be trusted alone.** Windows can notify an app of changes on a share, but events can be lost when the [notification buffer overflows](https://learn.microsoft.com/en-us/dotnet/fundamentals/runtime-libraries/system-io-filesystemwatcher), and a notice cannot arrive while the laptop is asleep or away. Notices make BackSync quick; regular full comparisons make it right. → [F-RUN-3](features/running.md)
 
@@ -118,3 +118,4 @@ These were not asked for. Each can be dropped without affecting the rest.
 | 0.3.0 | 2026-12-25 | Answers of SRC-2 taken in |
 | 0.4.0 | 2026-12-25 | NAS by network path; USB letters as a risk of their own (SRC-3) |
 | 0.4.1 | 2026-12-26 | How the NAS is reached, as built: mapped letters work too (#11) |
+| 0.4.2 | 2026-12-27 | A copied drive on its own is taken for the original, as built (#35) |

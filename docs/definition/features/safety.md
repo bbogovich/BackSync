@@ -1,8 +1,8 @@
 ---
 title: "Features: Safety"
-def_version: 0.2.0
+def_version: 0.4.2
 status: draft
-updated: 2026-12-25
+updated: 2026-12-27
 page_id: FEAT.SAF
 ---
 
@@ -10,7 +10,7 @@ page_id: FEAT.SAF
 
 ### F-SAF-1 — Ask when both versions changed
 
-**Requires:** F-MIR-1
+**Requires:** F-MIR-1, F-SAF-3
 
 **Problem.** It will be rare, because one person edits in one place at a time, but guessing wrong would destroy work.
 
@@ -34,7 +34,7 @@ page_id: FEAT.SAF
 | C3 | The user is notified and chooses one version, or keeps both. |
 | AC1 | While a file waits, neither version is changed or removed (UC-1). |
 | AC2 | The user sees both versions with place, date and size, and can open each before choosing (UC-1). |
-| AC3 | The version not chosen can be brought back later (UC-1). |
+| AC3 | The version not chosen can be brought back for at least 30 days, also when setting aside is switched off (UC-1). |
 | AC4 | The question stays visible until it is answered, also after a restart (UC-1). |
 | AC5 | Two edits that produced the same contents raise no question (UC-1). |
 
@@ -64,7 +64,9 @@ page_id: FEAT.SAF
 | AC1 | Emptying the original folder of a 500-file backup removes nothing from the backup until the user agrees (UC-1). |
 | AC2 | The user can go ahead, undo by putting the files back, or leave it waiting (UC-1). |
 | AC3 | Ordinary work, up to 19 removed or replaced files in an hour, never triggers the question unless the folder is left empty (UC-1). |
+| AC4 | A run waits when it would remove or replace, on one side, at least 20 files that are at least a quarter of the files both sides last agreed on, counting each file once over the runs of the last hour (UC-1). |
 | N1 | Not in the request; added by the analysis. An exact copy repeats accidental deletions and the damage done by ransomware. |
+| N2 | Removals spread over many hours that stay below the numbers of AC4 in every hour are not asked about; the files are still set aside (F-SAF-3) unless that is switched off. |
 
 ### F-SAF-3 — Bring back recently replaced or removed files
 
@@ -90,12 +92,15 @@ page_id: FEAT.SAF
 | C1 | BackSync sets aside each file it replaces or removes, on the same drive, for 30 days by default. |
 | C2 | Set-aside files stay out of the way of the real folder. |
 | AC1 | A file removed from a backup yesterday can be put back today (UC-1). |
-| AC2 | Files set aside longer than the chosen time are deleted without questions (UC-1). |
-| AC3 | The time can be changed per task, or setting aside switched off, with a plain warning (UC-1). |
+| AC2 | Files set aside longer than the chosen time are deleted without questions, within a day while their place is connected (UC-1). |
+| AC3 | The time can be 7, 30 or 90 days per task, or setting aside switched off, with a plain warning (UC-1). |
+| AC4 | What is replaced or removed by a first match, by an answer to a question, by putting files back or by bringing a file back is kept for at least 30 days, whatever the task's setting (UC-1). |
 | N1 | Not in the request; added by the analysis. The backup folder itself still equals the original exactly; set-aside files are kept apart from it. |
 
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.2 | 2026-12-27 | audit (#35): acceptance criteria made measurable and in line with what is built; missing requires added |
+| 0.2.0 | 2026-12-25 | Page created |
 | 0.2.0 | 2026-12-25 | Page created |

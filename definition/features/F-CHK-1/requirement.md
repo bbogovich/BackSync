@@ -11,6 +11,7 @@ requires: [F-PLC-1, F-PLC-3]
 source: [SRC-1, SRC-2]
 hash: 95f683c21af1
 refs: [UC-1]
+pins: [definition@0.4.2]
 ---
 
 G1: Freeze a folder as it is at one moment, to go back to later.

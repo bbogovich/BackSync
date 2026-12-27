@@ -1,8 +1,8 @@
 ---
 title: "Features: Places and drives"
-def_version: 0.4.0
+def_version: 0.4.2
 status: draft
-updated: 2026-12-25
+updated: 2026-12-27
 page_id: FEAT.PLC
 ---
 
@@ -73,7 +73,9 @@ page_id: FEAT.PLC
 | AC1 | Two known drives connected in either order, with swapped letters, are each matched to their own tasks (UC-1). |
 | AC2 | A different drive that has the same partition name and the same letter as a known drive is never written to (UC-1). |
 | AC3 | Renaming the partition of a known drive does not stop it being recognised (UC-1). |
-| AC4 | A drive that was copied sector by sector, erased or replaced is not used silently; the user is asked what it is (UC-2). |
+| AC4 | A drive that was erased by formatting, or replaced, is not used silently: the user is asked what it is when it still resembles a known drive, and it is otherwise left unused (UC-2). |
+| AC5 | A sector-by-sector copy connected together with its original is not used until the user has answered (UC-2). |
+| N1 | A sector-by-sector copy of a known drive, connected without the original, carries its marker and partition serial number and is taken for it. |
 
 ### F-PLC-3 — Notice when a drive or the NAS comes and goes
 
@@ -109,18 +111,20 @@ page_id: FEAT.PLC
 | C1 | BackSync notices by itself when a known drive is connected and when the NAS can be reached. |
 | C2 | Work that involves a missing place waits; other work goes on. |
 | C3 | BackSync says when a drive can be unplugged safely and finishes its work first when asked. |
-| AC1 | Within 10 seconds of a known drive becoming available in Windows, its automatic tasks start and the user is told (UC-1). |
+| AC1 | Within 10 seconds of a known drive becoming available in Windows, its automatic tasks start and the window shows it; when a drive that was away is up to date again, BackSync says so beside the clock (UC-1). |
 | AC2 | Leaving the home network changes the NAS to "away", with no error message and no slow-down of the computer (UC-1). |
 | AC3 | A missing place is never read as an empty folder: nothing is deleted anywhere because a drive or the NAS is absent (UC-1). |
-| AC4 | After the user asks to unplug, BackSync finishes the current file, lets go of the drive and says it can be removed (UC-2). |
+| AC4 | After the user asks to unplug, BackSync starts no new file on the drive, finishes the current one or gives it up after 10 seconds, lets go of the drive, and says it can be removed only when Windows has confirmed it (UC-2). |
 | AC5 | Pulling a drive out in the middle of copying leaves no damaged file under its real name, and work resumes next time (UC-1). |
 
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.2 | 2026-12-27 | audit (#35): acceptance criteria made measurable and in line with what is built; missing requires added; audit (#35): a sector-by-sector copy is told from its original only when both are connected, as built |
 | 0.4.0 | 2026-12-25 | NAS by network path; every order of attachment tested (#33) |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.0 | 2026-12-25 | NAS by network path; every order of attachment tested (#33) |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |

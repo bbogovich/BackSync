@@ -1,8 +1,8 @@
 ---
 title: "Features: Status, history and checks"
-def_version: 0.2.0
+def_version: 0.4.2
 status: draft
-updated: 2026-12-25
+updated: 2026-12-27
 page_id: FEAT.HLT
 ---
 
@@ -30,9 +30,9 @@ page_id: FEAT.HLT
 |---|---|
 | G1 | A backup can never again stop for four years without anyone noticing. |
 | C1 | Each task and each drive shows when it last finished successfully. |
-| C2 | When that is longer ago than the reminder time, BackSync says so, again and again, until it is solved. |
+| C2 | When that is longer ago than the reminder time, BackSync says so, once a day, until it is solved. |
 | C3 | "Up to date" is said only after a complete check; skipped files are named. |
-| AC1 | A backup drive not brought up to date within its reminder time, 7 days unless changed, turns the overall status to a warning (UC-1). |
+| AC1 | A backup drive not brought up to date within its reminder time, 7 days unless changed, turns the overall status to a warning, and after twice that time to a problem (UC-1). |
 | AC2 | The warning says which folder, which drive, how long ago, and what to do (UC-1). |
 | AC3 | A run that skipped files never counts as fully successful, and its skipped files and reasons can be read (UC-1). |
 | AC4 | A backup that has never finished is shown as "no backup yet", never as in order (UC-1). |
@@ -78,4 +78,6 @@ page_id: FEAT.HLT
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.2 | 2026-12-27 | audit (#35): acceptance criteria made measurable and in line with what is built; missing requires added |
+| 0.2.0 | 2026-12-25 | Page created |
 | 0.2.0 | 2026-12-25 | Page created |

@@ -10,6 +10,7 @@ order: 170
 requires: [F-HLT-1]
 source: [SRC-1]
 hash: d7dd8377cc5b
+pins: [definition@0.4.2]
 ---
 
 G1: The user can find out what BackSync did, and prove that a backup is readable.
