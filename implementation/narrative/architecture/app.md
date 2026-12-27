@@ -242,6 +242,11 @@ notification, open the dialog. "Leave everything as it is" is the default and ca
 `OptionalButton` in `App.xaml` is the style of every button that is there only when it has a text. A button that is there
 only while a yes or no of its model is yes binds its visibility through `WhenTrue`, the one converter in `App.xaml`.
 
+What is not there while it has nothing to show takes one of two styles of `App.xaml`: `GoneWithoutContent`, for a
+control whose content is null (the optional buttons and forms, and "do the same for all" in the dialog about files), and
+`GoneWithoutTag`, for an element whose `Tag` is null (the attention bar and the paused bar, whose `Tag` is bound to their
+text).
+
 ## Files with two versions (DLG-SAFE-01)
 
 ```mermaid
