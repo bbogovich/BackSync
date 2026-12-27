@@ -8,11 +8,11 @@ DLG-HOME-02 | screens | active | 0.3.14 r0 | - | Something went wrong
 DLG-PLACE-01 | screens | active | 0.3.14 r2 | - | What is this drive?
 DLG-SAFE-01 | screens | active | 0.3.16 r1 | - | Two versions of a file
 DLG-SAFE-02 | screens | active | 0.3.15 r1 | - | An unusually large change
-DLG-SETUP-01 | screens | active | 0.1.0 r0 | - | Add a task: what do you want to do?
-DLG-SETUP-02 | screens | active | 0.3.13 r2 | - | Add a task: which folders?
-DLG-SETUP-03 | screens | active | 0.1.0 r0 | - | Add a task: when?
-DLG-SETUP-04 | screens | active | 0.1.0 r0 | - | Add a task: both folders contain files
-DLG-SETUP-05 | screens | active | 0.2.0 r1 | - | Add a task: summary
+DLG-SETUP-01 | screens | active | 0.3.17 r1 | - | Add a task: what do you want to do?
+DLG-SETUP-02 | screens | active | 0.3.17 r3 | - | Add a task: which folders?
+DLG-SETUP-03 | screens | active | 0.3.17 r1 | - | Add a task: when?
+DLG-SETUP-04 | screens | active | 0.3.17 r1 | - | Add a task: both folders contain files
+DLG-SETUP-05 | screens | active | 0.3.17 r2 | - | Add a task: summary
 DLG-TASK-01 | screens | active | 0.1.0 r0 | - | Show me first
 FL-PLACE-01 | flows | active | 0.1.0 r0 | - | Is this a drive I know?
 FL-PLACE-02 | flows | active | 0.1.0 r0 | - | Coming home
@@ -20,7 +20,7 @@ FL-REST-01 | flows | active | 0.1.0 r0 | - | Getting files back
 FL-SAFE-01 | flows | active | 0.1.0 r0 | - | Two versions
 FL-SETUP-01 | flows | active | 0.1.0 r0 | - | Which kind of task
 SCR-HIST-01 | screens | active | 0.1.0 r0 | - | History
-SCR-HOME-01 | screens | active | 0.3.16 r11 | - | Home
+SCR-HOME-01 | screens | active | 0.3.17 r12 | - | Home
 SCR-HOME-02 | screens | active | 0.3.15 r3 | - | The icon beside the clock
 SCR-PLACE-01 | screens | active | 0.3.14 r3 | - | Drives and places
 SCR-REST-01 | screens | active | 0.1.0 r0 | - | Get files back

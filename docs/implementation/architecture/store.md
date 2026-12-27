@@ -7,7 +7,7 @@ R-DAT-001.C1, C2, C3 and C8.
 flowchart LR
   App -->|Open| S[SqliteStore]
   S -->|StoreOpening: ready, started again, too new, unavailable| App
-  B[StoredBackup] -->|IStore| S
+  B[StoredTask] -->|IStore| S
   S --> D[(backsync.db)]
   App --> L[LogFile] --> F[logs/backsync.log]
 ```
@@ -53,7 +53,7 @@ never changed; the next version is a new step at the end of the list.
 | Version | Adds |
 |---|---|
 | 1 | places, tasks, links, baselines and runs |
-| 2 | whether a place has a marker (M-PLC-1.F6). Places from version 1 have none; the fixed task marks its two folders at the next start |
+| 2 | whether a place has a marker (M-PLC-1.F6). Places from version 1 have none; each task marks its folders with its next run |
 | 3 | when a link was made and when the user was last told that it is late (M-LNK-1.F6, F7), and how many items a run skipped (M-RUN-1.F8). An older link counts from its first run, or from the upgrade when it had none; the number of an older run stays unknown |
 | 4 | the known drives, what was left alone (M-DRV-1), and the drive of a place. Places of an older version have none; they are given one as [Places](places.md#decisions-in-the-code) says |
 | 5 | nothing; the key of each path in a baseline is written again, now also in Unicode form C (R-CPY-003.C4). Of two entries that become one, one stays |

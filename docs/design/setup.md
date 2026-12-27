@@ -152,7 +152,11 @@ flowchart TD
 
 **Kind:** dialog · **Use cases:** [UC-SETUP-01](#uc-setup-01), [UC-SETUP-02](#uc-setup-02), [UC-SETUP-03](#uc-setup-03) · **Status:** draft
 
-**Purpose.** The only question whose answer changes what happens to files.
+**Purpose.**
+
+The only question whose answer changes what happens to files.
+
+The picture shows the dialog without E3, as it is until checkpoints can be saved.
 
 <div class="mock" style="--w:754;--h:568" markdown="1">
 
@@ -182,8 +186,7 @@ struct Choice: View {
 Wizard(step: "Step 1 of 4", title: "What do you want to do?", back: false) {
   Choice(icon: "arrow.triangle.2.circlepath", title: "Keep two folders the same", text: "Work in either folder. Changes and deletions are repeated in the other.").id("E1")
   Choice(icon: "arrow.right", title: "Keep a backup up to date", text: "A copy that always looks like the original. Files you delete are deleted from the copy too, and can be brought back for 30 days.", on: true).id("E2")
-  Choice(icon: "camera", title: "Save a checkpoint", text: "A copy of today's files that never changes. Use it to get old versions back later.").id("E3")
-  HyperlinkButton("Help me choose").id("E4")
+  Button("Help me choose").id("E4")
 }
 ```
 
@@ -199,19 +202,20 @@ Wizard(step: "Step 1 of 4", title: "What do you want to do?", back: false) {
 |---|---|---|
 | Keep two folders the same | — | "Work in either folder. Changes and deletions are repeated in the other." |
 | Keep a backup up to date | — | "A copy that always looks like the original. Files you delete are deleted from the copy too, and can be brought back for 30 days." |
-| Save a checkpoint | — | "A copy of today's files that never changes. Use it to get old versions back later." |
-| Help me choose | — | three short questions that end at one of the choices |
+| Save a checkpoint | hidden until checkpoints can be saved | "A copy of today's files that never changes. Use it to get old versions back later." |
+| Help me choose | — | asks up to three short questions, each with two buttons for the answer, and ends by choosing one of the choices; an answer that asks for a checkpoint explains, until these can be saved, that a backup comes closest |
 
 **Entry and exit.**
 
 - entry: "Add a task" on SCR-HOME-01
-- Next opens DLG-SETUP-02
+- Next opens DLG-SETUP-02, in the same window like every step
+- a purpose clicked on SCR-HOME-01.S1 → the dialog opens with it chosen
 
 ### DLG-SETUP-02 Add a task: which folders? { #dlg-setup-02 }
 
 **Kind:** dialog · **Use cases:** [UC-SETUP-01](#uc-setup-01), [UC-SETUP-02](#uc-setup-02), [UC-SETUP-03](#uc-setup-03) · **Status:** draft
 
-**Purpose.** Paths are shown only as a hint under the friendly name.
+**Purpose.** The path is what the user types or chooses; the place is shown under it by its name.
 
 <div class="mock" style="--w:754;--h:570" markdown="1">
 
@@ -223,31 +227,31 @@ import "backsync/shell"
 @Screen(title: "Add a task", id: "DLG-SETUP-02", device: .desktop, chrome: "windows", window: "dialog")
 
 struct Pick: View {
-  var icon: String
-  var name: String
-  var hint: String
+  var label: String
+  var path: String
+  var place: String
+  var more: String = ""
   var body: some View {
-    HStack(spacing: 12) {
-      Image(systemName: icon)
-      VStack(alignment: .leading, spacing: 2) { Text(name).bold(); Text(hint).font(.caption).foregroundStyle(.secondary) }
-      Spacer()
-      Button("Choose…")
+    VStack(alignment: .leading, spacing: 4) {
+      Text(label).bold()
+      HStack(spacing: 8) { TextBox("", text: path).frame(width: 570); Button("Choose…") }
+      Text(place)
+      if more != "" { Text(more) }
     }
-    .padding(12).frame(width: 672).background(.cardBg).border(.separator).cornerRadius(6)
+    .frame(width: 672, alignment: .leading)
   }
 }
 
 Wizard(step: "Step 2 of 4 · Keep a backup up to date", title: "Which folders?") {
-  Text("The folder to protect").bold()
-  Pick(icon: "windows.network", name: "NAS · Family photos", hint: "Only on the NAS, not on this laptop").id("E1")
-  Text("Where the backup goes").bold()
-  Pick(icon: "local.disk", name: "Home drive · Backups · Family photos", hint: "USB drive, now connected as E:").id("E2")
-  HStack {
-    Button("Add another drive", icon: "plus").id("E3")
-    Spacer()
-    Text("Needs 212 GB · 1.4 TB free").foregroundStyle(.secondary).id("E4")
+  Text("Choose a folder, or type its path, such as \\\\nas\\documents, and press Enter.")
+  Pick(label: "The folder to protect", path: "\\\\nas\\Family photos", place: "On nas").id("E1")
+  VStack(alignment: .leading, spacing: 4) {
+    Pick(label: "Where the backup goes", path: "E:\\Family photos", place: "On Home drive", more: "If this folder is not there yet, BackSync makes it when you click Start.")
+    Text("Needs 212 GB · 1.4 TB free").id("E4")
   }
-  TextBox("Name", text: "Family photos").frame(width: 672).id("E5")
+  .id("E2")
+  Button("Add another drive").id("E3")
+  VStack(alignment: .leading, spacing: 4) { Text("Name of the task").bold(); TextBox("", text: "Family photos").frame(width: 672) }.id("E5")
 }
 ```
 
@@ -255,25 +259,28 @@ Wizard(step: "Step 2 of 4 · Keep a backup up to date", title: "Which folders?")
 
 **States.**
 
-- state does not fit: → "Home drive has 90 GB free and 212 GB are needed"; Next is off
+- state does not fit: → the reason under the folder, with the free and the missing amount; Next is off
 - state impossible: the folders are one or one is inside the other, a backup would share its destination with another task, tasks would lead in a circle, or the place is a whole drive or share → the reason, with the name of the other task or a folder to take instead; Next is off
 - state large files: the place cannot hold files of 4 GB or more → names the largest file; Next is off
-- state online-only files: OneDrive keeps files online only → "38 files are not on this laptop and cannot be backed up", with how to change that
+- state online-only files: OneDrive keeps files online only → "38 files are not on this computer and cannot be copied", with how to change that; Next stays on
+- state looking: the folders are looked at after each change → "Looking at the folders…"; Next is off until it ends
 
 **Elements.**
 
 | Element | Content source | Behaviour |
 |---|---|---|
-| From | — | "The folder to protect", or "First folder" when two folders are kept the same; "Choose…" offers This laptop, NAS and connected drives by name, and "Type a network path…" for one such as `\\nas\documents` |
-| To | — | "Where the backup goes", or "Second folder"; for a drive, a folder with the task's name is suggested |
-| Add another drive | — | only for a backup; adds one more place |
-| Room needed | sizes of the folder and the place | "Needs 212 GB · 1.4 TB free" |
+| From | — | "The folder to protect", or "First folder" when two folders are kept the same; a box for the path, typed or pasted and taken with Enter or on leaving it, with the place by its name under it; "Choose…" offers "This computer", each NAS of which a folder is in use and the connected drives by name, each opening the Windows folder picker there, and "Type a network path…", which goes to the box, for one such as `\\nas\documents` |
+| To | — | "Where the backup goes", or "Second folder"; like E1; for a whole drive, a new folder with the task's name is taken, and a sentence says that it is made on "Start" |
+| Add another drive | — | only for a backup; adds one more place, with "Remove this place" |
+| Room needed | sizes of the folder and the place | "Needs 212 GB · 1.4 TB free", under each place |
 | Name | the folder's name | how the task is called on Home |
+| Check again | shown with a refusal | looks at all folders again, after the cause was put right |
 
 **Entry and exit.**
 
 - entry: Next on DLG-SETUP-01
-- a drive that is not known yet opens DLG-PLACE-01 first
+- a drive that is not known yet has the button "Name this drive…", which opens DLG-PLACE-01; Next is off until it has a name
+- Next, when both folders of a "same" task contain files → compares them here (DLG-SETUP-04.S1), then opens DLG-SETUP-04
 
 ### DLG-SETUP-03 Add a task: when? { #dlg-setup-03 }
 
@@ -292,21 +299,23 @@ import "backsync/shell"
 
 Wizard(step: "Step 3 of 4 · Keep a backup up to date", title: "When should it run?") {
   VStack(alignment: .leading, spacing: 8) {
-    RadioButton("Automatically, whenever the places are connected", checked: true)
+    RadioButton("Automatically", checked: true)
+    Text("Copies changes whenever the places are connected. This version of BackSync makes only the first run by itself. Until a later version does the rest, click Update now on Home after changes.").frame(width: 640, alignment: .leading)
     RadioButton("Only when I ask")
+    Text("Copies changes when you click Update now.")
   }
   .id("E1")
   Divider()
-  Text("Remind me when a drive has not been updated for").bold()
+  Text("Remind me when a place has not been updated for").bold()
   VStack(alignment: .leading, spacing: 10) {
-    HStack(spacing: 12) { Image(systemName: "local.disk"); Text("Home drive").frame(width: 140, alignment: .leading); ComboBox(items: ["7 days"], selection: "7 days").frame(width: 120); CheckBox("This drive is kept somewhere else") }
-    HStack(spacing: 12) { Image(systemName: "local.disk"); Text("Off-site drive").frame(width: 140, alignment: .leading); ComboBox(items: ["45 days"], selection: "45 days").frame(width: 120); CheckBox("This drive is kept somewhere else", checked: true) }
+    HStack(spacing: 12) { Text("“Family photos” on Home drive"); Spacer(); ComboBox(items: ["7 days"], selection: "7 days").frame(width: 140) }.frame(width: 672)
+    HStack(spacing: 12) { Text("“Family photos” on Off-site drive"); Spacer(); ComboBox(items: ["45 days"], selection: "45 days").frame(width: 140) }.frame(width: 672)
   }
   .id("E3")
   Divider()
-  HStack(spacing: 12) {
+  VStack(alignment: .leading, spacing: 8) {
     Text("Keep removed and replaced files for").bold()
-    ComboBox(items: ["30 days"], selection: "30 days").frame(width: 120)
+    ComboBox(items: ["30 days"], selection: "30 days").frame(width: 200)
   }
   .id("E4")
 }
@@ -322,9 +331,9 @@ Wizard(step: "Step 3 of 4 · Keep a backup up to date", title: "When should it r
 
 | Element | Content source | Behaviour |
 |---|---|---|
-| Automatically or Only when I ask | — | "Automatically" copies changes whenever the places are connected |
-| Repeat | — | only for a checkpoint: "Only when I ask", "Every week", "Every month", "Every 3 months" |
-| Remind me | — | per drive: 7, 14, 30, 45 or 90 days without an update; 7 to start with, 45 when "This drive is kept somewhere else" is ticked |
+| Automatically or Only when I ask | — | "Automatically" copies changes whenever the places are connected; until BackSync does that, the choice says that only the first run starts by itself |
+| Repeat | — | only for a checkpoint, hidden until checkpoints can be saved: "Only when I ask", "Every week", "Every month", "Every 3 months" |
+| Remind me | — | per place: 7, 14, 30, 45 or 90 days without an update; 7 to start with, 45 when "This drive is kept somewhere else" was ticked in DLG-PLACE-01 |
 | Keep removed files for | — | 7, 30 or 90 days, or "Do not keep them", which shows a warning; 30 to start with; not for a checkpoint |
 
 **Entry and exit.**
@@ -348,26 +357,33 @@ import "backsync/shell"
 @Screen(title: "Add a task", id: "DLG-SETUP-04", device: .desktop, chrome: "windows", window: "dialog")
 
 struct Count: View {
-  var number: String
   var text: String
-  var act: String
   var body: some View {
-    HStack(spacing: 12) { Text(number).bold().frame(width: 70, alignment: .trailing); Text(text).frame(width: 260, alignment: .leading); Text(act).foregroundStyle(.secondary); Spacer(); HyperlinkButton("Show") }
-      .frame(width: 672)
+    HStack(spacing: 10) { Image(systemName: "chevron.right"); Text(text); Spacer() }.frame(width: 672)
   }
 }
 
 Wizard(step: "Step 3 of 4 · Keep two folders the same", title: "Both folders already contain files") {
-  VStack(alignment: .leading, spacing: 2) {
-    Count(number: "17,902", text: "already the same", act: "nothing to do")
-    Count(number: "214", text: "only on Laptop · Documents", act: "will be copied to the NAS")
-    Count(number: "96", text: "only on NAS · Documents", act: "will be copied to the laptop")
-    Count(number: "28", text: "different", act: "choose below")
+  VStack(alignment: .leading, spacing: 8) {
+    Count(text: "17,902 already the same: nothing to do")
+    Count(text: "214 only on Laptop: will be copied to NAS")
+    Count(text: "96 only on NAS: will be copied to Laptop")
+    Count(text: "28 different: choose below")
   }
   .id("E1")
-  ComboBox("What should happen to the 28 files that differ?", items: ["Let me decide one by one"], selection: "Let me decide one by one").frame(width: 672).id("E2")
   Table(columns: ["File", "Laptop", "NAS"], rows: [["Budget.xlsx", "12 Dec 2026, 09:14", "3 Nov 2026, 20:02"], ["Letters\\Insurance.docx", "8 Jan 2025, 17:30", "19 May 2025, 11:45"], ["Recipes.docx", "2 Feb 2024, 08:10", "2 Feb 2024, 19:26"]]).frame(width: 672).id("E4")
-  InfoBar("Nothing is deleted", message: "Versions that are not kept can be brought back for 30 days.", severity: .informational, isClosable: false).frame(width: 672).id("E3")
+  Text("Click a date to open that version.")
+  VStack(alignment: .leading, spacing: 8) {
+    Text("What should happen to the files that differ?").bold()
+    RadioButton("Keep the newer one")
+    Text("Uses the dates shown; check a few first.")
+    RadioButton("Keep the one on Laptop")
+    RadioButton("Keep the one on NAS")
+    RadioButton("Keep both")
+    RadioButton("Let me decide one by one", checked: true)
+  }
+  .id("E2")
+  Text("Nothing is deleted. Versions that are not kept can be brought back for 30 days.").id("E3")
 }
 ```
 
@@ -375,7 +391,7 @@ Wizard(step: "Step 3 of 4 · Keep two folders the same", title: "Both folders al
 
 **States.**
 
-- state comparing: → "Comparing 18,240 files…" with progress and Stop
+- state comparing: → on DLG-SETUP-02, "Comparing 18,240 files…" with progress and Stop, which stays there
 - state nothing differs: → E2 and E4 are hidden
 - state one by one: → "Next" is on; the files become questions on Home and are left alone until answered
 
@@ -383,14 +399,14 @@ Wizard(step: "Step 3 of 4 · Keep two folders the same", title: "Both folders al
 
 | Element | Content source | Behaviour |
 |---|---|---|
-| Result | the comparison | four lines: already the same, only on the first, only on the second, different; each line opens its list of files |
-| What to do with files that differ | — | "Keep the newer one", "Keep the one on Laptop", "Keep the one on NAS", "Keep both", "Let me decide one by one" |
+| Result | the comparison | four lines: already the same, only on the first, only on the second, different; each line opens its list of files; a fifth line counts files that are left as they are because they cannot be read now |
+| What to do with files that differ | — | "Keep the newer one", "Keep the one on Laptop", "Keep the one on NAS", "Keep both", "Let me decide one by one"; none is chosen to start with, and Next is off until one is |
 | Promise | — | "Nothing is deleted. Versions that are not kept can be brought back for 30 days." |
-| Files that differ | the comparison | name and both dates; a double click opens a version |
+| Files that differ | the comparison | name and both dates; each date is a button that opens that version |
 
 **Entry and exit.**
 
-- entry: after DLG-SETUP-02, when both folders contain files
+- entry: after DLG-SETUP-02, when both folders contain files; or "Choose…" on SCR-HOME-01.S11 for a task whose answer was not used, as after a restart: then in a window of its own with "Go ahead" and "Decide later"
 - "Keep the newer one" shows the hint "Uses the dates shown; check a few first"
 
 ### DLG-SETUP-05 Add a task: summary { #dlg-setup-05 }
@@ -411,7 +427,7 @@ import "backsync/shell"
 Wizard(step: "Step 4 of 4 · Keep a backup up to date", title: "Is this what you want?", next: "Start") {
   VStack(alignment: .leading, spacing: 8) {
     Text("What BackSync will do").bold()
-    Text("Whenever something changes in Family photos on the NAS, BackSync copies it to Home drive and Off-site drive. A drive that is not connected is brought up to date the next time you plug it in.").frame(width: 640, alignment: .leading)
+    Text("Whenever something changes in “Family photos” on nas, BackSync copies it to “Family photos” on Home drive and “Family photos” on Off-site drive. A place that is not connected is brought up to date the next time it is. This version of BackSync makes only the first run by itself. Until a later version does the rest, click Update now on Home after changes.").frame(width: 640, alignment: .leading)
   }
   .id("E1")
   VStack(alignment: .leading, spacing: 8) {
@@ -421,10 +437,10 @@ Wizard(step: "Step 4 of 4 · Keep a backup up to date", title: "Is this what you
   .id("E2")
   VStack(alignment: .leading, spacing: 8) {
     Text("What BackSync will never do").bold()
-    Text("BackSync will never change or delete anything in Family photos on the NAS.").frame(width: 640, alignment: .leading)
+    Text("BackSync will never change or delete anything in “Family photos” on nas.").frame(width: 640, alignment: .leading)
   }
   .id("E3")
-  Text("First run: 41,870 files, 212 GB for each drive.").foregroundStyle(.secondary).id("E4")
+  Text("First run: 41,870 files, 212 GB for each place.").id("E4")
 }
 ```
 
@@ -432,18 +448,19 @@ Wizard(step: "Step 4 of 4 · Keep a backup up to date", title: "Is this what you
 
 **States.**
 
-- state checkpoint: → "Each checkpoint needs the full 212 GB"
+- state checkpoint: only once checkpoints can be saved → "Each checkpoint needs the full 212 GB"
 
 **Elements.**
 
 | Element | Content source | Behaviour |
 |---|---|---|
-| What BackSync will do | the answers given | two to four full sentences with the friendly names |
+| What BackSync will do | the answers given | two to four full sentences with the friendly names, among them the answer of DLG-SETUP-04; until BackSync does it by itself, also that only the first run starts by itself |
 | What happens to deleted files | the purpose | one sentence |
 | What BackSync will never do | the purpose | one sentence that starts with "BackSync will never" |
-| The first run | the comparison or the size | number of files, size, and the time as an estimate once copying has begun |
+| The first run | the comparison or the size | number of files and size; the time left is shown on SCR-HOME-01 once copying has begun |
 
 **Entry and exit.**
 
 - entry: Next on DLG-SETUP-03
 - "Start" creates the task and starts it when it is automatic; the dialog closes and the task appears on SCR-HOME-01
+- "Start" that is refused, because something changed since the folders were looked at → back to DLG-SETUP-02 with the reason at the folder it concerns; nothing was created

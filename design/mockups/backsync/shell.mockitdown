@@ -80,10 +80,10 @@ struct Wizard: View {
       Text(title).font(.title2).bold()
       content
       HStack(spacing: 8) {
-        if back { Button("Back") }
         Spacer()
-        Button("Cancel")
+        if back { Button("Back") }
         Button(next).buttonStyle(.accent)
+        Button("Cancel")
       }
       .padding(.top, 8)
     }

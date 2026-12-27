@@ -13,7 +13,7 @@ flowchart LR
   W -->|Answers| P[NetworkProbe]
   R --> F[NetworkFolders] -->|probe first, 20 s limit| X[PlaceFolders]
   R -->|Changed| H[Home, window of the places]
-  R -->|Changed| B[StoredBackup: stops its run]
+  R -->|Changed| B[StoredTask: stops its run]
   W -->|DrivesChanged| Q[DriveDialog]
 ```
 
@@ -56,7 +56,7 @@ The two refusals are told apart for network paths only. Through a mapped letter 
 ## Losing a place during a run (C8)
 
 `SyncEngine` looks whether both roots are there after the scan, before each removal and after each failure, and stops when
-one is not. `StoredBackup` also stops the run when `PlaceRegistry.Changed` says that its original or the destination it is at left. The result is "stopped" and names
+one is not. `StoredTask` also stops the run when `PlaceRegistry.Changed` says that its original or the destination it is at left. The result is "stopped" and names
 the place; what was copied stays recorded, and nothing is recorded as deleted.
 
 ## Decisions in the code

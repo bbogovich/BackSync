@@ -21,6 +21,7 @@ Shell(page: "Home") {
     }
     PlaceLine(icon: "this.pc", name: "Laptop · Documents", kind: "ok", state: "Here")
     PlaceLine(icon: "windows.network", name: "NAS · Documents", kind: "ok", state: "Connected")
+    Button("Update now")
   }
   .id("E2")
   Panel {
@@ -34,6 +35,7 @@ Shell(page: "Home") {
     ProgressBar(value: 0.31).id("E4")
     PlaceLine(icon: "local.disk", name: "Home drive", kind: "busy", state: "About 6 minutes left")
     PlaceLine(icon: "local.disk", name: "Off-site drive", kind: "warn", state: "Away · last updated 52 days ago")
+    Button("Update now")
   }
   Panel {
     HStack(spacing: 8) {

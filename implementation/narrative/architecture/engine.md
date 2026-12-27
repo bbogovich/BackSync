@@ -1,8 +1,8 @@
 # Engine
 
 Realizes A-CORE-1, A-SCAN-1 and A-COPY-1 in `src/BackSync.Core`; implements R-SCN-001, R-CPY-001,
-R-CPY-002 except its warning (C4), R-CPY-003 except its screen (C3), R-SYN-001, R-SYN-002 except its screen (C4), R-SYN-003, R-BAK-001,
-R-BAK-002, R-SAF-001 and R-SAF-002. The app only starts backups so far: nothing in it calls the two-way sync, its first match or its hold yet.
+R-CPY-002, R-CPY-003, R-SYN-001, R-SYN-002, R-SYN-003, R-BAK-001,
+R-BAK-002, R-SAF-001 and R-SAF-002.
 
 ```mermaid
 flowchart LR
@@ -29,7 +29,8 @@ flowchart LR
 | `FileQuestions`, `WaitingFiles` | the questions about files: the first keeps them during a run, the second shows them and takes the answers. See [files in question](#files-in-question-r-saf-001) |
 | `LargeChangeCheck` | whether a planned run removes or replaces unusually much, and what waits for the user. `LargeChange` is the question, and also the answer to go ahead. See [large changes](#large-changes-r-saf-002) |
 | `SyncEngine.PutBack` | copies the files of such a question back to where they are gone or changed |
-| `StoredBackup` | the fixed task until tasks can be set up: keeps it in [the store](store.md), makes its two folders and has them marked, and at each run asks for [the places](places.md), runs the engine for [each destination](#several-destinations-r-bak-002) and records the start, each copy and the result. Once a day it has old set-aside files deleted, and it works out which to offer when a drive is full |
+| `StoredTask` | one task of the store: at each run it asks for [the places](places.md), runs the engine for [each destination](#several-destinations-r-bak-002), as a backup or as a two-way sync, and records the start, each copy and the result. Once a day it has old set-aside files deleted on both sides, and it works out which to offer when a drive is full. All tasks take turns, because two can have a folder in common |
+| `SyncEngine.Measure`, `Compare` | what [the setup](places.md#setting-up-a-task-tasksetup) shows before a task exists: files, size, free and missing room, the first file that is too large, online-only files, and the comparison of two folders. They write nothing |
 | `FileMover` | the only code that changes a user's files or reads their contents. See [copying](#copying-r-cpy-001). It also writes the markers |
 | `SetAsideStore` | the files that were replaced or removed: keep, list, bring back, delete. See [setting aside](#setting-aside-r-cpy-002) |
 | `DestinationFiles` | the changes that the two above make: create a file, set its time, move it, delete it, delete an empty folder. The tests replace it with one that fails after any number of bytes |
@@ -101,9 +102,9 @@ flowchart LR
   checked against a source.
 - **Never taken for deleted** (C7): a backup blocks the path, like one that a scan skipped. A two-way sync leaves its
   baseline as it was, so the next run comes to the same result.
-- **At setup** (C3, C11): `StoredBackup.TooLargeFor` names the largest file, and `AddDestination` refuses the folder with
+- **At setup** (C3, C11): `SyncEngine.Measure` names the largest file for the setup, and `StoredTask.AddDestination` refuses the folder with
   `PlaceRefusal.FileTooLarge` before the marker is written. The original is listed for it only when the format has a
-  limit. **Nothing in the app calls either yet.** For a task that does not exist yet there is `SyncEngine.TooLargeFor`.
+  limit. Nothing in the app calls `AddDestination` yet.
 
 ## Setting aside (R-CPY-002)
 
@@ -121,7 +122,7 @@ flowchart LR
   file that made way for one brought back stays at least 30 days.
 - What a first match replaced also stays at least 30 days, with the reason `Matched` in its line (C10).
 - A read-only file is moved or deleted like any other.
-- When the drive is full, `StoredBackup` offers the oldest files that together make up for the missing room, or none when
+- When the drive is full, `StoredTask` offers the oldest files that together make up for the missing room, or none when
   all of them would not. Only the button on Home deletes them (C5).
 
 ## Backup (R-BAK-001)
@@ -171,7 +172,7 @@ flowchart LR
   they are not read a second time.
 - The link counts as matched once the files that are kept have their times and are in the baseline, before anything is
   replaced or removed. A run that is cut off after that is finished by the next one without a question.
-- `StoredBackup.Agree` keeps the answer in memory only. After a restart the next run asks again.
+- `StoredTask.Agree` keeps the answer in memory only. After a restart the next run asks again.
 - Earlier versions never marked a link as matched, so the first run of this version asks once if it has something to
   replace or remove.
 
@@ -185,13 +186,13 @@ flowchart LR
 ```
 
 Each destination is a link with its own baseline, last run, last success, reminder time and first match.
-`StoredBackup.Run` goes through them in the order of the task, one after the other (C6), and gives one `DestinationRun` for
+`StoredTask.Run` goes through them in the order of the task, one after the other (C6), and gives one `DestinationRun` for
 each: a `RunResult`, or the error that ended it. So an error stays with its destination (C2). A drive that is unplugged
 ends only its own run.
 
 - **A drive that returns** needs nothing special: a backup is planned from two scans, not from what the other drive
   received (C3).
-- **`StoredBackup.AddDestination`** adds a link and leaves the others alone (C4). It refuses a folder that the task has
+- **`StoredTask.AddDestination`** adds a link and leaves the others alone (C4). It refuses a folder that the task has
   already (`PlaceRefusal.AlreadyUsed`, C8), and one that [cannot work](places.md#folders-that-cannot-work-together-r-saf-003)
   with the folders of this or another task, before anything is written to it. **Nothing in the app calls it yet.**
 - **The reminder time** starts at 7 days, or 45 when the drive is known as kept somewhere else (`Drive.OffSite`, C5).
@@ -357,7 +358,7 @@ one of these is true and the run would remove or replace at least one file there
 
 - **What is stored** is a list of the files of the last hour and one of those that wait (M-LNK-1.F8, F9), in
   [the store](store.md). So the count and the hold survive a restart. The question itself is worked out from the folders.
-- **The answer** (`StoredBackup.Agree`) is in memory, for one destination, and used up by the next run that reaches its
+- **The answer** (`StoredTask.Agree`) is in memory, for one destination, and used up by the next run that reaches its
   end or is held. It covers a file as it was shown; if more than a tenth are others, or the side is empty since, the run
   asks again (C6).
 - **The hourly look** (`SyncEngine.LookAtBackup`) scans and plans but changes no file. It is done only for a destination
@@ -394,7 +395,7 @@ that runs.
 | `LinkHealth.StatusOf` | the first status that applies (C1, C3) |
 | `LinkHealth.Overall` | the most serious one of the links that are not paused (C4) |
 | `LinkHealth.ShouldRemind` | whether the user is told now that the link is late (C6) |
-| `StoredBackup.Facts` | reads the facts of each link from the store; with `look` it also looks for the folders |
+| `StoredTask.Facts` | reads the facts of each link from the store; with `look` it also looks for the folders |
 
 A run is stored as stopped until it ends (M-RUN-1.I1). While one is going on, `Facts` therefore gives the run before it.
 A run that left files as they are has finished, so the link is not "No backup yet", but it is no success: the link still

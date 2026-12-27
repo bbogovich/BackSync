@@ -6,7 +6,7 @@ R-PLC-002.C17 and R-SAF-003. External drives have [a page of their own](drives.m
 
 ```mermaid
 flowchart LR
-  T[StoredBackup] -->|Choose, Resolve| R[PlaceRegistry]
+  T[StoredTask] -->|Choose, Resolve| R[PlaceRegistry]
   T -->|Check| P[FolderPairs]
   P -->|Spot, IsIn| R
   P -->|tasks, places| S
@@ -35,7 +35,7 @@ flowchart LR
 | on an external drive | the drive is recognised, and the row below or above holds for the folder on it |
 | without one (an original that cannot be written to) | the folder can be read and is not empty |
 
-`StoredBackup` resolves the original and each destination before a run. If one of the two is away that run does not start, none is recorded, and Home shows
+`StoredTask` resolves the original and each destination before a run. If one of the two is away that run does not start, none is recorded, and Home shows
 "Away" with the name of the folder (V1), or the reason when the drive is locked or the NAS refuses.
 
 ## Folders that cannot work together (R-SAF-003)
@@ -67,15 +67,25 @@ task or a folder to take instead. The first that applies is returned:
 - `..` in a path is not resolved, so the caller passes a full path.
 - A copy, made by the user, of a folder that has a marked folder in it is refused as if it were the original one.
 
-**What setup has to call** (not built yet)
+## Setting up a task (`TaskSetup`)
 
-1. While folders are chosen: `Check(name, purpose, original, destination)`, not on the thread of the user interface,
-   because it opens folders.
-2. At "Start": `PlaceRegistry.Choose` for the original, which gives it its marker; `Check` again, because the marker may now
-   show that the two are one; then `Choose` for the destination, and the task is stored. `Choose` does not check pairs
-   by itself. If the second check refuses, the original has its marker already.
-3. For one more destination of a stored backup: `StoredBackup.AddDestination`, which checks before it writes anything
-   (C8). Two calls at the same moment are not checked against each other, except for the same folder.
+[The setup dialog](app.md#setting-up-a-task-r-ui-001) asks `TaskSetup` for all it shows:
+
+| Call | What it does |
+|---|---|
+| `Offers` | the NAS of which a folder is in use, and the connected drives, by name |
+| `NewDriveOf` | the drive of a folder when the user has to name it first |
+| `CheckOriginal`, `Check` | why a folder, or a pair, cannot be used. They open folders, so they are not called on the thread of the window |
+| `Measure`, `Compare` | the sizes, and the comparison when both folders contain files |
+| `Start` | makes the places and stores the task |
+
+`Start` lets no drive be unplugged meanwhile and goes in this order: check all pairs; mark the original; check all again, because the marker
+may now show that two folders are one; make new folders and mark the destinations; store the task. When a step is refused or
+fails, `PlaceRegistry.TakeBack` removes the markers and places that this start made, in reverse, and a folder that it made is
+deleted if it is empty. What was there before stays as it was (R-UI-001.C6).
+
+For one more destination of a stored backup there is `StoredTask.AddDestination`, which checks before it writes anything (C8).
+Nothing in the app calls it yet. Two calls at the same moment are not checked against each other, except for the same folder.
 
 ## Decisions in the code
 

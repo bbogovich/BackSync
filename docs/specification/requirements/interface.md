@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Interface"
-spec_version: 0.4.16
+spec_version: 0.4.21
 status: draft
 updated: 2026-12-26
 page_id: REQ.UI
@@ -20,12 +20,12 @@ page_id: REQ.UI
 
 | | Statement |
 |---|---|
-| C1 | A-UI-1 MUST lead through purpose, folders, time and summary, in this order, with Back at each step and nothing written to the user's folders before "Start", except the trial of R-CPY-003.C2. |
-| C2 | A-UI-1 MUST show the comparison of R-SYN-002 when both folders of a "same" task contain files. |
+| C1 | A-UI-1 MUST lead through purpose, folders, time and summary, in this order, with Back at each step after the first and nothing written to the user's folders before "Start". |
+| C2 | A-UI-1 MUST show the comparison of R-SYN-002 when both folders of a "same" task contain files, after the folders and before the time. |
 | C3 | A-UI-1 MUST make the summary from the chosen settings, with the sentences on deleted files and on what BackSync will never do. |
 | C4 | A-UI-1 MUST NOT enable Next while a folder is refused, does not fit or cannot hold the largest file. |
-| C5 | "Help me choose" MUST lead by three questions to one of the three purposes: "Do you change files in both places?", "Do you want to be able to go back to an earlier date?", "Should the copy follow every change?". |
-| C6 | Cancel MUST leave no task and no marker behind. |
+| C5 | "Help me choose" MUST lead by at most three questions to one of the three purposes; until checkpoints can be saved, the answers that ask for one say so and name the backup as the closest: "Do you change files in both places?", "Do you want to be able to go back to an earlier date?", "Should the copy follow every change?". |
+| C6 | Cancel, and a start that is refused or fails, MUST leave no task and no marker behind. A name given to a drive is stored with "Start", and stays when that start fails later. |
 | C7 | "Choose…" MUST accept a typed or pasted network path, and MUST offer the NAS by name once one of its folders has been used. |
 | V1 | Each scenario of SRC-1 can be set up with the steps of its tutorial. |
 
@@ -54,8 +54,10 @@ page_id: REQ.UI
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.21 | 2026-12-26 | as built (#20): setting up a task in four steps; as built (#20): the name of a drive is stored with Start |
 | 0.4.16 | 2026-12-26 | as built (#16): texts name the place, a notification before a question, and what the log leaves out |
 | 0.4.1 | 2026-12-25 | Choose a NAS folder by its network path (#33) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.16 | 2026-12-26 | as built (#16): texts name the place, a notification before a question, and what the log leaves out |
 | 0.4.1 | 2026-12-25 | Choose a NAS folder by its network path (#33) |
 | 0.2.0 | 2026-12-25 | Page created |

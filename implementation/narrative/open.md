@@ -7,35 +7,28 @@ code is behind them.
 
 | Now | Until |
 |---|---|
-| One fixed task copies `%USERPROFILE%\BackSync\Original` to `%USERPROFILE%\BackSync\Backup`. Both are BackSync's own folders, so that no other file can be replaced. Both are made and marked at the first start | tasks can be set up |
-| "Update now" is on the card of Home | the task has its own screen (SCR-TASK-01) |
-| The fixed task is in the store like any other | tasks can be set up; it can then be removed |
-| The attention bar of Home is only a text, about the store and a late backup; a click does nothing, and nothing is counted | other things need the user (SCR-HOME-01.E1) |
-| The fixed task reminds after 7 days; one made by an earlier version keeps its 30 | the reminder time can be chosen (M-LNK-1.F2) |
+| **Only the first run of a task starts by itself.** Later ones start with "Update now", also for a task that is set to "Automatically"; the setup says so | R-RUN-002 is built |
+| Checkpoints are not offered, neither on Home nor in the setup; "Help me choose" names the backup instead | they can be saved (R-CHK-001) |
+| "Update now" is on the card of Home, and a click on the card does nothing | the task has its own screen (SCR-TASK-01) |
+| A task in `%USERPROFILE%\BackSync` that an earlier version made by itself is kept as an ordinary task | the user removes it; no screen can yet |
+| The attention bar of Home counts nothing | other things need the user (SCR-HOME-01.E1) |
 | "Drives and places" is a window of its own, opened with a button on Home | the app has its navigation |
 | The app always opens its window when it starts | it starts with Windows (R-RUN-001.C1) |
 
 ## Not built yet
 
 - R-RUN-001: C1 (start with Windows), C5 (measured with scheduling) and C6 (battery).
-- **Large changes are held (R-SAF-002), with these limits:** the hourly look and the dialog exist only for a backup, because
-  the app has no two-way task; "Put them back" does not bring back files that runs of the last hour had already removed,
+- **A task cannot be changed or removed**, paused, or given one more destination (`StoredTask.AddDestination` is written and
+  tested, but no screen calls it). Reminder times, days to keep, name and mode are what the setup made them.
+- Large changes are held (R-SAF-002), with these limits: "Put them back" does not bring back files that runs of the last hour had already removed,
   and no screen does yet (R-RST-002); and the limits of 20 files and a quarter cannot be set (ADR-8.C1).
 - The answer to the first run (R-BAK-001.C9) is not stored, and the files it concerns are only counted, not listed.
 - The history does not store how many files a run removed (M-RUN-1.F7), for a backup and for a two-way sync.
 - R-CPY-002: replaced files are set aside, and the code can bring them back, but **no screen lists them or brings them back
   yet** (R-RST-002). Until then they can be copied by hand from the hidden folder `.backsync\removed` of the backup.
-- R-CPY-002.C4: the warning when "keep nothing" is chosen, because there is no screen yet where it can be chosen
-  (DLG-SETUP-03.E4, SCR-SET-01.E2). The fixed task keeps files for 30 days.
-- **Two-way sync is written and tested, but the app cannot start it**: there is no task for it yet (R-SYN-001, R-SYN-003).
-  - Questions about files are stored, shown and answered (R-SAF-001), but **only a two-way sync raises them**, so the dialog
-    cannot be reached yet. The task has to call `RunSync` with `SyncMatch.NameOfB`, pass its questions to the notifications, start
-    a run after an answer, and show "Needs you" while a question is open.
-  - The first match (R-SYN-002) is written and tested, but **nothing shows its comparison or takes the choice** (C4,
-    DLG-SETUP-04). It is asked again when it was not completed: the answer is not stored.
-  - A large change (R-SAF-002) is held in both directions, and "proceed" and "putBack" are written and tested in the engine,
-    but nothing shows the question (C5) or looks every hour (C8). Without an answer the run stays held.
-  - Files set aside by a two-way sync do not expire yet: only `StoredBackup` deletes old ones, in the folders of its task.
+- Two-way sync (R-SYN-001 to R-SYN-003) can be set up. Its limits:
+  - The answer to the first match is not stored. When BackSync is stopped before the first run has used it, the next run asks again.
+  - The comparison shows how many files there are, not how far it has come.
   - A folder that holds only left-out files, such as `Thumbs.db`, stays when it is deleted on the other side.
 - Reading a copy back from the drive to check it (R-HLT-003). What is compared now is what was read and what was handed to
   the drive.
@@ -43,10 +36,6 @@ code is behind them.
   TC-2 is therefore not tested. The history has no table yet.
 - The store can keep the state of the last run (the baseline), and the two-way sync plans from it, but
   **a backup only counts its files**, to know what a large change is.
-- R-PLC-001: the dialog in which a folder is chosen (DLG-SETUP-02), so nobody can yet choose a folder or see why one is
-  refused.
-- R-PLC-002 is written and tested, but **the app cannot reach it yet**: its only task uses two folders of the user profile,
-  and nothing lets the user choose a folder on a drive or name a new one (DLG-PLACE-01.S1, SCR-PLACE-01).
 - What Windows reports about the developer's real drives has not been seen yet (point 42 below).
 - The name of the original on Home stays as it was at the start until BackSync is restarted.
 - The hourly look may wake an external drive that sleeps.
@@ -58,32 +47,26 @@ code is behind them.
   - A memory card put into a reader whose letter is always there is noticed by the notice of Windows only.
   - A refusal of the NAS through a mapped letter without an address shows as "Away", without the reason.
 - SCR-PLACE-01: "Check this drive" (E4), "Add a drive" (E5), "Forget this drive…" (I2), and when a drive was
-  last up to date. The window stays empty until a task can use a drive or a NAS. The help page about an older NAS (S4) does
+  last up to date. The help page about an older NAS (S4) does
   not exist, so the card has no link.
-- R-PLC-004 is written and tested with a made-up Windows, but **it cannot be reached yet**: the menu and the cards list
-  only drives that a task uses, and no task can use one. Its limits:
+- R-PLC-004 is written and tested with a made-up Windows. Its limits:
   - While Windows waits for the answer to "Safely remove", the window can stand still for up to 5 seconds.
-  - The two-way sync stops for a drive as the backup does, but no task runs it yet.
 - Pausing: the status "Paused" has its rule, word and icon, but nothing can pause a task yet, and a run does not ask.
 - **A last success in the future**, after the computer's clock was wrong, delays "Late" until that time has passed.
-- A backup whose folders could never be set up is not stored, so its age counts from the start of BackSync.
-- **Several destinations (R-BAK-002) are written and tested, but the app cannot reach them yet**: nothing adds a second
-  destination (DLG-SETUP-02.E3), and nothing marks a drive as kept somewhere else (DLG-SETUP-03.E3). Their limits:
+- Several destinations (R-BAK-002) can be chosen when a backup is set up. Their limits:
   - A destination cannot be removed from a task, and the order of the task cannot be changed.
   - A slow drive makes the next one wait.
-- **The refusal of folders that cannot work together (R-SAF-003) is written and tested with made-up places, but the app
-  cannot reach it yet**: nothing chooses a folder, and the reasons have no sentences (DLG-SETUP-02.S2). What it cannot tell
-  apart, and what setup has to call, is under [Places](architecture/places.md#folders-that-cannot-work-together-r-saf-003).
-- **The refusal of a drive that cannot hold the largest file (R-CPY-003.C2, C3) is written and tested, but the app cannot
-  reach it yet**: nothing chooses a destination, and no window names the file (DLG-SETUP-02.S3). Limits:
+- What the refusal of folders that cannot work together (R-SAF-003) cannot tell apart is under
+  [Places](architecture/places.md#folders-that-cannot-work-together-r-saf-003).
+- The refusal of a drive that cannot hold the largest file (R-CPY-003.C2, C3) has these limits:
   - A destination in a folder where another drive is mounted is judged by the drive with the letter.
   - A name is explained on Home for the first item only, until the list exists (SCR-TASK-01.E5).
   - A rename that changes only upper or lower case, or only the Unicode form, is not carried over (R-BAK-001.C6).
 - The screen of a task with its list of skipped files (SCR-TASK-01.E5) is missing.
 - Files to leave out: the common patterns always apply. The switch and the list of own names (SCR-SET-01.E3,
   M-TSK-1.F7) are not built, and the scanner does not use a task's own patterns yet.
-- The number of online-only files before a task is made (DLG-SETUP-02.S4), and the list of skipped files with the reason
-  of each. Home names the first one, and one exact reason only when all are in use or all lack room. Names that are not allowed and files that are too large have their own sentence.
+- The list of skipped files with the reason of each. Home names the first one, and one exact reason only when all are in use or
+  all lack room. Names that are not allowed and files that are too large have their own sentence.
 - Two computers that back up to the same folder at the same time can delete each other's unfinished copies. The file is
   then skipped and copied by a later run.
 - R-UI-002: its notifications, texts and the message about an unexpected error are written. Its limits:
@@ -91,16 +74,16 @@ code is behind them.
   - That a problem or a question was told is remembered until BackSync ends; after a restart it can be told again the same
     day.
   - The icons do not grow with the text size of Windows.
-- The navigation, "Pause everything", settings and the assistant for a new task.
+- The navigation, "Pause everything" and settings.
 
 ## Not yet checked on Windows
 
 The code was written and compiled on macOS. The engine and the states of the window have automated tests; the window,
 the icon, the notification, the refresh after sleep, the dialogs, the text size, the message about an unexpected error, the single instance, the button that makes room or answers the first run, the dialog about a drive, the window of the drives and
 places, the notices about devices and the network, the release of a drive with its button, menu entries and notification, the lock of BitLocker, the errors of a real NAS, the sign-in dialog, the list of
-external drives with `tools/BackSync.Drives`, the question for the address behind a drive letter, the one whether an item is a link and the one for the free room have only been compiled. That Windows refuses to
+external drives with `tools/BackSync.Drives`, the setup dialog and the dialog of the comparison, the question for the address behind a drive letter, the one whether an item is a link and the one for the free room have only been compiled. That Windows refuses to
 open a file in use is known from its documentation; the tests ran against the locks of macOS. R-RUN-001.TC-M1, R-DAT-001.TC-M1 (a day of recording the network), R-SCN-001.TC-M1,
-R-PLC-002.TC-M1, R-PLC-004.TC-M1 and R-UI-002.TC-M1 have not been run. To check:
+R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not been run; the tutorials of R-UI-001.TC-M1 are not written yet. To check:
 
 1. Closing and minimising the window leave the icon, and a click on it opens the window (C2).
 2. "Stop BackSync" asks, and during a large copy leaves no `.backsync-part` file (C3).
@@ -116,7 +99,7 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1 and R-UI-002.TC-M1 have not been run. To check:
 11. The window and the menu are sharp at 150% and readable in a contrast theme.
 12. `.backsync` is hidden in Explorer, on NTFS and on the real NAS. On the Mac every name with a dot counts as hidden,
     so the test there does not show it (R-PLC-001.C2).
-13. With `.backsync` deleted from the folder `Backup`, "Update now" copies nothing and shows "Away" with the moon, in
+13. With `.backsync` deleted from the folder of the backup, "Update now" copies nothing and shows "Away" with the moon, in
     the window and beside the clock; putting it back makes the backup work again (R-PLC-001.V1).
 14. `DriveLetters` names the address behind a letter mapped in Explorer, also when the letter shows as disconnected,
     and names none for a local disk or a letter that another program made without an address (R-PLC-001.C3).
@@ -146,11 +129,11 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1 and R-UI-002.TC-M1 have not been run. To check:
     use when it compares or removes it (R-SYN-003.C3).
 30. A two-way sync between a laptop and the real NAS, ended by pulling the network cable or by sleep, is completed by the
     next run (R-SYN-003.C5).
-31. With other files in `Backup` before the first run, Home shows "Needs you" with the blue question mark, in the window
+31. With other files in the folder of the backup before the first run, Home shows "Needs you" with the blue question mark, in the window
     and beside the clock; the numbers are right, nothing has changed, and the button starts the run (R-BAK-001.C7,
     SCR-HOME-01.S11, I4).
 32. The button of point 31 is reached and named by the keyboard and Narrator, and Enter elsewhere does not press it.
-33. A file deleted from `Original` leaves `Backup` with the next run and is in `.backsync\removed`, on NTFS, on exFAT and
+33. A file deleted from the original leaves the backup with the next run and is in `.backsync\removed`, on NTFS, on exFAT and
     on the NAS, also when it was read-only; one that is open in another program is named and stays (R-BAK-001.C4).
 34. Folders in the backup have the original's modified times after a run, on NTFS, on exFAT and on the NAS, and a second
     run changes nothing (R-BAK-001.C6, C13).
@@ -228,7 +211,7 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1 and R-UI-002.TC-M1 have not been run. To check:
 70. What Windows shows for a file on the NAS whose name a Mac wrote with ":" or with a full stop at the end. A NAS may give
     such a name another form, and BackSync then sees that form (R-CPY-003.C1).
 71. The sentences on Home about names and sizes fit at 150%, also three one under the other (SCR-HOME-01.S10). This can be
-    tried with the fixed task only for a name that Windows lets into the original at all.
+    tried only for a name that Windows lets into the original at all.
 72. The drives are still listed with their serial numbers, and a locked one as locked: the question to Windows moved to
     `Volumes`.
 
@@ -291,4 +274,22 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1 and R-UI-002.TC-M1 have not been run. To check:
 100. Each answer is carried out by a two-way sync with the real NAS and with an exFAT drive, and the version that was not chosen
     is in `.backsync\removed` (R-SAF-001.C4).
 
-Points 14 to 16, 28 to 30, 43 to 70, 73 to 76, 85 to 87, 93 to 100 and part of 83 and 84 need a small test program, or the dialog in which a folder is chosen.
+**Setting up a task (R-UI-001)**
+
+101. All steps of the setup can be used with the keyboard alone and with Narrator: the focus is on the title after each step, the
+     choices are read with their explanations, and an error is read when it appears.
+102. The dialog fits or scrolls at 150% and with the text size of Windows at 225%; Back, Next and Cancel stay visible.
+103. Enter in the box of a folder takes the path and does not go to the next step. `\\nas\documents` on the real NAS is accepted, and in
+     the next task the NAS is offered by name (C7). A NAS that asks for a sign-in is refused with a reason that helps.
+104. "Choose…" opens the folder picker at the place that was picked, also for a NAS and a drive.
+105. A new drive shows "Name this drive…"; after naming, Next can be clicked. With "This drive is kept somewhere else" the reminder starts at 45 days.
+106. Cancel at each step, and a "Start" that is refused, leave no `.backsync` in either folder (C6).
+107. "Stop" ends the comparison of two large folders at once, and a date opens that version of the file, from the NAS too.
+108. After BackSync was stopped before the first match had run, "Choose…" on Home asks again and the answer is carried out.
+109. With two tasks, each card has its own status, progress and buttons, and "Update now" in the menu runs one after the other.
+110. A large change in a two-way task opens the dialog, and "Put them back" and "Go ahead" work for both directions (R-SAF-002).
+111. The task that an earlier version made by itself is still there, with its folders and its last success.
+112. Without a task Home shows the two large buttons; each opens the setup with its purpose chosen.
+
+The points that need a chosen folder, a drive or a two-way sync can now be tried with a task made in the setup. What Windows
+itself answers in points 55 and 67 still needs a small test program.

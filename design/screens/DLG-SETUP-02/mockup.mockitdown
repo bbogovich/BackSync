@@ -3,29 +3,29 @@ import "backsync/shell"
 @Screen(title: "Add a task", id: "DLG-SETUP-02", device: .desktop, chrome: "windows", window: "dialog")
 
 struct Pick: View {
-  var icon: String
-  var name: String
-  var hint: String
+  var label: String
+  var path: String
+  var place: String
+  var more: String = ""
   var body: some View {
-    HStack(spacing: 12) {
-      Image(systemName: icon)
-      VStack(alignment: .leading, spacing: 2) { Text(name).bold(); Text(hint).font(.caption).foregroundStyle(.secondary) }
-      Spacer()
-      Button("Choose…")
+    VStack(alignment: .leading, spacing: 4) {
+      Text(label).bold()
+      HStack(spacing: 8) { TextBox("", text: path).frame(width: 570); Button("Choose…") }
+      Text(place)
+      if more != "" { Text(more) }
     }
-    .padding(12).frame(width: 672).background(.cardBg).border(.separator).cornerRadius(6)
+    .frame(width: 672, alignment: .leading)
   }
 }
 
 Wizard(step: "Step 2 of 4 · Keep a backup up to date", title: "Which folders?") {
-  Text("The folder to protect").bold()
-  Pick(icon: "windows.network", name: "NAS · Family photos", hint: "Only on the NAS, not on this laptop").id("E1")
-  Text("Where the backup goes").bold()
-  Pick(icon: "local.disk", name: "Home drive · Backups · Family photos", hint: "USB drive, now connected as E:").id("E2")
-  HStack {
-    Button("Add another drive", icon: "plus").id("E3")
-    Spacer()
-    Text("Needs 212 GB · 1.4 TB free").foregroundStyle(.secondary).id("E4")
+  Text("Choose a folder, or type its path, such as \\\\nas\\documents, and press Enter.")
+  Pick(label: "The folder to protect", path: "\\\\nas\\Family photos", place: "On nas").id("E1")
+  VStack(alignment: .leading, spacing: 4) {
+    Pick(label: "Where the backup goes", path: "E:\\Family photos", place: "On Home drive", more: "If this folder is not there yet, BackSync makes it when you click Start.")
+    Text("Needs 212 GB · 1.4 TB free").id("E4")
   }
-  TextBox("Name", text: "Family photos").frame(width: 672).id("E5")
+  .id("E2")
+  Button("Add another drive").id("E3")
+  VStack(alignment: .leading, spacing: 4) { Text("Name of the task").bold(); TextBox("", text: "Family photos").frame(width: 672) }.id("E5")
 }

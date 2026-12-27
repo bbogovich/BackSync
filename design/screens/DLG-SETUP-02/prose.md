@@ -1,1 +1,1 @@
-Paths are shown only as a hint under the friendly name.
+The path is what the user types or chooses; the place is shown under it by its name.

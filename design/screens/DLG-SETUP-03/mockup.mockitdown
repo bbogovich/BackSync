@@ -4,21 +4,23 @@ import "backsync/shell"
 
 Wizard(step: "Step 3 of 4 · Keep a backup up to date", title: "When should it run?") {
   VStack(alignment: .leading, spacing: 8) {
-    RadioButton("Automatically, whenever the places are connected", checked: true)
+    RadioButton("Automatically", checked: true)
+    Text("Copies changes whenever the places are connected. This version of BackSync makes only the first run by itself. Until a later version does the rest, click Update now on Home after changes.").frame(width: 640, alignment: .leading)
     RadioButton("Only when I ask")
+    Text("Copies changes when you click Update now.")
   }
   .id("E1")
   Divider()
-  Text("Remind me when a drive has not been updated for").bold()
+  Text("Remind me when a place has not been updated for").bold()
   VStack(alignment: .leading, spacing: 10) {
-    HStack(spacing: 12) { Image(systemName: "local.disk"); Text("Home drive").frame(width: 140, alignment: .leading); ComboBox(items: ["7 days"], selection: "7 days").frame(width: 120); CheckBox("This drive is kept somewhere else") }
-    HStack(spacing: 12) { Image(systemName: "local.disk"); Text("Off-site drive").frame(width: 140, alignment: .leading); ComboBox(items: ["45 days"], selection: "45 days").frame(width: 120); CheckBox("This drive is kept somewhere else", checked: true) }
+    HStack(spacing: 12) { Text("“Family photos” on Home drive"); Spacer(); ComboBox(items: ["7 days"], selection: "7 days").frame(width: 140) }.frame(width: 672)
+    HStack(spacing: 12) { Text("“Family photos” on Off-site drive"); Spacer(); ComboBox(items: ["45 days"], selection: "45 days").frame(width: 140) }.frame(width: 672)
   }
   .id("E3")
   Divider()
-  HStack(spacing: 12) {
+  VStack(alignment: .leading, spacing: 8) {
     Text("Keep removed and replaced files for").bold()
-    ComboBox(items: ["30 days"], selection: "30 days").frame(width: 120)
+    ComboBox(items: ["30 days"], selection: "30 days").frame(width: 200)
   }
   .id("E4")
 }

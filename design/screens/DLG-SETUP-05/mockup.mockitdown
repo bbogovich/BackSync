@@ -5,7 +5,7 @@ import "backsync/shell"
 Wizard(step: "Step 4 of 4 · Keep a backup up to date", title: "Is this what you want?", next: "Start") {
   VStack(alignment: .leading, spacing: 8) {
     Text("What BackSync will do").bold()
-    Text("Whenever something changes in Family photos on the NAS, BackSync copies it to Home drive and Off-site drive. A drive that is not connected is brought up to date the next time you plug it in.").frame(width: 640, alignment: .leading)
+    Text("Whenever something changes in “Family photos” on nas, BackSync copies it to “Family photos” on Home drive and “Family photos” on Off-site drive. A place that is not connected is brought up to date the next time it is. This version of BackSync makes only the first run by itself. Until a later version does the rest, click Update now on Home after changes.").frame(width: 640, alignment: .leading)
   }
   .id("E1")
   VStack(alignment: .leading, spacing: 8) {
@@ -15,8 +15,8 @@ Wizard(step: "Step 4 of 4 · Keep a backup up to date", title: "Is this what you
   .id("E2")
   VStack(alignment: .leading, spacing: 8) {
     Text("What BackSync will never do").bold()
-    Text("BackSync will never change or delete anything in Family photos on the NAS.").frame(width: 640, alignment: .leading)
+    Text("BackSync will never change or delete anything in “Family photos” on nas.").frame(width: 640, alignment: .leading)
   }
   .id("E3")
-  Text("First run: 41,870 files, 212 GB for each drive.").foregroundStyle(.secondary).id("E4")
+  Text("First run: 41,870 files, 212 GB for each place.").id("E4")
 }

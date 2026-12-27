@@ -2,8 +2,8 @@
 id: SCR-HOME-01
 title: Home
 status: active
-version: 0.3.16
-rev: 11
+version: 0.3.17
+rev: 12
 maturity: draft
 area: HOME
 order: 270
@@ -12,18 +12,18 @@ serves: [F-HLT-1, F-RUN-1, F-RUN-3, F-SAF-1 (E1 S4), F-SAF-2 (S4 S15 S16 I7), F-
 satisfies: [F-HLT-1.AC1, F-HLT-1.AC4, F-RUN-3.AC4, F-SAF-1.AC4]
 w: 1034
 h: 636
-hash: cd6ad7828e53
+hash: 4786cafecaab
 pins: [definition@0.4.1]
-refs: [DLG-SAFE-01, DLG-SAFE-02, DLG-SETUP-01, F-SAF-2, SCR-PLACE-01, SCR-TASK-01]
+refs: [DLG-SAFE-01, DLG-SAFE-02, DLG-SETUP-01, DLG-SETUP-04, F-SAF-2, SCR-PLACE-01, SCR-TASK-01]
 ---
 
 E1: Attention bar | the most serious thing that needs the user | one sentence with what to do; a click opens it; further items are counted, "and 2 more"; what S6 says and each late backup (S12) are all shown, one under the other
-E2: Task card | one per task | name, purpose in words, and one line per folder or drive; a click opens SCR-TASK-01; with several destinations each has its own status in its line, and the sentence and the button of S8 to S11 and S13 to S16 are in the line they concern; a button answers for that destination alone
+E2: Task card | one per task | name, purpose in words, one line per folder or drive, a sentence on what happens to changed and deleted files, and "Update now", which runs this task alone and is never the default button; a click opens SCR-TASK-01; with several destinations each has its own status in its line, and the sentence and the button of S8 to S11 and S13 to S16 are in the line they concern; a button answers for that destination alone
 E3: Task status | ST-1; with several destinations the most serious of theirs, and of equal ones that with the oldest last success | icon and word; for "Up to date" and "Up to date except …" also when the last check ended, "checked at 18:38" or, when that was not today, with the date; for every other status when the task was last up to date, if it ever was; it is the same after a restart
 E4: Progress | the running task | files done of files to do, and the time left once it can be estimated; when the status stays more serious than "Copying" during a run (ST-1.V2), they are on a line of their own under it
 E5: Add a task | — | opens DLG-SETUP-01
 E6: Pause everything | — | stops automatic work until it is clicked again, "Continue"; after 24 hours a notification reminds the user
-S1: state empty: no task yet → "Nothing is protected yet", the three purposes as large buttons, and a link to the tutorials
+S1: state empty: no task yet → "Nothing is protected yet", the purposes as large buttons (the checkpoint once it can be saved), and a link to the tutorials once there are any
 S2: state all well: nothing needs the user → no attention bar; the title reads "All your folders are up to date"
 S3: state catching up: a place came back → affected cards show "Catching up"
 S4: state question: a file or a large change waits → the attention bar opens DLG-SAFE-01 or DLG-SAFE-02, the large change first; files read "“Budget.xlsx” is not the same in both places. It stays as it is until you choose." or "3 files are not the same in both places. …", with the button "Choose"
@@ -33,7 +33,7 @@ S7: state memory unusable: a newer BackSync wrote it, or it could not be opened 
 S8: state away: a folder is away, seen as soon as it goes or comes back, at the start, every hour, after sleep and when a run is started → the status is "Away" unless a more serious one applies, and a sentence names the folder, says that nothing is copied while it is away and asks to connect it or put it back; for a locked drive, a refused sign-in, a NAS that Windows blocks and a drive that BackSync has let go of to be unplugged the sentence says that instead and what to do
 S9: state no room: the drive has too little room for a run → the status is "Problem", and a sentence says that nothing was copied, on which drive and how much more is needed; when the oldest set-aside files would make up for it, it also says how many and how much, and that deleting them cannot be undone
 S10: state skipped: files were not copied, replaced or removed → the status counts them, and a sentence names the first and what to do; it gives the exact reason when all are open in another program, or all lack room, and otherwise the possible ones; files that are too large for the drive, and names that Windows does not allow, each have a sentence of their own, with the limit of the drive or what is wrong with the name, and what to change; for open files it says that BackSync tries again by itself while it does
-S11: state first match: the backup folder already holds files that differ from the original or that it lacks → the status is "Needs you", and a sentence names the folder, says how many files have to be replaced and how many removed, that nothing has been changed yet, and that these files are kept for 30 days and where
+S11: state first match: the backup folder already holds files that differ from the original or that it lacks → the status is "Needs you", and a sentence names the folder, says how many files have to be replaced and how many removed, that nothing has been changed yet, and that these files are kept for 30 days and where; when two folders are kept the same and some files differ, it says that both contain files, with the button "Choose…", which opens the choices of DLG-SETUP-04
 S12: state late: the last success, or the making of the task when there was none, is longer ago than the reminder time → the attention bar names the original, the backup and the days, and says what to do, by whether a folder is away or a run is going on
 S13: state after a restart: the last run was skipped, held, stopped or failed before BackSync was started → the status is as before, and a sentence says what is still known and that "Update now" shows the rest
 S14: state unsure: BackSync is not certain which drive is connected → the status is "Needs you", and a sentence says that "Update now" asks

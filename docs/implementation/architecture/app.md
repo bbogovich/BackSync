@@ -1,18 +1,21 @@
 # App
 
 Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the single instance of A-WIN-1 in
-`src/BackSync.Windows`; implements R-UI-002, R-RUN-001.C2, C3, C4 and C7, and R-HLT-001 together with `LinkHealth` in
+`src/BackSync.Windows`; implements R-UI-001, R-UI-002, R-RUN-001.C2, C3, C4 and C7, and R-HLT-001 together with `LinkHealth` in
 [the engine](engine.md#status-and-lateness-r-hlt-001). It also asks the questions of R-PLC-002 and shows what [the watcher](watching.md) finds.
 
 | Symbol | What it does |
 |---|---|
 | `App` | puts the parts together. It ends only when told to, so closing the window ends nothing (C2) |
-| `MainWindow` | Home (SCR-HOME-01) with one task. Closing hides it |
+| `MainWindow` | Home (SCR-HOME-01) with a card for each task, or the empty state. Closing hides it |
 | `TrayIcon` | the icon, its tooltip and its menu (SCR-HOME-02), with the `NotifyIcon` of Windows Forms (ADR-1), which adds itself again when Windows restarts the taskbar (C7); it also shows what `Notifier` hands it, and passes a click back. The menu is filled when it opens, with one entry "Unplug …" for each connected drive |
 | `StopDialog` | asks before the app ends (DLG-HOME-01) |
 | `DriveDialog`, `DriveDialogViewModel` | "What is this drive?" (DLG-PLACE-01), in its three states |
 | `PlacesWindow`, `PlacesViewModel` | "Drives and places" (SCR-PLACE-01), opened with a button on Home; Esc closes it. "Unplug" is described in [Unplugging](unplugging.md) |
-| `HomeViewModel` | the status of the task, which is the most serious one of its destinations, the attention bar, the hourly look, what there is to [notify](#notifications-r-ui-002c3-c4), the progress and the command "Update now" for both the window and the icon; the tries again for files in use |
+| `HomeViewModel` | the cards of all tasks, the most serious status of them for the icon, the attention bar, the questions about files, and "Update now" of the menu, which runs one task after the other |
+| `TaskCard` | one task on Home: its status, which is the most serious one of its destinations, the hourly look, what there is to [notify](#notifications-r-ui-002c3-c4), the progress, its "Update now", and the tries again for files in use |
+| `SetupDialog`, `SetupViewModel`, `SetupFolder` | [setting up a task](#setting-up-a-task-r-ui-001) (DLG-SETUP-01 to 05) |
+| `MatchView`, `MatchDialog`, `MatchViewModel` | [both folders contain files](#both-folders-contain-files-dlg-setup-04) (DLG-SETUP-04), as a step of the setup or in a window of its own |
 | `BackupLine` | one [destination](#several-destinations-r-bak-002) on Home: its status, the words, the sentence, and the one button that answers: make room, go on with the first run, see a large change, or sign in to the NAS |
 | `LargeChangeDialog`, `LargeChangeViewModel` | "An unusually large change" (DLG-SAFE-02), for one [destination](#a-large-change-dlg-safe-02) |
 | `FileQuestionsDialog`, `FileQuestionsViewModel` | "Budget.xlsx has two versions" (DLG-SAFE-01), for [all files that wait](#files-with-two-versions-dlg-safe-01) |
@@ -81,9 +84,9 @@ screen. The icons keep their size.
 
 ```mermaid
 flowchart LR
-  C[clock: start, every hour, after sleep] --> V[HomeViewModel]
+  C[clock: start, every hour, after sleep] --> V[TaskCard]
   R[end of a run] --> V
-  V -->|Facts| B[StoredBackup] --> D[(store)]
+  V -->|Facts| B[StoredTask] --> D[(store)]
   V -->|LinkFacts and the time| H[LinkHealth]
   H -->|LinkStatus| V
   V --> W[window]
@@ -110,7 +113,7 @@ says that "Update now" shows the rest.
 
 ## Several destinations (R-BAK-002)
 
-`HomeViewModel.Backups` has one `BackupLine` for each destination. With one, Home shows a single status. With several, each
+`TaskCard.Backups` has one `BackupLine` for each destination. With one, Home shows a single status. With several, each
 line has its own icon and words, and the status of the task and the icon beside the clock are the most serious of them; of
 equal ones, that with the oldest last success is worded.
 
@@ -121,7 +124,7 @@ equal ones, that with the oldest last success is worded.
 - **A line stays the same object** until a destination is added, so that the keyboard focus is not lost.
 - **An answer that cannot be carried out**, such as making room, is logged, and the run starts all the same.
 
-The app has one destination until tasks can be set up; two were only seen in tests.
+The setup of a backup can take several. None can be added to a task that exists.
 
 ## Away (SCR-HOME-01.S8)
 
@@ -130,6 +133,41 @@ Home then reads the facts again. The status is then "Away", grey with a moon as 
 unless a more serious one applies, and the sentence under it names the folder. For a locked drive, a refused sign-in and a
 NAS that Windows blocks it says that instead, and what to do, and for a drive that was released, to connect it again; for the sign-in there is a button (I5). A folder that comes
 back does not start a run: that is R-RUN-002.
+
+## Setting up a task (R-UI-001)
+
+```mermaid
+flowchart LR
+  P[Purpose] --> F[Folders] -->|both hold files| M[Comparison] --> T[Times] --> S[Summary]
+  F --> T
+  S -->|Start| X[TaskSetup.Start] -->|stored| C[TaskCard on Home] --> R[first run]
+  X -->|refused| F
+```
+
+`SetupDialog` is one window for all steps; `SetupViewModel.Step` picks the template. The rules are in
+[`TaskSetup`](places.md#setting-up-a-task-tasksetup); the view model only asks it, on a thread of the pool, and words the answers.
+
+- **Nothing is written before "Start".** The name of a drive that the user gives with "Name this drive…" is kept in the dialog
+  until then. When "Start" has stored it and fails later, the drive stays known (C6).
+- **A folder is looked at after each change:** first whether it can be used, then its size and what does not fit. A look that is
+  overtaken by a newer one is stopped, and what it found is dropped. Next is off meanwhile (C4).
+- **A path** is taken with Enter or when the box loses the focus. "Choose…" opens the folder picker of Windows at the
+  chosen place, or puts the focus into the box for a network path (C7).
+- **"Start" checks everything again.** A refusal leads back to the folders, with the reason at the folder it concerns.
+- **After "Start"** the card appears on Home. An automatic task runs at once; the answer to the comparison goes to
+  that run. Later runs start with "Update now" until R-RUN-002 is built, and the dialog says so.
+- **Checkpoints are not offered** until they can be saved. "Help me choose" says so when the answers ask for one.
+
+`App.Remember` makes one `StoredTask` and one `TaskCard` for each task in the store. The app makes no task by itself. A
+task that an earlier version made, in `%USERPROFILE%\BackSync`, is one like any other; its folders and markers stay as they are.
+
+## Both folders contain files (DLG-SETUP-04)
+
+`MatchViewModel` shows the `MatchComparison` of the engine. No choice is made for the user. The dates are buttons that open the
+version, so they can be reached with the keyboard.
+
+The answer is kept in memory for the first run. When it was not used up, for example because BackSync was restarted, the next
+run asks again: the status is "Needs you", and "Choose…" on Home opens the same view in `MatchDialog`.
 
 ## Asking about a drive (DLG-PLACE-01)
 
@@ -140,7 +178,7 @@ question, and a click on it, or opening the window, brings the dialog. "Check ag
 connected; an answer that could not be carried out brings the dialog back and says so. As long as a question is open, the
 status is "Needs you" (S14), except during a run.
 
-Nothing opens the first state, for a new drive, yet: that needs the screens in which a folder or a drive is chosen.
+The first state, for a new drive, opens with "Name this drive…" in [the setup](#setting-up-a-task-r-ui-001).
 
 ## Skipped files
 
@@ -158,7 +196,7 @@ names it says what is wrong with the first.
 
 When the first run would replace or remove files in the backup, the status is "Needs you", blue with a question mark, in
 the window and beside the clock. The sentence says how many files it concerns, that nothing has been changed, and where
-they are kept for 30 days. The button (I4) passes the answer to `StoredBackup.Agree` and starts the run. "Update now"
+they are kept for 30 days. The button (I4) passes the answer to `StoredTask.Agree` and starts the run. "Update now"
 without it asks again.
 
 ## A large change (DLG-SAFE-02)
@@ -167,8 +205,8 @@ When a run is held for a [large change](engine.md#large-changes-r-saf-002), the 
 gives the numbers (SCR-HOME-01.S15). "See what changed…" in the line and in the attention bar, and a click on the
 notification, open the dialog. "Leave everything as it is" is the default and cancel button and has the focus.
 
-- **Go ahead** passes the change that is shown to `StoredBackup.Agree` and starts the run.
-- **Put them back** runs `StoredBackup.PutBack`, then the backup. When files could not be put back, Home says how many
+- **Go ahead** passes the change that is shown to `StoredTask.Agree` and starts the run.
+- **Put them back** runs `StoredTask.PutBack`, then the task. When files could not be put back, Home says how many
   and names one, and all of them are in the log.
 - **During a run** an answer waits for the end of the run.
 - **After a restart** the store knows that files wait, but not how many are concerned now. Home says so without a number and
@@ -197,7 +235,7 @@ change first. The dialog works with [`WaitingFiles`](engine.md#files-in-question
   answer means something else. "Keep the file" keeps it on whichever side has it. Files that have changed stay open.
 - **"Open"** copies the version to `Opened` in BackSync's data folder, read-only, and starts the program for it. The copies are
   deleted when BackSync starts; one that is still open stays until the next time.
-- **An answer is only remembered.** The next run carries it out. Nothing starts that run yet.
+- **An answer is only remembered**, and a run of the task it belongs to starts, which carries it out.
 
 ## Too little room (SCR-HOME-01.S9)
 
@@ -219,5 +257,5 @@ reads its facts on another one.
 The backup runs on a thread of the pool (A-UI-1.K2). Progress returns to the window's thread, once for each whole percent.
 The timer of the tries again posts to the window's thread too, which then starts a run like "Update now" does.
 
-A second timer in `App` asks `StoredBackup` every hour, first after a minute, to delete set-aside files whose days are
-over. It does so once a day for each folder of the task, the original included, when it is present; each run asks as well. An error goes to the log.
+A second timer in `App` asks each `StoredTask` every hour, first after a minute, to delete set-aside files whose days are
+over. It does so once a day for each folder of the task, on both sides, when it is present; each run asks as well. An error goes to the log.
