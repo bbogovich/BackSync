@@ -5,7 +5,7 @@ import "backsync/shell"
 VStack(alignment: .leading, spacing: 14) {
   Button("Back")
   Text("Get files back").font(.title2).bold()
-  Text("See which files were deleted or changed since a checkpoint, and open their old versions.").frame(width: 742, alignment: .leading)
+  Text("See which files were deleted or changed since a checkpoint, open their old versions, or put them back.").frame(width: 742, alignment: .leading)
   Tabs(["From a checkpoint", "Recently removed"], selection: "From a checkpoint").id("E6")
   HStack(spacing: 16) {
     ComboBox("Folder", items: ["C:\\Users\\Anna\\Family photos"], selection: "C:\\Users\\Anna\\Family photos").frame(width: 320).id("E1")
@@ -24,10 +24,21 @@ VStack(alignment: .leading, spacing: 14) {
     Button("Compare again")
   }
   Text("It opens as a copy that you can only read. The checkpoint stays as it is.")
-  HStack(spacing: 8) {
-    Button("Put them in another folder…")
-    Button("Put back 2 files").buttonStyle(.accent)
+  VStack(alignment: .leading, spacing: 8) {
+    HStack(spacing: 8) {
+      Button("Tick everything in “2026\\Lake”")
+      Button("Tick all files in this list")
+      Button("Remove all ticks")
+    }
+    Text("2 files are ticked.")
+    Text("These files will also appear in the NAS.")
+    HStack(spacing: 8) {
+      Button("Put them in another folder…")
+      Button("Put back 2 files").buttonStyle(.accent)
+    }
   }
   .frame(width: 742).id("E5")
+  Button("Look on a drive…")
+  Text("For checkpoints and backups of another computer. BackSync only reads that drive.")
 }
 .padding(24)

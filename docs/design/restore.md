@@ -30,7 +30,7 @@ The list starts with what is missing, because that is why people come here.
 
 **Alternatives and exceptions.**
 
-- **1a** the drive is away → its checkpoints are listed in grey with "Connect Home drive to use these"
+- **1a** the drive is away → a sentence under the date names it, because its checkpoints are not known without it
 - **4a** the original folder is not reachable, or this is a new computer → only "Put them in another folder" is offered
 - **4b** the folder is also kept the same as another one → a line says that the files will appear there too
 
@@ -62,7 +62,7 @@ This covers mistakes of the last month without any checkpoint.
 
 **Alternatives and exceptions.**
 
-- **1a** the file was kept on a drive that is away → the row names the drive to connect
+- **1a** the file was kept on a drive that is away → it is not listed; the page says that only connected places are looked at
 
 **Outcome.** The file is in its old folder and is copied to the other side as a new file.
 
@@ -136,12 +136,14 @@ flowchart TD
 
 Deleted files come first, because that is the usual reason to be here.
 
-Not built yet: bringing files back. The ticks in E4, "Look on a drive…" in E1, E5, E6, I2, S4's other folder, S5 and S6 come
-with it. The picture shows the ticks, E5 and E6 where they will be.
+"Undo" sets the restored files aside again and puts the versions they replaced back. A file that was changed since then stays as
+it is and is named.
+
+A damaged file in a checkpoint is not put back: the present file stays, and the table says so.
 
 A file that BackSync could not look for is never called deleted: it is "Not known", with the reason.
 
-<div class="mock" style="--w:1034;--h:636" markdown="1">
+<div class="mock" style="--w:1034;--h:820" markdown="1">
 
 **Mockup.**
 
@@ -153,7 +155,7 @@ import "backsync/shell"
 VStack(alignment: .leading, spacing: 14) {
   Button("Back")
   Text("Get files back").font(.title2).bold()
-  Text("See which files were deleted or changed since a checkpoint, and open their old versions.").frame(width: 742, alignment: .leading)
+  Text("See which files were deleted or changed since a checkpoint, open their old versions, or put them back.").frame(width: 742, alignment: .leading)
   Tabs(["From a checkpoint", "Recently removed"], selection: "From a checkpoint").id("E6")
   HStack(spacing: 16) {
     ComboBox("Folder", items: ["C:\\Users\\Anna\\Family photos"], selection: "C:\\Users\\Anna\\Family photos").frame(width: 320).id("E1")
@@ -172,11 +174,22 @@ VStack(alignment: .leading, spacing: 14) {
     Button("Compare again")
   }
   Text("It opens as a copy that you can only read. The checkpoint stays as it is.")
-  HStack(spacing: 8) {
-    Button("Put them in another folder…")
-    Button("Put back 2 files").buttonStyle(.accent)
+  VStack(alignment: .leading, spacing: 8) {
+    HStack(spacing: 8) {
+      Button("Tick everything in “2026\\Lake”")
+      Button("Tick all files in this list")
+      Button("Remove all ticks")
+    }
+    Text("2 files are ticked.")
+    Text("These files will also appear in the NAS.")
+    HStack(spacing: 8) {
+      Button("Put them in another folder…")
+      Button("Put back 2 files").buttonStyle(.accent)
+    }
   }
   .frame(width: 742).id("E5")
+  Button("Look on a drive…")
+  Text("For checkpoints and backups of another computer. BackSync only reads that drive.")
 }
 .padding(24)
 ```
@@ -189,23 +202,26 @@ VStack(alignment: .leading, spacing: 14) {
 - state comparing: → the list fills while comparing, a sentence says how many files are still to read, and old versions can be opened at once
 - state nothing changed: → "Everything is as it was on 1 December 2026."; when some files could not be compared, it says instead that nothing was found but not everything could be compared
 - state original away: → no file is called deleted or changed; a sentence says that BackSync does not know, and that old versions can be opened meanwhile; to put files back only "Put them in another folder…"
-- state kept the same: the folder is kept the same as another → "These files will also appear on the NAS"
-- state done: → "2 files are back. The versions they replaced are under Recently removed."
+- state kept the same: the folder is kept the same as another → "These files will also appear in the NAS.", before and after putting back
+- state done: → "2 files are back. The versions they replaced are under Recently removed.", with "Undo"; it stays until the next restore, also after the page was left; files that were not put back are in a table, each with the reason
 - state not everything known: files could not be compared, or could not be copied when the checkpoint was saved → a sentence gives the number of each; the first are under "All files" with the reason, and never under "Deleted"
 - state cut off: the drive is to be unplugged or goes away meanwhile, or the list of the checkpoint is missing or damaged → a sentence says which and what to do; what was not compared by then is not known
+- state putting back: → how many files are done, and "Stop"; what is done stays, and nothing else can be put back meanwhile
+- state from an unknown drive: → every file is listed as "Not known", a sentence says that there is nothing to compare with and, for a backup, that there is no list to check its files with; only "Put them in another folder…"
+- state will be asked: so many files were replaced that a task will ask → a sentence names the task, and says that "Put them back" there would undo the restore
 
 **Elements.**
 
 | Element | Content source | Behaviour |
 |---|---|---|
-| Folder | checkpoint tasks, and "Look on a drive…" for a new computer | which folder to look in, by its path; "Look on a drive…" is hidden until files can be brought back |
+| Folder | checkpoint tasks, and "Look on a drive…" for a new computer | which folder to look in, by its path; "Look on a drive…" is a button under the page that asks for a drive or folder, and adds what it finds to this list and chooses it |
 | Checkpoint | the saved checkpoints | date, time and number of files, with the place when there are several; the newest first and chosen; a place that is away is named in a sentence under the choice, because its checkpoints are not known without it |
 | Filter | — | "Deleted", "Changed" and "All files", meaning since the checkpoint, each with its number, and "Deleted" chosen first; under it a search by any part of the name or path, without regard to case |
-| Files | the checkpoint compared with now | a table with file, what happened, then and now, each with date and size; "What happened" is "Deleted", "Changed", "Unchanged", "Still being compared" or "Not known" with the reason; "Open the old version" under it opens the selected file as a copy that can only be read, and the checkpoint stays as it is; "Compare again" compares anew; a tick for each file is hidden until files can be brought back |
-| Put back | the ticked files | "Put back 2 files" to the old place, or "Put them in another folder…"; hidden until files can be brought back |
-| Recently removed | files set aside by all tasks | the same list for files BackSync replaced or removed, newest first, with the days left; hidden until files can be brought back |
+| Files | the checkpoint compared with now | a table with file, what happened, then and now, each with date and size; "What happened" is "Deleted", "Changed", "Unchanged", "Still being compared" or "Not known" with the reason; "Open the old version" under it opens the selected file as a copy that can only be read, and the checkpoint stays as it is; "Compare again" compares anew; each row has a tick, also set by the space bar |
+| Put back | the ticked files | "Put back 2 files" to the old place, or "Put them in another folder…"; buttons tick the folder of the selected file, tick all in the list and remove all ticks; a sentence says that the present versions are kept |
+| Recently removed | files set aside by all tasks | the same list for files BackSync replaced or removed, newest first, with place, what happened, date, size and the days left; a search, ticks and "Put back 1 file"; only places that are connected |
 
 **Entry and exit.**
 
 - entry: "Get files back" on SCR-HOME-01; or "Get files back" on SCR-TASK-01 with the checkpoint chosen
-- ticking a folder ticks everything in it
+- "Tick everything in “Lake”" ticks everything in the folder of the selected file and below it, also what is not listed

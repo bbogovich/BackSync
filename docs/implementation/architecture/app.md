@@ -15,7 +15,7 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 | `HomeViewModel` | the cards of all tasks, the most serious status of them for the icon, the attention bar, the questions about files, and "Update now" of the menu, which runs one task after the other |
 | `TaskCard` | one task on Home: its status, which is the most serious one of its destinations, the hourly look, what there is to [notify](#notifications-r-ui-002c3-c4), the progress, its "Update now", and the tries again for files in use |
 | `TaskView`, `TaskViewModel` | [the page of a task](#the-page-of-a-task-scr-task-01) (SCR-TASK-01). `TaskChangeViewModel` is its form for changes, `TaskDriveViewModel` the one for another drive, `SkippedFile` a row of the list |
-| `RestoreView`, `RestoreViewModel` | ["Get files back"](checkpoints.md#what-changed-since-r-rst-001) (SCR-REST-01), opened from Home or from a checkpoint on the page of a task |
+| `RestoreView`, `RestoreViewModel` | ["Get files back"](checkpoints.md#what-changed-since-r-rst-001) (SCR-REST-01), with [putting back](restore.md), opened from Home or from a checkpoint on the page of a task |
 | `Tables`, `TextColumn` | hands the wheel on to the page when a table inside it has nothing to scroll; a column with a text that wraps |
 | `UiThread` | does something on the thread of the window, or at once in a test |
 | `SettingsViewModel` | settings (SCR-SET-01), so far the switch for the battery (E4), which [the scheduler](running.md#the-battery-r-run-001c6) stores |

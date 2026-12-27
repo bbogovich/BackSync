@@ -4,6 +4,12 @@
 
 Specification .. A requirement is **outdated** when the specification changed it after the version recorded here; `vio-docs ledger diff <ID>` shows the clauses to apply.
 
+## Changes pending (1)
+
+| Requirement | Title | Implemented | Specification | Date | Issue |
+|---|---|---|---|---|---|
+| R-RST-002 | Putting files back | 0.2.0 | 0.4.29 | 2026-12-27 | #26 |
+
 ## Partly implemented (4)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
@@ -13,13 +19,12 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-UI-001 | Setting up a task | 0.4.21 | 0.4.21 | 2026-12-26 | #20 |
 | R-UI-002 | Words, messages and access | 0.4.16 | 0.4.16 | 2026-12-26 | #19 |
 
-## Not started (4)
+## Not started (3)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
 | R-HLT-002 | History | — | 0.2.0 |  |  |
 | R-HLT-003 | Checking a drive | — | 0.3.0 |  |  |
-| R-RST-002 | Putting files back | — | 0.2.0 |  |  |
 | R-RUN-003 | Show me first | — | 0.2.0 |  |  |
 
 ## Implemented (22)

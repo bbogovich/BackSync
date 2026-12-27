@@ -1,6 +1,6 @@
 ---
 title: "Data model"
-spec_version: 0.4.26
+spec_version: 0.4.29
 status: draft
 updated: 2026-12-27
 page_id: ARCH.2
@@ -44,6 +44,7 @@ erDiagram
     integer sizeB
     datetime timeB
     string hash
+    A broughtBack
   }
   Link {
     guid linkId PK
@@ -216,11 +217,12 @@ Sizes and times are kept for each side separately, so that times are only ever c
 |---|---|
 | F1 | path: string · key — relative, with "/" between folders |
 | F2 | isFolder: boolean |
-| F3 | sizeA: integer — bytes on the source side |
+| F3 | sizeA: integer — bytes on the source side; -1 after a file was put back there, so that it counts as changed |
 | F4 | timeA: datetime — modified time on the source side, UTC |
-| F5 | sizeB: integer — bytes on the destination side |
+| F5 | sizeB: integer — bytes on the destination side; -1 as for F3 |
 | F6 | timeB: datetime — modified time on the destination side, UTC |
 | F7 | hash: string · optional — SHA-256 of the contents |
+| F8 | broughtBack: A &#124; B · optional — the side to which the user has put the path back since then; it is new for the other side, and not deleted |
 | I1 | An entry MUST describe a state in which both sides had the same contents |
 | I2 | Paths that differ only in upper and lower case MUST be the same entry |
 
@@ -334,6 +336,7 @@ Stored beside the checkpoint's folder of files as `<yyyy-MM-dd HHmm>.jsonl`: the
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.29 | 2026-12-27 | as built (#26): damaged files are put nowhere, live backups are checked against the drive, ticks, undo, another computer's drive, and marks for the tasks |
 | 0.4.26 | 2026-12-27 | as built (#23): checkpoints are saved on request, listed and deleted by the user; unfinished ones are removed |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.23 | 2026-12-26 | New M-SET-1: Settings |
@@ -344,6 +347,7 @@ Stored beside the checkpoint's folder of files as `<yyyy-MM-dd HHmm>.jsonl`: the
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.26 | 2026-12-27 | as built (#23): checkpoints are saved on request, listed and deleted by the user; unfinished ones are removed |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.23 | 2026-12-26 | New M-SET-1: Settings |
 | 0.4.20 | 2026-12-26 | as built (#19): questions about files are stored, shown and answered, and an answer counts only for the versions shown |

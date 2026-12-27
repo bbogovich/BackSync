@@ -1,7 +1,7 @@
 # Checkpoints
 
-How a checkpoint is saved, repeated, listed, compared and deleted (A-CHK-1, R-CHK-001, R-CHK-002, R-RST-001, M-CHK-1, ADR-5). Bringing
-files back from one is [not built yet](../open.md#not-built-yet).
+How a checkpoint is saved, repeated, listed, compared and deleted (A-CHK-1, R-CHK-001, R-CHK-002, R-RST-001, M-CHK-1, ADR-5). How files
+are put back from one is on [Putting files back](restore.md).
 
 | Part | What it does |
 |---|---|
@@ -128,6 +128,5 @@ that; the folder is emptied at the start. So a program that saves, or writes a t
 path comes from a list on a drive that others can write to: one that leads out of the checkpoint, or through a link, is refused. The copy
 is not checked against the SHA-256 of the list.
 
-**For bringing files back** (R-RST-002), `RestoreViewModel.Known` holds a `FileSinceCheckpoint` for each file: `Then` is the file in the
-checkpoint, with its path in the original, size, time and SHA-256; `Now` is what is there. The checkpoint is a `TaskCheckpoint`. Files set
-aside (`SetAsideStore.List`) are not in it.
+**For putting files back**, the page keeps a `FileSinceCheckpoint` for each file: `Then` is the file in the checkpoint, with path, size, time and
+SHA-256; `Now` is what is there. See [Putting files back](restore.md).

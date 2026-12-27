@@ -34,7 +34,7 @@ SCR-HIST-01 | screens | active | 0.1.0 r0 | - | History
 SCR-HOME-01 | screens | active | 0.3.23 r17 | - | Home
 SCR-HOME-02 | screens | active | 0.3.21 r6 | - | The icon beside the clock
 SCR-PLACE-01 | screens | active | 0.3.14 r3 | - | Drives and places
-SCR-REST-01 | screens | active | 0.3.23 r1 | - | Get files back
+SCR-REST-01 | screens | active | 0.3.24 r2 | - | Get files back
 SCR-SET-01 | screens | active | 0.3.19 r2 | - | Settings
 SCR-TASK-01 | screens | active | 0.3.23 r5 | - | A task
 ST-1 | states | active | 0.3.19 r3 | - | The words for a status
@@ -44,8 +44,8 @@ UC-HOME-02 | usecases | active | 0.3.19 r0 | - | Pause or stop BackSync
 UC-PLACE-01 | usecases | active | 0.1.0 r0 | - | Connect a drive
 UC-PLACE-02 | usecases | active | 0.3.19 r1 | - | Unplug a drive safely
 UC-PLACE-03 | usecases | active | 0.1.0 r0 | - | Come home and catch up
-UC-REST-01 | usecases | active | 0.1.0 r0 | - | Get files back from a checkpoint
-UC-REST-02 | usecases | active | 0.3.19 r2 | - | Bring back a recently removed file
+UC-REST-01 | usecases | active | 0.3.24 r1 | - | Get files back from a checkpoint
+UC-REST-02 | usecases | active | 0.3.24 r3 | - | Bring back a recently removed file
 UC-SAFE-01 | usecases | active | 0.3.19 r1 | - | Choose between two versions
 UC-SAFE-02 | usecases | active | 0.3.19 r2 | - | Be asked about a large change
 UC-SET-01 | usecases | active | 0.3.19 r1 | - | Move to a new computer

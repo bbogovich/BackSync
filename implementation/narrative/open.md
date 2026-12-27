@@ -34,15 +34,13 @@ code is behind them.
   - The list of skipped files is known until BackSync ends. After a restart the page has it again after the next run.
   - After a task is removed, the files set aside in its folders stay there, and nothing deletes them when their days are over,
     unless another task uses the folder.
-- Large changes are held (R-SAF-002), with these limits: "Put them back" does not bring back files that runs of the last hour had already removed,
-  and no screen does yet (R-RST-002); and the limits of 20 files and a quarter cannot be set (ADR-8.C1).
+- Large changes are held (R-SAF-002), with these limits: "Put them back" does not bring back files that runs of the last hour had already removed
+  (the user finds them under "Recently removed"); and the limits of 20 files and a quarter cannot be set (ADR-8.C1).
 - R-CHK-001 saves [checkpoints](architecture/checkpoints.md), with these limits:
-  - Nothing is brought back from one by BackSync (R-RST-002). The user can open an old version, or copy files out in File Explorer.
   - Whether a finished checkpoint is still undamaged is not checked; its list has the fingerprints for it.
   - After a task is removed, its checkpoints stay on the drive, and BackSync no longer lists them, not even for a new task with the same folder.
   - An unfinished checkpoint of a removed task stays on the drive too. Nothing in File Explorer tells it from a finished one; only the first line of its list does.
 - R-RST-001 shows [what changed since a checkpoint](architecture/checkpoints.md#what-changed-since-r-rst-001), with these limits:
-  - The page has no ticks, no "Put back", no "Recently removed" and no "Look on a drive…" (SCR-REST-01.E1, E4 to E6); they belong to R-RST-002.
   - The 5 seconds of C6 were not measured on Windows.
   - An old version is opened without checking that it is undamaged. A program that is stored in a checkpoint is started by "Open the old version".
 - R-CHK-002 repeats [checkpoints](architecture/checkpoints.md#when-they-run), with these limits:
@@ -52,8 +50,11 @@ code is behind them.
   - Neither Home nor the page of the task says when the next one is due.
 - The answer to the first run (R-BAK-001.C9) is not stored, and the files it concerns are only counted, not listed.
 - The history does not store how many files a run removed (M-RUN-1.F7), for a backup and for a two-way sync.
-- R-CPY-002: replaced files are set aside, and the code can bring them back, but **no screen lists them or brings them back
-  yet** (R-RST-002). Until then they can be copied by hand from the hidden folder `.backsync\removed` of the backup.
+- R-RST-002 [puts files back](architecture/restore.md), with these limits:
+  - "Undo" is known until the next restore or until BackSync ends. After that the replaced versions are under "Recently removed".
+  - Empty folders are not brought back, because the list of a checkpoint has files only.
+  - "Look on a drive…" looks three folders deep, and into 2,000 folders at most. Deeper ones are found by choosing their folder.
+  - "Recently removed" lists connected places only, and not files of a task that was removed, unless another task uses the folder.
 - Two-way sync (R-SYN-001 to R-SYN-003) can be set up. Its limits:
   - The answer to the first match is not stored. When BackSync is stopped before the first run has used it, the next run asks again.
   - The comparison shows how many files there are, not how far it has come.
@@ -389,6 +390,22 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
 154. The original on an exFAT drive, and after the change to or from daylight saving time: files that were not touched are unchanged.
 155. The page is readable at 150% and with the largest text size; the keyboard reaches everything, and Narrator reads each row as one sentence and tells of the result.
 156. The table of skipped files and the one of checkpoints on the page of a task still show every column with wrapped texts, scroll, and hand the wheel on as before; their columns are now made in code (`TextColumn`).
+
+**Putting files back (R-RST-002, SCR-REST-01)**
+
+157. Tick two files, by mouse and by space bar, and put them back: they are in the old folder, not read-only, and the replaced version is under "Recently removed". "Undo" makes the folder as it was.
+158. A replaced document that is open in Word is left as it is and listed with the reason; the other files are put back.
+159. A file in the checkpoint that was altered by hand (after its read-only mark was cleared) is named as damaged, and the present file is unchanged.
+160. "Put them in another folder…" opens the dialog of Windows for folders; a name that is taken gets a number.
+161. On a second computer without tasks: "Look on a drive…" finds a checkpoint and a live backup, opens an old version and puts files into a folder. The drive has no new file afterwards, checked with a list made before.
+162. "Recently removed" lists files of an internal disk, an external drive and the NAS, the newest first, with the days left; a file set aside by a backup comes back to the original folder.
+163. A file put back into a folder of a two-way sync appears on the other side and is not removed again; the same with a backup, on NTFS, exFAT and the NAS.
+164. More than 20 files, and more than a quarter of the folder, replaced by a restore: the page names the task that will ask; the dialog asks, and carrying on keeps the restored files.
+165. Pulling out the drive of the checkpoint, and that of the folder, and "Unplug" and "Stop" during a restore: each file is the old or the new one, no part file stays after the next run, and the page says what was done.
+166. A disk with too little room: nothing is begun, and the page says how much is missing.
+167. Quitting BackSync, and signing out of Windows, during a restore of a large file: the present file is whole.
+168. The page is readable at 150% and with the largest text size; the keyboard reaches both lists, all ticks and buttons, and Narrator tells the number of ticked files, the progress and the result.
+169. Files and paths with reserved names (`CON`), with more than 260 characters, and two that differ only in case are put back or named with the reason.
 
 The points that need a chosen folder, a drive or a two-way sync can now be tried with a task made in the setup. What Windows
 itself answers in point 67 still needs a small test program.

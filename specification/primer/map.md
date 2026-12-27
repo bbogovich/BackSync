@@ -22,7 +22,7 @@ ADR-7 | decisions | active | 0.2.0 r0 | ARCH.3 | A per-user app, not a Windows s
 ADR-8 | decisions | active | 0.2.0 r0 | ARCH.3 | Hold large changes
 M-CHK-1 | model | active | 0.4.26 r2 | ARCH.2 | Checkpoint
 M-DRV-1 | model | active | 0.4.10 r1 | ARCH.2 | Drive
-M-FIL-1 | model | active | 0.2.0 r0 | ARCH.2 | Baseline entry
+M-FIL-1 | model | active | 0.4.29 r1 | ARCH.2 | Baseline entry
 M-LNK-1 | model | active | 0.4.18 r2 | ARCH.2 | Link
 M-PLC-1 | model | active | 0.4.4 r1 | ARCH.2 | Place
 M-QUE-1 | model | active | 0.4.20 r3 | ARCH.2 | Question
@@ -46,7 +46,7 @@ R-PLC-002 | requirements | active | 0.4.24 r3 | REQ.PLC | Recognising a drive
 R-PLC-003 | requirements | active | 0.4.11 r1 | REQ.PLC | Noticing arrivals and departures
 R-PLC-004 | requirements | active | 0.4.22 r2 | REQ.PLC | Unplugging safely
 R-RST-001 | requirements | active | 0.4.28 r1 | REQ.RST | Showing what changed since a checkpoint
-R-RST-002 | requirements | active | 0.2.0 r0 | REQ.RST | Putting files back
+R-RST-002 | requirements | active | 0.4.29 r1 | REQ.RST | Putting files back
 R-RUN-001 | requirements | active | 0.4.27 r3 | REQ.RUN | In the background
 R-RUN-002 | requirements | active | 0.4.23 r1 | REQ.RUN | What runs and when
 R-RUN-003 | requirements | active | 0.2.0 r0 | REQ.RUN | Show me first
