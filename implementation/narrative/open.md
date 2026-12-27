@@ -28,7 +28,7 @@ code is behind them.
     just under the limit can go every hour. Each file is still set aside for the days to keep.
   - The switch for the battery is the only setting there is (SCR-SET-01.E4); the others are not built.
 - [The page of a task](architecture/app.md#the-page-of-a-task-scr-task-01) lacks these parts:
-  - "Show me first" (SCR-TASK-01.E4), and "Get files back" for a checkpoint (E6).
+  - "Show me first" (SCR-TASK-01.E4).
   - A single destination cannot be taken out of a task, and no design item asks for it.
   - A new destination is not run by itself when the task runs on request: it waits for "Update now".
   - The list of skipped files is known until BackSync ends. After a restart the page has it again after the next run.
@@ -37,10 +37,14 @@ code is behind them.
 - Large changes are held (R-SAF-002), with these limits: "Put them back" does not bring back files that runs of the last hour had already removed,
   and no screen does yet (R-RST-002); and the limits of 20 files and a quarter cannot be set (ADR-8.C1).
 - R-CHK-001 saves [checkpoints](architecture/checkpoints.md), with these limits:
-  - Nothing is brought back from one by BackSync (R-RST-001). The user can copy files out of it in File Explorer.
+  - Nothing is brought back from one by BackSync (R-RST-002). The user can open an old version, or copy files out in File Explorer.
   - Whether a finished checkpoint is still undamaged is not checked; its list has the fingerprints for it.
   - After a task is removed, its checkpoints stay on the drive, and BackSync no longer lists them, not even for a new task with the same folder.
   - An unfinished checkpoint of a removed task stays on the drive too. Nothing in File Explorer tells it from a finished one; only the first line of its list does.
+- R-RST-001 shows [what changed since a checkpoint](architecture/checkpoints.md#what-changed-since-r-rst-001), with these limits:
+  - The page has no ticks, no "Put back", no "Recently removed" and no "Look on a drive…" (SCR-REST-01.E1, E4 to E6); they belong to R-RST-002.
+  - The 5 seconds of C6 were not measured on Windows.
+  - An old version is opened without checking that it is undamaged. A program that is stored in a checkpoint is started by "Open the old version".
 - R-CHK-002 repeats [checkpoints](architecture/checkpoints.md#when-they-run), with these limits:
   - **Nothing warns before repeated checkpoints fill the drive.** Each is a full copy and none is deleted by itself. The user learns of it from
     the run that no longer fits.
@@ -373,6 +377,18 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
 145. With too little room on the drive: one notification, a red card, and no second notification from the try on the next day.
 146. On a laptop below 20 % and on battery, with a file of more than 100 MB in the folder: nothing is written, the card says why, and the checkpoint starts when the charger is connected.
 147. "Pause everything" and the pause of the task hold a checkpoint that is due, and "Continue" starts it.
+
+**What changed since a checkpoint (R-RST-001, SCR-REST-01)**
+
+148. "Get files back" on Home, and on a checkpoint of the page of a task, open the page; the second with that checkpoint chosen. "Back" returns.
+149. After one file is deleted, one edited and one only copied anew: one under "Deleted", one under "Changed", and the third is unchanged.
+150. A checkpoint of 50,000 files on an internal disk shows its first results within 5 seconds (C6). The list scrolls smoothly, by wheel and keyboard, and typing in the search does not hang.
+151. "Open the old version" of a document in Word: it opens read-only, saving asks for another name, and the folder of the checkpoint is unchanged, with no temporary file in it.
+152. A folder without permission, a file that is only online (OneDrive) and a link: each is "Not known" with its reason, and none is under "Deleted". Nothing is downloaded.
+153. "Unplug" for the drive of the original during a comparison: the drive is released, the page says that comparing was stopped, and no file is called deleted. The same when the drive is pulled out, and with the NAS switched off.
+154. The original on an exFAT drive, and after the change to or from daylight saving time: files that were not touched are unchanged.
+155. The page is readable at 150% and with the largest text size; the keyboard reaches everything, and Narrator reads each row as one sentence and tells of the result.
+156. The table of skipped files and the one of checkpoints on the page of a task still show every column with wrapped texts, scroll, and hand the wheel on as before; their columns are now made in code (`TextColumn`).
 
 The points that need a chosen folder, a drive or a two-way sync can now be tried with a task made in the setup. What Windows
 itself answers in point 67 still needs a small test program.

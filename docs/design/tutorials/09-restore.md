@@ -9,6 +9,8 @@ A file is gone, or was changed and you want the old one. There are two places to
 
 ## Steps
 
+Looking (steps 1 and 3 to 5) works now. **Recently removed** and putting files back (steps 2 and 6) are not built yet.
+
 1. Open BackSync and click **Get files back**.
 2. **The quick way:** choose **Recently removed**, search for the name, tick the file and click **Put back 1 file**.
 3. **From a checkpoint:** choose the folder, then the date under *As it was on*.
@@ -42,6 +44,7 @@ VStack(alignment: .leading, spacing: 10) {
 
 | You see | What it means and what to do |
 |---|---|
-| The checkpoint is grey | It is on a drive that is not connected. The line says which one. |
+| The checkpoint you want is missing | It is on a drive that is not connected. A sentence names the place. |
+| "Not known" beside a file, under **All files** | BackSync could not look at it now, so it does not call it deleted. The line says why. |
 | Only "Put them in another folder" is offered | The original folder cannot be reached now, for example because the NAS is away. |
 | You have a new computer | Install BackSync, connect the drive and choose **Look on a drive…** under *Folder*. Or open the drive in File Explorer: checkpoints and backups are ordinary folders. |

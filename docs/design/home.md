@@ -245,7 +245,7 @@ Answers one question: are my files safe?
 
 The picture shows Home on an ordinary day, with one backup late. The states S3 and S5 to S17 and the buttons of I3 to I8 are described only by their clauses.
 
-The navigation pane comes with a later stage. Until then "Add a task", "Drives and places",
+The navigation pane comes with a later stage. Until then "Add a task", "Get files back", "Drives and places",
 "Pause everything" and "Settings" are buttons under the cards.
 
 <div class="mock" style="--w:1034;--h:636" markdown="1">
@@ -296,6 +296,7 @@ VStack(alignment: .leading, spacing: 14) {
   }
   HStack(spacing: 8) {
     Button("Add a task").id("E5")
+    Button("Get files back")
     Button("Drives and places")
     Button("Pause everything").id("E6")
     Button("Settings")
@@ -349,7 +350,7 @@ VStack(alignment: .leading, spacing: 14) {
 - "Drives and places" → opens SCR-PLACE-01
 - "Settings" → opens SCR-SET-01 in the same window, with Back at the top
 - "See what changed…", in the attention bar and in the line of the destination, only in S15 once the number is known → opens DLG-SAFE-02 for that destination
-- "Add a task", "Pause everything" (E5, E6), "Drives and places" and "Settings" → a row of buttons under the cards, in the order Add a task, Drives and places, Pause everything, Settings
+- "Add a task", "Pause everything" (E5, E6), "Get files back", "Drives and places" and "Settings" → a row of buttons under the cards, in the order Add a task, Get files back, Drives and places, Pause everything, Settings; "Get files back" opens SCR-REST-01 in the same window, with Back at the top
 
 ### FL-HOME-01 Is all well? { #fl-home-01 }
 

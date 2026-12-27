@@ -76,7 +76,7 @@ Not possible: taking one drive out of a task; only the whole task can be removed
 
 Everything about one task, including the reasons why a file was not copied.
 
-Not built yet: "Show me first" (E4, shown in the picture where it will be) and "Get files back" (E6).
+Not built yet: "Show me first" (E4, shown in the picture where it will be).
 The picture shows a backup; the table E6 at its end is there only for a checkpoint task, which has no E5 when nothing was left out. A single drive cannot be taken out of a task; only the whole task can be removed.
 
 <div class="mock" style="--w:1034;--h:636" markdown="1">
@@ -118,7 +118,7 @@ VStack(alignment: .leading, spacing: 14) {
   Table(columns: ["File", "Why", "What to do"], rows: [["2026/Album.psd", "It is open in another program.", "Close it; BackSync tries again by itself."], ["Scans/Old: list.txt", "Windows does not allow “:” in a name.", "Rename it."]]).frame(width: 742).id("E5")
   VStack(alignment: .leading, spacing: 6) {
     Text("Checkpoints").font(.headline)
-    Table(columns: ["Saved", "Files", "Size", "Checkpoints on", ""], rows: [["1 December 2026, 20:15", "1,204 files", "2 GB", "E:\\", "Open   Delete…"], ["1 November 2026, 20:15", "1,198 files, 2 items left out", "2 GB", "E:\\", "Open   Delete…"]]).frame(width: 742)
+    Table(columns: ["Saved", "Files", "Size", "Checkpoints on", ""], rows: [["1 December 2026, 20:15", "1,204 files", "2 GB", "E:\\", "Open   Get files back   Delete…"], ["1 November 2026, 20:15", "1,198 files, 2 items left out", "2 GB", "E:\\", "Open   Get files back   Delete…"]]).frame(width: 742)
   }
   .id("E6")
 }
@@ -146,7 +146,7 @@ VStack(alignment: .leading, spacing: 14) {
 | Update now, or "Save one now" for a checkpoint task | — | runs the task for everything that is connected, also while it is paused; while running it reads "Stop" |
 | Show me first | — | opens DLG-TASK-01; hidden until there is a preview |
 | Skipped files | the last run | a table "Not copied" with file, why and what to do, such as "It is open in another program."; which program is not known; a file that is left out for the same reason at several destinations is listed once |
-| Checkpoints | the finished checkpoints of a checkpoint task on every place that is connected | a table, the newest first, with date, files, how many were left out, size and place; "Open" shows the folder in File Explorer; "Get files back", hidden until files can be brought back; "Delete…"; without any it says "No finished checkpoint is on a place that is connected." |
+| Checkpoints | the finished checkpoints of a checkpoint task on every place that is connected | a table, the newest first, with date, files, how many were left out, size and place; "Open" shows the folder in File Explorer; "Get files back" opens SCR-REST-01 with this checkpoint chosen; "Delete…"; without any it says "No finished checkpoint is on a place that is connected." |
 | Change | — | "Change" opens a form in the page with name, when it runs, the reminder time of each folder and the kept files; "Save" applies them together and "Cancel" leaves them as they are; "Rename" opens the same form at the name; for a checkpoint task the form has the name and the choices of DLG-SETUP-03.E2, and a new time counts from the last checkpoint at once; "Add another drive", not for two folders that are kept the same, and "Remove this task…" are buttons of their own |
 | Pause this task | — | holds back what this task does by itself until it is clicked again, "Continue"; separate from SCR-HOME-01.E6 |
 

@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.4.28 | 2026-12-27 | `REQ.RST` | R-RST-001 as built: a file that could not be looked at is not known, never deleted (#25) |
 | 0.4.27 | 2026-12-27 | `REQ.CHK`, `REQ.HLT`, `REQ.RUN` | Checkpoints repeat every week, month or three months, one for several missed periods, when the drive is back; paced after a failure, whole or not at all on low battery |
 | 0.4.26 | 2026-12-27 | `ARCH.2`, `REQ.CHK`, `REQ.CPY`, `REQ.HLT` | Checkpoints as built (#23) |
 | 0.4.25 | 2026-12-27 | `REQ.CPY`, `REQ.SAF` | as built: what an answer or Put them back sets aside keeps its own days, 30 at least, and the texts say so (#43) |

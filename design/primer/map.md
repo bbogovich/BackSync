@@ -31,12 +31,12 @@ FL-SETUP-03 | flows | active | 0.3.19 r0 | - | Saving a checkpoint
 FL-TASK-01 | flows | active | 0.3.19 r0 | - | Running a task by hand
 FL-TASK-02 | flows | active | 0.3.19 r0 | - | Changing or removing a task
 SCR-HIST-01 | screens | active | 0.1.0 r0 | - | History
-SCR-HOME-01 | screens | active | 0.3.22 r16 | - | Home
+SCR-HOME-01 | screens | active | 0.3.23 r17 | - | Home
 SCR-HOME-02 | screens | active | 0.3.21 r6 | - | The icon beside the clock
 SCR-PLACE-01 | screens | active | 0.3.14 r3 | - | Drives and places
-SCR-REST-01 | screens | active | 0.1.0 r0 | - | Get files back
+SCR-REST-01 | screens | active | 0.3.23 r1 | - | Get files back
 SCR-SET-01 | screens | active | 0.3.19 r2 | - | Settings
-SCR-TASK-01 | screens | active | 0.3.22 r4 | - | A task
+SCR-TASK-01 | screens | active | 0.3.23 r5 | - | A task
 ST-1 | states | active | 0.3.19 r3 | - | The words for a status
 UC-HIST-01 | usecases | active | 0.3.19 r1 | - | Look something up and check a backup
 UC-HOME-01 | usecases | active | 0.3.19 r1 | - | See whether all is well

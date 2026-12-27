@@ -1,7 +1,7 @@
 # Checkpoints
 
-How a checkpoint is saved, repeated, listed and deleted (A-CHK-1, R-CHK-001, R-CHK-002, M-CHK-1, ADR-5). Getting files back is
-[not built yet](../open.md#not-built-yet).
+How a checkpoint is saved, repeated, listed, compared and deleted (A-CHK-1, R-CHK-001, R-CHK-002, R-RST-001, M-CHK-1, ADR-5). Bringing
+files back from one is [not built yet](../open.md#not-built-yet).
 
 | Part | What it does |
 |---|---|
@@ -10,6 +10,9 @@ How a checkpoint is saved, repeated, listed and deleted (A-CHK-1, R-CHK-001, R-C
 | `Scheduler.Checkpoints.cs` | finds the checkpoints that are due and gives them their turn |
 | `CheckpointStore` (`ICheckpoints`) | makes, lists, reads and deletes the checkpoints of a place |
 | `StoredTask.Checkpoints`, `DeleteCheckpoint`, `RemoveUnfinished` | the same for a task, in its turn and with the drive marked as in use |
+| `SyncEngine.Compare`, `CheckpointComparison` | [what was deleted or changed](#what-changed-since-r-rst-001) since a checkpoint |
+| `StoredTask.Compare`, `CopyOldVersion`, `PlacesAway` | the same for a task, a copy of an old version to open, and the places whose checkpoints cannot be listed |
+| `RestoreViewModel`, `FileRow`, `RestoreView` | the page "Get files back" (SCR-REST-01) |
 | `TaskViewModel.Checkpoints.cs` | the table and the question on the page of a task (SCR-TASK-01.E6, I2) |
 
 ## On the drive
@@ -94,3 +97,37 @@ card keeps saying it.
 a run that does not fit ends before it writes anything.
 
 No scan of any task takes the folder `BackSync Checkpoints` along, nor the folder `.backsync` ([Listing](engine.md#listing-r-scn-001)).
+
+## What changed since (R-RST-001)
+
+`SyncEngine.Compare` puts the list of a checkpoint beside a new scan of the original. The files of the checkpoint themselves are not read.
+Paths are matched exactly first, then without regard to case, as Windows does.
+
+| In the original now | Result |
+|---|---|
+| nothing at the path, or a folder | deleted |
+| another size | changed, without reading it |
+| the same size, and a time at most 2 seconds apart | the same, without reading it |
+| the same size and another time | this one file is read; its SHA-256 against the list says changed or the same (V1) |
+| the path is, or is below, something that cannot be read, a link, or a file that is only online | not known, with the reason (C3) |
+| the original is away, goes away meanwhile, or the comparison is stopped | not known for every file that was not compared by then |
+
+- After the scan the original is looked for once more, so that a drive pulled out during the scan does not look like an empty folder.
+- The result comes in two steps: everything that needs no reading at once, then each file that was read. The page adds the latter
+  about three times a second.
+- What could not be copied into the checkpoint is counted in a sentence (`Missing`); the checkpoint says nothing about it.
+- New files are not listed. A renamed file is listed as deleted under its old name.
+- A change that keeps the size and moves the time by 2 seconds or less is not noticed (C2).
+
+**Drives.** A comparison writes nothing and takes no turn in the scheduler, so no run waits for it. It holds a `DriveJob` for the drive of the
+original, and stops at `NoNewFile` when that is to be [unplugged](unplugging.md). The drive of the checkpoint is needed only to read the list.
+Leaving the page, or choosing another checkpoint, cancels it.
+
+**Opening an old version** (C5). `CopyOldVersion` copies the file into the folder `Opened` of BackSync's own data, marks it read-only and opens
+that; the folder is emptied at the start. So a program that saves, or writes a temporary file beside it, never touches the checkpoint. The
+path comes from a list on a drive that others can write to: one that leads out of the checkpoint, or through a link, is refused. The copy
+is not checked against the SHA-256 of the list.
+
+**For bringing files back** (R-RST-002), `RestoreViewModel.Known` holds a `FileSinceCheckpoint` for each file: `Then` is the file in the
+checkpoint, with its path in the original, size, time and SHA-256; `Now` is what is there. The checkpoint is a `TaskCheckpoint`. Files set
+aside (`SetAsideStore.List`) are not in it.

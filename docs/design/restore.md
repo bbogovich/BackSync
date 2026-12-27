@@ -132,7 +132,14 @@ flowchart TD
 
 **Kind:** screen · **Use cases:** [UC-REST-01](#uc-rest-01), [UC-REST-02](#uc-rest-02), [UC-SET-01](settings.md#uc-set-01) · **Status:** draft
 
-**Purpose.** Deleted files come first, because that is the usual reason to be here.
+**Purpose.**
+
+Deleted files come first, because that is the usual reason to be here.
+
+Not built yet: bringing files back. The ticks in E4, "Look on a drive…" in E1, E5, E6, I2, S4's other folder, S5 and S6 come
+with it. The picture shows the ticks, E5 and E6 where they will be.
+
+A file that BackSync could not look for is never called deleted: it is "Not known", with the reason.
 
 <div class="mock" style="--w:1034;--h:636" markdown="1">
 
@@ -143,53 +150,62 @@ import WinUI
 import "backsync/shell"
 @Screen(title: "BackSync", id: "SCR-REST-01", device: .desktop, chrome: "windows")
 
-Shell(page: "Files") {
+VStack(alignment: .leading, spacing: 14) {
+  Button("Back")
   Text("Get files back").font(.title2).bold()
+  Text("See which files were deleted or changed since a checkpoint, and open their old versions.").frame(width: 742, alignment: .leading)
   Tabs(["From a checkpoint", "Recently removed"], selection: "From a checkpoint").id("E6")
   HStack(spacing: 16) {
-    ComboBox("Folder", items: ["Family photos"], selection: "Family photos").frame(width: 280).id("E1")
-    ComboBox("As it was on", items: ["1 December 2026, 20:15"], selection: "1 December 2026, 20:15").frame(width: 300).id("E2")
+    ComboBox("Folder", items: ["C:\\Users\\Anna\\Family photos"], selection: "C:\\Users\\Anna\\Family photos").frame(width: 320).id("E1")
+    ComboBox("As it was on", items: ["1 December 2026, 20:15 · 1,204 files"], selection: "1 December 2026, 20:15 · 1,204 files").frame(width: 360).id("E2")
   }
-  HStack(spacing: 10) {
-    Segmented(["Deleted (6)", "Changed (3)", "All files"], selection: "Deleted (6)").frame(width: 330)
-    Spacer()
-    AutoSuggestBox("Search by name").frame(width: 190)
+  Text("Deleted: 6. Changed: 3. Compared with 1 December 2026.")
+  Text("2 files could not be compared, so they may be deleted, changed or as they were. “All files” tells why.").frame(width: 742, alignment: .leading)
+  VStack(alignment: .leading, spacing: 8) {
+    Segmented(["Deleted (6)", "Changed (3)", "All files (1,204)"], selection: "Deleted (6)").frame(width: 400)
+    AutoSuggestBox("Search by name").frame(width: 320)
   }
-  .frame(width: 742).id("E3")
-  Table(columns: ["", "File", "What happened", "Then", "Now"], rows: [["☑", "2026\\Lake\\IMG_2207.jpg", "Deleted", "14 Aug 2026 · 4.1 MB", "—"], ["☑", "2026\\Lake\\IMG_2208.jpg", "Deleted", "14 Aug 2026 · 3.9 MB", "—"], ["☐", "2026\\Lake\\IMG_2212.jpg", "Deleted", "14 Aug 2026 · 4.4 MB", "—"], ["☐", "Lists\\Prints to order.docx", "Deleted", "2 Nov 2026 · 28 KB", "—"]]).frame(width: 742).id("E4")
+  .id("E3")
+  Table(columns: ["", "File", "What happened", "Then", "Now"], rows: [["☑", "2026\\Lake\\IMG_2207.jpg", "Deleted", "14 Aug 2026, 11:02 · 4.1 MB", "—"], ["☑", "2026\\Lake\\IMG_2208.jpg", "Deleted", "14 Aug 2026, 11:03 · 3.9 MB", "—"], ["☐", "2026\\Lake\\IMG_2212.jpg", "Deleted", "14 Aug 2026, 11:09 · 4.4 MB", "—"], ["☐", "Lists\\Prints to order.docx", "Deleted", "2 Nov 2026, 16:40 · 28 KB", "—"]]).frame(width: 742).id("E4")
   HStack(spacing: 8) {
     Button("Open the old version")
-    Spacer()
+    Button("Compare again")
+  }
+  Text("It opens as a copy that you can only read. The checkpoint stays as it is.")
+  HStack(spacing: 8) {
     Button("Put them in another folder…")
     Button("Put back 2 files").buttonStyle(.accent)
   }
   .frame(width: 742).id("E5")
 }
+.padding(24)
 ```
 
 </div>
 
 **States.**
 
-- state no checkpoint: → "No checkpoint yet", what one is for, and "Save one now"
-- state comparing: → the list fills while comparing; ticking is possible at once
-- state nothing changed: → "Everything is as it was on 1 December"
-- state original away: → only "Put them in another folder…"
+- state no checkpoint: → "No finished checkpoint is on a place that is connected.", what one is for, and "Save one now"; without a checkpoint task the button sets one up
+- state comparing: → the list fills while comparing, a sentence says how many files are still to read, and old versions can be opened at once
+- state nothing changed: → "Everything is as it was on 1 December 2026."; when some files could not be compared, it says instead that nothing was found but not everything could be compared
+- state original away: → no file is called deleted or changed; a sentence says that BackSync does not know, and that old versions can be opened meanwhile; to put files back only "Put them in another folder…"
 - state kept the same: the folder is kept the same as another → "These files will also appear on the NAS"
 - state done: → "2 files are back. The versions they replaced are under Recently removed."
+- state not everything known: files could not be compared, or could not be copied when the checkpoint was saved → a sentence gives the number of each; the first are under "All files" with the reason, and never under "Deleted"
+- state cut off: the drive is to be unplugged or goes away meanwhile, or the list of the checkpoint is missing or damaged → a sentence says which and what to do; what was not compared by then is not known
 
 **Elements.**
 
 | Element | Content source | Behaviour |
 |---|---|---|
-| Folder | checkpoint tasks, and "Look on a drive…" for a new computer | which folder to look in |
-| Checkpoint | the saved checkpoints | date, number of files; those on drives that are away are grey and name the drive |
-| Filter | — | "Deleted", "Changed" and "All files", meaning since the checkpoint, each with its number; and a search by name |
-| Files | the checkpoint compared with now | tick, name, what happened, then and now; "Open" shows the old version without changing anything |
-| Put back | the ticked files | "Put back 2 files" to the old place, or "Put them in another folder…" |
-| Recently removed | files set aside by all tasks | the same list for files BackSync replaced or removed, newest first, with the days left |
+| Folder | checkpoint tasks, and "Look on a drive…" for a new computer | which folder to look in, by its path; "Look on a drive…" is hidden until files can be brought back |
+| Checkpoint | the saved checkpoints | date, time and number of files, with the place when there are several; the newest first and chosen; a place that is away is named in a sentence under the choice, because its checkpoints are not known without it |
+| Filter | — | "Deleted", "Changed" and "All files", meaning since the checkpoint, each with its number, and "Deleted" chosen first; under it a search by any part of the name or path, without regard to case |
+| Files | the checkpoint compared with now | a table with file, what happened, then and now, each with date and size; "What happened" is "Deleted", "Changed", "Unchanged", "Still being compared" or "Not known" with the reason; "Open the old version" under it opens the selected file as a copy that can only be read, and the checkpoint stays as it is; "Compare again" compares anew; a tick for each file is hidden until files can be brought back |
+| Put back | the ticked files | "Put back 2 files" to the old place, or "Put them in another folder…"; hidden until files can be brought back |
+| Recently removed | files set aside by all tasks | the same list for files BackSync replaced or removed, newest first, with the days left; hidden until files can be brought back |
 
 **Entry and exit.**
 
-- entry: "Get files back"; or "Get files back" on SCR-TASK-01 with the checkpoint chosen
+- entry: "Get files back" on SCR-HOME-01; or "Get files back" on SCR-TASK-01 with the checkpoint chosen
 - ticking a folder ticks everything in it

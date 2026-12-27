@@ -45,7 +45,7 @@ R-PLC-001 | requirements | active | 0.4.4 r1 | REQ.PLC | Places and their marker
 R-PLC-002 | requirements | active | 0.4.24 r3 | REQ.PLC | Recognising a drive
 R-PLC-003 | requirements | active | 0.4.11 r1 | REQ.PLC | Noticing arrivals and departures
 R-PLC-004 | requirements | active | 0.4.22 r2 | REQ.PLC | Unplugging safely
-R-RST-001 | requirements | active | 0.2.0 r0 | REQ.RST | Showing what changed since a checkpoint
+R-RST-001 | requirements | active | 0.4.28 r1 | REQ.RST | Showing what changed since a checkpoint
 R-RST-002 | requirements | active | 0.2.0 r0 | REQ.RST | Putting files back
 R-RUN-001 | requirements | active | 0.4.27 r3 | REQ.RUN | In the background
 R-RUN-002 | requirements | active | 0.4.23 r1 | REQ.RUN | What runs and when

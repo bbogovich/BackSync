@@ -1,8 +1,8 @@
 ---
 title: "Requirements: Getting files back"
-spec_version: 0.2.0
+spec_version: 0.4.28
 status: draft
-updated: 2026-12-25
+updated: 2026-12-27
 page_id: REQ.RST
 ---
 
@@ -24,7 +24,7 @@ A renamed file appears as deleted under its old name.
 |---|---|
 | C1 | A-CHK-1 MUST list as deleted each file of the checkpoint that is not in the folder now. |
 | C2 | A-CHK-1 MUST list as changed each file whose size differs, or whose time differs by more than 2 seconds and whose contents differ. |
-| C3 | A-CHK-1 MUST NOT list files below a folder that cannot be read now as deleted. |
+| C3 | A-CHK-1 MUST NOT list as deleted or changed a file that it could not look at, because the folder is away, cannot be read, is a link or is only online; it MUST give it as not known, with the reason. |
 | C4 | A-UI-1 MUST show for each file the date and size then and now, and filter by name. |
 | C5 | A-UI-1 MUST open an old version from a temporary read-only copy. |
 | C6 | A-UI-1 MUST show the first results within 5 seconds for a checkpoint of 50,000 files on an internal disk. |
@@ -57,4 +57,6 @@ A renamed file appears as deleted under its old name.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.28 | 2026-12-27 | as built (#25): C3 covers every file that could not be looked at and gives it as not known; the test cases name their tests |
+| 0.2.0 | 2026-12-25 | Page created |
 | 0.2.0 | 2026-12-25 | Page created |

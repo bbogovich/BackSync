@@ -2,25 +2,32 @@ import WinUI
 import "backsync/shell"
 @Screen(title: "BackSync", id: "SCR-REST-01", device: .desktop, chrome: "windows")
 
-Shell(page: "Files") {
+VStack(alignment: .leading, spacing: 14) {
+  Button("Back")
   Text("Get files back").font(.title2).bold()
+  Text("See which files were deleted or changed since a checkpoint, and open their old versions.").frame(width: 742, alignment: .leading)
   Tabs(["From a checkpoint", "Recently removed"], selection: "From a checkpoint").id("E6")
   HStack(spacing: 16) {
-    ComboBox("Folder", items: ["Family photos"], selection: "Family photos").frame(width: 280).id("E1")
-    ComboBox("As it was on", items: ["1 December 2026, 20:15"], selection: "1 December 2026, 20:15").frame(width: 300).id("E2")
+    ComboBox("Folder", items: ["C:\\Users\\Anna\\Family photos"], selection: "C:\\Users\\Anna\\Family photos").frame(width: 320).id("E1")
+    ComboBox("As it was on", items: ["1 December 2026, 20:15 · 1,204 files"], selection: "1 December 2026, 20:15 · 1,204 files").frame(width: 360).id("E2")
   }
-  HStack(spacing: 10) {
-    Segmented(["Deleted (6)", "Changed (3)", "All files"], selection: "Deleted (6)").frame(width: 330)
-    Spacer()
-    AutoSuggestBox("Search by name").frame(width: 190)
+  Text("Deleted: 6. Changed: 3. Compared with 1 December 2026.")
+  Text("2 files could not be compared, so they may be deleted, changed or as they were. “All files” tells why.").frame(width: 742, alignment: .leading)
+  VStack(alignment: .leading, spacing: 8) {
+    Segmented(["Deleted (6)", "Changed (3)", "All files (1,204)"], selection: "Deleted (6)").frame(width: 400)
+    AutoSuggestBox("Search by name").frame(width: 320)
   }
-  .frame(width: 742).id("E3")
-  Table(columns: ["", "File", "What happened", "Then", "Now"], rows: [["☑", "2026\\Lake\\IMG_2207.jpg", "Deleted", "14 Aug 2026 · 4.1 MB", "—"], ["☑", "2026\\Lake\\IMG_2208.jpg", "Deleted", "14 Aug 2026 · 3.9 MB", "—"], ["☐", "2026\\Lake\\IMG_2212.jpg", "Deleted", "14 Aug 2026 · 4.4 MB", "—"], ["☐", "Lists\\Prints to order.docx", "Deleted", "2 Nov 2026 · 28 KB", "—"]]).frame(width: 742).id("E4")
+  .id("E3")
+  Table(columns: ["", "File", "What happened", "Then", "Now"], rows: [["☑", "2026\\Lake\\IMG_2207.jpg", "Deleted", "14 Aug 2026, 11:02 · 4.1 MB", "—"], ["☑", "2026\\Lake\\IMG_2208.jpg", "Deleted", "14 Aug 2026, 11:03 · 3.9 MB", "—"], ["☐", "2026\\Lake\\IMG_2212.jpg", "Deleted", "14 Aug 2026, 11:09 · 4.4 MB", "—"], ["☐", "Lists\\Prints to order.docx", "Deleted", "2 Nov 2026, 16:40 · 28 KB", "—"]]).frame(width: 742).id("E4")
   HStack(spacing: 8) {
     Button("Open the old version")
-    Spacer()
+    Button("Compare again")
+  }
+  Text("It opens as a copy that you can only read. The checkpoint stays as it is.")
+  HStack(spacing: 8) {
     Button("Put them in another folder…")
     Button("Put back 2 files").buttonStyle(.accent)
   }
   .frame(width: 742).id("E5")
 }
+.padding(24)
