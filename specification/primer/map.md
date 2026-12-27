@@ -43,7 +43,7 @@ R-HLT-003 | requirements | active | 0.3.0 r1 | REQ.HLT | Checking a drive
 R-PLC-001 | requirements | active | 0.4.4 r1 | REQ.PLC | Places and their markers
 R-PLC-002 | requirements | active | 0.4.10 r2 | REQ.PLC | Recognising a drive
 R-PLC-003 | requirements | active | 0.4.11 r1 | REQ.PLC | Noticing arrivals and departures
-R-PLC-004 | requirements | active | 0.4.12 r1 | REQ.PLC | Unplugging safely
+R-PLC-004 | requirements | active | 0.4.22 r2 | REQ.PLC | Unplugging safely
 R-RST-001 | requirements | active | 0.2.0 r0 | REQ.RST | Showing what changed since a checkpoint
 R-RST-002 | requirements | active | 0.2.0 r0 | REQ.RST | Putting files back
 R-RUN-001 | requirements | active | 0.2.0 r0 | REQ.RUN | In the background
@@ -53,7 +53,7 @@ R-SAF-001 | requirements | active | 0.4.20 r1 | REQ.SAF | Two versions of a file
 R-SAF-002 | requirements | active | 0.4.19 r2 | REQ.SAF | Holding a large change
 R-SAF-003 | requirements | active | 0.4.15 r1 | REQ.SAF | Folder pairs that cannot work
 R-SCN-001 | requirements | active | 0.4.5 r1 | REQ.SCN | Listing a folder
-R-SCN-002 | requirements | active | 0.2.0 r0 | REQ.SCN | When to look again
+R-SCN-002 | requirements | active | 0.4.22 r1 | REQ.SCN | When to look again
 R-SYN-001 | requirements | active | 0.4.7 r1 | REQ.SYN | Planning a two-way sync
 R-SYN-002 | requirements | active | 0.4.17 r1 | REQ.SYN | The first match
 R-SYN-003 | requirements | active | 0.4.7 r1 | REQ.SYN | Carrying out a plan

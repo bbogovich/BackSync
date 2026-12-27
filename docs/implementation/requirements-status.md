@@ -4,16 +4,17 @@
 
 Specification .. A requirement is **outdated** when the specification changed it after the version recorded here; `vio-docs ledger diff <ID>` shows the clauses to apply.
 
-## Partly implemented (4)
+## Partly implemented (5)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
 | R-DAT-001 | What is stored, and where | 0.2.0 | 0.2.0 | 2026-12-26 | #3 |
 | R-RUN-001 | In the background | 0.2.0 | 0.2.0 | 2026-12-26 | #2 |
+| R-SCN-002 | When to look again | 0.4.22 | 0.4.22 | 2026-12-26 | #21 |
 | R-UI-001 | Setting up a task | 0.4.21 | 0.4.21 | 2026-12-26 | #20 |
 | R-UI-002 | Words, messages and access | 0.4.16 | 0.4.16 | 2026-12-26 | #19 |
 
-## Not started (9)
+## Not started (8)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -25,7 +26,6 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-RST-002 | Putting files back | — | 0.2.0 |  |  |
 | R-RUN-002 | What runs and when | — | 0.2.0 |  |  |
 | R-RUN-003 | Show me first | — | 0.2.0 |  |  |
-| R-SCN-002 | When to look again | — | 0.2.0 |  |  |
 
 ## Implemented (17)
 
@@ -40,7 +40,7 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-PLC-001 | Places and their markers | 0.4.4 | 0.4.4 | 2026-12-26 | #4 |
 | R-PLC-002 | Recognising a drive | 0.4.10 | 0.4.10 | 2026-12-26 | #10 |
 | R-PLC-003 | Noticing arrivals and departures | 0.4.11 | 0.4.11 | 2026-12-26 | #11 |
-| R-PLC-004 | Unplugging safely | 0.4.12 | 0.4.12 | 2026-12-26 | #12 |
+| R-PLC-004 | Unplugging safely | 0.4.22 | 0.4.22 | 2026-12-26 | #21 |
 | R-SAF-001 | Two versions of a file | 0.4.20 | 0.4.20 | 2026-12-26 | #19 |
 | R-SAF-002 | Holding a large change | 0.4.19 | 0.4.19 | 2026-12-26 | #20 |
 | R-SAF-003 | Folder pairs that cannot work | 0.4.15 | 0.4.15 | 2026-12-26 | #20 |

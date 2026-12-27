@@ -20,7 +20,7 @@ sequenceDiagram
 
 | Symbol | What it does |
 |---|---|
-| `DriveWork.Begin` | every piece of work with files on a drive holds a `DriveJob`: the setup of the folders, a run, deleting set-aside files. It returns none while a drive of the work is being released or was released (C1, C5) |
+| `DriveWork.Begin` | every piece of work with files on a drive holds a `DriveJob`: the setup of the folders, a run, deleting set-aside files, [watching a folder](changes.md#drives). It returns none while a drive of the work is being released or was released (C1, C5) |
 | `DriveJob.NoNewFile`, `Now` | finish the current file and stop; give the current file up as well |
 | `DriveWork.Unplug` | the steps above. It answers released, in use, in use by BackSync itself or not connected, and can take more than 20 seconds |
 | `DriveRegistry.LetGo`, `Hold`, `UseAgain` | which drives are left alone, and until when |
@@ -42,7 +42,8 @@ A run that was stopped ends like one that lost its folder: what was copied stays
 
 ## From Windows
 
-"Safely remove" asks every program that has registered a handle on the drive. BackSync has one **only while work goes on**;
+"Safely remove" asks every program that has registered a handle on the drive. BackSync has one **only while work goes on**
+or a folder of an automatic task is [watched](changes.md#drives) there;
 otherwise it has nothing open there, and nothing to close. When it is asked, it gives the current file up at once, waits
 at most 5 seconds for the work and for a look, closes the handle and agrees (C4, C6). Windows says itself when the drive can
 be unplugged, so BackSync shows no notification.

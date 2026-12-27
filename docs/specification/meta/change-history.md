@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.4.22 | 2026-12-26 | `REQ.PLC`, `REQ.SCN` | as built (#21): finding changes by notices and by regular scans |
 | 0.4.21 | 2026-12-26 | `REQ.UI` | As built: setting up a task in four steps |
 | 0.4.20 | 2026-12-26 | `ARCH.2`, `REQ.SAF` | as built (#19): questions about files are stored, shown and answered, and an answer counts only for the versions shown |
 | 0.4.19 | 2026-12-26 | `REQ.SAF` | Test cases for the hold on large changes (#18) |

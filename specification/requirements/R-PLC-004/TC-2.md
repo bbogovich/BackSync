@@ -10,5 +10,6 @@ Given work that has not ended 10 seconds after the current file was given up, th
 Given two partitions on one device and a run on each of them and on another drive, when one partition is unplugged, then only the runs on that device stop.
 Given a refused or failed eject, a cancelled removal, or a drive still listed 30 seconds after the announcement, then a run can start on it again.
 Given a look at the places while Windows is asked to eject, then the look waits and reads nothing from the drive.
+Given a watched folder on a drive with nothing being copied, when the user unplugs the drive or Windows announces its removal, then the watcher is closed before Windows is asked or answered; when the drive is not released, it is watched again.
 
-Automated in `tests/BackSync.Core.Tests/DriveWorkTests.cs`, with a made-up Windows and clock.
+Automated in `tests/BackSync.Core.Tests/DriveWorkTests.cs` and `ChangeFinderTests.cs`, with a made-up Windows and clock.

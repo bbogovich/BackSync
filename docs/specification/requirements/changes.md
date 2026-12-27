@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Finding changes"
-spec_version: 0.4.5
+spec_version: 0.4.22
 status: draft
 updated: 2026-12-26
 page_id: REQ.SCN
@@ -43,6 +43,8 @@ A link and a file of OneDrive look alike in a listing: both are reparse points. 
 
 **Rationale.** Windows may drop notices when many arrive at once, and a NAS may not send any. The interval grows with the duration of a scan, so that an old NAS is busy with scans less than a tenth of the time.
 
+A hint leads to an ordinary run, which scans both sides and decides from that. What BackSync writes itself is noticed too; it is recognised by comparing the file with what both sides last agreed on, so that a run does not cause the next one. A file that is written without a break, such as a log, would hold up all the others, so there is a limit to the wait.
+
 **Verification.** Core tests with a fake clock and fake notices.
 
 | | Statement |
@@ -50,15 +52,23 @@ A link and a file of OneDrive look alike in a listing: both are reparse points. 
 | C1 | A-SCAN-1 MUST watch each present folder of an automatic task whose changes matter: the original of a backup, and both folders of a "same" task. |
 | C2 | A-RUN-1 MUST handle a hinted path once its size and time have been unchanged for 5 seconds. |
 | C3 | A-RUN-1 MUST run a full scan of a link when it is created, when one of its places arrives, when BackSync starts, after sleep, and after a watcher reports an error or lost notices. |
-| C4 | A-RUN-1 MUST run a full scan of a link with a network place every 15 minutes, or every ten times the duration of the last scan when that is longer. |
-| C5 | A-RUN-1 MUST run a full scan of every other link every 6 hours. |
+| C4 | A-RUN-1 MUST run a full scan of a link with a network place 15 minutes after the start of the last one, or after ten times the duration of the last scan when that is longer. |
+| C5 | A-RUN-1 MUST run a full scan of every other link 6 hours after the start of the last one. |
 | C6 | A-SCAN-1 MUST start a watcher again that has stopped, after the full scan has begun. |
+| C7 | While other hinted paths of a link are still changing, A-RUN-1 MUST wait for them no longer than 30 seconds after the first one has come to rest. |
+| C8 | A hint MUST NOT lead to a run when the file is as the link's last run left it, when its name is one that scans leave out, or when only the time of a folder has changed. |
+| C9 | After a watcher was lost within a minute of its start, and after a run that an error ended, A-RUN-1 MUST wait 1 minute before the next full scan, and 1 minute longer for each time in a row, up to 15. |
+| C10 | A folder that cannot be watched, and a drive whose removal Windows does not announce to BackSync, MUST be covered by full scans alone. |
+| C11 | A paused task MUST NOT be watched, and its links MUST get a full scan when the pause ends. |
+| C12 | A run that the user stopped MUST NOT be repeated before the next regular full scan, unless a new change is hinted. |
 | V1 | With all notices suppressed, every change still arrives after the next full scan. |
 
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.22 | 2026-12-26 | as built (#21): when hints lead to a run, pauses after failures, and watched folders on a drive |
 | 0.4.5 | 2026-12-26 | as built (#5): patterns match in any case and at every level, and reparse points that are no links are listed |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.5 | 2026-12-26 | as built (#5): patterns match in any case and at every level, and reparse points that are no links are listed |
 | 0.2.0 | 2026-12-25 | Page created |

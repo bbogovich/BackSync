@@ -2,10 +2,10 @@
 
 | Project | Target | Realizes | Holds |
 |---|---|---|---|
-| `src/BackSync.Core` | `net10.0` | A-CORE-1, A-SCAN-1, A-COPY-1, A-PLACE-1 | [the engine](engine.md): scan, plan, copy; [the places](places.md), [the drives](drives.md), [their coming and going](watching.md) and [their release](unplugging.md); what is remembered, and the interface `IStore` |
+| `src/BackSync.Core` | `net10.0` | A-CORE-1, A-SCAN-1, A-COPY-1, A-PLACE-1 | [the engine](engine.md): scan, plan, copy; [the places](places.md), [the drives](drives.md), [their coming and going](watching.md) and [their release](unplugging.md); [finding changes](changes.md); what is remembered, and the interface `IStore` |
 | `src/BackSync.Store` | `net10.0` | A-STORE-1 | [the store](store.md): the database, its layouts and the log |
 | `src/BackSync.Presentation` | `net10.0` | A-UI-1 | [the state and the texts](app.md) of the interface, without any reference to it |
-| `src/BackSync.Windows` | `net10.0-windows` | A-WIN-1 | calls to Windows; so far the single running instance, the address behind a drive letter, which items of a folder are links, the free room of a drive, the connected external partitions with their serial numbers and whether they are locked, the notices about devices and the network, the release of a drive, and the sign-in dialog |
+| `src/BackSync.Windows` | `net10.0-windows` | A-WIN-1 | calls to Windows; so far the single running instance, the address behind a drive letter, which items of a folder are links, the free room of a drive, the connected external partitions with their serial numbers and whether they are locked, the notices about devices and the network, the notices about changes in a folder, the release of a drive, and the sign-in dialog |
 | `src/BackSync` | `net10.0-windows10.0.19041.0`, WPF | A-UI-1 | [the windows, the dialogs and the icon](app.md) |
 | `tools/BackSync.Drives` | `net10.0-windows` | | a console program that lists what Windows reports about each drive; it uses `BackSync.Windows` and is not shipped |
 | `tests/BackSync.Core.Tests` | `net10.0` | | the engine, the places and the drives, on places in memory and on temporary folders |

@@ -17,6 +17,10 @@ code is behind them.
 
 ## Not built yet
 
+- R-SCN-002 is written and tested with made-up notices, but **the app does not start it**: no folder is watched and no scan
+  is repeated until R-RUN-002 runs links by itself ([what is left to connect](architecture/changes.md#what-is-left-to-connect)). Its limits:
+  - One changed file leads to a scan of both sides, so in a very large folder or on a slow NAS it can take longer than a minute to arrive (F-RUN-1.AC2).
+  - A change that keeps a file's size and time is found neither by a notice nor by a scan.
 - R-RUN-001: C1 (start with Windows), C5 (measured with scheduling) and C6 (battery).
 - **A task cannot be changed or removed**, paused, or given one more destination (`StoredTask.AddDestination` is written and
   tested, but no screen calls it). Reminder times, days to keep, name and mode are what the setup made them.
@@ -290,6 +294,17 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
 110. A large change in a two-way task opens the dialog, and "Put them back" and "Go ahead" work for both directions (R-SAF-002).
 111. The task that an earlier version made by itself is still there, with its folders and its last success.
 112. Without a task Home shows the two large buttons; each opens the setup with its purpose chosen.
+
+**Finding changes (R-SCN-002)**, once R-RUN-002 has connected it
+
+113. A file that is saved in Word, one that is copied in with Explorer and a folder that is moved in each lead to one run, and that run to no other.
+114. A two-way task between the computer and the NAS notices a file that another computer saves on the NAS, or the scan after 15 minutes finds it.
+115. Copying many thousands of small files in at once overflows the buffer: the log says so, and every file arrives.
+116. With an automatic two-way task on a USB drive and nothing being copied, "Safely remove" works at the first try (R-PLC-004.TC-M1), and so does "Unplug".
+     After connecting it again a change on it is noticed.
+117. Pulling the drive out, and switching the NAS off, end the watch without an error on the screen, and the next arrival leads to one full scan.
+118. After sleep each automatic task runs once, and changes are noticed again.
+119. A watched folder can still be renamed and deleted in Explorer, or it is known what Windows says.
 
 The points that need a chosen folder, a drive or a two-way sync can now be tried with a task made in the setup. What Windows
 itself answers in points 55 and 67 still needs a small test program.
