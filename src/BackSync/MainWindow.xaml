@@ -46,16 +46,8 @@
 
             <!-- the attention bar (SCR-HOME-01.E1) -->
             <Border Margin="0,16,0,0" Padding="12" BorderThickness="2"
-                    BorderBrush="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}">
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding Notice}" Value="{x:Null}">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
+                    BorderBrush="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}"
+                    Tag="{Binding Notice}" Style="{StaticResource GoneWithoutTag}">
                 <DockPanel>
                     <Image Width="24" Height="24" Margin="0,0,8,0" VerticalAlignment="Top" Source="Assets/attention.png" />
                     <StackPanel VerticalAlignment="Center">
@@ -66,16 +58,8 @@
             </Border>
 
             <!-- while everything is paused (S5); grey, because nothing is wrong -->
-            <Border Margin="0,16,0,0" Padding="12" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding PausedText}" Value="{x:Null}">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
+            <Border Margin="0,16,0,0" Padding="12" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}"
+                    Tag="{Binding PausedText}" Style="{StaticResource GoneWithoutTag}">
                 <DockPanel>
                     <Image Width="24" Height="24" Margin="0,0,8,0" VerticalAlignment="Top" Source="Assets/paused.png" />
                     <StackPanel VerticalAlignment="Center">
