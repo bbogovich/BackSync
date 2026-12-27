@@ -10,7 +10,7 @@ order: 250
 realizes: UC-REST-01
 serves: [F-RST-1, F-SAF-3]
 hash: 2dc4f16b8932
-pins: [definition@0.4.2]
+pins: [definition@0.4.3, design@0.3.19]
 refs: [SCR-REST-01]
 ---
 

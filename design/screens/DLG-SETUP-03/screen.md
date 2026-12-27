@@ -14,7 +14,7 @@ satisfies: [F-RUN-2.AC1, F-BAK-2.AC4, F-SAF-3.AC3]
 w: 754
 h: 510
 hash: fc9f2827f37c
-pins: [definition@0.4.2]
+pins: [definition@0.4.3, design@0.3.19]
 refs: [DLG-PLACE-01, DLG-SETUP-02, DLG-SETUP-04, DLG-SETUP-05]
 ---
 

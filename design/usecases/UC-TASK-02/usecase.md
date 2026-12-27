@@ -11,7 +11,7 @@ serves: [F-SET-1, F-BAK-2, F-SAF-3, F-RUN-2]
 screens: [SCR-HOME-01, SCR-TASK-01, DLG-PLACE-01]
 flow: FL-TASK-02
 hash: 61416e051ff1
-pins: [definition@0.4.2]
+pins: [definition@0.4.3, design@0.3.19]
 ---
 
 G1: A task does what the user wants now, or is no more.

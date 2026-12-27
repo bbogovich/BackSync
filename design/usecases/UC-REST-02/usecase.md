@@ -14,7 +14,7 @@ satisfies: [F-SAF-3.AC1, F-SAF-3.AC3]
 screens: [SCR-REST-01]
 flow: FL-REST-02
 hash: a774c3ae7ff2
-pins: [definition@0.4.2]
+pins: [definition@0.4.3, design@0.3.19]
 refs: [SCR-REST-01]
 ---
 

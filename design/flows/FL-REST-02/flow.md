@@ -9,7 +9,7 @@ area: REST
 realizes: UC-REST-02
 serves: [F-SAF-3]
 hash: 828f15e05c54
-pins: [definition@0.4.2]
+pins: [definition@0.4.3, design@0.3.19]
 ---
 
 N1: start "A file is missing or was replaced" → N2

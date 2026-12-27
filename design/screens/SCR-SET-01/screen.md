@@ -13,7 +13,7 @@ satisfies: [F-RUN-1.AC1, F-SAF-3.AC3]
 w: 1034
 h: 636
 hash: 583ec4d3f9c6
-pins: [definition@0.4.2]
+pins: [definition@0.4.3, design@0.3.19]
 refs: [SCR-HOME-01]
 ---
 

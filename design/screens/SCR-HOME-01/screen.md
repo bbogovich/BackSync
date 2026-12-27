@@ -13,7 +13,7 @@ satisfies: [F-HLT-1.AC1, F-HLT-1.AC4, F-RUN-3.AC4, F-SAF-1.AC4]
 w: 1034
 h: 636
 hash: 33b3d0f0cbb7
-pins: [definition@0.4.2]
+pins: [definition@0.4.3, design@0.3.19]
 refs: [DLG-SAFE-01, DLG-SAFE-02, DLG-SETUP-01, DLG-SETUP-04, F-SAF-2, SCR-PLACE-01, SCR-SET-01, SCR-TASK-01]
 ---
 
