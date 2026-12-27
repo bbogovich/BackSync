@@ -29,7 +29,7 @@ VStack(alignment: .leading, spacing: 14) {
     Version(icon: "windows.network", place: "NAS", date: "12/25/2026 9:40 PM", size: "51 KB", tag: "b").id("E3")
   }
   .id("E4")
-  Text("What you do not keep can be brought back for 30 days.")
+  Text("What you do not keep can be brought back for 30 days.").id("E8")
   HStack(spacing: 8) { CheckBox("Do the same for the other 2 files").id("E7"); Spacer(); Button("Decide later").id("E6"); Button("Keep both").id("E5") }.frame(width: 672)
 }
 .padding(24).frame(width: 720)

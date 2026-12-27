@@ -10,7 +10,7 @@ order: 230
 realizes: UC-PLACE-01
 serves: [F-PLC-2]
 hash: b33f2cbc340d
-pins: [definition@0.2.0]
+pins: [definition@0.4.2, design@0.3.19]
 ---
 
 N1: start "A drive is connected" → N2

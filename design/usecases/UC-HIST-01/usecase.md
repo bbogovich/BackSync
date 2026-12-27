@@ -2,8 +2,8 @@
 id: UC-HIST-01
 title: Look something up and check a backup
 status: active
-version: 0.1.0
-rev: 0
+version: 0.3.19
+rev: 1
 maturity: draft
 area: HIST
 order: 210
@@ -12,8 +12,10 @@ serves: [F-HLT-2]
 realizes: [F-HLT-2.UC-1, F-HLT-2.UC-2]
 satisfies: [F-HLT-2.AC1, F-HLT-2.AC2]
 screens: [SCR-HIST-01, SCR-PLACE-01]
-hash: 4c427947725d
-pins: [definition@0.2.0]
+flow: FL-HIST-01
+hash: 0f14f1916daf
+pins: [definition@0.4.2]
+refs: [SCR-HIST-01, SCR-PLACE-01]
 ---
 
 G1: Find out what happened, or that a drive can be trusted.

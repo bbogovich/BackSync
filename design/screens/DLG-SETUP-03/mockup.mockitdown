@@ -5,7 +5,7 @@ import "backsync/shell"
 Wizard(step: "Step 3 of 4 · Keep a backup up to date", title: "When should it run?") {
   VStack(alignment: .leading, spacing: 8) {
     RadioButton("Automatically", checked: true)
-    Text("Copies changes whenever the places are connected. This version of BackSync makes only the first run by itself. Until a later version does the rest, click Update now on Home after changes.").frame(width: 640, alignment: .leading)
+    Text("Copies changes whenever the places are connected.").frame(width: 640, alignment: .leading)
     RadioButton("Only when I ask")
     Text("Copies changes when you click Update now.")
   }

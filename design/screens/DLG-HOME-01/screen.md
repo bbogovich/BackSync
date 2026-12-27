@@ -13,7 +13,7 @@ serves: [F-RUN-1]
 satisfies: [F-RUN-1.AC1]
 w: 494
 h: 250
-pins: [definition@0.4.0]
+pins: [definition@0.4.2, design@0.3.19]
 hash: fa8985e7b43d
 ---
 

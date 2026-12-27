@@ -14,7 +14,7 @@ satisfies: [F-RUN-2.AC2]
 w: 754
 h: 448
 hash: c4bab3bba708
-pins: [definition@0.2.0]
+pins: [definition@0.4.2, design@0.3.19]
 ---
 
 E1: Counts | the comparison | "12 files will be copied · 3 replaced · 1 removed"

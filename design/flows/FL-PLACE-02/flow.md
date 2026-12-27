@@ -10,7 +10,7 @@ order: 240
 realizes: UC-PLACE-03
 serves: [F-RUN-3]
 hash: db43f9fd6b7a
-pins: [definition@0.2.0]
+pins: [definition@0.4.2, design@0.3.19]
 ---
 
 N1: start "The NAS can be reached again" → N2

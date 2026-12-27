@@ -11,7 +11,7 @@ serves: [F-RUN-1, F-SAF-1, F-SAF-2, F-HLT-1]
 satisfies: [F-RUN-1.AC3]
 applies_to: [SCR-HOME-02]
 hash: e6256285f2e8
-pins: [definition@0.4.1]
+pins: [definition@0.4.2, design@0.3.19]
 ---
 
 C1: BackSync MUST notify only when: a question is waiting, a backup is late or has a problem, a drive has been brought up to date after being away, a drive can be unplugged, or everything has been paused for 24 hours.

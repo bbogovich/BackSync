@@ -2,49 +2,40 @@ import WinUI
 import "backsync/shell"
 @Screen(title: "BackSync", id: "SCR-HOME-01", device: .desktop, chrome: "windows")
 
-Shell(page: "Home") {
-  InfoBar("One thing needs you", message: "The Off-site drive was last updated 52 days ago. Connect it to bring it up to date.", severity: .warning).frame(width: 742).id("E1")
-  HStack {
-    Text("Your folders").font(.title2).bold()
-    Spacer()
-    Button("Pause everything", icon: "pause").id("E6")
-    Button("Add a task", icon: "plus").buttonStyle(.accent).id("E5")
-  }
-  .frame(width: 742)
+VStack(alignment: .leading, spacing: 14) {
+  Text("Your folders").font(.title2).bold()
+  InfoBar("“C:\\Users\\Anna\\Family photos” was last backed up to “F:\\Family photos” 52 days ago.", message: "The backup folder is away: connect it or put it back, then click Update now.", severity: .warning, isClosable: false).frame(width: 742).id("E1")
   Panel {
-    HStack(spacing: 8) {
-      Image(systemName: "arrow.triangle.2.circlepath")
-      Text("Documents").font(.headline)
-      Text("Keep two folders the same").foregroundStyle(.secondary)
-      Spacer()
-      Status(kind: "ok", text: "The same · checked at 18:38").id("E3")
-    }
-    PlaceLine(icon: "this.pc", name: "Laptop · Documents", kind: "ok", state: "Here")
-    PlaceLine(icon: "windows.network", name: "NAS · Documents", kind: "ok", state: "Connected")
+    Text("Documents").font(.headline)
+    Text("Keep two folders the same")
+    Status(kind: "ok", text: "Up to date · checked at 18:38").id("E3")
+    LabeledContent("First folder", value: "C:\\Users\\Anna\\Documents")
+    LabeledContent("Second folder", value: "\\\\nas\\documents")
+    Text("Changes and deletions in one folder are repeated in the other. What is replaced or removed is kept for 30 days in the hidden folder “.backsync\\removed” of its folder.").frame(width: 700, alignment: .leading)
     HStack(spacing: 8) { Button("Update now"); Button("Show details") }
   }
   .id("E2")
   Panel {
-    HStack(spacing: 8) {
-      Image(systemName: "arrow.right")
-      Text("Family photos").font(.headline)
-      Text("Keep a backup up to date").foregroundStyle(.secondary)
-      Spacer()
-      Status(kind: "busy", text: "Copying 128 of 412 files")
-    }
+    Text("Family photos").font(.headline)
+    Text("Keep a backup up to date")
+    Status(kind: "warn", text: "Late · last up to date 05/11/2026 18:31")
     ProgressBar(value: 0.31).id("E4")
-    PlaceLine(icon: "local.disk", name: "Home drive", kind: "busy", state: "About 6 minutes left")
-    PlaceLine(icon: "local.disk", name: "Off-site drive", kind: "warn", state: "Away · last updated 52 days ago")
+    Text("Copying, 128 of 412 files done · about 6 minutes left")
+    LabeledContent("Original", value: "C:\\Users\\Anna\\Family photos")
+    LabeledContent("Backup", value: "E:\\Family photos")
+    Status(kind: "busy", text: "Copying, 128 of 412 files done · about 6 minutes left")
+    LabeledContent("Backup", value: "F:\\Family photos")
+    Status(kind: "warn", text: "Late · last up to date 05/11/2026 18:31")
+    Text("Nothing is copied while “F:\\Family photos” is away: it cannot be opened, or what is there now is not the folder BackSync knows. Connect it or put it back, then click Update now.").frame(width: 700, alignment: .leading)
+    Text("Files you change or delete in the backup are put back as they are in the original, and files you delete from the original are removed from the backup. What is replaced or removed is kept for 30 days in the hidden folder “.backsync\\removed” of its folder.").frame(width: 700, alignment: .leading)
     HStack(spacing: 8) { Button("Update now"); Button("Show details") }
   }
-  Panel {
-    HStack(spacing: 8) {
-      Image(systemName: "camera")
-      Text("Family photos, monthly").font(.headline)
-      Text("Save a checkpoint").foregroundStyle(.secondary)
-      Spacer()
-      Status(kind: "ok", text: "Last one 1 December")
-      Button("Save one now")
-    }
+  HStack(spacing: 8) {
+    Button("Add a task").id("E5")
+    Button("Drives and places")
+    Button("Pause everything").id("E6")
+    Button("Settings")
   }
+  .frame(width: 742)
 }
+.padding(24)

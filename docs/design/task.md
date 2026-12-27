@@ -2,11 +2,43 @@
 
 ## Use cases
 
+### UC-TASK-02 Change or remove a task { #uc-task-02 }
+
+| Screens | Flow |
+|---|---|
+| [SCR-HOME-01](home.md#scr-home-01), [SCR-TASK-01](#scr-task-01), [DLG-PLACE-01](places.md#dlg-place-01) | [FL-TASK-02](#fl-task-02) |
+
+**Serves.** [F-SET-1](../definition/features/setup.md#f-set-1-set-up-in-plain-language), [F-BAK-2](../definition/features/backup.md#f-bak-2-back-up-to-more-than-one-drive), [F-SAF-3](../definition/features/safety.md#f-saf-3-bring-back-recently-replaced-or-removed-files), [F-RUN-2](../definition/features/running.md#f-run-2-run-a-task-when-i-say-so)
+
+Not possible: taking one drive out of a task; only the whole task can be removed.
+
+**Goal.** A task does what the user wants now, or is no more.
+
+**Preconditions.**
+
+1. At least one task exists.
+
+**Trigger.** The user opens the task on SCR-HOME-01.
+
+**Main success scenario.**
+
+1. On SCR-TASK-01 the user clicks "Change" or "Rename".
+2. The user changes the name, when it runs, the reminder times or for how long removed files are kept.
+3. The user clicks "Save", and the changes apply together.
+
+**Alternatives and exceptions.**
+
+- **1a** a backup is to go to one more drive → "Add another drive"; a drive that is not known yet is named on DLG-PLACE-01
+- **1b** the task is no longer wanted → "Remove this task…", confirmed in the page; the files on both sides stay
+- **3a** the change cannot be saved → a sentence says that everything stays as it was
+
+**Outcome.** The task runs as changed, or is gone from SCR-HOME-01 with no file of the user touched.
+
 ### UC-TASK-01 Run a task by hand { #uc-task-01 }
 
 | Screens | Flow |
 |---|---|
-| [SCR-HOME-01](home.md#scr-home-01), [SCR-TASK-01](#scr-task-01), [DLG-TASK-01](#dlg-task-01) | — |
+| [SCR-HOME-01](home.md#scr-home-01), [SCR-TASK-01](#scr-task-01), [DLG-TASK-01](#dlg-task-01) | [FL-TASK-01](#fl-task-01) |
 
 **Serves.** [F-RUN-2](../definition/features/running.md#f-run-2-run-a-task-when-i-say-so) · **Satisfies.** F-RUN-2.AC1, F-RUN-2.AC2, F-RUN-2.AC3
 
@@ -30,7 +62,7 @@
 **Alternatives and exceptions.**
 
 - **2a** there is nothing to do → the dialog says that both sides already agree
-- **4a** the user clicks "Stop" → the current file is finished and the rest waits for the next run
+- **4a** the user clicks "Stop" → what is copied already is kept, the unfinished copy is discarded, and the rest waits for the next run
 
 **Outcome.** The task has run once and stays in its chosen mode.
 
@@ -38,13 +70,13 @@
 
 ### SCR-TASK-01 A task { #scr-task-01 }
 
-**Kind:** screen · **Use cases:** [UC-HOME-01](home.md#uc-home-01), [UC-SETUP-03](setup.md#uc-setup-03), [UC-TASK-01](#uc-task-01) · **Status:** draft
+**Kind:** screen · **Use cases:** [UC-HOME-01](home.md#uc-home-01), [UC-HOME-02](home.md#uc-home-02), [UC-SETUP-03](setup.md#uc-setup-03), [UC-TASK-01](#uc-task-01), [UC-TASK-02](#uc-task-02) · **Status:** draft
 
 **Purpose.**
 
 Everything about one task, including the reasons why a file was not copied.
 
-Not built yet: "Show me first" (E4), the checkpoints (E6, I2). A single drive cannot be taken out of a task.
+Not built yet: "Show me first" (E4, shown in the picture where it will be), the checkpoints (E6, I2). A single drive cannot be taken out of a task; only the whole task can be removed.
 
 <div class="mock" style="--w:1034;--h:636" markdown="1">
 
@@ -55,31 +87,36 @@ import WinUI
 import "backsync/shell"
 @Screen(title: "BackSync", id: "SCR-TASK-01", device: .desktop, chrome: "windows")
 
-Shell(page: "Home") {
-  HStack(spacing: 10) {
-    Button(icon: "arrow.left").buttonStyle(.subtle)
-    VStack(alignment: .leading, spacing: 2) { Text("Family photos").font(.title2).bold(); Text("Keep a backup up to date · Automatically").foregroundStyle(.secondary) }
-    Spacer()
-    Status(kind: "warn", text: "Up to date except 2 files")
+VStack(alignment: .leading, spacing: 14) {
+  Button("Back")
+  VStack(alignment: .leading, spacing: 4) {
+    Text("Family photos").font(.title2).bold()
+    Text("Keep a backup up to date · Automatically")
+    Status(kind: "warn", text: "Up to date except 2 items · checked at 18:31")
   }
-  .frame(width: 742).id("E1")
+  .id("E1")
   HStack(spacing: 8) {
-    Button("Update now").buttonStyle(.accent).id("E3")
+    Button("Update now").id("E3")
     Button("Show me first").id("E4")
     Button("Pause this task").id("E8")
-    Button("Change", icon: "pencil").id("E7")
+    Button("Change").id("E7")
     Button("Rename")
     Button("Add another drive")
     Button("Remove this task…")
   }
   .frame(width: 742)
-  Panel {
-    HStack(spacing: 8) { Image(systemName: "windows.network"); Text("NAS · Family photos").bold(); Text("the original").foregroundStyle(.secondary); Spacer(); Status(kind: "ok", text: "Connected") }
+  VStack(alignment: .leading, spacing: 6) {
+    Text("Folder").font(.headline)
+    Text("\\\\nas\\Family photos")
+    Text("Connected")
+    Text("Backup on").font(.headline)
+    Table(columns: ["Backup on", "State", "Last updated", "Remind after"], rows: [["E:\\Family photos", "Connected", "Today, 18:31", "7 days"], ["F:\\Family photos", "Away since 3 November", "3 November 2026, 20:02", "45 days"]]).frame(width: 742)
   }
-  Table(columns: ["Backup on", "State", "Last updated", "Remind after"], rows: [["Home drive", "Connected", "Today, 18:31", "7 days"], ["Off-site drive", "Away", "3 November 2026", "45 days"]]).frame(width: 742).id("E2")
+  .id("E2")
   Text("Not copied").font(.headline)
-  Table(columns: ["File", "Why", "What to do"], rows: [["2026\\Album.psd", "It is open in another program", "Close it; BackSync tries again by itself"], ["Scans\\Old: list.txt", "Windows does not allow this name", "Rename it on the Mac without the colon"]]).frame(width: 742).id("E5")
+  Table(columns: ["File", "Why", "What to do"], rows: [["2026/Album.psd", "It is open in another program.", "Close it; BackSync tries again by itself."], ["Scans/Old: list.txt", "Windows does not allow “:” in a name.", "Rename it."]]).frame(width: 742).id("E5")
 }
+.padding(24)
 ```
 
 </div>
@@ -88,7 +125,7 @@ Shell(page: "Home") {
 
 - state running: → progress and the file being copied
 - state nothing skipped: → E5 is hidden
-- state remove task: → asks in the page, and says that the files on both sides stay as they are; "Remove the task" stops its run first
+- state remove task: → asks in the page, with "Remove the task" and "Keep the task", and says that the files on both sides stay as they are; "Remove the task" stops its run first and returns to SCR-HOME-01
 - state after a restart: the last run left files out before BackSync was started → instead of E5 a sentence says so, and that "Update now" shows which
 - state kept files: fewer days, or "Do not keep them", are chosen in E7 → a warning says what is deleted earlier or no longer kept
 - state add a drive: → the folder is chosen as in DLG-SETUP-02 and refused for the same reasons; nothing is written before "Add", and the page says that an automatic task begins to copy at once
@@ -98,13 +135,13 @@ Shell(page: "Home") {
 
 | Element | Content source | Behaviour |
 |---|---|---|
-| Title and status | the task | name, purpose and when it runs, status (ST-1); Rename, which opens E7 at the name |
-| Sides | the task's folders | the original with its state, then each other folder with its state, last date and reminder time; under them what a folder has to say, with its button, as on SCR-HOME-01.E2 |
+| Title and status | the task | name; purpose and when it runs, as "Keep a backup up to date · Automatically"; status (ST-1) |
+| Sides | the task's folders | under "Folder" the first folder with its state; then a table of the other folders, headed "Backup on" or, for two folders that are kept the same, "Other folder", with "State", "Last updated" ("Today, 18:31", a date, or "Never") and "Remind after"; under it what a folder has to say, with its button, as on SCR-HOME-01.E2 |
 | Update now | — | runs the task for everything that is connected, also while it is paused; while running it reads "Stop" |
 | Show me first | — | opens DLG-TASK-01; hidden until there is a preview |
-| Skipped files | the last run | name, reason in words and what to do, "It is open in another program"; which program is not known |
+| Skipped files | the last run | a table "Not copied" with file, why and what to do, such as "It is open in another program."; which program is not known; a file that is left out for the same reason at several destinations is listed once |
 | Checkpoints | a checkpoint task | date, files and size; "Open", "Get files back", "Delete…" |
-| Change | — | name, when it runs, reminder time of each folder, kept files; "Save" applies them together. "Add another drive", not for two folders that are kept the same, and "Remove this task…" have buttons of their own |
+| Change | — | "Change" opens a form in the page with name, when it runs, the reminder time of each folder and the kept files; "Save" applies them together and "Cancel" leaves them as they are; "Rename" opens the same form at the name; "Add another drive", not for two folders that are kept the same, and "Remove this task…" are buttons of their own |
 | Pause this task | — | holds back what this task does by itself until it is clicked again, "Continue"; separate from SCR-HOME-01.E6 |
 
 **Entry and exit.**
@@ -157,3 +194,62 @@ VStack(alignment: .leading, spacing: 14) {
 
 - entry: "Show me first" on SCR-TASK-01
 - Close changes nothing
+
+### FL-TASK-01 Running a task by hand { #fl-task-01 }
+
+Use case [UC-TASK-01](#uc-task-01) · screens [SCR-HOME-01](home.md#scr-home-01), [SCR-TASK-01](#scr-task-01), [DLG-TASK-01](#dlg-task-01)
+
+**Flow chart.**
+
+```mermaid
+flowchart TD
+  N1(["Open a task"])
+  N2["Show me first"]
+  N3{"Is there something to do?"}
+  N4["Do this now"]
+  N5(["Both sides already agree"]):::done
+  N6(["The task has run"]):::done
+  N1 --> N2
+  N2 --> N3
+  N3 -- "yes" --> N4
+  N3 -- "no" --> N5
+  N4 --> N6
+  classDef gate fill:#1d1d1f,color:#fff,stroke:#1d1d1f
+  classDef agent fill:#fff3d6,stroke:#f0c46b,color:#7a4b00
+  classDef done fill:#ddf3e4,stroke:#1a7f37,color:#1a7f37
+```
+
+**Sequence.** _To draw, if the task crosses the app boundary._
+
+**Notes.** "Show me first" is not built yet; "Update now" runs the task without it.
+
+### FL-TASK-02 Changing or removing a task { #fl-task-02 }
+
+Use case [UC-TASK-02](#uc-task-02) · screens [SCR-HOME-01](home.md#scr-home-01), [SCR-TASK-01](#scr-task-01), [DLG-PLACE-01](places.md#dlg-place-01)
+
+**Flow chart.**
+
+```mermaid
+flowchart TD
+  N1(["Open a task"])
+  N2{"What is to change?"}
+  N3["Change and save"]
+  N4["Pick the folder on the drive and add"]
+  N5["Confirm removing"]
+  N6(["The task runs as changed"]):::done
+  N7(["The task is gone and the files stay"]):::done
+  N1 --> N2
+  N2 -- "how it runs" --> N3
+  N2 -- "one more drive" --> N4
+  N2 -- "remove it" --> N5
+  N3 --> N6
+  N4 --> N6
+  N5 --> N7
+  classDef gate fill:#1d1d1f,color:#fff,stroke:#1d1d1f
+  classDef agent fill:#fff3d6,stroke:#f0c46b,color:#7a4b00
+  classDef done fill:#ddf3e4,stroke:#1a7f37,color:#1a7f37
+```
+
+**Sequence.** _To draw, if the task crosses the app boundary._
+
+**Notes.** Everything happens in the page of the task.

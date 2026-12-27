@@ -13,7 +13,7 @@ satisfies: [F-PLC-2.AC3, F-PLC-3.AC4, F-PLC-3.AC2]
 w: 1034
 h: 636
 hash: 15d757f71306
-pins: [definition@0.4.1]
+pins: [definition@0.4.2, design@0.3.19]
 refs: [DLG-PLACE-01, SCR-HOME-02]
 ---
 

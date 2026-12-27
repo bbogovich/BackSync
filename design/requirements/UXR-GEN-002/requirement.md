@@ -10,7 +10,7 @@ order: 40
 serves: [F-HLT-1]
 applies_to: [ST-1]
 hash: 63ecc4bb7c5e
-pins: [definition@0.2.0]
+pins: [definition@0.4.2, design@0.3.19]
 ---
 
 C1: Every status MUST be shown with an icon and a word as well as a colour.

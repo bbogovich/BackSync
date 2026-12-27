@@ -2,8 +2,8 @@
 id: UC-SET-01
 title: Move to a new computer
 status: active
-version: 0.1.0
-rev: 0
+version: 0.3.19
+rev: 1
 maturity: draft
 area: SET
 order: 10
@@ -12,8 +12,10 @@ serves: [F-RST-1]
 realizes: [F-RST-1.UC-2]
 satisfies: [F-RST-1.AC4]
 screens: [SCR-SET-01, SCR-HOME-01, SCR-REST-01]
-hash: 9003b56e09fe
-pins: [definition@0.2.0]
+flow: FL-SET-01
+hash: 34fd81fbd0e1
+pins: [definition@0.4.2]
+refs: [SCR-HOME-01, SCR-REST-01, SCR-SET-01]
 ---
 
 G1: The files and the tasks are on a new laptop.

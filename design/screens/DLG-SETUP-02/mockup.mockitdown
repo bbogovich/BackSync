@@ -26,6 +26,11 @@ Wizard(step: "Step 2 of 4 · Keep a backup up to date", title: "Which folders?")
     Text("Needs 212 GB · 1.4 TB free").id("E4")
   }
   .id("E2")
+  VStack(alignment: .leading, spacing: 4) {
+    Pick(label: "Where the backup goes", path: "F:\\Family photos", place: "On Off-site drive")
+    Text("Off-site drive has 40 GB free and 212 GB are needed, so 172 GB are missing. Make room there, or take another place.").bold().frame(width: 672, alignment: .leading)
+  }
   Button("Add another drive").id("E3")
+  Button("Check again").id("E6")
   VStack(alignment: .leading, spacing: 4) { Text("Name of the task").bold(); TextBox("", text: "Family photos").frame(width: 672) }.id("E5")
 }

@@ -2,8 +2,8 @@
 id: UC-SETUP-02
 title: Set up a backup to one or more drives
 status: active
-version: 0.1.0
-rev: 0
+version: 0.3.19
+rev: 1
 maturity: draft
 area: SETUP
 order: 100
@@ -12,9 +12,10 @@ serves: [F-BAK-1, F-BAK-2, F-SET-1, F-PLC-2]
 realizes: [F-BAK-1.UC-1, F-BAK-1.UC-2, F-SET-1.UC-1]
 satisfies: [F-BAK-1.AC3, F-BAK-2.AC3, F-SET-1.AC4]
 screens: [SCR-HOME-01, DLG-SETUP-01, DLG-SETUP-02, DLG-PLACE-01, DLG-SETUP-03, DLG-SETUP-05]
-flow: FL-SETUP-01
-hash: 1328d3720370
-pins: [definition@0.2.0]
+flow: FL-SETUP-02
+hash: fd165d86662f
+pins: [definition@0.4.2]
+refs: [DLG-PLACE-01, DLG-SETUP-01, DLG-SETUP-02, DLG-SETUP-03, DLG-SETUP-05, SCR-HOME-01]
 ---
 
 G1: A folder, on the laptop or on the NAS, always has a current copy on one or more drives.

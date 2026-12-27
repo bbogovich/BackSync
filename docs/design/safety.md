@@ -33,13 +33,13 @@ The dates are shown as information only. BackSync does not recommend the newer o
 - **3b** the file was deleted on one side → the choices are "Keep the file" and "Delete it on both sides"
 - **3c** a version changed again while the question was open → the new version is shown and the user chooses again
 
-**Outcome.** Both sides hold the same version; the other can be brought back for 30 days.
+**Outcome.** Both sides hold the same version; the other can be brought back for at least 30 days.
 
 ### UC-SAFE-02 Be asked about a large change { #uc-safe-02 }
 
 | Screens | Flow |
 |---|---|
-| [SCR-HOME-02](home.md#scr-home-02), [DLG-SAFE-02](#dlg-safe-02) | — |
+| [SCR-HOME-02](home.md#scr-home-02), [SCR-HOME-01](home.md#scr-home-01), [DLG-SAFE-02](#dlg-safe-02) | [FL-SAFE-02](#fl-safe-02) |
 
 **Serves.** [F-SAF-2](../definition/features/safety.md#f-saf-2-stop-before-a-suspiciously-large-change) · **Satisfies.** F-SAF-2.AC1, F-SAF-2.AC2
 
@@ -67,6 +67,38 @@ Nothing on the other side changes until the question is answered.
 **Outcome.** The change was made on purpose, or was undone.
 
 ## Flows
+
+### FL-SAFE-02 An unusually large change { #fl-safe-02 }
+
+Use case [UC-SAFE-02](#uc-safe-02) · screens [SCR-HOME-02](home.md#scr-home-02), [SCR-HOME-01](home.md#scr-home-01), [DLG-SAFE-02](#dlg-safe-02)
+
+**Flow chart.**
+
+```mermaid
+flowchart TD
+  N1(["Many files are gone or changed"])
+  N2["Hold the run and notify"]
+  N3[["The user decides"]]:::gate
+  N4{"What should happen?"}
+  N5(["The change is made on the other side"]):::done
+  N6["Copy the files back"]
+  N7(["The task keeps waiting"]):::done
+  N8(["The task goes on"]):::done
+  N1 --> N2
+  N2 --> N3
+  N3 --> N4
+  N4 -- "go ahead" --> N5
+  N4 -- "put them back" --> N6
+  N4 -- "leave everything" --> N7
+  N6 --> N8
+  classDef gate fill:#1d1d1f,color:#fff,stroke:#1d1d1f
+  classDef agent fill:#fff3d6,stroke:#f0c46b,color:#7a4b00
+  classDef done fill:#ddf3e4,stroke:#1a7f37,color:#1a7f37
+```
+
+**Sequence.** _To draw, if the task crosses the app boundary._
+
+**Notes.** Nothing is changed before the answer.
 
 ### FL-SAFE-01 Two versions { #fl-safe-01 }
 
@@ -154,7 +186,7 @@ VStack(alignment: .leading, spacing: 14) {
     Version(icon: "windows.network", place: "NAS", date: "12/25/2026 9:40 PM", size: "51 KB", tag: "b").id("E3")
   }
   .id("E4")
-  Text("What you do not keep can be brought back for 30 days.")
+  Text("What you do not keep can be brought back for 30 days.").id("E8")
   HStack(spacing: 8) { CheckBox("Do the same for the other 2 files").id("E7"); Spacer(); Button("Decide later").id("E6"); Button("Keep both").id("E5") }.frame(width: 672)
 }
 .padding(24).frame(width: 720)
@@ -179,6 +211,7 @@ VStack(alignment: .leading, spacing: 14) {
 | Keep both | — | the version from the second place gets a second name, "Budget (from NAS).xlsx"; only there when both are files |
 | Decide later | — | closes the dialog; the question stays on Home |
 | Do the same for all | — | only when other files of the same kind wait between the same two places; applies the next answer to all of them, except those that have changed |
+| Kept versions | the task's kept files | a sentence under the versions says for how many days what is not kept can be brought back |
 
 **Entry and exit.**
 
@@ -236,7 +269,7 @@ VStack(alignment: .leading, spacing: 14) {
 | Go ahead | — | "Remove 340 files from the backup" |
 | Put them back | — | copies the files from the backup to where they are missing or changed |
 | Leave everything as it is | — | default; the task keeps waiting |
-| What else to know | the held run | that removed and replaced files are kept for 30 days and where; in S4 also what cannot be put back here |
+| What else to know | the held run | that removed and replaced files are kept for the task's number of days and where, or that they are not kept and cannot be brought back; in S4 also what cannot be put back here |
 
 **Entry and exit.**
 

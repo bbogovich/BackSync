@@ -14,7 +14,7 @@ satisfies: [F-PLC-2.AC1, F-PLC-3.AC1, F-BAK-2.AC1, F-BAK-2.AC2]
 screens: [SCR-HOME-02, SCR-HOME-01, DLG-PLACE-01, SCR-PLACE-01]
 flow: FL-PLACE-01
 hash: dcf1be802ef0
-pins: [definition@0.2.0]
+pins: [definition@0.4.2, design@0.3.19]
 ---
 
 G1: A drive that was away is brought up to date by plugging it in.

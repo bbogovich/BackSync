@@ -2,8 +2,8 @@
 id: DLG-SETUP-02
 title: "Add a task: which folders?"
 status: active
-version: 0.3.17
-rev: 3
+version: 0.3.19
+rev: 4
 maturity: draft
 area: SETUP
 order: 30
@@ -13,8 +13,8 @@ serves: [F-PLC-1, F-BAK-2 (E3), F-SET-1]
 satisfies: [F-PLC-1.AC1, F-PLC-1.AC3, F-SET-1.AC2, F-SET-1.AC4]
 w: 754
 h: 570
-hash: f2f8b07c1610
-pins: [definition@0.4.1]
+hash: 79ab92cfc7a4
+pins: [definition@0.4.2]
 refs: [DLG-PLACE-01, DLG-SETUP-01, DLG-SETUP-04]
 ---
 
@@ -25,7 +25,7 @@ E4: Room needed | sizes of the folder and the place | "Needs 212 GB · 1.4 TB fr
 E5: Name | the folder's name | how the task is called on Home
 E6: Check again | shown with a refusal | looks at all folders again, after the cause was put right
 S1: state does not fit: → the reason under the folder, with the free and the missing amount; Next is off
-S2: state impossible: the folders are one or one is inside the other, a backup would share its destination with another task, tasks would lead in a circle, or the place is a whole drive or share → the reason, with the name of the other task or a folder to take instead; Next is off
+S2: state impossible: the folders are one or one is inside the other, a backup would share its destination with another task, tasks would lead in a circle, or the place is a whole drive or share with no folder to take instead (E2) → the reason, with the name of the other task; Next is off
 S3: state large files: the place cannot hold files of 4 GB or more → names the largest file; Next is off
 S4: state online-only files: OneDrive keeps files online only → "38 files are not on this computer and cannot be copied", with how to change that; Next stays on
 S5: state looking: the folders are looked at after each change → "Looking at the folders…"; Next is off until it ends

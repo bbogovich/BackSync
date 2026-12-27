@@ -11,7 +11,7 @@ serves: [F-SET-1]
 satisfies: [F-SET-1.AC1]
 applies_to: [APP-1]
 hash: 496c93e61976
-pins: [definition@0.2.0]
+pins: [definition@0.4.2, design@0.3.19]
 ---
 
 C1: Every visible text MUST use the words of the glossary and MUST NOT use: sync direction, mirror, incremental, snapshot, baseline, UNC, volume, GUID, hash.

@@ -2,8 +2,8 @@
 id: UC-REST-02
 title: Bring back a recently removed file
 status: active
-version: 0.1.0
-rev: 0
+version: 0.3.19
+rev: 2
 maturity: draft
 area: REST
 order: 180
@@ -12,12 +12,14 @@ serves: [F-SAF-3]
 realizes: [F-SAF-3.UC-1]
 satisfies: [F-SAF-3.AC1, F-SAF-3.AC3]
 screens: [SCR-REST-01]
-hash: 81b0a6bba008
-pins: [definition@0.2.0]
+flow: FL-REST-02
+hash: a774c3ae7ff2
+pins: [definition@0.4.2]
+refs: [SCR-REST-01]
 ---
 
 G1: A deletion that was already copied is undone.
-P1: It happened less than 30 days ago.
+P1: It happened within the number of days for which the task keeps removed files, 30 unless changed.
 T1: The user opens "Get files back" and chooses "Recently removed".
 S1: SCR-REST-01 lists files BackSync replaced or removed, newest first.
 S2: The user searches by name and ticks the file.

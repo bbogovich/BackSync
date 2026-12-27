@@ -10,7 +10,7 @@ order: 260
 realizes: UC-SAFE-01
 serves: [F-SAF-1]
 hash: 856a055a5206
-pins: [definition@0.2.0]
+pins: [definition@0.4.2, design@0.3.19]
 ---
 
 N1: start "A file changed on both sides" → N2

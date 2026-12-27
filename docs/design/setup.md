@@ -24,16 +24,16 @@ The careful part is the comparison before the first copy. After that, the task n
 
 1. On DLG-SETUP-01 the user chooses "Keep two folders the same".
 2. On DLG-SETUP-02 the user picks the first and the second folder.
-3. On DLG-SETUP-03 the user keeps "Automatically".
-4. BackSync compares the folders and shows the result on DLG-SETUP-04.
-5. The user says what to do with files that differ.
+3. BackSync compares the two folders and, when both contain files, shows the result on DLG-SETUP-04.
+4. The user says what to do with files that differ.
+5. On DLG-SETUP-03 the user keeps "Automatically".
 6. The user reads the summary on DLG-SETUP-05 and clicks "Start".
 
 **Alternatives and exceptions.**
 
 - **2a** one folder is inside the other → the reason is shown and Next stays off
-- **4a** one folder is empty → DLG-SETUP-04 is skipped
-- **4b** not enough room → the missing amount is shown; the user picks another folder or frees space
+- **3a** one folder is empty → DLG-SETUP-04 is skipped
+- **4a** not enough room → the missing amount is shown; the user picks another folder or frees space
 
 **Outcome.** The folders are the same, the task is on Home, and every version that was not kept can be brought back for 30 days.
 
@@ -41,7 +41,7 @@ The careful part is the comparison before the first copy. After that, the task n
 
 | Screens | Flow |
 |---|---|
-| [SCR-HOME-01](home.md#scr-home-01), [DLG-SETUP-01](#dlg-setup-01), [DLG-SETUP-02](#dlg-setup-02), [DLG-PLACE-01](places.md#dlg-place-01), [DLG-SETUP-03](#dlg-setup-03), [DLG-SETUP-05](#dlg-setup-05) | — |
+| [SCR-HOME-01](home.md#scr-home-01), [DLG-SETUP-01](#dlg-setup-01), [DLG-SETUP-02](#dlg-setup-02), [DLG-PLACE-01](places.md#dlg-place-01), [DLG-SETUP-03](#dlg-setup-03), [DLG-SETUP-05](#dlg-setup-05) | [FL-SETUP-02](#fl-setup-02) |
 
 **Serves.** [F-BAK-1](../definition/features/backup.md#f-bak-1-keep-a-backup-up-to-date), [F-BAK-2](../definition/features/backup.md#f-bak-2-back-up-to-more-than-one-drive), [F-SET-1](../definition/features/setup.md#f-set-1-set-up-in-plain-language), [F-PLC-2](../definition/features/places.md#f-plc-2-recognise-external-drives-whatever-their-letter) · **Satisfies.** F-BAK-1.AC3, F-BAK-2.AC3, F-SET-1.AC4
 
@@ -75,7 +75,7 @@ Backing up the NAS is the same task with a NAS folder as the original. Nothing i
 
 | Screens | Flow |
 |---|---|
-| [SCR-HOME-01](home.md#scr-home-01), [DLG-SETUP-01](#dlg-setup-01), [DLG-SETUP-02](#dlg-setup-02), [DLG-SETUP-03](#dlg-setup-03), [DLG-SETUP-05](#dlg-setup-05), [SCR-TASK-01](task.md#scr-task-01) | — |
+| [SCR-HOME-01](home.md#scr-home-01), [DLG-SETUP-01](#dlg-setup-01), [DLG-SETUP-02](#dlg-setup-02), [DLG-SETUP-03](#dlg-setup-03), [DLG-SETUP-05](#dlg-setup-05), [SCR-TASK-01](task.md#scr-task-01) | [FL-SETUP-03](#fl-setup-03) |
 
 **Serves.** [F-CHK-1](../definition/features/checkpoints.md#f-chk-1-save-a-checkpoint) · **Satisfies.** F-CHK-1.AC3, F-CHK-1.AC4
 
@@ -104,6 +104,67 @@ The first checkpoint takes as long as copying the folder. So does each later one
 **Outcome.** The checkpoint is listed with its date, number of files and size.
 
 ## Flows
+
+### FL-SETUP-02 Setting up a backup { #fl-setup-02 }
+
+Use case [UC-SETUP-02](#uc-setup-02) · screens [SCR-HOME-01](home.md#scr-home-01), [DLG-SETUP-01](#dlg-setup-01), [DLG-SETUP-02](#dlg-setup-02), [DLG-PLACE-01](places.md#dlg-place-01), [DLG-SETUP-03](#dlg-setup-03), [DLG-SETUP-05](#dlg-setup-05)
+
+**Flow chart.**
+
+```mermaid
+flowchart TD
+  N1(["Add a task"])
+  N2["Choose a backup"]
+  N3["Pick the folder and one or more places"]
+  N4{"Is a drive new?"}
+  N5["Name it"]
+  N6["Choose when it runs"]
+  N7["Read the summary and start"]
+  N8(["The task is on Home"]):::done
+  N1 --> N2
+  N2 --> N3
+  N3 --> N4
+  N4 -- "yes" --> N5
+  N4 -- "no" --> N6
+  N5 --> N6
+  N6 --> N7
+  N7 --> N8
+  classDef gate fill:#1d1d1f,color:#fff,stroke:#1d1d1f
+  classDef agent fill:#fff3d6,stroke:#f0c46b,color:#7a4b00
+  classDef done fill:#ddf3e4,stroke:#1a7f37,color:#1a7f37
+```
+
+**Sequence.** _To draw, if the task crosses the app boundary._
+
+**Notes.** A drive can also be added later from the task.
+
+### FL-SETUP-03 Saving a checkpoint { #fl-setup-03 }
+
+Use case [UC-SETUP-03](#uc-setup-03) · screens [SCR-HOME-01](home.md#scr-home-01), [DLG-SETUP-01](#dlg-setup-01), [DLG-SETUP-02](#dlg-setup-02), [DLG-SETUP-03](#dlg-setup-03), [DLG-SETUP-05](#dlg-setup-05), [SCR-TASK-01](task.md#scr-task-01)
+
+**Flow chart.**
+
+```mermaid
+flowchart TD
+  N1(["Add a task"])
+  N2["Choose a checkpoint"]
+  N3["Pick the folder and the drive"]
+  N4["Choose when to repeat it"]
+  N5["Read the summary and start"]
+  N6(["The checkpoint is listed"]):::done
+  N1 --> N2
+  N2 --> N3
+  N3 --> N4
+  N4 --> N5
+  N5 --> N6
+  classDef gate fill:#1d1d1f,color:#fff,stroke:#1d1d1f
+  classDef agent fill:#fff3d6,stroke:#f0c46b,color:#7a4b00
+  classDef done fill:#ddf3e4,stroke:#1a7f37,color:#1a7f37
+```
+
+**Sequence.** _To draw, if the task crosses the app boundary._
+
+**Notes.** Not built yet.
 
 ### FL-SETUP-01 Which kind of task { #fl-setup-01 }
 
@@ -209,13 +270,17 @@ Wizard(step: "Step 1 of 4", title: "What do you want to do?", back: false) {
 
 - entry: "Add a task" on SCR-HOME-01
 - Next opens DLG-SETUP-02, in the same window like every step
-- a purpose clicked on SCR-HOME-01.S1 → the dialog opens with it chosen
+- a purpose clicked on SCR-HOME-01.S1 → the setup begins at DLG-SETUP-02 with it chosen; "Back" leads here
 
 ### DLG-SETUP-02 Add a task: which folders? { #dlg-setup-02 }
 
 **Kind:** dialog · **Use cases:** [UC-SETUP-01](#uc-setup-01), [UC-SETUP-02](#uc-setup-02), [UC-SETUP-03](#uc-setup-03) · **Status:** draft
 
-**Purpose.** The path is what the user types or chooses; the place is shown under it by its name.
+**Purpose.**
+
+The path is what the user types or chooses; the place is shown under it by its name.
+
+The picture shows a second drive that has too little room (S1), so that E6 is there.
 
 <div class="mock" style="--w:754;--h:570" markdown="1">
 
@@ -250,7 +315,12 @@ Wizard(step: "Step 2 of 4 · Keep a backup up to date", title: "Which folders?")
     Text("Needs 212 GB · 1.4 TB free").id("E4")
   }
   .id("E2")
+  VStack(alignment: .leading, spacing: 4) {
+    Pick(label: "Where the backup goes", path: "F:\\Family photos", place: "On Off-site drive")
+    Text("Off-site drive has 40 GB free and 212 GB are needed, so 172 GB are missing. Make room there, or take another place.").bold().frame(width: 672, alignment: .leading)
+  }
   Button("Add another drive").id("E3")
+  Button("Check again").id("E6")
   VStack(alignment: .leading, spacing: 4) { Text("Name of the task").bold(); TextBox("", text: "Family photos").frame(width: 672) }.id("E5")
 }
 ```
@@ -260,7 +330,7 @@ Wizard(step: "Step 2 of 4 · Keep a backup up to date", title: "Which folders?")
 **States.**
 
 - state does not fit: → the reason under the folder, with the free and the missing amount; Next is off
-- state impossible: the folders are one or one is inside the other, a backup would share its destination with another task, tasks would lead in a circle, or the place is a whole drive or share → the reason, with the name of the other task or a folder to take instead; Next is off
+- state impossible: the folders are one or one is inside the other, a backup would share its destination with another task, tasks would lead in a circle, or the place is a whole drive or share with no folder to take instead (E2) → the reason, with the name of the other task; Next is off
 - state large files: the place cannot hold files of 4 GB or more → names the largest file; Next is off
 - state online-only files: OneDrive keeps files online only → "38 files are not on this computer and cannot be copied", with how to change that; Next stays on
 - state looking: the folders are looked at after each change → "Looking at the folders…"; Next is off until it ends
@@ -300,7 +370,7 @@ import "backsync/shell"
 Wizard(step: "Step 3 of 4 · Keep a backup up to date", title: "When should it run?") {
   VStack(alignment: .leading, spacing: 8) {
     RadioButton("Automatically", checked: true)
-    Text("Copies changes whenever the places are connected. This version of BackSync makes only the first run by itself. Until a later version does the rest, click Update now on Home after changes.").frame(width: 640, alignment: .leading)
+    Text("Copies changes whenever the places are connected.").frame(width: 640, alignment: .leading)
     RadioButton("Only when I ask")
     Text("Copies changes when you click Update now.")
   }
@@ -331,7 +401,7 @@ Wizard(step: "Step 3 of 4 · Keep a backup up to date", title: "When should it r
 
 | Element | Content source | Behaviour |
 |---|---|---|
-| Automatically or Only when I ask | — | "Automatically" copies changes whenever the places are connected; with "Only when I ask" only the first run starts by itself |
+| Automatically or Only when I ask | — | "Automatically" copies changes whenever the places are connected; with "Only when I ask" nothing starts by itself, the first run included |
 | Repeat | — | only for a checkpoint, hidden until checkpoints can be saved: "Only when I ask", "Every week", "Every month", "Every 3 months" |
 | Remind me | — | per place: 7, 14, 30, 45 or 90 days without an update; 7 to start with, 45 when "This drive is kept somewhere else" was ticked in DLG-PLACE-01 |
 | Keep removed files for | — | 7, 30 or 90 days, or "Do not keep them", which shows a warning; 30 to start with; not for a checkpoint |
@@ -400,8 +470,8 @@ Wizard(step: "Step 3 of 4 · Keep two folders the same", title: "Both folders al
 | Element | Content source | Behaviour |
 |---|---|---|
 | Result | the comparison | four lines: already the same, only on the first, only on the second, different; each line opens its list of files; a fifth line counts files that are left as they are because they cannot be read now |
-| What to do with files that differ | — | "Keep the newer one", "Keep the one on Laptop", "Keep the one on NAS", "Keep both", "Let me decide one by one"; none is chosen to start with, and Next is off until one is |
-| Promise | — | "Nothing is deleted. Versions that are not kept can be brought back for 30 days." |
+| What to do with files that differ | — | "Keep the newer one", "Keep the one on …" once for each folder, named with its place, "Keep both", "Let me decide one by one"; none is chosen to start with, and Next is off until one is |
+| Promise | the task's kept files | "Nothing is deleted. Versions that are not kept can be brought back for 30 days." during the setup, where DLG-SETUP-03 comes later; in a window of its own (I1) it names the task's number of days, or says that they cannot be brought back when the task keeps nothing |
 | Files that differ | the comparison | name and both dates; each date is a button that opens that version |
 
 **Entry and exit.**
@@ -427,7 +497,7 @@ import "backsync/shell"
 Wizard(step: "Step 4 of 4 · Keep a backup up to date", title: "Is this what you want?", next: "Start") {
   VStack(alignment: .leading, spacing: 8) {
     Text("What BackSync will do").bold()
-    Text("Whenever something changes in “Family photos” on nas, BackSync copies it to “Family photos” on Home drive and “Family photos” on Off-site drive. A place that is not connected is brought up to date the next time it is. This version of BackSync makes only the first run by itself. Until a later version does the rest, click Update now on Home after changes.").frame(width: 640, alignment: .leading)
+    Text("Whenever something changes in “Family photos” on nas, BackSync copies it to “Family photos” on Home drive and “Family photos” on Off-site drive. A place that is not connected is brought up to date the next time it is.").frame(width: 640, alignment: .leading)
   }
   .id("E1")
   VStack(alignment: .leading, spacing: 8) {
@@ -449,12 +519,13 @@ Wizard(step: "Step 4 of 4 · Keep a backup up to date", title: "Is this what you
 **States.**
 
 - state checkpoint: only once checkpoints can be saved → "Each checkpoint needs the full 212 GB"
+- state not started: the task could not be set up although no folder is to blame → "BackSync could not set up “Family photos”. Try again.", and nothing was created
 
 **Elements.**
 
 | Element | Content source | Behaviour |
 |---|---|---|
-| What BackSync will do | the answers given | two to four full sentences with the friendly names, among them the answer of DLG-SETUP-04; until BackSync does it by itself, also that only the first run starts by itself |
+| What BackSync will do | the answers given | two to four full sentences with the friendly names: what is copied where and when, for an automatic task that a place which is not connected is brought up to date the next time it is, and the answer of DLG-SETUP-04 |
 | What happens to deleted files | the purpose | one sentence |
 | What BackSync will never do | the purpose | one sentence that starts with "BackSync will never" |
 | The first run | the comparison or the size | number of files and size; the time left is shown on SCR-HOME-01 once copying has begun |

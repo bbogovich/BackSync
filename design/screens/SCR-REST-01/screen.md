@@ -13,7 +13,7 @@ satisfies: [F-RST-1.AC1, F-RST-1.AC2, F-RST-1.AC4, F-SAF-3.AC1]
 w: 1034
 h: 636
 hash: 0d9484d84e77
-pins: [definition@0.2.0]
+pins: [definition@0.4.2, design@0.3.19]
 ---
 
 E1: Folder | checkpoint tasks, and "Look on a drive…" for a new computer | which folder to look in

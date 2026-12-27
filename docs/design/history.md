@@ -6,7 +6,7 @@
 
 | Screens | Flow |
 |---|---|
-| [SCR-HIST-01](#scr-hist-01), [SCR-PLACE-01](places.md#scr-place-01) | — |
+| [SCR-HIST-01](#scr-hist-01), [SCR-PLACE-01](places.md#scr-place-01) | [FL-HIST-01](#fl-hist-01) |
 
 **Serves.** [F-HLT-2](../definition/features/health.md#f-hlt-2-see-what-happened-and-check-a-backup) · **Satisfies.** F-HLT-2.AC1, F-HLT-2.AC2
 
@@ -84,3 +84,30 @@ Shell(page: "History") {
 
 - entry: "History"
 - "Save as a file…" writes the shown entries as a text file, for someone who helps
+
+### FL-HIST-01 Looking something up { #fl-hist-01 }
+
+Use case [UC-HIST-01](#uc-hist-01) · screens [SCR-HIST-01](#scr-hist-01), [SCR-PLACE-01](places.md#scr-place-01)
+
+**Flow chart.**
+
+```mermaid
+flowchart TD
+  N1(["Something is to be found out"])
+  N2{"A file, or a drive?"}
+  N3["Search for the file"]
+  N4["Check this drive"]
+  N5(["The answer is on the screen"]):::done
+  N1 --> N2
+  N2 -- "a file" --> N3
+  N2 -- "a drive" --> N4
+  N3 --> N5
+  N4 --> N5
+  classDef gate fill:#1d1d1f,color:#fff,stroke:#1d1d1f
+  classDef agent fill:#fff3d6,stroke:#f0c46b,color:#7a4b00
+  classDef done fill:#ddf3e4,stroke:#1a7f37,color:#1a7f37
+```
+
+**Sequence.** _To draw, if the task crosses the app boundary._
+
+**Notes.** Not built yet.

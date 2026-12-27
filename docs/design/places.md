@@ -38,7 +38,7 @@ The drive letter plays no part.
 
 | Screens | Flow |
 |---|---|
-| [SCR-HOME-02](home.md#scr-home-02), [SCR-PLACE-01](#scr-place-01) | — |
+| [SCR-HOME-02](home.md#scr-home-02), [SCR-PLACE-01](#scr-place-01) | [FL-PLACE-03](#fl-place-03) |
 
 **Serves.** [F-PLC-3](../definition/features/places.md#f-plc-3-notice-when-a-drive-or-the-nas-comes-and-goes) · **Satisfies.** F-PLC-3.AC4
 
@@ -56,7 +56,7 @@ Windows' own "Safely remove" works as well: BackSync lets go of the drive when W
 
 1. BackSync finishes the file it is copying and stops work on that drive.
 2. BackSync asks Windows to release the drive.
-3. A notification says "You can unplug Home drive now".
+3. A notification with the name of the drive says "The drive can be unplugged now."
 
 **Alternatives and exceptions.**
 
@@ -98,6 +98,34 @@ The user does nothing but come home.
 **Outcome.** Everything that can be reached agrees; what is still away is named.
 
 ## Flows
+
+### FL-PLACE-03 Taking a drive away { #fl-place-03 }
+
+Use case [UC-PLACE-02](#uc-place-02) · screens [SCR-HOME-02](home.md#scr-home-02), [SCR-PLACE-01](#scr-place-01)
+
+**Flow chart.**
+
+```mermaid
+flowchart TD
+  N1(["Unplug is chosen"])
+  N2["Finish or give up the current file and ask Windows to release the drive"]
+  N3{"Did Windows confirm it?"}
+  N4(["The drive can be unplugged"]):::done
+  N5["Say what still holds the drive"]
+  N6(["The user tries again later"]):::done
+  N1 --> N2
+  N2 --> N3
+  N3 -- "yes" --> N4
+  N3 -- "no" --> N5
+  N5 --> N6
+  classDef gate fill:#1d1d1f,color:#fff,stroke:#1d1d1f
+  classDef agent fill:#fff3d6,stroke:#f0c46b,color:#7a4b00
+  classDef done fill:#ddf3e4,stroke:#1a7f37,color:#1a7f37
+```
+
+**Sequence.** _To draw, if the task crosses the app boundary._
+
+**Notes.** The same can be begun on the card of the drive.
 
 ### FL-PLACE-01 Is this a drive I know? { #fl-place-01 }
 
@@ -252,16 +280,17 @@ Shell(page: "Drives") {
 
 ### DLG-PLACE-01 What is this drive? { #dlg-place-01 }
 
-**Kind:** dialog · **Use cases:** [UC-SETUP-02](setup.md#uc-setup-02), [UC-PLACE-01](#uc-place-01) · **Status:** draft
+**Kind:** dialog · **Use cases:** [UC-SETUP-02](setup.md#uc-setup-02), [UC-TASK-02](task.md#uc-task-02), [UC-PLACE-01](#uc-place-01) · **Status:** draft
 
 **Purpose.**
 
-Asked once for each new drive, and again only when something does not add up.
+Asked once for each new drive, and again only when something does not add up. One case is not asked about: a sector-by-sector copy
+of a drive, connected without its original, carries the same marker and serial number and is taken for it.
 
 The reason in E4 differs by case: the mark agrees but the serial number does not; the serial number agrees but the mark
 is missing; it is the same device with another serial number; it carries the mark of a drive that BackSync does not
 know; or the known drive is connected too. The mockup shows the
-first case, after the first answer was chosen.
+first case, after the first answer was chosen and could not be carried out (E5).
 
 <div class="mock" style="--w:682;--h:636" markdown="1">
 
@@ -274,6 +303,7 @@ import "backsync/shell"
 
 VStack(alignment: .leading, spacing: 14) {
   Text("Is this Home drive?").font(.title2).bold()
+  Text("That did not work. BackSync could not write to “Home drive”, or a folder on it already belongs to another backup. Check that the drive isn't write-protected, then try again.").bold().frame(width: 600, alignment: .leading).id("E5")
   Text("It carries Home drive's mark, but its serial number is different. This happens after a drive was copied or formatted.").frame(width: 600, alignment: .leading)
   Panel(width: 600) {
     LabeledContent("Partition name", value: "BACKUP_A")
@@ -315,7 +345,7 @@ VStack(alignment: .leading, spacing: 14) {
 
 **Entry and exit.**
 
-- entry: choosing an unknown drive during setup, "Add a drive" on SCR-PLACE-01, or an unsure match; while the window is closed or minimised a notification says that there is a question, and the dialog opens when it is clicked or when the window is opened
+- entry: choosing an unknown drive during setup or with "Add another drive" on SCR-TASK-01, "Add a drive" on SCR-PLACE-01, or an unsure match; while the window is closed or minimised a notification says that there is a question, and the dialog opens when it is clicked or when the window is opened
 - "Something else, leave it alone" is the default for S2
 - "Check again" → looks at the connected drives again; the dialog returns while the question is still open
 - an answer that cannot be carried out → the dialog returns with E5

@@ -11,7 +11,7 @@ serves: [F-HLT-1, F-PLC-1]
 satisfies: [F-HLT-1.AC2]
 applies_to: [APP-1]
 hash: 0e54aeb28ac0
-pins: [definition@0.2.0]
+pins: [definition@0.4.2, design@0.3.19]
 ---
 
 C1: A message about a problem MUST say what happened, which folder or drive it concerns, and what the user can do.

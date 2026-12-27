@@ -2,8 +2,8 @@
 id: UC-SAFE-01
 title: Choose between two versions
 status: active
-version: 0.1.0
-rev: 0
+version: 0.3.19
+rev: 1
 maturity: draft
 area: SAFE
 order: 190
@@ -13,8 +13,9 @@ realizes: [F-SAF-1.UC-1]
 satisfies: [F-SAF-1.AC1, F-SAF-1.AC2, F-SAF-1.AC3, F-SAF-1.AC4]
 screens: [SCR-HOME-02, SCR-HOME-01, DLG-SAFE-01]
 flow: FL-SAFE-01
-hash: 28c236d1d13b
-pins: [definition@0.2.0]
+hash: 633d111c4f16
+pins: [definition@0.4.2]
+refs: [DLG-SAFE-01]
 ---
 
 G1: The right version is on both sides.
@@ -27,4 +28,4 @@ S4: BackSync puts the chosen version on both sides and sets the other aside.
 X1: S3 — the user clicks "Decide later" → the file waits, and the question stays on Home
 X2: S3 — the file was deleted on one side → the choices are "Keep the file" and "Delete it on both sides"
 X3: S3 — a version changed again while the question was open → the new version is shown and the user chooses again
-O1: Both sides hold the same version; the other can be brought back for 30 days.
+O1: Both sides hold the same version; the other can be brought back for at least 30 days.

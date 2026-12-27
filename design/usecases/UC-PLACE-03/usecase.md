@@ -14,7 +14,7 @@ satisfies: [F-RUN-3.AC1, F-RUN-3.AC2, F-RUN-3.AC3, F-RUN-3.AC4]
 screens: [SCR-HOME-02, SCR-HOME-01, DLG-SAFE-01]
 flow: FL-PLACE-02
 hash: 6be28d9916a5
-pins: [definition@0.2.0]
+pins: [definition@0.4.2, design@0.3.19]
 ---
 
 G1: After a trip, laptop, NAS and drives agree again.

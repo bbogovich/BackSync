@@ -13,7 +13,7 @@ serves: [F-RUN-1]
 w: 554
 h: 330
 hash: 0435c18f14c7
-pins: [definition@0.4.1]
+pins: [definition@0.4.2, design@0.3.19]
 ---
 
 E1: Title | — | "Something went wrong", with the icon for a problem

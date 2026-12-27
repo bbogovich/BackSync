@@ -5,7 +5,7 @@ import "backsync/shell"
 Wizard(step: "Step 4 of 4 · Keep a backup up to date", title: "Is this what you want?", next: "Start") {
   VStack(alignment: .leading, spacing: 8) {
     Text("What BackSync will do").bold()
-    Text("Whenever something changes in “Family photos” on nas, BackSync copies it to “Family photos” on Home drive and “Family photos” on Off-site drive. A place that is not connected is brought up to date the next time it is. This version of BackSync makes only the first run by itself. Until a later version does the rest, click Update now on Home after changes.").frame(width: 640, alignment: .leading)
+    Text("Whenever something changes in “Family photos” on nas, BackSync copies it to “Family photos” on Home drive and “Family photos” on Off-site drive. A place that is not connected is brought up to date the next time it is.").frame(width: 640, alignment: .leading)
   }
   .id("E1")
   VStack(alignment: .leading, spacing: 8) {

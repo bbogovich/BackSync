@@ -40,7 +40,7 @@ The list starts with what is missing, because that is why people come here.
 
 | Screens | Flow |
 |---|---|
-| [SCR-REST-01](#scr-rest-01) | — |
+| [SCR-REST-01](#scr-rest-01) | [FL-REST-02](#fl-rest-02) |
 
 **Serves.** [F-SAF-3](../definition/features/safety.md#f-saf-3-bring-back-recently-replaced-or-removed-files) · **Satisfies.** F-SAF-3.AC1, F-SAF-3.AC3
 
@@ -50,7 +50,7 @@ This covers mistakes of the last month without any checkpoint.
 
 **Preconditions.**
 
-1. It happened less than 30 days ago.
+1. It happened within the number of days for which the task keeps removed files, 30 unless changed.
 
 **Trigger.** The user opens "Get files back" and chooses "Recently removed".
 
@@ -68,6 +68,30 @@ This covers mistakes of the last month without any checkpoint.
 
 ## Flows
 
+### FL-REST-02 Bringing back a recently removed file { #fl-rest-02 }
+
+Use case [UC-REST-02](#uc-rest-02) · screens [SCR-REST-01](#scr-rest-01)
+
+**Flow chart.**
+
+```mermaid
+flowchart TD
+  N1(["A file is missing or was replaced"])
+  N2["Open Recently removed and search"]
+  N3["Tick the file and put it back"]
+  N4(["The file is in its old folder"]):::done
+  N1 --> N2
+  N2 --> N3
+  N3 --> N4
+  classDef gate fill:#1d1d1f,color:#fff,stroke:#1d1d1f
+  classDef agent fill:#fff3d6,stroke:#f0c46b,color:#7a4b00
+  classDef done fill:#ddf3e4,stroke:#1a7f37,color:#1a7f37
+```
+
+**Sequence.** _To draw, if the task crosses the app boundary._
+
+**Notes.** Not built yet.
+
 ### FL-REST-01 Getting files back { #fl-rest-01 }
 
 Use case [UC-REST-01](#uc-rest-01) · screens [SCR-REST-01](#scr-rest-01)
@@ -77,7 +101,7 @@ Use case [UC-REST-01](#uc-rest-01) · screens [SCR-REST-01](#scr-rest-01)
 ```mermaid
 flowchart TD
   N1(["Something is missing or wrong"])
-  N2{"Did it happen in the last 30 days?"}
+  N2{"Is it recent enough to be still kept?"}
   N3["Look under Recently removed"]
   N4["Pick a checkpoint from before it happened"]
   N5{"Is it there?"}

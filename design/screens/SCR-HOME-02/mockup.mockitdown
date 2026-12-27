@@ -6,11 +6,11 @@ VStack(alignment: .trailing, spacing: 10) {
   VStack(alignment: .leading, spacing: 6) {
     HStack(spacing: 8) { Image(systemName: "arrow.triangle.2.circlepath"); Text("BackSync").font(.caption); Spacer(); Image(systemName: "xmark").font(.caption) }
     Text("Budget.xlsx has two versions").bold()
-    Text("It was changed on the laptop and on the NAS. Choose which one to keep.")
+    Text("“Budget.xlsx” was changed in both places. Choose which one to keep.")
   }
   .padding(14).frame(width: 360, alignment: .leading).background(.cardBg).border(.separator).cornerRadius(8).id("E3")
   VStack(alignment: .leading, spacing: 2) {
-    Status(kind: "ask", text: "1 file needs you").padding(8)
+    Status(kind: "ask", text: "Needs you · last up to date 27/12/2026 18:20").padding(8)
     Divider()
     MenuFlyoutItem("Open BackSync")
     MenuFlyoutItem("Update everything now")

@@ -2,8 +2,8 @@
 id: UC-SAFE-02
 title: Be asked about a large change
 status: active
-version: 0.3.15
-rev: 1
+version: 0.3.19
+rev: 2
 maturity: draft
 area: SAFE
 order: 200
@@ -11,9 +11,10 @@ persona: all
 serves: [F-SAF-2]
 realizes: [F-SAF-2.UC-1]
 satisfies: [F-SAF-2.AC1, F-SAF-2.AC2]
-screens: [SCR-HOME-02, DLG-SAFE-02]
-hash: c9ded6a8d5d1
-pins: [definition@0.4.1]
+screens: [SCR-HOME-02, SCR-HOME-01, DLG-SAFE-02]
+flow: FL-SAFE-02
+hash: f7330aa75eb4
+pins: [definition@0.4.2]
 refs: [DLG-SAFE-02, SCR-HOME-01]
 ---
 

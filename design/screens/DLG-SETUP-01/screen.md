@@ -2,8 +2,8 @@
 id: DLG-SETUP-01
 title: "Add a task: what do you want to do?"
 status: active
-version: 0.3.17
-rev: 1
+version: 0.3.19
+rev: 2
 maturity: draft
 area: SETUP
 order: 20
@@ -13,8 +13,8 @@ serves: [F-SET-1]
 satisfies: [F-SET-1.AC1]
 w: 754
 h: 568
-hash: 823f2d74df1d
-pins: [definition@0.4.1]
+hash: 8ca6750c60a9
+pins: [definition@0.4.2]
 refs: [DLG-SETUP-02, SCR-HOME-01]
 ---
 
@@ -25,5 +25,5 @@ E4: Help me choose | — | asks up to three short questions, each with two butto
 S1: state initial: nothing chosen → Next is off
 I1: entry: "Add a task" on SCR-HOME-01
 I2: Next opens DLG-SETUP-02, in the same window like every step
-I3: a purpose clicked on SCR-HOME-01.S1 → the dialog opens with it chosen
+I3: a purpose clicked on SCR-HOME-01.S1 → the setup begins at DLG-SETUP-02 with it chosen; "Back" leads here
 A1: the choices are one group; arrow keys move between them, and the explanation is read with the name

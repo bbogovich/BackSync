@@ -10,13 +10,13 @@ Five views, one level deep. Everything that needs an answer comes to Home, so th
 |---|---|
 | V1 | Home: every task with its status, and anything that needs an answer (SCR-HOME-01) |
 | V2 | Get files back: checkpoints and recently removed files (SCR-REST-01) |
-| V3 | Drives and places: every known drive and network place (SCR-PLACE-01) |
+| V3 | Drives and places: every known drive and network place, so far in a window of its own (SCR-PLACE-01) |
 | V4 | History: what happened (SCR-HIST-01) |
 | V5 | Settings (SCR-SET-01) |
 | V6 | The icon beside the clock, with its menu and notifications (SCR-HOME-02) |
 | W3 | a task on Home opens its details (SCR-TASK-01) in the same window, with Back at the top |
 | W4 | a question opens as a dialog over the screen it was reached from, and is also listed on Home until it is answered |
-| W1 | there is one window; opening BackSync a second time brings it to the front |
+| W1 | there is one main window, and "Drives and places" opens beside it until the app has its navigation; opening BackSync a second time brings the main window to the front |
 | W2 | closing or minimising the window leaves the icon beside the clock; only "Stop BackSync" in the icon's menu ends the app |
 
 ## Status
@@ -29,13 +29,13 @@ A task that is late or in trouble keeps that word while it is being updated. It 
 
 | | Statement |
 |---|---|
-| S1 | "The same" or "Up to date" (green, tick): the last complete check found nothing left to do, and the date is within the reminder time |
+| S1 | "Up to date" (green, tick): the last complete check found nothing left to do, and the date is within the reminder time |
 | S2 | "Copying", "Checking" or, when a place has just come back, "Catching up" (blue, circling arrows): work is going on |
 | S3 | "Away" (grey, moon): the place is not reachable and is not late |
 | S4 | "Needs you" (blue, question mark): a question is waiting |
 | S5 | "Late" (amber, triangle): the last success is older than the reminder time |
 | S6 | "Problem" (red, cross): the last run could not finish or was stopped, the last success is older than twice the reminder time, or the status cannot be worked out |
-| S7 | "No backup yet" (amber, triangle): no run of the task has ever finished; one that finished with skipped files counts as finished |
+| S7 | "No backup yet", or "Not updated yet" for two folders that are kept the same (amber, triangle): no run of the task has ever finished; one that finished with skipped files counts as finished |
 | S8 | "Paused" (grey, two bars): the user paused this task or everything; one that has never finished stays S7 |
 | S9 | "Up to date except 3 items" (amber, triangle): finished, but files or folders were skipped |
 | T1 | S1 → S2 — a change is found or a run is started |

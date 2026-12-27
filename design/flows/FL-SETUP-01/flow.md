@@ -10,7 +10,7 @@ order: 220
 realizes: UC-SETUP-01
 serves: [F-SET-1]
 hash: bb8ca4eb906b
-pins: [definition@0.2.0]
+pins: [definition@0.4.2, design@0.3.19]
 ---
 
 N1: start "Add a task" [SCR-HOME-01] → N2

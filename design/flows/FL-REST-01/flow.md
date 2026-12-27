@@ -2,19 +2,20 @@
 id: FL-REST-01
 title: Getting files back
 status: active
-version: 0.1.0
-rev: 0
+version: 0.3.19
+rev: 1
 maturity: draft
 area: REST
 order: 250
 realizes: UC-REST-01
 serves: [F-RST-1, F-SAF-3]
-hash: 72ca567dd46c
-pins: [definition@0.2.0]
+hash: 2dc4f16b8932
+pins: [definition@0.4.2]
+refs: [SCR-REST-01]
 ---
 
 N1: start "Something is missing or wrong" → N2
-N2: decision "Did it happen in the last 30 days?" → N3 "yes" | N4 "no, or not sure"
+N2: decision "Is it recent enough to be still kept?" → N3 "yes" | N4 "no, or not sure"
 N3: action "Look under Recently removed" [SCR-REST-01] → N5
 N4: action "Pick a checkpoint from before it happened" [SCR-REST-01] → N6
 N5: decision "Is it there?" → N7 "yes" | N4 "no"

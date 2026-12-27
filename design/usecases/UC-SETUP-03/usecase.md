@@ -2,8 +2,8 @@
 id: UC-SETUP-03
 title: Save a checkpoint
 status: active
-version: 0.2.0
-rev: 1
+version: 0.3.19
+rev: 2
 maturity: draft
 area: SETUP
 order: 110
@@ -12,9 +12,9 @@ serves: [F-CHK-1]
 realizes: [F-CHK-1.UC-1]
 satisfies: [F-CHK-1.AC3, F-CHK-1.AC4]
 screens: [SCR-HOME-01, DLG-SETUP-01, DLG-SETUP-02, DLG-SETUP-03, DLG-SETUP-05, SCR-TASK-01]
-flow: FL-SETUP-01
-hash: c7701187daac
-pins: [definition@0.2.0]
+flow: FL-SETUP-03
+hash: 512d5a52a68e
+pins: [definition@0.4.2]
 refs: [DLG-SETUP-01, DLG-SETUP-02, DLG-SETUP-03, DLG-SETUP-05]
 ---
 
