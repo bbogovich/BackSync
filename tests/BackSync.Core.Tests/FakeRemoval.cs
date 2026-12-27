@@ -9,6 +9,9 @@ internal sealed class FakeRemoval(List<string> calls) : IDriveRemoval
 
     public bool Allows { get; set; } = true;
 
+    /// <summary>Whether BackSync can be told about removals.</summary>
+    public bool CanWatch { get; set; } = true;
+
     public string[] SameDrive { get; set; } = [];
 
     public Action? DuringEject { get; set; }
@@ -24,6 +27,11 @@ internal sealed class FakeRemoval(List<string> calls) : IDriveRemoval
 
     public IDisposable? Watch(string root)
     {
+        if (!CanWatch)
+        {
+            return null;
+        }
+
         calls.Add("watch " + root);
         return new Handle(() => calls.Add("close " + root));
     }

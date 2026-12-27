@@ -570,7 +570,7 @@ public sealed partial class StoredTaskTests : TempFolder
     private static (StoredTask Backup, DriveWork Work, DriveRegistry Drives) CreateWithWork(
         IStore store, string original, string backup, TimeProvider? time = null, FileMover? mover = null, IDriveRoom? room = null,
         IPartitions? partitions = null, IDriveRemoval? removal = null, IScanner? scanner = null,
-        TaskPurpose purpose = TaskPurpose.Backup)
+        TaskPurpose purpose = TaskPurpose.Backup, Func<PlaceRegistry, DriveWork, SyncEngine, ChangeFinder>? finder = null)
     {
         time ??= TimeProvider.System;
         mover ??= new FileMover();
@@ -589,7 +589,7 @@ public sealed partial class StoredTaskTests : TempFolder
         }
 
         var id = store.GetTasks()[0].Id;
-        return (new(store, places, work, mover.SetAside, engine, time, new SemaphoreSlim(1), id), work, drives);
+        return (new(store, places, work, mover.SetAside, engine, time, new SemaphoreSlim(1), id, finder?.Invoke(places, work, engine)), work, drives);
     }
 
     private sealed class Removal : IDriveRemoval

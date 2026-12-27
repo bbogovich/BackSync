@@ -21,6 +21,9 @@ public sealed class FolderScanner(IFolderLister lister) : IScanner
     {
     }
 
+    /// <summary>Whether a scan leaves the path out, for its own name or that of a folder above it.</summary>
+    internal static bool IsLeftOut(string path) => path.Split('/').Any(IsNameLeftOut);
+
     /// <inheritdoc/>
     public ScanResult Scan(string root, CancellationToken cancellationToken)
     {
@@ -54,7 +57,7 @@ public sealed class FolderScanner(IFolderLister lister) : IScanner
             {
                 var path = next.Path.Length == 0 ? item.Name : next.Path + "/" + item.Name;
                 var isFolder = item.Attributes.HasFlag(FileAttributes.Directory);
-                if (LeftOutNames.Any(pattern => FileSystemName.MatchesSimpleExpression(pattern, item.Name)))
+                if (IsNameLeftOut(item.Name))
                 {
                     if (!isFolder && !item.IsLink && item.Name.EndsWith(FileMover.PartSuffix, StringComparison.OrdinalIgnoreCase))
                     {
@@ -114,4 +117,7 @@ public sealed class FolderScanner(IFolderLister lister) : IScanner
 
     /// <inheritdoc/>
     public bool IsPresent(string root) => Directory.Exists(root);
+
+    private static bool IsNameLeftOut(string name) =>
+        LeftOutNames.Any(pattern => FileSystemName.MatchesSimpleExpression(pattern, name));
 }

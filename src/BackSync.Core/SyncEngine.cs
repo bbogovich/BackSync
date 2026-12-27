@@ -83,6 +83,9 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
 {
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
+    /// <summary>A run has scanned both sides of the link completely, and how long that took (R-SCN-002.C4).</summary>
+    public event Action<Guid, TimeSpan>? Scanned;
+
     /// <summary>The largest file of the original when the drive of the backup cannot hold it, or null (R-CPY-003.C2).</summary>
     /// <remarks>It is asked when a backup is set up, so nothing is written, and neither folder has to be there.</remarks>
     public FileEntry? TooLargeFor(string originalRoot, string backupRoot, CancellationToken cancellationToken)
@@ -109,8 +112,7 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
         List<SkippedPath> skipped = [];
         try
         {
-            var original = scanner.Scan(originalRoot, stopping.Token);
-            var backup = original.IsPresent ? scanner.Scan(backupRoot, stopping.Token) : ScanResult.Absent;
+            var (original, backup) = ScanBoth(linkId, originalRoot, backupRoot, stopping.Token);
             if (!backup.IsPresent)
             {
                 return new RunResult(RunOutcome.Failed, 0, 0, []);
@@ -318,6 +320,20 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
         }
     }
 
+    /// <summary>The second is not scanned, and counts as absent, when the first is.</summary>
+    private (ScanResult A, ScanResult B) ScanBoth(Guid linkId, string rootA, string rootB, CancellationToken cancellationToken)
+    {
+        var started = _time.GetTimestamp();
+        var a = scanner.Scan(rootA, cancellationToken);
+        var b = a.IsPresent ? scanner.Scan(rootB, cancellationToken) : ScanResult.Absent;
+        if (b.IsPresent)
+        {
+            Scanned?.Invoke(linkId, _time.GetElapsedTime(started));
+        }
+
+        return (a, b);
+    }
+
     /// <summary>Brings both sides to the same state, compared with the one they last agreed on (R-SYN-001, R-SYN-002, R-SYN-003).</summary>
     /// <param name="rule">How files that are replaced or removed are set aside, on either side.</param>
     /// <param name="match">Until the first match is completed nothing is removed (R-SYN-002).</param>
@@ -339,8 +355,7 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
         var asked = new FileQuestions(store, linkId, match.NameOfB, _time.GetUtcNow().UtcDateTime);
         try
         {
-            var a = scanner.Scan(rootA, stopping.Token);
-            var b = a.IsPresent ? scanner.Scan(rootB, stopping.Token) : ScanResult.Absent;
+            var (a, b) = ScanBoth(linkId, rootA, rootB, stopping.Token);
             if (!b.IsPresent)
             {
                 return new RunResult(RunOutcome.Failed, 0, 0, []);

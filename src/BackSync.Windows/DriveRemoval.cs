@@ -11,7 +11,8 @@ namespace BackSync.Windows;
 /// </summary>
 /// <remarks>
 /// Windows asks before a removal only those who have registered a handle that is open on the drive, and that handle
-/// keeps the drive in use until it is closed. So a drive is watched only while BackSync works on it.
+/// keeps the drive in use until it is closed. So a drive is watched only while BackSync works on it, or watches a
+/// folder there for changes.
 /// </remarks>
 public sealed class DriveRemoval : IDriveRemoval
 {

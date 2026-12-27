@@ -29,6 +29,7 @@ public partial class App : Application
     private IStore? _store;
     private DriveRegistry? _drives;
     private ITimer? _cleaning;
+    private ChangeFinder? _finder;
     private HomeViewModel? _home;
     private MainWindow? _window;
     private TrayIcon? _icon;
@@ -101,6 +102,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         SystemEvents.PowerModeChanged -= OnPowerModeChanged; // it would keep the app in memory
+        _finder?.Dispose();
         _watcher?.Dispose();
         _messages?.Dispose();
         _notices?.Dispose();
@@ -253,9 +255,16 @@ public partial class App : Application
                 var engine = new SyncEngine(scanner, mover, room, TimeProvider.System);
                 setup = new TaskSetup(_store, places, _drives, work, mover, engine, TimeProvider.System);
 
+                // It is not started yet: nobody would answer when it asks for a run (R-RUN-002), and until then it opens nothing.
+                var changes = new FolderNotices();
+                changes.Lost += e => _log.Write("Notices about changes in a folder were lost.", e);
+                var finder = _finder = new ChangeFinder(_store, places, work, scanner, changes, TimeProvider.System);
+                finder.Failed += e => _log.Write("Looking for changes failed.", e);
+                engine.Scanned += finder.Scanned;
+
                 // One turn for all, because two tasks can have a folder in common.
                 var turn = new SemaphoreSlim(1);
-                open = id => new StoredTask(_store, places, work, mover.SetAside, engine, TimeProvider.System, turn, id);
+                open = id => new StoredTask(_store, places, work, mover.SetAside, engine, TimeProvider.System, turn, id, finder);
                 tasks.AddRange(_store.GetTasks().Select(t => open(t.Id)));
                 Watch(places, partitions, probe, removal);
                 _places = new PlacesViewModel(
@@ -456,6 +465,7 @@ public partial class App : Application
         if (e.Mode == PowerModes.Resume)
         {
             _watcher?.LookNow();
+            _finder?.AfterSleep();
             _home?.Refresh();
         }
     }

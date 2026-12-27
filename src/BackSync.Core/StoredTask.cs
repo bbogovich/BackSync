@@ -31,6 +31,7 @@ public sealed class StoredTask
     private readonly SyncEngine _engine;
     private readonly TimeProvider _time;
     private readonly SemaphoreSlim _turn;
+    private readonly ChangeFinder? _finder;
     private readonly Lock _recording = new();
 
     // Held while the task is read and saved again, so that no link is lost.
@@ -51,9 +52,10 @@ public sealed class StoredTask
     /// <param name="turn">
     /// Shared by all tasks, which run one after the other: two of them can have a folder in common.
     /// </param>
+    /// <param name="finder">Told of every run, so that it watches the folders and knows when the next one is needed.</param>
     public StoredTask(
         IStore store, PlaceRegistry places, DriveWork work, SetAsideStore setAside, SyncEngine engine, TimeProvider time,
-        SemaphoreSlim turn, Guid id)
+        SemaphoreSlim turn, Guid id, ChangeFinder? finder = null)
     {
         _store = store;
         _places = places;
@@ -63,6 +65,7 @@ public sealed class StoredTask
         _engine = engine;
         _time = time;
         _turn = turn;
+        _finder = finder;
         Id = id;
         OriginalFolder = places.Describe(store.GetPlaces().First(p => p.Id == Task.SourceId));
         MarkFolders();
@@ -234,6 +237,7 @@ public sealed class StoredTask
         void End(DestinationRun run)
         {
             runs.Add(run);
+            _finder?.Ended(run.LinkId, run.Result);
             ended?.Invoke(run);
         }
     }
@@ -272,6 +276,7 @@ public sealed class StoredTask
         _places.Changed += StopWhenAway;
         try
         {
+            _finder?.Begun(link.Id);
             var rule = new SetAsideRule(task.Id, task.Name, started, task.KeepDays);
             var agreed = _agreedLarge.GetValueOrDefault(link.Id);
             result = task.Purpose switch

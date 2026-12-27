@@ -60,6 +60,9 @@ public sealed class DriveJob : IDisposable
     /// <summary>The current file is given up too.</summary>
     public CancellationToken Now => _now.Token;
 
+    /// <summary>Whether Windows asks BackSync before each of its drives is removed.</summary>
+    internal bool HearsOfRemovals => _watches.Count == Roots.Count;
+
     internal IReadOnlyList<string> Roots { get; }
 
     internal Task Ended => _ended.Task;
