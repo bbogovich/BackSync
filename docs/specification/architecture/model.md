@@ -1,6 +1,6 @@
 ---
 title: "Data model"
-spec_version: 0.4.18
+spec_version: 0.4.20
 status: draft
 updated: 2026-12-26
 page_id: ARCH.2
@@ -227,6 +227,9 @@ Something that waits for the user.
 A question about a drive has no meaning once the drive is unplugged, so it is worked out at each look. Two connected
 drives with the same marker are one question of this kind; unplugging one of them answers it.
 
+A question about a file is stored until it is settled. Its id stands for the two versions that were shown, so an answer
+that names an old id is refused.
+
 **Level.** entity · **Realizes.** F-SAF-1, F-SAF-2
 
 | | Statement |
@@ -235,13 +238,14 @@ drives with the same marker are one question of this kind; unplugging one of the
 | F2 | kind: enum — twoVersions, editedAndDeleted, largeChange or unsureDrive |
 | F3 | path: string · optional — the file concerned |
 | F4 | raised: datetime |
-| F5 | stateA: string · optional — size and time on the source side when asked |
-| F6 | stateB: string · optional — size and time on the destination side when asked |
+| F5 | stateA: string · optional — size and time on the source side when asked; empty when nothing is there |
+| F6 | stateB: string · optional — size and time on the destination side when asked; empty when nothing is there |
 | F7 | answer: enum · optional — first, second, both, delete, proceed or putBack |
 | R1 | link: → M-LNK-1 (0..1) |
 | I1 | There MUST be at most one open question for each link and path |
 | I2 | A question of kind unsureDrive MUST be worked out from the drives that are connected, and not stored |
 | I3 | A question of kind largeChange MUST be worked out from the folders and M-LNK-1.F9, and neither it nor its answer is stored |
+| I4 | A question of kind twoVersions or editedAndDeleted MUST get a new questionId and lose its answer when a state changes, and MUST be removed once it is answered and carried out, or withdrawn |
 
 ---
 
@@ -304,12 +308,14 @@ Stored as `checkpoint.json` beside the checkpoint's folder of files.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.20 | 2026-12-26 | as built (#19): questions about files are stored, shown and answered, and an answer counts only for the versions shown |
 | 0.4.18 | 2026-12-26 | as built (#18): unusually large changes are held, answered for each drive, and can be put back |
 | 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |
 | 0.4.9 | 2026-12-26 | as built (#9): the status is worked out from stored facts and the clock, also during a run and after a restart; a late backup is named and notified |
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.18 | 2026-12-26 | as built (#18): unusually large changes are held, answered for each drive, and can be put back |
 | 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |
 | 0.4.9 | 2026-12-26 | as built (#9): the status is worked out from stored facts and the clock, also during a run and after a restart; a late backup is named and notified |
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |

@@ -4,4 +4,4 @@ title: Nothing recommended
 verifies: [C8]
 ---
 
-The dialog's model gives both versions the same emphasis, and no button is the default.
+The dialog's model gives both versions the same emphasis, no button is the default, and the focus starts on the file name.

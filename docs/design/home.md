@@ -274,7 +274,7 @@ Shell(page: "Home") {
 - state empty: no task yet → "Nothing is protected yet", the three purposes as large buttons, and a link to the tutorials
 - state all well: nothing needs the user → no attention bar; the title reads "All your folders are up to date"
 - state catching up: a place came back → affected cards show "Catching up"
-- state question: a file or a large change waits → the attention bar opens DLG-SAFE-01 or DLG-SAFE-02
+- state question: a file or a large change waits → the attention bar opens DLG-SAFE-01 or DLG-SAFE-02, the large change first; files read "“Budget.xlsx” is not the same in both places. It stays as it is until you choose." or "3 files are not the same in both places. …", with the button "Choose"
 - state paused: → a grey bar "Paused. Changes are not being copied."
 - state memory damaged: what BackSync remembers was damaged and started again → the attention bar says so, that no file was touched, where the damaged data is kept, and that the folders must be compared again; it stays until BackSync is stopped
 - state memory unusable: a newer BackSync wrote it, or it could not be opened → the attention bar says which, where the data is and what to do; the status is "Problem" and nothing can be started

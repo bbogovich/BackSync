@@ -28,8 +28,9 @@ code is behind them.
 - R-CPY-002.C4: the warning when "keep nothing" is chosen, because there is no screen yet where it can be chosen
   (DLG-SETUP-03.E4, SCR-SET-01.E2). The fixed task keeps files for 30 days.
 - **Two-way sync is written and tested, but the app cannot start it**: there is no task for it yet (R-SYN-001, R-SYN-003).
-  - Questions are only in the result of the run. They are not stored, shown or answered yet (R-SAF-001). Until then, two
-    files of the same size in question are read again at each run.
+  - Questions about files are stored, shown and answered (R-SAF-001), but **only a two-way sync raises them**, so the dialog
+    cannot be reached yet. The task has to call `RunSync` with `SyncMatch.NameOfB`, pass its questions to the notifications, start
+    a run after an answer, and show "Needs you" while a question is open.
   - The first match (R-SYN-002) is written and tested, but **nothing shows its comparison or takes the choice** (C4,
     DLG-SETUP-04). It is asked again when it was not completed: the answer is not stored.
   - A large change (R-SAF-002) is held in both directions, and "proceed" and "putBack" are written and tested in the engine,
@@ -39,7 +40,7 @@ code is behind them.
 - Reading a copy back from the drive to check it (R-HLT-003). What is compared now is what was read and what was handed to
   the drive.
 - R-DAT-001: C4, C5 and C6 (the copy of the settings on drives, and loading it); they follow once drives are known.
-  TC-2 is therefore not tested. The questions and the history have no tables yet.
+  TC-2 is therefore not tested. The history has no table yet.
 - The store can keep the state of the last run (the baseline), and the two-way sync plans from it, but
   **a backup only counts its files**, to know what a large change is.
 - R-PLC-001: the dialog in which a folder is chosen (DLG-SETUP-02), so nobody can yet choose a folder or see why one is
@@ -86,8 +87,7 @@ code is behind them.
 - Two computers that back up to the same folder at the same time can delete each other's unfinished copies. The file is
   then skipped and copied by a later run.
 - R-UI-002: its notifications, texts and the message about an unexpected error are written. Its limits:
-  - A notification about questions on files opens Home, not the question, because their dialog does not exist
-    (DLG-SAFE-01).
+  - A click on a notification about files brings the dialog to the front when it is open already, but does not go to that file.
   - That a problem or a question was told is remembered until BackSync ends; after a restart it can be told again the same
     day.
   - The icons do not grow with the text size of Windows.
@@ -277,4 +277,18 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1 and R-UI-002.TC-M1 have not been run. To check:
 94. "Put them back" that is ended by pulling the cable or by sleep leaves no half file, and the next run is held for the
     rest (R-SAF-002.C13).
 
-Points 14 to 16, 28 to 30, 43 to 70, 73 to 76, 85 to 87, 93, 94 and part of 83 and 84 need a small test program, or the dialog in which a folder is chosen.
+95. The dialog about files with two versions opens from the attention bar and with a click on the notification, also when the
+    window was closed or minimised, at the file of the notification (DLG-SAFE-01.I1, R-UI-002.C4).
+96. In that dialog the focus is on the title at the start and after each answer, Enter answers nothing, and Esc and closing decide
+    nothing (E6, A1). Tab reaches every button, and the focus stays where it is while the dialog looks again every 5 seconds.
+    Narrator tells the two "Keep this one" and "Open" buttons apart by their place and reads "This version has just changed.".
+97. Both versions look alike, also in high contrast, and the dialog fits or scrolls with long names and with the text size of
+    Windows at 225%. Texts that are not needed leave no gap.
+98. "Open" shows the read-only copy in the program for it, for a file on NTFS, on exFAT and on the NAS; the copy is gone after the
+    next start of BackSync (I2). A file without a program for it gives a sentence, not an error.
+99. A file that is saved in Office or on the NAS while the dialog is open is marked as changed, and the earlier answer is not
+    taken (S2). With the NAS switched off the dialog stays usable and says so (S3).
+100. Each answer is carried out by a two-way sync with the real NAS and with an exFAT drive, and the version that was not chosen
+    is in `.backsync\removed` (R-SAF-001.C4).
+
+Points 14 to 16, 28 to 30, 43 to 70, 73 to 76, 85 to 87, 93 to 100 and part of 83 and 84 need a small test program, or the dialog in which a folder is chosen.

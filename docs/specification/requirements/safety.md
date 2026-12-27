@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Conflicts and guards"
-spec_version: 0.4.19
+spec_version: 0.4.20
 status: draft
 updated: 2026-12-26
 page_id: REQ.SAF
@@ -14,6 +14,9 @@ page_id: REQ.SAF
 
 **Requirement.** The file waits, everything else goes on, and the answer counts only for the versions the user saw.
 
+"The state" of a version is its size and its time, and whether it is there; of a folder, the size of all in it and the
+latest time. A question is also asked again when one side went back to what it was before.
+
 **Rationale.** Rare, but the one case where the app could destroy work by being clever.
 
 **Verification.** Core tests; view-model tests for the dialog.
@@ -23,11 +26,13 @@ page_id: REQ.SAF
 | C1 | While a question about a file is open, no component MUST change that file on either side. |
 | C2 | A-CORE-1 MUST go on with all other files. |
 | C3 | A-STORE-1 MUST keep open questions over a restart. |
-| C4 | On an answer, A-CORE-1 MUST put the chosen version on both sides and set the other aside; for "both", it MUST name the second side's version as in R-SYN-002.C7 and copy both. |
-| C5 | When a side has changed since the question was shown, A-CORE-1 MUST NOT carry out the answer, and MUST ask again with the new state. |
+| C4 | On an answer, A-CORE-1 MUST put the chosen version on both sides and set the other aside; for "both", it MUST name the second side's version as in R-SYN-002.C7 and copy both; for "delete", it MUST set aside the one that is left. What an answer sets aside MUST be kept for at least 30 days. |
+| C5 | When a side has changed since the question was shown, A-CORE-1 MUST NOT carry out the answer, and MUST ask again with the new state. This holds for A-UI-1 when it takes the answer, and for A-CORE-1 when it carries it out. |
 | C6 | A-CORE-1 MUST keep an answer given while a side is away, and carry it out when both are present, subject to C5. |
 | C7 | A-CORE-1 MUST withdraw a question when both sides have become equal. |
 | C8 | A-UI-1 MUST NOT mark either version as recommended. |
+| C9 | "Both" MUST NOT be offered or carried out when one side holds a folder or nothing at the path. |
+| C10 | When a folder that is not kept holds something that was skipped or left out, A-CORE-1 MUST NOT remove it, MUST report the path as skipped, and MUST keep the answer. |
 | V1 | No sequence of runs without an answer changes either version. |
 
 ---
@@ -108,10 +113,12 @@ the real store that a refused destination stays as it was. Real drives, a real N
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.20 | 2026-12-26 | as built (#19): questions about files are stored, shown and answered, and an answer counts only for the versions shown |
 | 0.4.19 | 2026-12-26 | as built (#18): test cases for waiting files, answers for each drive, and an incomplete put back |
 | 0.4.18 | 2026-12-26 | as built (#18): unusually large changes are held, answered for each drive, and can be put back |
 | 0.4.15 | 2026-12-26 | as built (#15): order of tasks, circles of any kind, and a refused folder stays as it was |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.19 | 2026-12-26 | as built (#18): test cases for waiting files, answers for each drive, and an incomplete put back |
 | 0.4.18 | 2026-12-26 | as built (#18): unusually large changes are held, answered for each drive, and can be put back |
 | 0.4.15 | 2026-12-26 | as built (#15): order of tasks, circles of any kind, and a refused folder stays as it was |
 | 0.2.0 | 2026-12-25 | Page created |

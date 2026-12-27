@@ -15,6 +15,7 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 | `HomeViewModel` | the status of the task, which is the most serious one of its destinations, the attention bar, the hourly look, what there is to [notify](#notifications-r-ui-002c3-c4), the progress and the command "Update now" for both the window and the icon; the tries again for files in use |
 | `BackupLine` | one [destination](#several-destinations-r-bak-002) on Home: its status, the words, the sentence, and the one button that answers: make room, go on with the first run, see a large change, or sign in to the NAS |
 | `LargeChangeDialog`, `LargeChangeViewModel` | "An unusually large change" (DLG-SAFE-02), for one [destination](#a-large-change-dlg-safe-02) |
+| `FileQuestionsDialog`, `FileQuestionsViewModel` | "Budget.xlsx has two versions" (DLG-SAFE-01), for [all files that wait](#files-with-two-versions-dlg-safe-01) |
 | `Texts`, `ProblemText` | every visible text, from `Texts.resx`; see [Texts](#texts-r-ui-002c1-c2) |
 | `Notification`, `Notifier` | what may be told beside the clock, and one after the other |
 | `ErrorDialog`, `ErrorViewModel` | "Something went wrong" (DLG-HOME-02), for an [unexpected error](#unexpected-errors-r-ui-002c6-c7) |
@@ -47,7 +48,7 @@ The log and the console program `tools/BackSync.Drives` are not part of the cata
 
 | Kind | Told when | A click opens |
 |---|---|---|
-| `Question` | a run left questions (one notification for all of them), the first run waits for an answer, a large change is held, or a drive has to be identified while the window is closed or minimised | the dialog about the drive or the large change, otherwise Home |
+| `Question` | a run left questions (one notification for all of them), the first run waits for an answer, a large change is held, or a drive has to be identified while the window is closed or minimised | the dialog about the drive, the large change or the files, at the first file of the run; otherwise Home |
 | `LateOrProblem` | a backup is late, or could not be finished | Home |
 | `CaughtUp` | a backup that was away is up to date again | Home |
 | `CanBeUnplugged` | Windows has released a drive | "Drives and places" |
@@ -56,7 +57,7 @@ The log and the console program `tools/BackSync.Drives` are not part of the cata
   10 seconds after the one before, and a click belongs to the one shown last.
 - **Once a day** for the same thing. This is kept in memory only, so a restart can repeat it; only the time of the late
   reminder is stored (R-HLT-001.C10).
-- **Questions about files** open Home until their dialog exists (DLG-SAFE-01).
+- **Questions about files** open their dialog. If none is open any more, only Home opens.
 
 ## Unexpected errors (R-UI-002.C6, C7)
 
@@ -175,6 +176,28 @@ notification, open the dialog. "Leave everything as it is" is the default and ca
 - **After an answer** `Notifier` forgets the question, so that a new large change is told at once and not the next day.
 
 `OptionalButton` in `App.xaml` is the style of every button that is there only when it has a text.
+
+## Files with two versions (DLG-SAFE-01)
+
+```mermaid
+flowchart LR
+  N[Notification or attention bar] --> O[HomeViewModel.OpenFilesAsync] --> L[WaitingFiles.Look] --> D[Dialog]
+  D -->|answer| A[WaitingFiles.Answer] -->|taken| X[Next file, or close]
+  A -->|a version has changed| D
+```
+
+Home counts the files that wait from [the store](store.md) alone, without looking for them. The attention bar opens a large
+change first. The dialog works with [`WaitingFiles`](engine.md#files-in-question-r-saf-001), away from the thread of the window.
+
+- **Nothing is recommended** (R-SAF-001.C8): both versions use one template, no button is the default, and the focus starts on
+  the title. A test reads this from the XAML.
+- **It looks again** every 5 seconds. A version that has changed is refreshed and marked, and an answer to the old one is
+  refused. The mark stays until the dialog is closed. What was found before an answer is thrown away.
+- **"Do the same for the other files"** goes only to questions of the same kind of the same link, because elsewhere the
+  answer means something else. "Keep the file" keeps it on whichever side has it. Files that have changed stay open.
+- **"Open"** copies the version to `Opened` in BackSync's data folder, read-only, and starts the program for it. The copies are
+  deleted when BackSync starts; one that is still open stays until the next time.
+- **An answer is only remembered.** The next run carries it out. Nothing starts that run yet.
 
 ## Too little room (SCR-HOME-01.S9)
 

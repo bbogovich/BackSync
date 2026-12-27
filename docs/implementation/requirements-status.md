@@ -15,9 +15,9 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-SAF-002 | Holding a large change | 0.4.19 | 0.4.19 | 2026-12-26 | #18 |
 | R-SAF-003 | Folder pairs that cannot work | 0.4.15 | 0.4.15 | 2026-12-26 | #15 |
 | R-SYN-002 | The first match | 0.4.17 | 0.4.17 | 2026-12-26 | #17 |
-| R-UI-002 | Words, messages and access | 0.4.16 | 0.4.16 | 2026-12-26 | #16 |
+| R-UI-002 | Words, messages and access | 0.4.16 | 0.4.16 | 2026-12-26 | #19 |
 
-## Not started (11)
+## Not started (10)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -29,11 +29,10 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-RST-002 | Putting files back | — | 0.2.0 |  |  |
 | R-RUN-002 | What runs and when | — | 0.2.0 |  |  |
 | R-RUN-003 | Show me first | — | 0.2.0 |  |  |
-| R-SAF-001 | Two versions of a file | — | 0.2.0 |  |  |
 | R-SCN-002 | When to look again | — | 0.2.0 |  |  |
 | R-UI-001 | Setting up a task | — | 0.4.1 |  |  |
 
-## Implemented (11)
+## Implemented (12)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -45,6 +44,7 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-PLC-002 | Recognising a drive | 0.4.10 | 0.4.10 | 2026-12-26 | #10 |
 | R-PLC-003 | Noticing arrivals and departures | 0.4.11 | 0.4.11 | 2026-12-26 | #11 |
 | R-PLC-004 | Unplugging safely | 0.4.12 | 0.4.12 | 2026-12-26 | #12 |
+| R-SAF-001 | Two versions of a file | 0.4.20 | 0.4.20 | 2026-12-26 | #19 |
 | R-SCN-001 | Listing a folder | 0.4.5 | 0.4.5 | 2026-12-26 | #5 |
 | R-SYN-001 | Planning a two-way sync | 0.4.7 | 0.4.7 | 2026-12-26 | #7 |
 | R-SYN-003 | Carrying out a plan | 0.4.7 | 0.4.7 | 2026-12-26 | #7 |

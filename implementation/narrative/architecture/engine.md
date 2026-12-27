@@ -2,7 +2,7 @@
 
 Realizes A-CORE-1, A-SCAN-1 and A-COPY-1 in `src/BackSync.Core`; implements R-SCN-001, R-CPY-001,
 R-CPY-002 except its warning (C4), R-CPY-003 except its screen (C3), R-SYN-001, R-SYN-002 except its screen (C4), R-SYN-003, R-BAK-001,
-R-BAK-002 and R-SAF-002. The app only starts backups so far: nothing in it calls the two-way sync, its first match or its hold yet.
+R-BAK-002, R-SAF-001 and R-SAF-002. The app only starts backups so far: nothing in it calls the two-way sync, its first match or its hold yet.
 
 ```mermaid
 flowchart LR
@@ -26,6 +26,7 @@ flowchart LR
 | `SyncPlanner.Plan` | a pure function of two scans and the baseline. Its steps name the side they change. See [two-way sync](#two-way-sync-r-syn-001-r-syn-003) |
 | `SyncEngine.RunSync` | scans both sides, plans, and carries the steps out one by one; the baseline follows each. Until the [first match](#first-match-r-syn-002) is completed it asks first |
 | `SyncMatch` | what a run needs to know about the first match: whether it is done, the name of the second place, and the answer, if there is one. `MatchComparison` is the question, `MatchAnswer` the choice with the comparison it was made on, `MatchRules` what the planner does with them |
+| `FileQuestions`, `WaitingFiles` | the questions about files: the first keeps them during a run, the second shows them and takes the answers. See [files in question](#files-in-question-r-saf-001) |
 | `LargeChangeCheck` | whether a planned run removes or replaces unusually much, and what waits for the user. `LargeChange` is the question, and also the answer to go ahead. See [large changes](#large-changes-r-saf-002) |
 | `SyncEngine.PutBack` | copies the files of such a question back to where they are gone or changed |
 | `StoredBackup` | the fixed task until tasks can be set up: keeps it in [the store](store.md), makes its two folders and has them marked, and at each run asks for [the places](places.md), runs the engine for [each destination](#several-destinations-r-bak-002) and records the start, each copy and the result. Once a day it has old set-aside files deleted, and it works out which to offer when a drive is full |
@@ -249,6 +250,34 @@ copied as new (R-SYN-003.C7).
 The tests end a run before each change to a file, a folder or the baseline, start again, and compare the result with that
 of an uninterrupted run. They do so inside one process: they do not end it, and do not cut the power. Writing the record
 of a set-aside file is not a point of its own.
+
+## Files in question (R-SAF-001)
+
+An `OpenQuestion` holds the two versions as they were found: size, time and whether they are there. It is stored, at most one
+for each link and path. Its id stands for these versions, so new versions get a new id and no answer.
+
+| At a run, the path | What happens |
+|---|---|
+| is in question, without an answer | nothing changes on either side, and neither file is read again |
+| differs from what was shown | it is asked again, also when one side went back to what it was |
+| is equal on both sides, or gone from both | the question is withdrawn |
+| has an answer to exactly these versions | the answer is carried out, and the question is removed |
+| has an answer, but a side is away or the run stops before | the answer is kept |
+| was skipped on a side | nothing; it is never taken for deleted |
+
+**Answers.** "First" and "second" set the other version aside and copy the chosen one. "Both" renames the second one as a
+first match does. "Delete" sets the one that is left aside. What an answer sets aside is kept for at least 30 days, even if
+the task keeps nothing, and is not counted as a [large change](#large-changes-r-saf-002). During a first match answers wait.
+
+**A file on one side and a folder on the other** cannot both stay. The state of the folder is the size of all in it and the
+latest time. If the folder is not chosen, what is in it is set aside file by file. If something in it was skipped or left out,
+the folder stays, the path is reported as `FileAndFolder`, and the answer is kept.
+
+If a step of an answer fails, its later steps are not done. A run that ends anywhere in an answer loses no version; a
+folder answer that is cut off is asked again. Tests end a run before each change, and give random answers over random runs.
+
+`WaitingFiles.Look` finds the files that wait and looks at each on both sides. `Answer` looks once more and refuses when a
+version has changed. A file that seems gone, and what is in a folder, are left to the run to find out.
 
 ## First match (R-SYN-002)
 

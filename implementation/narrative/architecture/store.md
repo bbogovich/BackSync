@@ -14,7 +14,7 @@ flowchart LR
 
 | Symbol | What it does |
 |---|---|
-| `IStore` | places, drives, tasks with their links, baselines and runs (M-PLC-1, M-DRV-1, M-TSK-1, M-LNK-1, M-FIL-1, M-RUN-1). When a method returns, what it wrote is on the disk |
+| `IStore` | places, drives, tasks with their links, baselines, questions about files and runs (M-PLC-1, M-DRV-1, M-TSK-1, M-LNK-1, M-FIL-1, M-QUE-1, M-RUN-1). When a method returns, what it wrote is on the disk |
 | `SqliteStore.Open` | opens or makes the database and says what it found; it never throws for a bad file or a full disk |
 | `Layout.Steps` | the versions of the layout, one script for each step |
 | `LogFile` | what was going on at each problem, and of the error its kind, its numbers, and the classes and methods it came through. It leaves out the text of the error, because that can name files, folders and people (R-UI-002.C7). At 1 MB the file becomes `backsync.log.old`, replacing the one before |
@@ -28,6 +28,9 @@ before it returns. A test ends a writing process at 200 random moments and finds
 cannot show what reached the disk, so another test checks the setting itself.
 
 The baseline of a file is written after each copy, in a transaction of its own (R-CPY-001.C3). The two-way sync plans from it and writes it after each step; a backup writes it, and reads it only to know what a [large change](engine.md#large-changes-r-saf-002) is. `SaveTask` deletes the baseline of a link whose destination, or whose original folder, becomes another place (R-SYN-002.C9).
+
+A question about a file (M-QUE-1) has its link and its path as the key, regardless of case. Saving a new one replaces the old with its
+answer, and an answer names the id of the question, so it cannot reach a newer one. Questions go with their link.
 
 A run is recorded as stopped when it starts and gets its result when it ends, so one that is cut off reads as stopped
 (M-RUN-1.I1).

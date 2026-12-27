@@ -25,7 +25,7 @@ M-DRV-1 | model | active | 0.4.10 r1 | ARCH.2 | Drive
 M-FIL-1 | model | active | 0.2.0 r0 | ARCH.2 | Baseline entry
 M-LNK-1 | model | active | 0.4.18 r2 | ARCH.2 | Link
 M-PLC-1 | model | active | 0.4.4 r1 | ARCH.2 | Place
-M-QUE-1 | model | active | 0.4.18 r2 | ARCH.2 | Question
+M-QUE-1 | model | active | 0.4.20 r3 | ARCH.2 | Question
 M-RIT-1 | model | active | 0.2.0 r0 | ARCH.2 | Run item
 M-RUN-1 | model | active | 0.4.9 r1 | ARCH.2 | Run
 M-TSK-1 | model | active | 0.2.0 r0 | ARCH.2 | Task
@@ -49,7 +49,7 @@ R-RST-002 | requirements | active | 0.2.0 r0 | REQ.RST | Putting files back
 R-RUN-001 | requirements | active | 0.2.0 r0 | REQ.RUN | In the background
 R-RUN-002 | requirements | active | 0.2.0 r0 | REQ.RUN | What runs and when
 R-RUN-003 | requirements | active | 0.2.0 r0 | REQ.RUN | Show me first
-R-SAF-001 | requirements | active | 0.2.0 r0 | REQ.SAF | Two versions of a file
+R-SAF-001 | requirements | active | 0.4.20 r1 | REQ.SAF | Two versions of a file
 R-SAF-002 | requirements | active | 0.4.19 r2 | REQ.SAF | Holding a large change
 R-SAF-003 | requirements | active | 0.4.15 r1 | REQ.SAF | Folder pairs that cannot work
 R-SCN-001 | requirements | active | 0.4.5 r1 | REQ.SCN | Listing a folder
