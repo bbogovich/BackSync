@@ -33,12 +33,12 @@ M-TSK-1 | model | active | 0.4.24 r1 | ARCH.2 | Task
 R-BAK-001 | requirements | active | 0.4.18 r2 | REQ.BAK | Planning a live backup
 R-BAK-002 | requirements | active | 0.4.18 r2 | REQ.BAK | Several destinations
 R-CHK-001 | requirements | active | 0.4.26 r2 | REQ.CHK | Saving a checkpoint
-R-CHK-002 | requirements | active | 0.2.0 r0 | REQ.CHK | Repeating checkpoints
+R-CHK-002 | requirements | active | 0.4.27 r2 | REQ.CHK | Repeating checkpoints
 R-CPY-001 | requirements | active | 0.4.26 r2 | REQ.CPY | Copying a file safely
 R-CPY-002 | requirements | active | 0.4.25 r4 | REQ.CPY | Setting files aside
 R-CPY-003 | requirements | active | 0.4.14 r2 | REQ.CPY | Names, sizes and formats
 R-DAT-001 | requirements | active | 0.2.0 r0 | REQ.DAT | What is stored, and where
-R-HLT-001 | requirements | active | 0.4.26 r2 | REQ.HLT | Status and lateness
+R-HLT-001 | requirements | active | 0.4.27 r4 | REQ.HLT | Status and lateness
 R-HLT-002 | requirements | active | 0.2.0 r0 | REQ.HLT | History
 R-HLT-003 | requirements | active | 0.3.0 r1 | REQ.HLT | Checking a drive
 R-PLC-001 | requirements | active | 0.4.4 r1 | REQ.PLC | Places and their markers
@@ -47,7 +47,7 @@ R-PLC-003 | requirements | active | 0.4.11 r1 | REQ.PLC | Noticing arrivals and 
 R-PLC-004 | requirements | active | 0.4.22 r2 | REQ.PLC | Unplugging safely
 R-RST-001 | requirements | active | 0.2.0 r0 | REQ.RST | Showing what changed since a checkpoint
 R-RST-002 | requirements | active | 0.2.0 r0 | REQ.RST | Putting files back
-R-RUN-001 | requirements | active | 0.4.24 r2 | REQ.RUN | In the background
+R-RUN-001 | requirements | active | 0.4.27 r3 | REQ.RUN | In the background
 R-RUN-002 | requirements | active | 0.4.23 r1 | REQ.RUN | What runs and when
 R-RUN-003 | requirements | active | 0.2.0 r0 | REQ.RUN | Show me first
 R-SAF-001 | requirements | active | 0.4.25 r2 | REQ.SAF | Two versions of a file

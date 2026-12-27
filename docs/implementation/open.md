@@ -7,7 +7,6 @@ code is behind them.
 
 | Now | Until |
 |---|---|
-| A checkpoint is saved only on request; the setup offers no other choice | checkpoints can be repeated (R-CHK-002) |
 | A task in `%USERPROFILE%\BackSync` that an earlier version made by itself is kept as an ordinary task | the user removes it on its page |
 | "Drives and places" is a window of its own, opened with a button on Home | the app has its navigation |
 | The app always opens its window when it starts | it starts with Windows (R-RUN-001.C1) |
@@ -42,6 +41,11 @@ code is behind them.
   - Whether a finished checkpoint is still undamaged is not checked; its list has the fingerprints for it.
   - After a task is removed, its checkpoints stay on the drive, and BackSync no longer lists them, not even for a new task with the same folder.
   - An unfinished checkpoint of a removed task stays on the drive too. Nothing in File Explorer tells it from a finished one; only the first line of its list does.
+- R-CHK-002 repeats [checkpoints](architecture/checkpoints.md#when-they-run), with these limits:
+  - **Nothing warns before repeated checkpoints fill the drive.** Each is a full copy and none is deleted by itself. The user learns of it from
+    the run that no longer fits.
+  - A checkpoint that the user stops is started again an hour later. Only a pause holds it back for longer.
+  - Neither Home nor the page of the task says when the next one is due.
 - The answer to the first run (R-BAK-001.C9) is not stored, and the files it concerns are only counted, not listed.
 - The history does not store how many files a run removed (M-RUN-1.F7), for a backup and for a two-way sync.
 - R-CPY-002: replaced files are set aside, and the code can bring them back, but **no screen lists them or brings them back
@@ -359,6 +363,16 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
 138. A drive that becomes full during a checkpoint is reported as full, on NTFS, exFAT and the NAS (`ERROR_DISK_FULL`, `ERROR_HANDLE_DISK_FULL`), and the new checkpoint is gone.
 139. The three large buttons of the empty Home, which now share a style, look and read as before; Narrator reads each name and explanation.
 140. The table of checkpoints is readable at 150%, its two buttons can be reached with the keyboard, and Narrator names the date of each. The forms "Change" and the step "When should it run?" show no reminder and no days to keep for a checkpoint, and show both for other tasks.
+
+**Repeated checkpoints (R-CHK-002)**
+
+141. The step "When should it run?" offers "Only when I ask", "Every week", "Every month" and "Every 3 months" for a checkpoint, with the first one set. The keyboard reaches each, and Narrator reads its explanation. "Change" on the page shows the same four, with the present one set.
+142. After the clock of Windows is set a month ahead, a task with "Every month" saves one checkpoint without a click, within an hour or after a restart. Three months ahead it saves one as well, not three.
+143. The same with the drive disconnected: nothing starts and no error appears. When the drive is connected, one checkpoint starts by itself.
+144. Pulling the drive out during such a run and connecting it again: the unfinished folder goes away, and the next try comes an hour later, not at once.
+145. With too little room on the drive: one notification, a red card, and no second notification from the try on the next day.
+146. On a laptop below 20 % and on battery, with a file of more than 100 MB in the folder: nothing is written, the card says why, and the checkpoint starts when the charger is connected.
+147. "Pause everything" and the pause of the task hold a checkpoint that is due, and "Continue" starts it.
 
 The points that need a chosen folder, a drive or a two-way sync can now be tried with a task made in the setup. What Windows
 itself answers in point 67 still needs a small test program.

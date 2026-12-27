@@ -9,6 +9,7 @@ flowchart LR
   U[Update now] -->|Ask| S
   A[TaskCard: files in use] -->|TryAgain| S
   P[PlaceRegistry] -->|a place came back| S
+  H[CheckpointSchedule] -->|when one is due| S
   B[IPower] -->|source or charge changed| S
   S -->|Turn| C[TaskCard] --> K[StoredTask.Run] --> E[SyncEngine]
   K -->|Begun, Ended| F
@@ -18,6 +19,7 @@ flowchart LR
 | Symbol | What it does |
 |---|---|
 | `Scheduler` | decides which link runs next. It only gives leave; the run asks its questions as always |
+| `Scheduler.Checkpoints.cs` | finds the [checkpoints that are due](checkpoints.md#when-they-run) at each look (R-CHK-002) |
 | `Turn` | the leave to run one link. Its places are kept for it until it is disposed |
 | `RunRequest` | what the user asked for: its turns, one after the other |
 | `LinkUse` | what a run touches. `Excludes` says whether two runs may go on together |
@@ -28,15 +30,17 @@ flowchart LR
 ## Which run comes next
 
 1. What the user asked for, in that order. It interrupts nothing (C5).
-2. What is due by itself: "Keep the same" before backups, because a backup should have what the other brought (C2).
+2. What is due by itself: "Keep the same" before backups, because a backup should have what the other brought (C2), and
+   checkpoints last.
 
 Two runs go on together only when they belong to different tasks, share no drive and no network computer, and neither
 writes a folder that the other reads or writes (C3). What has to wait keeps its place: nothing that would hold it up further starts before it. A
 link that becomes due waits 2 seconds, so that places which come back together are put in the right order.
 
 A link that is told twice before it has run runs once. A due link whose places are not there is dropped, and `ChangeFinder` is
-told that it did not start. The finder knows automatic tasks only, so the
-rest of a run for files that were in use, in a task that runs on request, is not asked for again when its place comes back. One whose start came to nothing otherwise, such as a card that is busy, is tried again after 10
+told that it did not start. A checkpoint is found again when its drive is back, because a place that comes back leads to a new look.
+The rest of a run for files that were in use, in a task that runs on request, is still lost: the finder does not know the
+task, and `Pick` keeps nothing for the next look (#45). One whose start came to nothing otherwise, such as a card that is busy, is tried again after 10
 seconds and holds up no other (C11).
 
 The other work of a task takes a turn too: "Put them back" and removing the task. "Update everything now" and stopping the
@@ -49,6 +53,7 @@ app use `Scheduler.Hold`, so that nothing starts by itself in between (C5).
 - **No tight loop.** After a held run of a matched link the scheduler does not ask again by itself. The next run comes from
   [the finder](changes.md#when-a-full-scan-is-due): a noticed change, a place that comes back, or the next full scan.
   `Notifier` tells the same thing once a day.
+- **A checkpoint that failed** waits a day, and one that was cut off an hour ([Checkpoints](checkpoints.md#when-they-run)).
 - **A slow deletion** is added up over the runs of an hour, whoever started them (R-SAF-002). What goes more slowly is not asked about.
 - **A drive that is being released** is not taken: the scheduler asks `DriveWork` first.
 
@@ -63,7 +68,8 @@ A single task is paused apart from this, on [its page](app.md#the-page-of-a-task
 ## The battery (R-RUN-001.C6)
 
 While the computer runs on battery below 20 %, an automatic run leaves out each file of more than 100 MB. The link is run again when the
-power is back or the switch is turned off. A run that the user started copies everything. The tests reach this through a
+power is back or the switch is turned off. A checkpoint
+is put off as a whole instead (R-CHK-002.C6). A run that the user started copies everything. The tests reach this through a
 backup only; the two places in `RunSync` that put a file off have no test yet (#44).
 
 While a run is going on and the computer is on mains power, it is asked not to go to sleep by itself (R-RUN-002.C8).

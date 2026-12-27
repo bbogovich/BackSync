@@ -21,7 +21,7 @@ A checkpoint freezes a folder as it is today. Whatever happens to the files late
 2. It copies every file, also those that have not changed. Each checkpoint is complete by itself, so damage to one never affects another.
 3. It writes a list of all files with a fingerprint of each, and only then marks the checkpoint as finished.
 4. It never touches a finished checkpoint again. It does not delete old ones, not even when the drive is full; that is your decision.
-5. With **Every month**, it saves the next one when a month has passed and the drive is connected.
+5. With **Every month**, it saves the next one when a month has passed and the drive is connected. If the drive was away for several months, it saves one, not several.
 
 ## How you know it worked
 
@@ -51,7 +51,7 @@ VStack {
 
 | You see | What it means and what to do |
 |---|---|
-| The checkpoint is not in the list | The drive was removed too early, or the run was stopped. Connect the drive, and BackSync removes what is left of it. Then click **Save one now**. |
+| The checkpoint is not in the list | The drive was removed too early, or the run was stopped. Connect the drive, and BackSync removes what is left of it. Then click **Save one now**; with **Every month**, BackSync saves a new one by itself, an hour later at the earliest. |
 | "without 2 items" | Two files could not be copied, for example because they were open in another program. The checkpoint has all the others. |
 | "Not enough room" | Delete an old checkpoint on the task's page. This cannot be undone, so BackSync asks first. |
 | You are tempted to edit a file inside a checkpoint | Do not: it would no longer show what the folder was like on that day. Files there are marked read-only for this reason. Use **Get files back** to get a copy to work on. |

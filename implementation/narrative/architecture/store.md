@@ -62,6 +62,7 @@ never changed; the next version is a new step at the end of the list.
 | 6 | what runs have removed or replaced lately, and which files wait for the answer to a [large change](engine.md#large-changes-r-saf-002) (`recent_change`, `waiting_change`; M-LNK-1.F8, F9). A database of an older version starts with neither |
 | 7 | the [questions about files](engine.md#files-in-question-r-saf-001) and their answers (`question`; M-QUE-1) |
 | 8 | what holds for all tasks (`setting`, always one row; M-SET-1): since when everything is paused, whether the user was reminded of it, and whether large copies wait while the battery is low, which an older database starts with |
+| 9 | nothing; the index of the runs is made again, so that the last run of a link is the one added last, whatever the clock said (R-CHK-002.C5) |
 
 ## Decisions in the code
 

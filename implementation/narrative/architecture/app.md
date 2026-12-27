@@ -164,8 +164,8 @@ flowchart LR
 - **"Start" checks everything again.** A refusal leads back to the folders, with the reason at the folder it concerns.
 - **After "Start"** the card appears on Home. An automatic task runs at once; the answer to the comparison goes to
   that run. Later runs of it start [by themselves](running.md).
-- **A checkpoint** offers only "Only when I ask" as its repetition and asks for no reminder time and no days to keep. "Start" saves the first one
-  at once ([Checkpoints](checkpoints.md)).
+- **A checkpoint** offers "Only when I ask", which is set beforehand, "Every week", "Every month" and "Every 3 months" (`TaskTimes`). It asks for
+  no reminder time and no days to keep. "Start" saves the first one at once ([Checkpoints](checkpoints.md)).
 
 `App.Remember` makes one `StoredTask` and one `TaskCard` for each task in the store. The app makes no task by itself. A
 task that an earlier version made, in `%USERPROFILE%\BackSync`, is one like any other; its folders and markers stay as they are.
@@ -194,7 +194,7 @@ is the button of the card (E3). The names of skipped files are not stored: after
 - **Pausing one task** holds back its automatic runs. It is stored with the task, apart from "Pause everything".
 - **Removing** asks first, stops the run, waits for its turn, then forgets the task (`IStore.RemoveTask`). No file is touched on either side: the copies, the markers and what was set aside stay.
 - **Checkpoints** (E6) are looked for on another thread, and again after a run and when a place comes or goes. "Delete…" asks in the page.
-  Their form for changes has only the name.
+  Their form for changes has the name and how often one is saved.
 
 A change that cannot be saved is said on the page, and everything stays as it was.
 What the page lacks is under [Not built yet](../open.md#not-built-yet).

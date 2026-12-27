@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Status, history and checks"
-spec_version: 0.4.26
+spec_version: 0.4.27
 status: draft
 updated: 2026-12-27
 page_id: REQ.HLT
@@ -18,7 +18,9 @@ page_id: REQ.HLT
 
 A file that is always in use, such as a mail archive, keeps a task from being fully successful. The user can close the program or leave the file out by name.
 
-Nobody is reminded of a checkpoint that is saved only on request: DLG-SETUP-03.S1 asks for no reminder time.
+Nobody is reminded of a checkpoint that is saved only on request. DLG-SETUP-03.S1 asks for no reminder time, so that of a repeating one follows from its period: there is a week to connect the drive, and longer months are not reminded too early.
+
+A checkpoint that keeps failing is tried again each day (R-CHK-002.C5). The user is told beside the clock when it begins to fail, and not again until one has been saved in between; the card keeps saying it, and the reminder of C6 comes in addition once it is late.
 
 A run that hangs looks like work, so it does not hide the age of the last success (C8). A folder on a network may never answer; the clock counts all the same (C9).
 
@@ -27,8 +29,8 @@ A run that hangs looks like work, so it does not hide the age of the last succes
 | | Statement |
 |---|---|
 | C1 | A-HLT-1 MUST work out the status of each link from its last run, its last success, open questions, the presence of its places and the clock, as ST-1 says. |
-| C2 | A run MUST count as a success only when it followed a full scan of both sides, reached its end, and left no file skipped or in question. |
-| C3 | A link MUST be late when its last success, or its creation when there was none, is longer ago than remindDays, and in trouble at twice that time; the link of a checkpoint that is saved only on request has no remindDays and is never late. |
+| C2 | A run MUST count as a success only when it followed a full scan of both sides, reached its end, and left no file skipped or in question; a finished checkpoint counts also when it lacks files. |
+| C3 | A link MUST be late when its last success, or its creation when there was none, is longer ago than remindDays, and in trouble at twice that time; the link of a checkpoint that is saved only on request has no remindDays and is never late, and that of a repeating one has a week more than its period: 14, 38 or 99 days. |
 | C4 | The overall status MUST be the most serious status of any link that is not paused. |
 | C5 | A-HLT-1 MUST work out the status at least once an hour, and after start and sleep. |
 | C6 | A-UI-1 MUST notify the user of a late link once a day while it is late, naming the folder, the drive, the age and the next step. |
@@ -89,10 +91,12 @@ A run that hangs looks like work, so it does not hide the age of the last succes
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.27 | 2026-12-27 | as built (#24): checkpoints repeat every week, month or three months; pace after a failure, low battery, reminder |
 | 0.4.26 | 2026-12-27 | as built (#23): checkpoints are saved on request, listed and deleted by the user; unfinished ones are removed |
 | 0.4.9 | 2026-12-26 | as built (#9): the status is worked out from stored facts and the clock, also during a run and after a restart; a late backup is named and notified |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.26 | 2026-12-27 | as built (#23): checkpoints are saved on request, listed and deleted by the user; unfinished ones are removed |
 | 0.4.9 | 2026-12-26 | as built (#9): the status is worked out from stored facts and the clock, also during a run and after a restart; a late backup is named and notified |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |

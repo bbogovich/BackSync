@@ -353,7 +353,11 @@ Wizard(step: "Step 2 of 4 · Keep a backup up to date", title: "Which folders?")
 
 **Kind:** dialog · **Use cases:** [UC-SETUP-01](#uc-setup-01), [UC-SETUP-02](#uc-setup-02), [UC-SETUP-03](#uc-setup-03) · **Status:** draft
 
-**Purpose.** The suggested answers suit most people; Next can be clicked at once.
+**Purpose.**
+
+The suggested answers suit most people; Next can be clicked at once.
+
+The picture shows a backup. For a checkpoint the page has only the four choices of E2, in the same form as E1. "Only when I ask" comes first because each checkpoint is a full copy: a drive fills by itself only when the user chose that.
 
 <div class="mock" style="--w:754;--h:510" markdown="1">
 
@@ -399,7 +403,7 @@ Wizard(step: "Step 3 of 4 · Keep a backup up to date", title: "When should it r
 | Element | Content source | Behaviour |
 |---|---|---|
 | Automatically or Only when I ask | — | "Automatically" copies changes whenever the places are connected; with "Only when I ask" nothing starts by itself, the first run included |
-| Repeat | — | only for a checkpoint: "Only when I ask"; "Every week", "Every month" and "Every 3 months" are hidden until checkpoints can be repeated |
+| Repeat | — | only for a checkpoint: "Only when I ask", which is chosen to start with, "Every week", "Every month" and "Every 3 months"; each says when a checkpoint is saved |
 | Remind me | — | per place: 7, 14, 30, 45 or 90 days without an update; 7 to start with, 45 when "This drive is kept somewhere else" was ticked in DLG-PLACE-01 |
 | Keep removed files for | — | 7, 30 or 90 days, or "Do not keep them", which shows a warning; 30 to start with; not for a checkpoint |
 
@@ -515,7 +519,7 @@ Wizard(step: "Step 4 of 4 · Keep a backup up to date", title: "Is this what you
 
 **States.**
 
-- state checkpoint: → "Each checkpoint needs the full 212 GB.", with "on each place" when there are several; E1 says that the first is saved now, and E3 that no finished checkpoint is changed, or deleted by itself
+- state checkpoint: → "Each checkpoint needs the full 212 GB.", with "on each place" when there are several; E1 says that the first is saved now, when the others are (DLG-SETUP-03.E2) and that one which is due while a place is away is saved when the place is connected again, and E3 that no finished checkpoint is changed, or deleted by itself
 - state not started: the task could not be set up although no folder is to blame → "BackSync could not set up “Family photos”. Try again.", and nothing was created
 
 **Elements.**

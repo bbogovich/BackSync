@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Running"
-spec_version: 0.4.24
+spec_version: 0.4.27
 status: draft
 updated: 2026-12-27
 page_id: REQ.RUN
@@ -23,7 +23,7 @@ page_id: REQ.RUN
 | C3 | A-UI-1 MUST end the app only by "Stop BackSync" or when Windows ends the session, and MUST let the current file finish or discard it. |
 | C4 | Starting BackSync a second time MUST show the window of the running one. |
 | C5 | With nothing to copy, BackSync MUST use less than 1% of the processor averaged over 10 minutes, full scans included, for 50,000 files on an internal disk. |
-| C6 | BackSync MUST put off copies larger than 100 MB while the laptop runs on battery below 20%, unless this is switched off or the user started the run; the other files of the run are copied, and the link is run again when the laptop is plugged in, charged to 20% or the setting is switched off. |
+| C6 | BackSync MUST put off copies larger than 100 MB while the laptop runs on battery below 20%, unless this is switched off or the user started the run; the other files of the run are copied, except in a checkpoint, which is put off as a whole (R-CHK-002.C6), and the link is run again when the laptop is plugged in, charged to 20% or the setting is switched off. |
 | C7 | BackSync MUST put the icon back when Windows restarts its taskbar. |
 | V1 | After signing in, the icon is there and no window has opened. |
 
@@ -82,8 +82,10 @@ The limits for large changes add up the runs of one hour (R-SAF-002), whoever st
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.27 | 2026-12-27 | as built (#24): checkpoints repeat every week, month or three months; pace after a failure, low battery, reminder |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.23 | 2026-12-26 | as built (#22): runs start by themselves, the pause, the page of a task and the switch for the battery |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.23 | 2026-12-26 | as built (#22): runs start by themselves, the pause, the page of a task and the switch for the battery |
 | 0.2.0 | 2026-12-25 | Page created |
