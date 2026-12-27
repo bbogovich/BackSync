@@ -10,7 +10,7 @@ DLG-SAFE-01 | screens | active | 0.3.16 r1 | - | Two versions of a file
 DLG-SAFE-02 | screens | active | 0.3.15 r1 | - | An unusually large change
 DLG-SETUP-01 | screens | active | 0.3.17 r1 | - | Add a task: what do you want to do?
 DLG-SETUP-02 | screens | active | 0.3.17 r3 | - | Add a task: which folders?
-DLG-SETUP-03 | screens | active | 0.3.17 r1 | - | Add a task: when?
+DLG-SETUP-03 | screens | active | 0.3.18 r2 | - | Add a task: when?
 DLG-SETUP-04 | screens | active | 0.3.17 r1 | - | Add a task: both folders contain files
 DLG-SETUP-05 | screens | active | 0.3.17 r2 | - | Add a task: summary
 DLG-TASK-01 | screens | active | 0.1.0 r0 | - | Show me first
@@ -20,13 +20,13 @@ FL-REST-01 | flows | active | 0.1.0 r0 | - | Getting files back
 FL-SAFE-01 | flows | active | 0.1.0 r0 | - | Two versions
 FL-SETUP-01 | flows | active | 0.1.0 r0 | - | Which kind of task
 SCR-HIST-01 | screens | active | 0.1.0 r0 | - | History
-SCR-HOME-01 | screens | active | 0.3.17 r12 | - | Home
-SCR-HOME-02 | screens | active | 0.3.15 r3 | - | The icon beside the clock
+SCR-HOME-01 | screens | active | 0.3.18 r13 | - | Home
+SCR-HOME-02 | screens | active | 0.3.18 r4 | - | The icon beside the clock
 SCR-PLACE-01 | screens | active | 0.3.14 r3 | - | Drives and places
 SCR-REST-01 | screens | active | 0.1.0 r0 | - | Get files back
-SCR-SET-01 | screens | active | 0.1.0 r0 | - | Settings
-SCR-TASK-01 | screens | active | 0.1.0 r0 | - | A task
-ST-1 | states | active | 0.3.7 r1 | - | The words for a status
+SCR-SET-01 | screens | active | 0.3.18 r1 | - | Settings
+SCR-TASK-01 | screens | active | 0.3.18 r1 | - | A task
+ST-1 | states | active | 0.3.18 r2 | - | The words for a status
 UC-HIST-01 | usecases | active | 0.1.0 r0 | - | Look something up and check a backup
 UC-HOME-01 | usecases | active | 0.1.0 r0 | - | See whether all is well
 UC-PLACE-01 | usecases | active | 0.1.0 r0 | - | Connect a drive
@@ -45,5 +45,5 @@ UXD-1 | decisions | active | 0.1.0 r0 | - | Three purposes instead of nine kinds
 UXR-GEN-001 | requirements | active | 0.1.0 r0 | - | Obvious words
 UXR-GEN-002 | requirements | active | 0.1.0 r0 | - | Never by colour alone
 UXR-GEN-003 | requirements | active | 0.1.0 r0 | - | Every problem comes with a next step
-UXR-GEN-004 | requirements | active | 0.1.0 r0 | - | Few notifications
+UXR-GEN-004 | requirements | active | 0.3.18 r1 | - | Few notifications
 UXR-GEN-005 | requirements | active | 0.1.0 r0 | - | Say what will happen before it happens

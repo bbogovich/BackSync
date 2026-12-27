@@ -3,8 +3,7 @@
 Realizes the change hints of A-SCAN-1 (P2, K1) in `src/BackSync.Core` and the change notices of A-WIN-1.P3 in
 `src/BackSync.Windows`; implements R-SCN-002.
 
-**The app makes the finder but does not start it yet.** Nobody would answer when it asks for a run (R-RUN-002), and its
-watches would hold drives for nothing. See [what is left to connect](#what-is-left-to-connect).
+The finder only says that a run is needed. [The scheduler](running.md) decides when it starts.
 
 ```mermaid
 flowchart LR
@@ -13,8 +12,8 @@ flowchart LR
   T[clock] -->|15 min, 6 h| F
   A[App] -->|after sleep| F
   F -->|look at the path| S[FolderScanner.Find]
-  F -.->|Due, not connected yet| Q[whoever runs the links]
-  Q -.-> K[StoredTask]
+  F -->|Due| Q[Scheduler]
+  Q --> K[StoredTask]
   K -->|Begun, Ended| F
   E[SyncEngine] -->|Scanned: how long| F
 ```
@@ -63,12 +62,6 @@ the watch would block "Safely remove", so a drive for which that word cannot be 
   the notices on its own threads and loses some when they are held up.
 - **A lost watch is not repaired on the spot.** It is closed, a full scan is due, and the next watch opens when that begins.
 - **The buffer is 64 KB**, the most that .NET allows for a folder on a network.
-
-## What is left to connect
-
-For R-RUN-002: subscribe to `Due` and run that one link (`StoredTask.Run` runs all links of its task), call `Start` once the places
-are looked for, and call `Read` whenever a task is made, changed or paused. `Due` is an event for each link; a link that is told
-twice before it has run needs one run. `Begun`, `Ended`, `Scanned`, `AfterSleep` and `Dispose` are connected.
 
 ## What is known of Windows, and what is not
 

@@ -40,7 +40,11 @@ The tasks start paused on purpose: an empty new laptop must never be taken for a
 
 **Kind:** screen · **Use cases:** [UC-SET-01](#uc-set-01) · **Status:** draft
 
-**Purpose.** Few settings, because the choices that matter belong to each task.
+**Purpose.**
+
+Few settings, because the choices that matter belong to each task.
+
+Only the switch for the battery (E4) is built. The others come with the settings of the app.
 
 <div class="mock" style="--w:1034;--h:636" markdown="1">
 
@@ -78,10 +82,10 @@ Shell(page: "Settings") {
 | Start with Windows | — | on to begin with; switching it off says that backups then depend on starting BackSync |
 | Keep removed files for | — | the value suggested for new tasks, 30 days |
 | Files to leave out | — | "Temporary files and files that Windows and Mac make for themselves", on to begin with; and a list of own names such as "*.iso" |
-| Go easy on battery | — | on to begin with: when the laptop runs on battery below 20%, large copies wait |
+| Go easy on battery | — | on to begin with: when the laptop runs on battery below 20%, files larger than 100 MB wait until it is plugged in, except in a run that the user started |
 | Save the settings | — | a copy is kept on every backup drive; "Load settings from a drive…" is for a new computer |
 | About | — | version, licences and "Save a report for someone who helps" |
 
 **Entry and exit.**
 
-- entry: "Settings"; changes apply at once
+- entry: "Settings" on SCR-HOME-01; Back returns there; changes apply at once, and one that cannot be saved is taken back with a sentence that says so

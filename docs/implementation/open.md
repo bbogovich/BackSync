@@ -7,23 +7,27 @@ code is behind them.
 
 | Now | Until |
 |---|---|
-| **Only the first run of a task starts by itself.** Later ones start with "Update now", also for a task that is set to "Automatically"; the setup says so | R-RUN-002 is built |
 | Checkpoints are not offered, neither on Home nor in the setup; "Help me choose" names the backup instead | they can be saved (R-CHK-001) |
-| "Update now" is on the card of Home, and a click on the card does nothing | the task has its own screen (SCR-TASK-01) |
-| A task in `%USERPROFILE%\BackSync` that an earlier version made by itself is kept as an ordinary task | the user removes it; no screen can yet |
+| A task in `%USERPROFILE%\BackSync` that an earlier version made by itself is kept as an ordinary task | the user removes it on its page |
 | The attention bar of Home counts nothing | other things need the user (SCR-HOME-01.E1) |
 | "Drives and places" is a window of its own, opened with a button on Home | the app has its navigation |
 | The app always opens its window when it starts | it starts with Windows (R-RUN-001.C1) |
 
 ## Not built yet
 
-- R-SCN-002 is written and tested with made-up notices, but **the app does not start it**: no folder is watched and no scan
-  is repeated until R-RUN-002 runs links by itself ([what is left to connect](architecture/changes.md#what-is-left-to-connect)). Its limits:
+- R-SCN-002 is connected and tested with made-up notices. Its limits:
   - One changed file leads to a scan of both sides, so in a very large folder or on a slow NAS it can take longer than a minute to arrive (F-RUN-1.AC2).
   - A change that keeps a file's size and time is found neither by a notice nor by a scan.
-- R-RUN-001: C1 (start with Windows), C5 (measured with scheduling) and C6 (battery).
-- **A task cannot be changed or removed**, paused, or given one more destination (`StoredTask.AddDestination` is written and
-  tested, but no screen calls it). Reminder times, days to keep, name and mode are what the setup made them.
+- R-RUN-001: C1 (start with Windows) is not built, and C5 (use of the processor) has not been measured (TC-M1).
+- R-RUN-002 runs links by itself. Its limits:
+  - **A deletion that is spread over many hours is not asked about.** Only what runs remove within an hour is added up (R-SAF-002), so
+    just under the limit can go every hour. Each file is still set aside for the days to keep.
+  - The switch for the battery is the only setting there is (SCR-SET-01.E4); the others are not built.
+- [The page of a task](architecture/app.md#the-page-of-a-task-scr-task-01) lacks these parts:
+  - "Show me first" (SCR-TASK-01.E4), and the list of checkpoints with its action (E6, I2).
+  - A single destination cannot be taken out of a task, and no design item asks for it.
+  - The list of skipped files is known until BackSync ends. After a restart the page has it again after the next run.
+  - After a task is removed, the files set aside in its folders stay there, and nothing deletes them when their days are over.
 - Large changes are held (R-SAF-002), with these limits: "Put them back" does not bring back files that runs of the last hour had already removed,
   and no screen does yet (R-RST-002); and the limits of 20 files and a quarter cannot be set (ADR-8.C1).
 - The answer to the first run (R-BAK-001.C9) is not stored, and the files it concerns are only counted, not listed.
@@ -46,7 +50,6 @@ code is behind them.
 - A place stored with a letter that a disk in the computer has taken since is away until it is chosen again.
 - **A folder whose marker was deleted stays away**, and the app has no way yet to choose it again.
 - R-PLC-003 is written and tested with a made-up Windows. Its limits:
-  - **A folder that comes back does not start a run** (R-RUN-002); "Update now" does.
   - A locked drive whose USB case reports no hardware serial number shows "Away", not "Locked".
   - A memory card put into a reader whose letter is always there is noticed by the notice of Windows only.
   - A refusal of the NAS through a mapped letter without an address shows as "Away", without the reason.
@@ -55,22 +58,17 @@ code is behind them.
   not exist, so the card has no link.
 - R-PLC-004 is written and tested with a made-up Windows. Its limits:
   - While Windows waits for the answer to "Safely remove", the window can stand still for up to 5 seconds.
-- Pausing: the status "Paused" has its rule, word and icon, but nothing can pause a task yet, and a run does not ask.
 - **A last success in the future**, after the computer's clock was wrong, delays "Late" until that time has passed.
 - Several destinations (R-BAK-002) can be chosen when a backup is set up. Their limits:
-  - A destination cannot be removed from a task, and the order of the task cannot be changed.
-  - A slow drive makes the next one wait.
+  - The order of the destinations cannot be changed.
+  - A slow drive makes the next one of the same task wait.
 - What the refusal of folders that cannot work together (R-SAF-003) cannot tell apart is under
   [Places](architecture/places.md#folders-that-cannot-work-together-r-saf-003).
 - The refusal of a drive that cannot hold the largest file (R-CPY-003.C2, C3) has these limits:
   - A destination in a folder where another drive is mounted is judged by the drive with the letter.
-  - A name is explained on Home for the first item only, until the list exists (SCR-TASK-01.E5).
   - A rename that changes only upper or lower case, or only the Unicode form, is not carried over (R-BAK-001.C6).
-- The screen of a task with its list of skipped files (SCR-TASK-01.E5) is missing.
 - Files to leave out: the common patterns always apply. The switch and the list of own names (SCR-SET-01.E3,
   M-TSK-1.F7) are not built, and the scanner does not use a task's own patterns yet.
-- The list of skipped files with the reason of each. Home names the first one, and one exact reason only when all are in use or
-  all lack room. Names that are not allowed and files that are too large have their own sentence.
 - Two computers that back up to the same folder at the same time can delete each other's unfinished copies. The file is
   then skipped and copied by a later run.
 - R-UI-002: its notifications, texts and the message about an unexpected error are written. Its limits:
@@ -78,16 +76,16 @@ code is behind them.
   - That a problem or a question was told is remembered until BackSync ends; after a restart it can be told again the same
     day.
   - The icons do not grow with the text size of Windows.
-- The navigation, "Pause everything" and settings.
+- The navigation, and the settings except the one for the battery.
 
 ## Not yet checked on Windows
 
 The code was written and compiled on macOS. The engine and the states of the window have automated tests; the window,
 the icon, the notification, the refresh after sleep, the dialogs, the text size, the message about an unexpected error, the single instance, the button that makes room or answers the first run, the dialog about a drive, the window of the drives and
 places, the notices about devices and the network, the release of a drive with its button, menu entries and notification, the lock of BitLocker, the errors of a real NAS, the sign-in dialog, the list of
-external drives with `tools/BackSync.Drives`, the setup dialog and the dialog of the comparison, the question for the address behind a drive letter, the one whether an item is a link and the one for the free room have only been compiled. That Windows refuses to
+external drives with `tools/BackSync.Drives`, the setup dialog and the dialog of the comparison, the page of a task, the settings, "Pause everything" in the menu of the icon, the source of power, the request to stay awake, the runs that start by themselves, the question for the address behind a drive letter, the one whether an item is a link and the one for the free room have only been compiled. That Windows refuses to
 open a file in use is known from its documentation; the tests ran against the locks of macOS. R-RUN-001.TC-M1, R-DAT-001.TC-M1 (a day of recording the network), R-SCN-001.TC-M1,
-R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not been run; the tutorials of R-UI-001.TC-M1 are not written yet. To check:
+R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not been run, and neither has a manual check of R-RUN-002; the tutorials of R-UI-001.TC-M1 are not written yet. To check:
 
 1. Closing and minimising the window leave the icon, and a click on it opens the window (C2).
 2. "Stop BackSync" asks, and during a large copy leaves no `.backsync-part` file (C3).
@@ -295,7 +293,7 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
 111. The task that an earlier version made by itself is still there, with its folders and its last success.
 112. Without a task Home shows the two large buttons; each opens the setup with its purpose chosen.
 
-**Finding changes (R-SCN-002)**, once R-RUN-002 has connected it
+**Finding changes (R-SCN-002)**
 
 113. A file that is saved in Word, one that is copied in with Explorer and a folder that is moved in each lead to one run, and that run to no other.
 114. A two-way task between the computer and the NAS notices a file that another computer saves on the NAS, or the scan after 15 minutes finds it.
@@ -305,6 +303,25 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
 117. Pulling the drive out, and switching the NAS off, end the watch without an error on the screen, and the next arrival leads to one full scan.
 118. After sleep each automatic task runs once, and changes are noticed again.
 119. A watched folder can still be renamed and deleted in Explorer, or it is known what Windows says.
+
+**Runs by themselves and the pause (R-RUN-002, R-RUN-001.C5, C6)**
+
+120. A drive that is connected, and a NAS that is switched on, lead to a run within 10 seconds after they are noticed. With both kinds of task due, "Keep the same" runs before the backup.
+121. While a run is held for a large change, or waits for the answer to the first run, no run changes the files, and the notification does not come again the same day.
+122. "Pause everything" in the menu of the icon turns the icon grey with its bar, still holds after a restart, and becomes "Continue". "Update now" works meanwhile. After 24 hours one notification reminds of it.
+123. "Unplug" during an automatic run ends it, and no run takes the drive again.
+124. `powercfg /requests` lists BackSync during a run and not afterwards. Two values that BackSync hands to Windows for this are unconfirmed: `PowerRequestSystemRequired` = 1 and `POWER_REQUEST_CONTEXT_VERSION` = 0.
+125. On battery below 20 % an automatic run leaves out a file of more than 100 MB, and copies it after the charger is connected. It is unconfirmed that Windows reports the charge passing 20 % (`PowerModeChanged`, `StatusChange`).
+126. A computer with Modern Standby that goes to sleep on battery during a run goes on correctly after it wakes up.
+127. While nothing changes, BackSync uses less than 1 % of the processor (R-RUN-001.TC-M1).
+
+**The page of a task and the settings (SCR-TASK-01, SCR-SET-01.E4)**
+
+128. A click on a card and "Show details" open the page, "Back" leads to Home, and the focus lands where one expects it each time.
+129. The tables scroll with the wheel and are readable at 150% and with the largest text size, and Narrator reads each row as one sentence.
+130. Changing the name, the times and the days to keep, adding a drive and pausing one task work with the mouse and with the keyboard.
+131. Removing a task takes the card away, and every file on both sides is still there.
+132. The switch for the battery is still as it was set after a restart.
 
 The points that need a chosen folder, a drive or a two-way sync can now be tried with a task made in the setup. What Windows
 itself answers in points 55 and 67 still needs a small test program.

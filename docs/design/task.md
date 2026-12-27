@@ -40,7 +40,11 @@
 
 **Kind:** screen · **Use cases:** [UC-HOME-01](home.md#uc-home-01), [UC-SETUP-03](setup.md#uc-setup-03), [UC-TASK-01](#uc-task-01) · **Status:** draft
 
-**Purpose.** Everything about one task, including the reasons why a file was not copied.
+**Purpose.**
+
+Everything about one task, including the reasons why a file was not copied.
+
+Not built yet: "Show me first" (E4), the checkpoints (E6, I2). A single drive cannot be taken out of a task.
 
 <div class="mock" style="--w:1034;--h:636" markdown="1">
 
@@ -62,8 +66,11 @@ Shell(page: "Home") {
   HStack(spacing: 8) {
     Button("Update now").buttonStyle(.accent).id("E3")
     Button("Show me first").id("E4")
-    Spacer()
+    Button("Pause this task").id("E8")
     Button("Change", icon: "pencil").id("E7")
+    Button("Rename")
+    Button("Add another drive")
+    Button("Remove this task…")
   }
   .frame(width: 742)
   Panel {
@@ -81,19 +88,24 @@ Shell(page: "Home") {
 
 - state running: → progress and the file being copied
 - state nothing skipped: → E5 is hidden
-- state remove task: → asks, and says that the files on both sides stay as they are
+- state remove task: → asks in the page, and says that the files on both sides stay as they are; "Remove the task" stops its run first
+- state after a restart: the last run left files out before BackSync was started → instead of E5 a sentence says so, and that "Update now" shows which
+- state kept files: fewer days, or "Do not keep them", are chosen in E7 → a warning says what is deleted earlier or no longer kept
+- state add a drive: → the folder is chosen as in DLG-SETUP-02 and refused for the same reasons; nothing is written before "Add", and the page says that an automatic task begins to copy at once
+- state not saved: a change could not be saved → a sentence says that everything stays as it was
 
 **Elements.**
 
 | Element | Content source | Behaviour |
 |---|---|---|
-| Title and status | the task | name, purpose, status (ST-1); Rename |
-| Sides | the task's folders | each folder or drive with its state, last date and reminder time |
-| Update now | — | runs the task for everything that is connected; while running it reads "Stop" |
-| Show me first | — | opens DLG-TASK-01 |
-| Skipped files | the last run | name and reason in words, "It is open in Outlook" |
+| Title and status | the task | name, purpose and when it runs, status (ST-1); Rename, which opens E7 at the name |
+| Sides | the task's folders | the original with its state, then each other folder with its state, last date and reminder time; under them what a folder has to say, with its button, as on SCR-HOME-01.E2 |
+| Update now | — | runs the task for everything that is connected, also while it is paused; while running it reads "Stop" |
+| Show me first | — | opens DLG-TASK-01; hidden until there is a preview |
+| Skipped files | the last run | name, reason in words and what to do, "It is open in another program"; which program is not known |
 | Checkpoints | a checkpoint task | date, files and size; "Open", "Get files back", "Delete…" |
-| Change | — | when it runs, reminder time, kept files, "Add another drive", "Remove this task…" |
+| Change | — | name, when it runs, reminder time of each folder, kept files; "Save" applies them together. "Add another drive", not for two folders that are kept the same, and "Remove this task…" have buttons of their own |
+| Pause this task | — | holds back what this task does by itself until it is clicked again, "Continue"; separate from SCR-HOME-01.E6 |
 
 **Entry and exit.**
 

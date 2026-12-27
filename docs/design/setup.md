@@ -331,7 +331,7 @@ Wizard(step: "Step 3 of 4 · Keep a backup up to date", title: "When should it r
 
 | Element | Content source | Behaviour |
 |---|---|---|
-| Automatically or Only when I ask | — | "Automatically" copies changes whenever the places are connected; until BackSync does that, the choice says that only the first run starts by itself |
+| Automatically or Only when I ask | — | "Automatically" copies changes whenever the places are connected; with "Only when I ask" only the first run starts by itself |
 | Repeat | — | only for a checkpoint, hidden until checkpoints can be saved: "Only when I ask", "Every week", "Every month", "Every 3 months" |
 | Remind me | — | per place: 7, 14, 30, 45 or 90 days without an update; 7 to start with, 45 when "This drive is kept somewhere else" was ticked in DLG-PLACE-01 |
 | Keep removed files for | — | 7, 30 or 90 days, or "Do not keep them", which shows a warning; 30 to start with; not for a checkpoint |

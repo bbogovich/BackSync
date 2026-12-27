@@ -28,6 +28,7 @@ M-PLC-1 | model | active | 0.4.4 r1 | ARCH.2 | Place
 M-QUE-1 | model | active | 0.4.20 r3 | ARCH.2 | Question
 M-RIT-1 | model | active | 0.2.0 r0 | ARCH.2 | Run item
 M-RUN-1 | model | active | 0.4.9 r1 | ARCH.2 | Run
+M-SET-1 | model | active | 0.4.23 r0 | ARCH.2 | Settings
 M-TSK-1 | model | active | 0.2.0 r0 | ARCH.2 | Task
 R-BAK-001 | requirements | active | 0.4.18 r2 | REQ.BAK | Planning a live backup
 R-BAK-002 | requirements | active | 0.4.18 r2 | REQ.BAK | Several destinations
@@ -46,8 +47,8 @@ R-PLC-003 | requirements | active | 0.4.11 r1 | REQ.PLC | Noticing arrivals and 
 R-PLC-004 | requirements | active | 0.4.22 r2 | REQ.PLC | Unplugging safely
 R-RST-001 | requirements | active | 0.2.0 r0 | REQ.RST | Showing what changed since a checkpoint
 R-RST-002 | requirements | active | 0.2.0 r0 | REQ.RST | Putting files back
-R-RUN-001 | requirements | active | 0.2.0 r0 | REQ.RUN | In the background
-R-RUN-002 | requirements | active | 0.2.0 r0 | REQ.RUN | What runs and when
+R-RUN-001 | requirements | active | 0.4.23 r1 | REQ.RUN | In the background
+R-RUN-002 | requirements | active | 0.4.23 r1 | REQ.RUN | What runs and when
 R-RUN-003 | requirements | active | 0.2.0 r0 | REQ.RUN | Show me first
 R-SAF-001 | requirements | active | 0.4.20 r1 | REQ.SAF | Two versions of a file
 R-SAF-002 | requirements | active | 0.4.19 r2 | REQ.SAF | Holding a large change

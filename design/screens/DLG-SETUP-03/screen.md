@@ -2,8 +2,8 @@
 id: DLG-SETUP-03
 title: "Add a task: when?"
 status: active
-version: 0.3.17
-rev: 1
+version: 0.3.18
+rev: 2
 maturity: draft
 area: SETUP
 order: 40
@@ -13,12 +13,12 @@ serves: [F-RUN-2, F-BAK-2 (E3), F-CHK-1 (E2), F-SAF-3 (E4)]
 satisfies: [F-RUN-2.AC1, F-BAK-2.AC4, F-SAF-3.AC3]
 w: 754
 h: 510
-hash: 80b0a44f73d5
+hash: efb172c1d026
 pins: [definition@0.4.1]
 refs: [DLG-PLACE-01, DLG-SETUP-02, DLG-SETUP-04, DLG-SETUP-05]
 ---
 
-E1: Automatically or Only when I ask | — | "Automatically" copies changes whenever the places are connected; until BackSync does that, the choice says that only the first run starts by itself
+E1: Automatically or Only when I ask | — | "Automatically" copies changes whenever the places are connected; with "Only when I ask" only the first run starts by itself
 E2: Repeat | — | only for a checkpoint, hidden until checkpoints can be saved: "Only when I ask", "Every week", "Every month", "Every 3 months"
 E3: Remind me | — | per place: 7, 14, 30, 45 or 90 days without an update; 7 to start with, 45 when "This drive is kept somewhere else" was ticked in DLG-PLACE-01
 E4: Keep removed files for | — | 7, 30 or 90 days, or "Do not keep them", which shows a warning; 30 to start with; not for a checkpoint

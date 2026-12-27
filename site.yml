@@ -97,6 +97,7 @@ nav:
           - Arrivals and departures: implementation/architecture/watching.md
           - Unplugging: implementation/architecture/unplugging.md
           - Finding changes: implementation/architecture/changes.md
+          - Running by itself: implementation/architecture/running.md
           - Store: implementation/architecture/store.md
           - App: implementation/architecture/app.md
       - Not built yet: implementation/open.md

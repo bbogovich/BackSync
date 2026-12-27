@@ -91,8 +91,8 @@ VStack(alignment: .trailing, spacing: 10) {
 | Element | Content source | Behaviour |
 |---|---|---|
 | Icon | the most serious status of any task that is not paused (ST-1) | tick, circling arrows, question mark, triangle, cross, moon or, when all are paused, two bars; the tooltip says it in words |
-| Menu | — | the status in words, "Open BackSync", "Update everything now", "Pause everything", one "Unplug …" entry for each connected drive, disabled while that drive is being released, "Stop BackSync" |
-| Notification | see UXR-GEN-004 | title, one sentence, and a click opens the question; "Your backup is late" names the original, the backup, the days and the next step, and a click opens SCR-HOME-01; "The drive can be unplugged now." has the name of the drive as its title, and a click opens SCR-PLACE-01; a large change names the original and how many files would be removed or replaced, with "Nothing was changed yet.", once for each change, and a click opens DLG-SAFE-02 |
+| Menu | — | the status in words, "Open BackSync", "Update everything now", "Pause everything", which reads "Continue" during the pause, one "Unplug …" entry for each connected drive, disabled while that drive is being released, "Stop BackSync" |
+| Notification | see UXR-GEN-004 | title, one sentence, and a click opens the question; "Your backup is late" names the original, the backup, the days and the next step, and a click opens SCR-HOME-01; "The drive can be unplugged now." has the name of the drive as its title, and a click opens SCR-PLACE-01; a large change names the original and how many files would be removed or replaced, with "Nothing was changed yet.", once for each change, and a click opens DLG-SAFE-02; "BackSync is still paused" comes once, a day after "Pause everything", and a click opens SCR-HOME-01 |
 
 **Entry and exit.**
 
@@ -210,10 +210,10 @@ VStack(alignment: .leading, spacing: 14) {
 
 Answers one question: are my files safe?
 
-The picture shows Home on an ordinary day. The states S5 to S16 and the buttons of I3 to I7 are described only by their clauses.
+The picture shows Home on an ordinary day. The states S3 and S5 to S17 and the buttons of I3 to I8 are described only by their clauses.
 
-The navigation pane, the click on a card, "Pause everything" and the checkpoint card come with later stages. Until then
-"Add a task" and "Drives and places" are buttons under the cards.
+The navigation pane and the checkpoint card come with later stages. Until then "Add a task", "Drives and places",
+"Pause everything" and "Settings" are buttons on Home.
 
 <div class="mock" style="--w:1034;--h:636" markdown="1">
 
@@ -243,7 +243,7 @@ Shell(page: "Home") {
     }
     PlaceLine(icon: "this.pc", name: "Laptop · Documents", kind: "ok", state: "Here")
     PlaceLine(icon: "windows.network", name: "NAS · Documents", kind: "ok", state: "Connected")
-    Button("Update now")
+    HStack(spacing: 8) { Button("Update now"); Button("Show details") }
   }
   .id("E2")
   Panel {
@@ -257,7 +257,7 @@ Shell(page: "Home") {
     ProgressBar(value: 0.31).id("E4")
     PlaceLine(icon: "local.disk", name: "Home drive", kind: "busy", state: "About 6 minutes left")
     PlaceLine(icon: "local.disk", name: "Off-site drive", kind: "warn", state: "Away · last updated 52 days ago")
-    Button("Update now")
+    HStack(spacing: 8) { Button("Update now"); Button("Show details") }
   }
   Panel {
     HStack(spacing: 8) {
@@ -278,9 +278,9 @@ Shell(page: "Home") {
 
 - state empty: no task yet → "Nothing is protected yet", the purposes as large buttons (the checkpoint once it can be saved), and a link to the tutorials once there are any
 - state all well: nothing needs the user → no attention bar; the title reads "All your folders are up to date"
-- state catching up: a place came back → affected cards show "Catching up"
+- state catching up: a place came back → affected cards show "Catching up" during the run that this starts, with the files done of files to do
 - state question: a file or a large change waits → the attention bar opens DLG-SAFE-01 or DLG-SAFE-02, the large change first; files read "“Budget.xlsx” is not the same in both places. It stays as it is until you choose." or "3 files are not the same in both places. …", with the button "Choose"
-- state paused: → a grey bar "Paused. Changes are not being copied."
+- state paused: everything is paused → a grey bar "Paused. Changes are not being copied."; a task that is paused alone has only its status
 - state memory damaged: what BackSync remembers was damaged and started again → the attention bar says so, that no file was touched, where the damaged data is kept, and that the folders must be compared again; it stays until BackSync is stopped
 - state memory unusable: a newer BackSync wrote it, or it could not be opened → the attention bar says which, where the data is and what to do; the status is "Problem" and nothing can be started
 - state away: a folder is away, seen as soon as it goes or comes back, at the start, every hour, after sleep and when a run is started → the status is "Away" unless a more serious one applies, and a sentence names the folder, says that nothing is copied while it is away and asks to connect it or put it back; for a locked drive, a refused sign-in, a NAS that Windows blocks and a drive that BackSync has let go of to be unplugged the sentence says that instead and what to do
@@ -292,17 +292,18 @@ Shell(page: "Home") {
 - state unsure: BackSync is not certain which drive is connected → the status is "Needs you", and a sentence says that "Update now" asks
 - state large change: a run is held (F-SAF-2) → the status is "Needs you", and a sentence says how many files are gone or changed and that nothing was changed in the backup; after a restart it says so without the number, until BackSync has looked again
 - state not put back: "Put them back" could not restore every file → a sentence says how many, names one, and says what to do
+- state saves power: large files wait for the charger (SCR-SET-01.E4) → a sentence names one, says that they are copied by themselves once the computer is plugged in, and that "Update now" copies them at once
 
 **Elements.**
 
 | Element | Content source | Behaviour |
 |---|---|---|
 | Attention bar | the most serious thing that needs the user | one sentence with what to do; a click opens it; further items are counted, "and 2 more"; what S6 says and each late backup (S12) are all shown, one under the other |
-| Task card | one per task | name, purpose in words, one line per folder or drive, a sentence on what happens to changed and deleted files, and "Update now", which runs this task alone and is never the default button; a click opens SCR-TASK-01; with several destinations each has its own status in its line, and the sentence and the button of S8 to S11 and S13 to S16 are in the line they concern; a button answers for that destination alone |
+| Task card | one per task | name, purpose in words, one line per folder or drive, a sentence on what happens to changed and deleted files, and "Update now", which runs this task alone and is never the default button; a click, or "Show details", opens SCR-TASK-01; with several destinations each has its own status in its line, and the sentence and the button of S8 to S11 and S13 to S16 are in the line they concern; a button answers for that destination alone |
 | Task status | ST-1; with several destinations the most serious of theirs, and of equal ones that with the oldest last success | icon and word; for "Up to date" and "Up to date except …" also when the last check ended, "checked at 18:38" or, when that was not today, with the date; for every other status when the task was last up to date, if it ever was; it is the same after a restart |
 | Progress | the running task | files done of files to do, and the time left once it can be estimated; when the status stays more serious than "Copying" during a run (ST-1.V2), they are on a line of their own under it |
 | Add a task | — | opens DLG-SETUP-01 |
-| Pause everything | — | stops automatic work until it is clicked again, "Continue"; after 24 hours a notification reminds the user |
+| Pause everything | — | starts nothing by itself any more until it is clicked again, "Continue", also over a restart; a run in progress is finished, and what the user starts still runs; after 24 hours one notification reminds the user |
 
 **Entry and exit.**
 
@@ -312,4 +313,5 @@ Shell(page: "Home") {
 - "Replace or remove 12 files and update", only in S11 → starts the run with this answer; without the click nothing is changed, and "Update now" asks again
 - "Sign in…", only when the NAS refused the sign-in → opens the Windows sign-in, then starts the run
 - "Drives and places" → opens SCR-PLACE-01
+- "Settings" → opens SCR-SET-01 in the same window, with Back at the top
 - "See what changed…", in the attention bar and in the line of the destination, only in S15 once the number is known → opens DLG-SAFE-02 for that destination

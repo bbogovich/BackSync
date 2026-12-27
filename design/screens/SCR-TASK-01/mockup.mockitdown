@@ -13,8 +13,11 @@ Shell(page: "Home") {
   HStack(spacing: 8) {
     Button("Update now").buttonStyle(.accent).id("E3")
     Button("Show me first").id("E4")
-    Spacer()
+    Button("Pause this task").id("E8")
     Button("Change", icon: "pencil").id("E7")
+    Button("Rename")
+    Button("Add another drive")
+    Button("Remove this task…")
   }
   .frame(width: 742)
   Panel {

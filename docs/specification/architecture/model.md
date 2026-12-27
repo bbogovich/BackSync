@@ -1,6 +1,6 @@
 ---
 title: "Data model"
-spec_version: 0.4.20
+spec_version: 0.4.23
 status: draft
 updated: 2026-12-26
 page_id: ARCH.2
@@ -87,6 +87,11 @@ erDiagram
     integer replaced
     integer removed
     integer skipped
+  }
+  Settings {
+    datetime pausedSince
+    boolean pauseReminded
+    boolean easyOnBattery
   }
   Task {
     guid taskId PK
@@ -286,6 +291,21 @@ What happened to one file; the source for searching the history.
 
 ---
 
+#### M-SET-1 — Settings
+
+What holds for all tasks together. A pause of one task is a field of that task (M-TSK-1.F8).
+
+**Level.** entity · **Realizes.** F-RUN-1, F-RUN-2
+
+| | Statement |
+|---|---|
+| F1 | pausedSince: datetime · optional — since when "Pause everything" holds back automatic runs; empty when it does not |
+| F2 | pauseReminded: boolean — whether the user was reminded of this pause |
+| F3 | easyOnBattery: boolean — whether large copies wait while the battery is low; true to begin with |
+| I1 | There MUST be exactly one record, made with the store |
+
+---
+
 #### M-CHK-1 — Checkpoint
 
 Stored as `checkpoint.json` beside the checkpoint's folder of files.
@@ -308,6 +328,7 @@ Stored as `checkpoint.json` beside the checkpoint's folder of files.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.23 | 2026-12-26 | New M-SET-1: Settings |
 | 0.4.20 | 2026-12-26 | as built (#19): questions about files are stored, shown and answered, and an answer counts only for the versions shown |
 | 0.4.18 | 2026-12-26 | as built (#18): unusually large changes are held, answered for each drive, and can be put back |
 | 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |
@@ -315,6 +336,7 @@ Stored as `checkpoint.json` beside the checkpoint's folder of files.
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.20 | 2026-12-26 | as built (#19): questions about files are stored, shown and answered, and an answer counts only for the versions shown |
 | 0.4.18 | 2026-12-26 | as built (#18): unusually large changes are held, answered for each drive, and can be put back |
 | 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |
 | 0.4.9 | 2026-12-26 | as built (#9): the status is worked out from stored facts and the clock, also during a run and after a restart; a late backup is named and notified |

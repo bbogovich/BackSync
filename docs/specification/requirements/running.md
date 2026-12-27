@@ -1,8 +1,8 @@
 ---
 title: "Requirements: Running"
-spec_version: 0.2.0
+spec_version: 0.4.23
 status: draft
-updated: 2026-12-25
+updated: 2026-12-26
 page_id: REQ.RUN
 ---
 
@@ -23,7 +23,7 @@ page_id: REQ.RUN
 | C3 | A-UI-1 MUST end the app only by "Stop BackSync" or when Windows ends the session, and MUST let the current file finish or discard it. |
 | C4 | Starting BackSync a second time MUST show the window of the running one. |
 | C5 | With nothing to copy, BackSync MUST use less than 1% of the processor averaged over 10 minutes, full scans included, for 50,000 files on an internal disk. |
-| C6 | BackSync MUST put off copies larger than 100 MB while the laptop runs on battery below 20%, unless this is switched off or the user started the run. |
+| C6 | BackSync MUST put off copies larger than 100 MB while the laptop runs on battery below 20%, unless this is switched off or the user started the run; the other files of the run are copied, and the link is run again when the laptop is plugged in, charged to 20% or the setting is switched off. |
 | C7 | BackSync MUST put the icon back when Windows restarts its taskbar. |
 | V1 | After signing in, the icon is there and no window has opened. |
 
@@ -39,16 +39,24 @@ page_id: REQ.RUN
 
 **Verification.** Core tests with fake runs and a fake clock.
 
+A pause is a promise about what BackSync does by itself. It does not refuse what the user asks for, because a user who clicks "Update now" during a pause means it.
+
+The limits for large changes add up the runs of one hour (R-SAF-002), whoever started them. A deletion that is slower than that is carried out without a question; each file is still set aside for the days of the task (R-CPY-002).
+
 | | Statement |
 |---|---|
-| C1 | A-RUN-1 MUST start automatic links by itself, and links on request only when the user asks. |
+| C1 | A-RUN-1 MUST start automatic links by itself, and links on request only when the user asks; repeating the rest of a run for files that were in use (R-CPY-001.C4) counts as asked. |
 | C2 | When several links are waiting, A-RUN-1 MUST run "same" links first, then backups, then checkpoints. |
-| C3 | A-RUN-1 MUST NOT run two links at the same time that share a drive or a network place, and MAY run others together. |
+| C3 | A-RUN-1 MUST NOT run two links at the same time that share a drive or a network place, nor two of one task, nor two of which one writes a folder that the other uses; it MAY run others together. |
 | C4 | A-RUN-1 MUST start the first full scan within 10 seconds of a place's arrival. |
-| C5 | A run started by the user MUST go before waiting automatic ones, without interrupting a run in progress. |
-| C6 | "Pause" MUST hold automatic starts until it is ended, also over a restart, and MUST remind the user after 24 hours. |
+| C5 | A run started by the user MUST go before waiting automatic ones, without interrupting a run in progress; when the user starts several tasks together, no automatic run comes between them. |
+| C6 | "Pause everything", and a pause of one task, MUST each hold automatic starts until it is ended, also over a restart; a run in progress is finished, and runs the user starts go on. A-RUN-1 MUST remind the user of "Pause everything" once, after 24 hours. |
 | C7 | A-RUN-1 MUST report progress at least once a second, with files and bytes done and to do. |
 | C8 | A-RUN-1 MUST keep the computer from going to sleep by itself during a run when it is on mains power. |
+| C9 | A-RUN-1 MUST NOT answer or skip a question: a link whose first match waits for the user (R-BAK-001.C7, R-SYN-002) starts only by the answer or by the user, and a link held for a large change (R-SAF-002) runs again only when A-SCAN-1 finds it due, and is held again. |
+| C10 | A-RUN-1 MUST NOT start a run on a drive that is being released or was released to be unplugged (R-PLC-004), nor on a place that is away; the link is due again when the place is back. |
+| C11 | A-RUN-1 MUST wait 2 seconds after a link becomes due, so that places which arrive together are run in the order of C2, and 10 seconds after a run that could not start; such a run holds up no other. |
+| C12 | Removing a task MUST stop its run and remove what BackSync remembers of it, and MUST NOT change, move or remove a file of the user, a marker or a set-aside file on either side. |
 | V1 | After a trip the backup drive holds the versions that the "same" run produced. |
 
 ---
@@ -74,4 +82,6 @@ page_id: REQ.RUN
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.23 | 2026-12-26 | as built (#22): runs start by themselves, the pause, the page of a task and the switch for the battery |
+| 0.2.0 | 2026-12-25 | Page created |
 | 0.2.0 | 2026-12-25 | Page created |

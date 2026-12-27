@@ -32,6 +32,8 @@ The baseline of a file is written after each copy, in a transaction of its own (
 A question about a file (M-QUE-1) has its link and its path as the key, regardless of case. Saving a new one replaces the old with its
 answer, and an answer names the id of the question, so it cannot reach a newer one. Questions go with their link.
 
+`RemoveTask` forgets a task with its links and all that belongs to them. It changes nothing on a drive.
+
 A run is recorded as stopped when it starts and gets its result when it ends, so one that is cut off reads as stopped
 (M-RUN-1.I1).
 
@@ -58,6 +60,8 @@ never changed; the next version is a new step at the end of the list.
 | 4 | the known drives, what was left alone (M-DRV-1), and the drive of a place. Places of an older version have none; they are given one as [Places](places.md#decisions-in-the-code) says |
 | 5 | nothing; the key of each path in a baseline is written again, now also in Unicode form C (R-CPY-003.C4). Of two entries that become one, one stays |
 | 6 | what runs have removed or replaced lately, and which files wait for the answer to a [large change](engine.md#large-changes-r-saf-002) (`recent_change`, `waiting_change`; M-LNK-1.F8, F9). A database of an older version starts with neither |
+| 7 | the [questions about files](engine.md#files-in-question-r-saf-001) and their answers (`question`; M-QUE-1) |
+| 8 | what holds for all tasks (`setting`, always one row; M-SET-1): since when everything is paused, whether the user was reminded of it, and whether large copies wait while the battery is low, which an older database starts with |
 
 ## Decisions in the code
 

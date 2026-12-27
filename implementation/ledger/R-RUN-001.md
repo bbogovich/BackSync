@@ -2,9 +2,9 @@
 requirement: R-RUN-001
 title: In the background
 status: partial
-version: 0.2.0
+version: 0.4.23
 date: 2026-12-26
-issue: 2
+issue: 22
 ---
 
 # R-RUN-001 — In the background
@@ -13,4 +13,5 @@ issue: 2
 
 | Version | Date | Status | Issue | Change in the code | Pages |
 |---|---|---|---|---|---|
+| 0.4.23 | 2026-12-26 | partial | #22 | C6 is built: an automatic run leaves large files for mains power while the battery is low, with a switch in the settings. Unit tested with made-up power; WindowsPower is only compiled. C5 has not been measured (TC-M1), and C1 is not built. | [Running by itself](../narrative/architecture/running.md), [App](../narrative/architecture/app.md), [Not built yet, and checks still open](../narrative/open.md) |
 | 0.2.0 | 2026-12-26 | partial | #2 | C2, C3, C4 and C7 are built: the app lives with its icon, stops after a question, and runs once. Compiled only; TC-M1 has not been run on Windows. C1, C5 and C6 are not built. | [App](../narrative/architecture/app.md), [Not built yet, and checks still open](../narrative/open.md) |

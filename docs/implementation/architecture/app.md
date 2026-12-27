@@ -1,19 +1,21 @@
 # App
 
 Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the single instance of A-WIN-1 in
-`src/BackSync.Windows`; implements R-UI-001, R-UI-002, R-RUN-001.C2, C3, C4 and C7, and R-HLT-001 together with `LinkHealth` in
+`src/BackSync.Windows`; implements R-UI-001, R-UI-002, R-RUN-001.C2, C3, C4, C6 and C7, the texts and controls of R-RUN-002, and R-HLT-001 together with `LinkHealth` in
 [the engine](engine.md#status-and-lateness-r-hlt-001). It also asks the questions of R-PLC-002 and shows what [the watcher](watching.md) finds.
 
 | Symbol | What it does |
 |---|---|
 | `App` | puts the parts together. It ends only when told to, so closing the window ends nothing (C2) |
-| `MainWindow` | Home (SCR-HOME-01) with a card for each task, or the empty state. Closing hides it |
-| `TrayIcon` | the icon, its tooltip and its menu (SCR-HOME-02), with the `NotifyIcon` of Windows Forms (ADR-1), which adds itself again when Windows restarts the taskbar (C7); it also shows what `Notifier` hands it, and passes a click back. The menu is filled when it opens, with one entry "Unplug …" for each connected drive |
+| `MainWindow` | Home (SCR-HOME-01) with a card for each task, or the empty state; in its place the page of a task or the settings. Closing hides it |
+| `TrayIcon` | the icon, its tooltip and its menu (SCR-HOME-02), with the `NotifyIcon` of Windows Forms (ADR-1), which adds itself again when Windows restarts the taskbar (C7); it also shows what `Notifier` hands it, and passes a click back. The menu is filled when it opens, with one entry "Unplug …" for each connected drive, and has "Pause everything" or "Continue" |
 | `StopDialog` | asks before the app ends (DLG-HOME-01) |
 | `DriveDialog`, `DriveDialogViewModel` | "What is this drive?" (DLG-PLACE-01), in its three states |
 | `PlacesWindow`, `PlacesViewModel` | "Drives and places" (SCR-PLACE-01), opened with a button on Home; Esc closes it. "Unplug" is described in [Unplugging](unplugging.md) |
 | `HomeViewModel` | the cards of all tasks, the most serious status of them for the icon, the attention bar, the questions about files, and "Update now" of the menu, which runs one task after the other |
 | `TaskCard` | one task on Home: its status, which is the most serious one of its destinations, the hourly look, what there is to [notify](#notifications-r-ui-002c3-c4), the progress, its "Update now", and the tries again for files in use |
+| `TaskView`, `TaskViewModel` | [the page of a task](#the-page-of-a-task-scr-task-01) (SCR-TASK-01). `TaskChangeViewModel` is its form for changes, `TaskDriveViewModel` the one for another drive, `SkippedFile` a row of the list |
+| `SettingsViewModel` | settings (SCR-SET-01), so far the switch for the battery (E4) |
 | `SetupDialog`, `SetupViewModel`, `SetupFolder` | [setting up a task](#setting-up-a-task-r-ui-001) (DLG-SETUP-01 to 05) |
 | `MatchView`, `MatchDialog`, `MatchViewModel` | [both folders contain files](#both-folders-contain-files-dlg-setup-04) (DLG-SETUP-04), as a step of the setup or in a window of its own |
 | `BackupLine` | one [destination](#several-destinations-r-bak-002) on Home: its status, the words, the sentence, and the one button that answers: make room, go on with the first run, see a large change, or sign in to the NAS |
@@ -124,7 +126,7 @@ equal ones, that with the oldest last success is worded.
 - **A line stays the same object** until a destination is added, so that the keyboard focus is not lost.
 - **An answer that cannot be carried out**, such as making room, is logged, and the run starts all the same.
 
-The setup of a backup can take several. None can be added to a task that exists.
+The setup of a backup can take several, and [the page of the task](#the-page-of-a-task-scr-task-01) can add one.
 
 ## Away (SCR-HOME-01.S8)
 
@@ -132,7 +134,7 @@ A folder that goes or comes back is noticed within about 30 seconds, mostly at o
 Home then reads the facts again. The status is then "Away", grey with a moon as in ST-1,
 unless a more serious one applies, and the sentence under it names the folder. For a locked drive, a refused sign-in and a
 NAS that Windows blocks it says that instead, and what to do, and for a drive that was released, to connect it again; for the sign-in there is a button (I5). A folder that comes
-back does not start a run: that is R-RUN-002.
+back starts a run of an automatic task ([Running by itself](running.md)).
 
 ## Setting up a task (R-UI-001)
 
@@ -155,7 +157,7 @@ flowchart LR
   chosen place, or puts the focus into the box for a network path (C7).
 - **"Start" checks everything again.** A refusal leads back to the folders, with the reason at the folder it concerns.
 - **After "Start"** the card appears on Home. An automatic task runs at once; the answer to the comparison goes to
-  that run. Later runs start with "Update now" until R-RUN-002 is built, and the dialog says so.
+  that run. Later runs of it start [by themselves](running.md).
 - **Checkpoints are not offered** until they can be saved. "Help me choose" says so when the answers ask for one.
 
 `App.Remember` makes one `StoredTask` and one `TaskCard` for each task in the store. The app makes no task by itself. A
@@ -169,10 +171,22 @@ version, so they can be reached with the keyboard.
 The answer is kept in memory for the first run. When it was not used up, for example because BackSync was restarted, the next
 run asks again: the status is "Needs you", and "Choose…" on Home opens the same view in `MatchDialog`.
 
+## The page of a task (SCR-TASK-01)
+
+A click on a card, or "Show details" on it, opens the page in the window of Home. It shows the status, each folder with the time of
+its last update, the times, and the files that the last run left as they were.
+
+- **Changing** the name, the mode, the reminder times and the days to keep applies with "Save". Fewer days to keep says beforehand what it does to files that are kept now.
+- **Another drive** is checked like a destination in the setup, and nothing is written before "Add".
+- **Pausing one task** holds back its automatic runs. It is stored with the task, apart from "Pause everything".
+- **Removing** asks first, then forgets the task (`IStore.RemoveTask`). No file is touched on either side: the copies, the markers and what was set aside stay.
+
+What the page lacks is under [Not built yet](../open.md#not-built-yet).
+
 ## Asking about a drive (DLG-PLACE-01)
 
 When the connected drives change, after each hourly look, at the start, after sleep and after each run `App` asks `DriveRegistry.Questions`, away from the
-window's thread. A question found by the clock is shown once until BackSync is restarted; after a run it is shown again.
+window's thread. A question found by the clock or after an automatic run is shown once until BackSync is restarted; after a run that the user started it is shown again.
 "Cancel" leaves it open. While the window is closed or minimised the dialog does not open by itself: a notification tells of the
 question, and a click on it, or opening the window, brings the dialog. "Check again", for two drives that look alike, looks again and comes back while both are
 connected; an answer that could not be carried out brings the dialog back and says so. As long as a question is open, the
@@ -245,7 +259,7 @@ deletes them and starts the run (R-CPY-002.C5). The offer is gone as soon as ano
 
 ## Stopping (R-RUN-001.C3)
 
-"Stop BackSync" asks first. Then the run is cancelled and the app waits, for at most 10 seconds, until the unfinished
+"Stop BackSync" asks first. From then on nothing starts by itself. Then the run is cancelled and the app waits, for at most 10 seconds, until the unfinished
 copy is deleted. When Windows ends the session nothing is asked and the wait is at most 4 seconds, because Windows
 allows about 5.
 
@@ -255,7 +269,7 @@ The watcher looks on threads of the pool. What it tells returns to the window's 
 reads its facts on another one.
 
 The backup runs on a thread of the pool (A-UI-1.K2). Progress returns to the window's thread, once for each whole percent.
-The timer of the tries again posts to the window's thread too, which then starts a run like "Update now" does.
+A run that starts by itself, and a try again, comes from the scheduler on any thread; `App` hands it to the card on the window's thread.
 
 A second timer in `App` asks each `StoredTask` every hour, first after a minute, to delete set-aside files whose days are
 over. It does so once a day for each folder of the task, on both sides, when it is present; each run asks as well. An error goes to the log.

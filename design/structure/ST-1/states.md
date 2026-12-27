@@ -2,25 +2,25 @@
 id: ST-1
 title: The words for a status
 status: active
-version: 0.3.7
-rev: 1
+version: 0.3.18
+rev: 2
 maturity: draft
 order: 20
 area: GEN
 serves: [F-HLT-1, F-PLC-3]
 applies_to: [SCR-HOME-01, SCR-HOME-02, SCR-TASK-01, SCR-PLACE-01]
-hash: b1a49d01b237
-pins: [definition@0.4.0]
+hash: 358783e8eb3b
+pins: [definition@0.4.1]
 ---
 
 S1: "The same" or "Up to date" (green, tick): the last complete check found nothing left to do, and the date is within the reminder time
-S2: "Copying" or "Checking" (blue, circling arrows): work is going on
+S2: "Copying", "Checking" or, when a place has just come back, "Catching up" (blue, circling arrows): work is going on
 S3: "Away" (grey, moon): the place is not reachable and is not late
 S4: "Needs you" (blue, question mark): a question is waiting
 S5: "Late" (amber, triangle): the last success is older than the reminder time
 S6: "Problem" (red, cross): the last run could not finish or was stopped, the last success is older than twice the reminder time, or the status cannot be worked out
 S7: "No backup yet" (amber, triangle): no run of the task has ever finished; one that finished with skipped files counts as finished
-S8: "Paused" (grey, two bars): the user paused it
+S8: "Paused" (grey, two bars): the user paused this task or everything; one that has never finished stays S7
 S9: "Up to date except 3 items" (amber, triangle): finished, but files or folders were skipped
 T1: S1 → S2 — a change is found or a run is started
 T2: S2 → S1 — the run finishes and nothing was skipped

@@ -10,6 +10,7 @@ decisions taken in code and known debt. Pages cite the A- and R- items they real
 - [Arrivals and departures](architecture/watching.md): how drives and the NAS are noticed, and the reasons why one cannot be used
 - [Unplugging](architecture/unplugging.md): how a drive is released, from BackSync and from Windows
 - [Finding changes](architecture/changes.md): when a task has a reason to run again
+- [Running by itself](architecture/running.md): which run comes next, the pause and the battery
 - [Store](architecture/store.md): what is remembered between runs, and how it survives a power cut
 - [App](architecture/app.md): the window, the icon beside the clock, starting and stopping
 - [Not built yet, and checks still open](open.md)

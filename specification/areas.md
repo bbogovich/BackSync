@@ -28,3 +28,4 @@ Area codes used in item IDs (R-SYN-001, A-CORE-1, M-DRV-1).
 | FIL | baseline | Baseline entry (entity) |
 | QUE | question | Question (entity) |
 | RIT | run-item | Run item (entity) |
+| SET | settings | Settings (entity) |

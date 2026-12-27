@@ -30,13 +30,13 @@ A task that is late or in trouble keeps that word while it is being updated. It 
 | | Statement |
 |---|---|
 | S1 | "The same" or "Up to date" (green, tick): the last complete check found nothing left to do, and the date is within the reminder time |
-| S2 | "Copying" or "Checking" (blue, circling arrows): work is going on |
+| S2 | "Copying", "Checking" or, when a place has just come back, "Catching up" (blue, circling arrows): work is going on |
 | S3 | "Away" (grey, moon): the place is not reachable and is not late |
 | S4 | "Needs you" (blue, question mark): a question is waiting |
 | S5 | "Late" (amber, triangle): the last success is older than the reminder time |
 | S6 | "Problem" (red, cross): the last run could not finish or was stopped, the last success is older than twice the reminder time, or the status cannot be worked out |
 | S7 | "No backup yet" (amber, triangle): no run of the task has ever finished; one that finished with skipped files counts as finished |
-| S8 | "Paused" (grey, two bars): the user paused it |
+| S8 | "Paused" (grey, two bars): the user paused this task or everything; one that has never finished stays S7 |
 | S9 | "Up to date except 3 items" (amber, triangle): finished, but files or folders were skipped |
 | T1 | S1 → S2 — a change is found or a run is started |
 | T2 | S2 → S1 — the run finishes and nothing was skipped |
@@ -93,10 +93,11 @@ An app that talks all day is an app that gets switched off.
 
 | | Statement |
 |---|---|
-| C1 | BackSync MUST notify only when: a question is waiting, a backup is late or has a problem, a drive has been brought up to date after being away, or a drive can be unplugged. |
+| C1 | BackSync MUST notify only when: a question is waiting, a backup is late or has a problem, a drive has been brought up to date after being away, a drive can be unplugged, or everything has been paused for 24 hours. |
 | C2 | The same question or late backup MUST NOT be notified more than once a day. |
 | C3 | Several questions that arise within one run MUST be combined into one notification. |
 | C4 | Clicking a notification MUST open the question or place it is about. |
+| C5 | A run that nobody started MUST NOT notify again of what is known: a held change, an open question or a problem is told as C2 says, however often the run is repeated. |
 | V1 | A run with 12 files that have two versions gives one notification. |
 
 ### UXR-GEN-005 Say what will happen before it happens { #uxr-gen-005 }

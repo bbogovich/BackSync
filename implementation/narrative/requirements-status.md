@@ -4,17 +4,16 @@
 
 Specification .. A requirement is **outdated** when the specification changed it after the version recorded here; `vio-docs ledger diff <ID>` shows the clauses to apply.
 
-## Partly implemented (5)
+## Partly implemented (4)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
 | R-DAT-001 | What is stored, and where | 0.2.0 | 0.2.0 | 2026-12-26 | #3 |
-| R-RUN-001 | In the background | 0.2.0 | 0.2.0 | 2026-12-26 | #2 |
-| R-SCN-002 | When to look again | 0.4.22 | 0.4.22 | 2026-12-26 | #21 |
+| R-RUN-001 | In the background | 0.4.23 | 0.4.23 | 2026-12-26 | #22 |
 | R-UI-001 | Setting up a task | 0.4.21 | 0.4.21 | 2026-12-26 | #20 |
 | R-UI-002 | Words, messages and access | 0.4.16 | 0.4.16 | 2026-12-26 | #19 |
 
-## Not started (8)
+## Not started (7)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -24,10 +23,9 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-HLT-003 | Checking a drive | — | 0.3.0 |  |  |
 | R-RST-001 | Showing what changed since a checkpoint | — | 0.2.0 |  |  |
 | R-RST-002 | Putting files back | — | 0.2.0 |  |  |
-| R-RUN-002 | What runs and when | — | 0.2.0 |  |  |
 | R-RUN-003 | Show me first | — | 0.2.0 |  |  |
 
-## Implemented (17)
+## Implemented (19)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -41,10 +39,12 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-PLC-002 | Recognising a drive | 0.4.10 | 0.4.10 | 2026-12-26 | #10 |
 | R-PLC-003 | Noticing arrivals and departures | 0.4.11 | 0.4.11 | 2026-12-26 | #11 |
 | R-PLC-004 | Unplugging safely | 0.4.22 | 0.4.22 | 2026-12-26 | #21 |
+| R-RUN-002 | What runs and when | 0.4.23 | 0.4.23 | 2026-12-26 | #22 |
 | R-SAF-001 | Two versions of a file | 0.4.20 | 0.4.20 | 2026-12-26 | #19 |
 | R-SAF-002 | Holding a large change | 0.4.19 | 0.4.19 | 2026-12-26 | #20 |
 | R-SAF-003 | Folder pairs that cannot work | 0.4.15 | 0.4.15 | 2026-12-26 | #20 |
 | R-SCN-001 | Listing a folder | 0.4.5 | 0.4.5 | 2026-12-26 | #5 |
+| R-SCN-002 | When to look again | 0.4.22 | 0.4.22 | 2026-12-26 | #22 |
 | R-SYN-001 | Planning a two-way sync | 0.4.7 | 0.4.7 | 2026-12-26 | #7 |
 | R-SYN-002 | The first match | 0.4.17 | 0.4.17 | 2026-12-26 | #20 |
 | R-SYN-003 | Carrying out a plan | 0.4.7 | 0.4.7 | 2026-12-26 | #7 |
