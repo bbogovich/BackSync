@@ -1,0 +1,81 @@
+namespace BackSync.Presentation;
+
+/// <content>The check of a drive (R-HLT-003).</content>
+public static partial class Texts
+{
+    public static string CheckDrive => Get();
+    public static string CheckPlace => Get();
+    public static string CheckButtonOf => Get();
+    public static string CheckStop => Get();
+    public static string CheckGoOn => Get();
+    public static string CheckNever => Get();
+    public static string CheckLast => Get();
+    public static string CheckLastYear => Get();
+    public static string CheckLastSpan => Get();
+    public static string CheckBegun => Get();
+    public static string CheckStarting => Get();
+    public static string CheckWaiting => Get();
+    public static string CheckProgress => Get();
+    public static string CheckTitle => Get();
+    public static string CheckTitleSpan => Get();
+    public static string CheckTitleBegun => Get();
+    public static string CheckNothing => Get();
+    public static string CheckFineOne => Get();
+    public static string CheckFineMany => Get();
+    public static string CheckDamagedOne => Get();
+    public static string CheckDamagedMany => Get();
+    public static string CheckRepaired => Get();
+    public static string CheckUnjudgedOne => Get();
+    public static string CheckUnjudgedMany => Get();
+    public static string CheckNote => Get();
+    public static string CheckDamagedList => Get();
+    public static string CheckColumnFile => Get();
+    public static string CheckColumnWhere => Get();
+    public static string CheckColumnWhy => Get();
+    public static string CheckInBackup => Get();
+    public static string CheckInCheckpoint => Get();
+    public static string CheckRow => Get();
+    public static string CheckWholeFolder => Get();
+    public static string DamageMissing => Get();
+    public static string DamageUnreadable => Get();
+    public static string DamageDifferent => Get();
+    public static string DamageDiffers => Get();
+    public static string DamageFolder => Get();
+    public static string DamageList => Get();
+    public static string CheckCopy => Get();
+    public static string CheckOnlyNamed => Get();
+    public static string CheckCopying => Get();
+
+    public static string CheckCopyAbout => Get();
+
+    public static string CheckSeeHistory => Get();
+    public static string CheckCopiedNone => Get();
+    public static string CheckCopiedRight => Get();
+    public static string CheckCopiedOne => Get();
+    public static string CheckCopiedMany => Get();
+    public static string CheckLeftOne => Get();
+    public static string CheckLeftMany => Get();
+    public static string CheckLeftList => Get();
+    public static string CheckLeftNoOriginal => Get();
+    public static string CheckLeftChanged => Get();
+    public static string CheckLeftOriginal => Get();
+    public static string NotifyNotCheckedTitle => Get();
+    public static string NotifyNotChecked => Get();
+    public static string HistoryChecked => Get();
+    public static string HistoryCheckStopped => Get();
+    public static string HistoryCheckFine => Get();
+    public static string HistoryCheckFiles => Get();
+    public static string HistoryCheckDamaged => Get();
+    public static string HistoryCheckUnjudged => Get();
+    public static string HistoryRepairNone => Get();
+    public static string HistoryRepairOne => Get();
+    public static string HistoryRepairMany => Get();
+    public static string HistoryFileDamaged => Get();
+    public static string HistoryFilesCheck => Get();
+    public static ProblemText CheckEndedAway => Problem();
+    public static ProblemText CheckEndedLetGo => Problem();
+    public static ProblemText CheckEndedFailed => Problem();
+    public static ProblemText CheckCopyAway => Problem();
+    public static ProblemText CheckCopyLetGo => Problem();
+    public static ProblemText CheckCopyFailed => Problem();
+}

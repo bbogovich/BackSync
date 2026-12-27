@@ -324,6 +324,9 @@ public sealed class PlaceRegistry(
     /// <summary>Whether the last look found the drive itself.</summary>
     internal bool IsDriveThere(Guid driveId) => drives.Last(driveId).State == PlaceState.Present;
 
+    /// <summary>Where the drive itself is now; null when it is away or cannot be used.</summary>
+    internal string? RootOf(Guid driveId) => drives.Read(() => drives.Locate(driveId)) is (PlaceState.Present, { } root) ? root : null;
+
     /// <summary>What to call the folder of the place: its path, with the name of the drive in place of a letter.</summary>
     public string Describe(Place place) =>
         store.GetDrives().FirstOrDefault(d => d.Id == place.DriveId) is not { } drive ? place.Location

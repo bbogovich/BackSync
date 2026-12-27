@@ -12,6 +12,21 @@ public sealed partial class FileRestorer
         public RestoreReason Reason => reason;
     }
 
+    internal static RestoreReason ReasonOf(Exception e) => e switch
+    {
+        LeftException left => left.Reason,
+        FileInUseException => RestoreReason.InUse,
+        DamagedFileException => RestoreReason.Damaged,
+        FileNotFoundException or DirectoryNotFoundException => RestoreReason.NotInCopy,
+        PathTooLongException => RestoreReason.TooLong,
+        IOException io when IsFull(io) => RestoreReason.NoRoom,
+        _ => RestoreReason.Failed,
+    };
+
+    /// <summary>ERROR_HANDLE_DISK_FULL and ERROR_DISK_FULL; elsewhere, where only tests run, ENOSPC.</summary>
+    private static bool IsFull(IOException e) =>
+        OperatingSystem.IsWindows() ? (e.HResult & 0xFFFF) is 39 or 112 : e.HResult == 28;
+
     /// <param name="from">The folder that is copied from; null when files are only moved within the place.</param>
     /// <param name="hasList">Whether it is a checkpoint, so that a file without a fingerprint is not to be trusted.</param>
     private sealed class Session(
@@ -154,21 +169,6 @@ public sealed partial class FileRestorer
                 Restored = _restored, Left = _left, Created = _created, AlreadyThere = _alreadyThere, MayAsk = Tasks.MayAsk(),
             };
         }
-
-        private static RestoreReason ReasonOf(Exception e) => e switch
-        {
-            LeftException left => left.Reason,
-            FileInUseException => RestoreReason.InUse,
-            DamagedFileException => RestoreReason.Damaged,
-            FileNotFoundException or DirectoryNotFoundException => RestoreReason.NotInCopy,
-            PathTooLongException => RestoreReason.TooLong,
-            IOException io when IsFull(io) => RestoreReason.NoRoom,
-            _ => RestoreReason.Failed,
-        };
-
-        /// <summary>ERROR_HANDLE_DISK_FULL and ERROR_DISK_FULL; elsewhere, where only tests run, ENOSPC.</summary>
-        private static bool IsFull(IOException e) =>
-            OperatingSystem.IsWindows() ? (e.HResult & 0xFFFF) is 39 or 112 : e.HResult == 28;
 
         /// <summary>Whether a file of this size and time is there, which then needs no room. Its contents are compared later.</summary>
         private bool IsProbablyThere(CheckpointFile file)

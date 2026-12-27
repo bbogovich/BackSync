@@ -75,16 +75,22 @@ public sealed class HistoryViewModel : INotifyPropertyChanged, IDisposable
     /// <param name="tasks">The tasks as they are now.</param>
     /// <param name="save">Asks where to and writes the text there. It throws when that fails; null when nothing can be saved.</param>
     public HistoryViewModel(
-        IHistoryStore store, Func<IReadOnlyList<SyncTask>> tasks, Action<string>? save = null, TimeProvider? time = null)
+        IHistoryStore store, Func<IReadOnlyList<SyncTask>> tasks, Action<string>? save = null, TimeProvider? time = null,
+        DriveChecksViewModel? checks = null)
     {
         (_store, _readTasks, _save, _time) = (store, tasks, save, time ?? TimeProvider.System);
         _saveAs = new RelayCommand(Save, () => _save is not null && Rows.Count > 0);
         Tasks = new(Filter, (new HistoryTask(null, null), Texts.HistoryAllTasks, null));
         Tasks.Chosen = Tasks.Items[0];
+        Checks = checks;
+        _ = checks?.RefreshAsync();
         Working = ReadAsync();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>What the last check of each drive found, and "Copy them again" (E4).</summary>
+    public DriveChecksViewModel? Checks { get; }
 
     /// <summary>Part of a name or of a folder; upper and lower case are the same (E1).</summary>
     public string Search
@@ -266,6 +272,7 @@ public sealed class HistoryViewModel : INotifyPropertyChanged, IDisposable
 
             Files = files;
             FilesNote = entry is { Kind: HistoryKind.Run, Purpose: TaskPurpose.Checkpoint } ? Texts.HistoryFilesCheckpoint
+                : entry.Kind == HistoryKind.Check ? Texts.HistoryFilesCheck
                 : changed < entry.Changed ? Texts.HistoryFilesMissing
                 : files.Length == 0 ? Texts.HistoryFilesNone : null;
         }

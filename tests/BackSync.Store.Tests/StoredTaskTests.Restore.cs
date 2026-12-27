@@ -401,7 +401,7 @@ public sealed partial class StoredTaskTests
 
         public World(
             string folder, DestinationFiles? files = null, IDriveRoom? room = null, Partitions? partitions = null, string data = "data",
-            TimeProvider? time = null)
+            TimeProvider? time = null, IScanner? scanner = null)
         {
             Time = time ?? TimeProvider.System;
             Mover = files is null ? new FileMover() : new FileMover(files);
@@ -414,6 +414,8 @@ public sealed partial class StoredTaskTests
             Scheduler = new Scheduler(Store, Places, Work, new FakePower(), Time);
             Restorer = new FileRestorer(
                 Store, Places, Work, Scheduler, Mover, _checkpoints, new FolderScanner(), room ?? new Room(() => null), Time, History);
+            Checker = new DriveChecker(
+                Store, (ICheckStore)Store, Places, Work, Scheduler, Mover, _checkpoints, scanner ?? new FolderScanner(), Time, History);
         }
 
         public TimeProvider Time { get; }
@@ -429,6 +431,8 @@ public sealed partial class StoredTaskTests
         public Scheduler Scheduler { get; }
 
         public FileRestorer Restorer { get; }
+
+        public DriveChecker Checker { get; }
 
         public HistoryLog History { get; }
 
@@ -447,6 +451,9 @@ public sealed partial class StoredTaskTests
             Assert.True(start.Task is not null, $"{start.Refusal}");
             return new(Store, Places, Work, Mover.SetAside, _engine, Time, Scheduler, start.Task.Id, history: History);
         }
+
+        public IReadOnlyList<StoredTask> Tasks() =>
+            [.. Store.GetTasks().Select(t => new StoredTask(Store, Places, Work, Mover.SetAside, _engine, Time, Scheduler, t.Id, history: History))];
 
         public RestoreSource Checkpoint(string original, string home, int keepDays = 30)
         {

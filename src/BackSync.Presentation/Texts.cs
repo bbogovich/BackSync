@@ -5,7 +5,7 @@ using System.Runtime.CompilerServices;
 namespace BackSync.Presentation;
 
 /// <summary>Every visible text (R-UI-002.C1); the wording is in Texts.resx.</summary>
-public static class Texts
+public static partial class Texts
 {
     private static readonly ResourceManager Catalogue = new(typeof(Texts));
 

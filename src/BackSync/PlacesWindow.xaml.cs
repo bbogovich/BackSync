@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using BackSync.Presentation;
 
@@ -19,4 +20,6 @@ public partial class PlacesWindow : Window
             }
         };
     }
+
+    private void OnLiveLoaded(object sender, RoutedEventArgs e) => LiveText.Follow((TextBlock)sender);
 }

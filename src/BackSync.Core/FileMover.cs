@@ -128,6 +128,10 @@ public sealed class FileMover : IFileMover
         {
             throw new FileInUseException(e);
         }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // It cannot be read, which does not keep it from being set aside; if that fails too, it is said then.
+        }
     }
 
     private CopiedFile Copy(
@@ -207,7 +211,10 @@ public sealed class FileMover : IFileMover
     }
 
     /// <inheritdoc/>
-    public string Hash(string root, string path, CancellationToken cancellationToken)
+    public string Hash(string root, string path, CancellationToken cancellationToken) => Hash(root, path, null, cancellationToken);
+
+    /// <param name="read">Called with the bytes of each part that was read.</param>
+    internal static string Hash(string root, string path, Action<long>? read, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         try
@@ -220,6 +227,7 @@ public sealed class FileMover : IFileMover
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 hash.AppendData(buffer, 0, count);
+                read?.Invoke(count);
             }
 
             return Convert.ToHexString(hash.GetHashAndReset());

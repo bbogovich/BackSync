@@ -931,4 +931,89 @@ Size {1}</value></data>
   <data name="HistoryNotSaved.What" xml:space="preserve"><value>{about} could not be saved.</value></data>
   <data name="HistoryNotSaved.About" xml:space="preserve"><value>The history</value></data>
   <data name="HistoryNotSaved.Do" xml:space="preserve"><value>Choose another folder, then try again.</value></data>
+  <data name="CheckDrive" xml:space="preserve"><value>Check this drive</value></data>
+  <data name="CheckPlace" xml:space="preserve"><value>Check this place</value></data>
+  <data name="CheckButtonOf" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="CheckStop" xml:space="preserve"><value>Stop</value></data>
+  <data name="CheckGoOn" xml:space="preserve"><value>Go on</value></data>
+  <data name="CheckNever" xml:space="preserve"><value>Never checked</value></data>
+  <data name="CheckLast" xml:space="preserve"><value>Last checked {0:d MMMM}</value></data>
+  <data name="CheckLastYear" xml:space="preserve"><value>Last checked {0:d MMMM yyyy}</value></data>
+  <data name="CheckLastSpan" xml:space="preserve"><value>Last checked from {0:d MMMM yyyy} to {1:d MMMM yyyy}</value></data>
+  <data name="CheckBegun" xml:space="preserve"><value>The check of {0:d MMMM} is not complete: {1:N0} of {2:N0} files are done</value></data>
+  <data name="CheckStarting" xml:space="preserve"><value>Starting…</value></data>
+  <data name="CheckWaiting" xml:space="preserve"><value>Waiting. Something else is using it, and the check goes on after that.</value></data>
+  <data name="CheckProgress" xml:space="preserve"><value>Reading: {0:N0} of {1:N0} files, {2} of {3}</value></data>
+  <data name="CheckTitle" xml:space="preserve"><value>{0} was checked on {1:d MMMM yyyy}</value></data>
+  <data name="CheckTitleSpan" xml:space="preserve"><value>{0} was checked from {1:d MMMM yyyy} to {2:d MMMM yyyy}</value></data>
+  <data name="CheckTitleBegun" xml:space="preserve"><value>The check of {0} is not complete</value></data>
+  <data name="CheckNothing" xml:space="preserve"><value>There were no files to read.</value></data>
+  <data name="CheckFineOne" xml:space="preserve"><value>1 file read, all fine.</value></data>
+  <data name="CheckFineMany" xml:space="preserve"><value>{0:N0} files read, all fine.</value></data>
+  <data name="CheckDamagedOne" xml:space="preserve"><value>{0:N0} files checked. 1 is damaged or missing.</value></data>
+  <data name="CheckDamagedMany" xml:space="preserve"><value>{0:N0} files checked. {1:N0} are damaged or missing.</value></data>
+  <data name="CheckRepaired" xml:space="preserve"><value>{0:N0} files checked. What was damaged has been copied again, or its backup or checkpoint is gone.</value></data>
+  <data name="CheckUnjudgedOne" xml:space="preserve"><value>1 file could not be compared, because it was open or had changed since the backup.</value></data>
+  <data name="CheckUnjudgedMany" xml:space="preserve"><value>{0:N0} files could not be compared, because they were open or had changed since the backup.</value></data>
+  <data name="CheckNote" xml:space="preserve"><value>A check reads every file of the backups and checkpoints. Folders that are kept the same are not checked. Files that were copied shortly before may come from the memory of Windows instead of the drive, so a check says most when the drive was unplugged or the computer restarted since.</value></data>
+  <data name="CheckDamagedList" xml:space="preserve"><value>Damaged and missing files</value></data>
+  <data name="CheckColumnFile" xml:space="preserve"><value>File</value></data>
+  <data name="CheckColumnWhere" xml:space="preserve"><value>Where</value></data>
+  <data name="CheckColumnWhy" xml:space="preserve"><value>What is wrong</value></data>
+  <data name="CheckInBackup" xml:space="preserve"><value>Backup “{0}”</value></data>
+  <data name="CheckInCheckpoint" xml:space="preserve"><value>Checkpoint of {0:d MMMM yyyy, HH:mm}, “{1}”</value></data>
+  <data name="CheckRow" xml:space="preserve"><value>{0}. {1}. {2}</value></data>
+  <data name="CheckWholeFolder" xml:space="preserve"><value>(the whole folder)</value></data>
+  <data name="DamageMissing" xml:space="preserve"><value>It is missing.</value></data>
+  <data name="DamageUnreadable" xml:space="preserve"><value>It cannot be read.</value></data>
+  <data name="DamageDifferent" xml:space="preserve"><value>Its contents are not what was copied.</value></data>
+  <data name="DamageDiffers" xml:space="preserve"><value>It differs from the original. BackSync does not know which of the two is right, so compare them yourself.</value></data>
+  <data name="DamageFolder" xml:space="preserve"><value>The folder is not on the drive.</value></data>
+  <data name="DamageList" xml:space="preserve"><value>The list of its files cannot be read, so they could not be checked.</value></data>
+  <data name="CheckCopy" xml:space="preserve"><value>Copy them again</value></data>
+  <data name="CheckOnlyNamed" xml:space="preserve"><value>Files of a checkpoint are not copied again: the originals may have changed since it was taken.</value></data>
+  <data name="CheckCopyAbout" xml:space="preserve"><value>Only files whose original is still the same as at the backup are copied. A damaged file is set aside first.</value></data>
+  <data name="CheckSeeHistory" xml:space="preserve"><value>The history names the files. What can be copied again is copied there.</value></data>
+  <data name="CheckCopying" xml:space="preserve"><value>Copying again: {0:N0} of {1:N0}</value></data>
+  <data name="CheckCopiedNone" xml:space="preserve"><value>No file was copied again.</value></data>
+  <data name="CheckCopiedRight" xml:space="preserve"><value>Nothing had to be copied again: the files are right by now.</value></data>
+  <data name="CheckCopiedOne" xml:space="preserve"><value>1 file was copied again. If a damaged one was there, it is kept for at least 30 days.</value></data>
+  <data name="CheckCopiedMany" xml:space="preserve"><value>{0:N0} files were copied again. Damaged ones that were there are kept for at least 30 days.</value></data>
+  <data name="CheckLeftOne" xml:space="preserve"><value>1 file was left as it is. The list tells why.</value></data>
+  <data name="CheckLeftMany" xml:space="preserve"><value>{0:N0} files were left as they are. The list tells why.</value></data>
+  <data name="CheckLeftList" xml:space="preserve"><value>Files that were not copied again</value></data>
+  <data name="CheckLeftNoOriginal" xml:space="preserve"><value>The original is no longer there.</value></data>
+  <data name="CheckLeftChanged" xml:space="preserve"><value>The file or its original has changed since the backup. The next update deals with it.</value></data>
+  <data name="CheckLeftOriginal" xml:space="preserve"><value>The original has other contents than it had at the backup, so it was not copied.</value></data>
+  <data name="NotifyNotCheckedTitle" xml:space="preserve"><value>{0} needs a check</value></data>
+  <data name="NotifyNotChecked" xml:space="preserve"><value>It has not been checked for 6 months. You can check it in “Drives and places”; connect it first if it is away.</value></data>
+  <data name="HistoryChecked" xml:space="preserve"><value>“{0}” was checked</value></data>
+  <data name="HistoryCheckStopped" xml:space="preserve"><value>The check of “{0}” was stopped</value></data>
+  <data name="HistoryCheckFine" xml:space="preserve"><value>{0}, all fine</value></data>
+  <data name="HistoryCheckFiles" xml:space="preserve"><value>{0} read</value></data>
+  <data name="HistoryCheckDamaged" xml:space="preserve"><value>{0:N0} damaged or missing</value></data>
+  <data name="HistoryCheckUnjudged" xml:space="preserve"><value>{0:N0} not compared</value></data>
+  <data name="HistoryRepairNone" xml:space="preserve"><value>Nothing was copied again on “{0}”</value></data>
+  <data name="HistoryRepairOne" xml:space="preserve"><value>1 file was copied again on “{0}”</value></data>
+  <data name="HistoryRepairMany" xml:space="preserve"><value>{1:N0} files were copied again on “{0}”</value></data>
+  <data name="HistoryFileDamaged" xml:space="preserve"><value>“{0}”: {1}</value></data>
+  <data name="HistoryFilesCheck" xml:space="preserve"><value>Only damaged and missing files are listed.</value></data>
+  <data name="CheckEndedAway.What" xml:space="preserve"><value>The check of {about} was stopped, because it is not connected.</value></data>
+  <data name="CheckEndedAway.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="CheckEndedAway.Do" xml:space="preserve"><value>Connect it, then click Go on or start again.</value></data>
+  <data name="CheckEndedLetGo.What" xml:space="preserve"><value>The check of {about} was stopped, because it is to be unplugged.</value></data>
+  <data name="CheckEndedLetGo.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="CheckEndedLetGo.Do" xml:space="preserve"><value>Connect it again, then click Go on.</value></data>
+  <data name="CheckEndedFailed.What" xml:space="preserve"><value>The check of {about} ended with an error.</value></data>
+  <data name="CheckEndedFailed.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="CheckEndedFailed.Do" xml:space="preserve"><value>Try again. What was checked until then is not lost.</value></data>
+  <data name="CheckCopyAway.What" xml:space="preserve"><value>Not everything was copied again to {about}, because it or the folder with the originals is not connected.</value></data>
+  <data name="CheckCopyAway.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="CheckCopyAway.Do" xml:space="preserve"><value>Connect both, then try again.</value></data>
+  <data name="CheckCopyLetGo.What" xml:space="preserve"><value>Not everything was copied again to {about}, because a drive is to be unplugged.</value></data>
+  <data name="CheckCopyLetGo.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="CheckCopyLetGo.Do" xml:space="preserve"><value>Connect it again, then try again.</value></data>
+  <data name="CheckCopyFailed.What" xml:space="preserve"><value>Copying again to {about} ended with an error.</value></data>
+  <data name="CheckCopyFailed.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="CheckCopyFailed.Do" xml:space="preserve"><value>Each file there is either the old one or the right one. Try again.</value></data>
 </root>

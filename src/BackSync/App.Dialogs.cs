@@ -14,7 +14,7 @@ public partial class App
             _question?.Activate();
             _ = AskAboutDrivesAsync(again: true);
         }
-        else if (notification.Kind == NotificationKind.CanBeUnplugged)
+        else if (notification.Kind is NotificationKind.CanBeUnplugged or NotificationKind.NotChecked)
         {
             OpenPlaces();
         }

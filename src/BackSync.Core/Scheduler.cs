@@ -4,6 +4,7 @@ namespace BackSync.Core;
 public sealed class Turn : IDisposable
 {
     private readonly Scheduler _scheduler;
+    private readonly CancellationTokenSource _giveWay = new();
 
     internal Turn(Scheduler scheduler, LinkUse use, bool isAutomatic, bool hasArrived, bool isRetry)
     {
@@ -26,6 +27,14 @@ public sealed class Turn : IDisposable
     /// <summary>Whether it is the rest of an earlier run.</summary>
     public bool IsRetry { get; }
 
+    /// <summary>
+    /// Cancelled when something waits only for this one to end. It is told to a check of a drive alone (R-HLT-003.C7),
+    /// which then ends its turn and asks for another.
+    /// </summary>
+    internal CancellationToken GiveWay => _giveWay.Token;
+
+    internal void AskForWay() => _giveWay.Cancel();
+
     /// <summary>Whether a copy of this size has to wait for mains power. The link is run again by itself then.</summary>
     public bool PutsOff(long size) => IsAutomatic && size > Scheduler.LargeCopy && _scheduler.PutsOff(this);
 
@@ -37,6 +46,9 @@ public sealed class Turn : IDisposable
 internal sealed record LinkUse(
     Guid Task, Guid Link, TaskPurpose Purpose, IReadOnlySet<string> Shared, IReadOnlyList<string> Read, IReadOnlyList<string> Written)
 {
+    /// <summary>Whether it ends its turn when something else waits for it.</summary>
+    public bool GivesWay { get; init; }
+
     /// <summary>
     /// Two runs of one task, on one drive or one network computer never go on together (R-RUN-002.C3), nor two of which
     /// one writes where the other reads: so a backup has what "the same" brought before it (V1).
@@ -157,6 +169,33 @@ public sealed partial class Scheduler : IDisposable
         return Ask([new Asked(use.Task, use.Link) { Use = use }]);
     }
 
+    /// <summary>Whether a check that has its turn stands in the way of something that waits.</summary>
+    internal bool IsAskedToGiveWay
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _running.Exists(t => t.GiveWay.IsCancellationRequested);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A drive or network place is read for a check (R-HLT-003). It keeps its place in the order like all that is asked
+    /// for, but its turn is told to give way when something else waits for it.
+    /// </summary>
+    /// <param name="shared">What it has in common with the runs that it must not go on with.</param>
+    internal RunRequest AskToRead(string shared, string folder)
+    {
+        var use = new LinkUse(
+            Guid.NewGuid(), Guid.NewGuid(), default, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { shared }, [folder], [])
+        {
+            GivesWay = true,
+        };
+        return Ask([new Asked(use.Task, use.Link) { Use = use }]);
+    }
+
     private RunRequest Ask(List<Asked> asked)
     {
         lock (_lock)
@@ -216,6 +255,7 @@ public sealed partial class Scheduler : IDisposable
         try
         {
             List<Turn> started;
+            HashSet<Turn> inTheWay = [];
             Func<Turn, Task<bool>>? start;
             lock (_lock)
             {
@@ -225,9 +265,14 @@ public sealed partial class Scheduler : IDisposable
                 }
 
                 start = _start;
-                started = Pick();
+                started = Pick(inTheWay);
                 SetTimer();
                 KeepAwake();
+            }
+
+            foreach (var turn in inTheWay)
+            {
+                turn.AskForWay();
             }
 
             foreach (var turn in started)
@@ -353,8 +398,9 @@ public sealed partial class Scheduler : IDisposable
     /// Gives leave to all that can run now. What has to wait keeps its place: nothing that would hold it up further
     /// starts before it. To be called with _lock, like all that follows.
     /// </summary>
+    /// <param name="inTheWay">Gets the turns that are to give way, because something waits for nothing else.</param>
     /// <returns>The runs to start; those that the user asked for start by themselves.</returns>
-    private List<Turn> Pick()
+    private List<Turn> Pick(HashSet<Turn> inTheWay)
     {
         List<Turn> started = [];
         List<LinkUse> before = [.. _running.Select(t => t.Use)];
@@ -371,6 +417,10 @@ public sealed partial class Scheduler : IDisposable
                 _putOff.Remove(asked.Link);
                 _asked.Remove(asked);
                 asked.Turn.SetResult(Give(use, isAutomatic: false));
+            }
+            else
+            {
+                AskForWay(use);
             }
         }
 
@@ -414,7 +464,13 @@ public sealed partial class Scheduler : IDisposable
             }
 
             // One that settles keeps its place too, or a backup would start before the "same" that belongs before it.
-            if (IsFree(use) && !before.Any(use.Follows) && due.At <= Now)
+            var isFree = IsFree(use);
+            if (!isFree && due.At <= Now)
+            {
+                AskForWay(use);
+            }
+
+            if (isFree && !before.Any(use.Follows) && due.At <= Now)
             {
                 _due.Remove(use.Link);
                 _putOff.Remove(use.Link);
@@ -434,6 +490,15 @@ public sealed partial class Scheduler : IDisposable
             var isFree = !before.Any(use.Excludes);
             before.Add(use);
             return isFree;
+        }
+
+        void AskForWay(LinkUse use)
+        {
+            var blocking = _running.Where(t => use.Excludes(t.Use)).ToList();
+            if (!use.GivesWay && blocking.TrueForAll(t => t.Use.GivesWay))
+            {
+                inTheWay.UnionWith(blocking);
+            }
         }
 
         Turn Give(LinkUse use, bool isAutomatic, bool isRetry = false)

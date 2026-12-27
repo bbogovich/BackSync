@@ -16,6 +16,7 @@
             <TextBlock Text="{x:Static p:Texts.PlacesTitle}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" TextWrapping="Wrap"
                        AutomationProperties.HeadingLevel="Level1" />
             <TextBlock Text="{Binding Message}" Style="{StaticResource WhenThere}" />
+            <TextBlock Text="{Binding CheckNote}" Style="{StaticResource WhenThere}" />
 
             <!-- a card for each drive and NAS (SCR-PLACE-01.E1, E2) -->
             <ItemsControl ItemsSource="{Binding Cards}" Focusable="False">
@@ -52,10 +53,27 @@
                                 <TextBlock Text="{Binding Details}" Style="{StaticResource WhenThere}"
                                            AutomationProperties.Name="{Binding SpokenDetails}" />
                                 <TextBlock Text="{Binding UsedBy}" Style="{StaticResource WhenThere}" />
-                                <Button Content="{x:Static p:Texts.UnplugButton}" Command="{Binding UnplugCommand}"
-                                        AutomationProperties.Name="{Binding UnplugText}"
-                                        Visibility="{Binding HasUnplug, Converter={StaticResource WhenTrue}}"
-                                        Margin="0,8,0,0" Padding="16,6" HorizontalAlignment="Left" />
+                                <WrapPanel>
+                                    <Button Content="{x:Static p:Texts.UnplugButton}" Command="{Binding UnplugCommand}"
+                                            AutomationProperties.Name="{Binding UnplugText}"
+                                            Visibility="{Binding HasUnplug, Converter={StaticResource WhenTrue}}"
+                                            Margin="0,8,8,0" Padding="16,6" />
+                                    <Button Content="{Binding Check.ButtonText}" Command="{Binding Check.CheckCommand}"
+                                            AutomationProperties.Name="{Binding Check.ButtonName}"
+                                            Visibility="{Binding CanCheck, Converter={StaticResource WhenTrue}}"
+                                            Margin="0,8,8,0" Padding="16,6" />
+                                    <TextBlock Text="{Binding Check.LastText}" Style="{StaticResource WhenThere}" VerticalAlignment="Center" />
+                                </WrapPanel>
+
+                                <!-- the check of what is on it (E4); the history names the files -->
+                                <TextBlock Text="{Binding Check.Begun}" Style="{StaticResource WhenThere}" />
+                                <TextBlock Text="{Binding Check.Progress}" Style="{StaticResource WhenThere}"
+                                           AutomationProperties.LiveSetting="Polite" Loaded="OnLiveLoaded" />
+                                <TextBlock Text="{Binding Check.Problem}" Style="{StaticResource WhenThere}" FontWeight="SemiBold"
+                                           AutomationProperties.LiveSetting="Assertive" Loaded="OnLiveLoaded" />
+                                <TextBlock Text="{Binding Check.ResultText}" Style="{StaticResource WhenThere}"
+                                           AutomationProperties.LiveSetting="Polite" Loaded="OnLiveLoaded" />
+                                <TextBlock Text="{Binding Check.SeeHistory}" Style="{StaticResource WhenThere}" />
                             </StackPanel>
                         </GroupBox>
                     </DataTemplate>

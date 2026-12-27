@@ -8,6 +8,9 @@ public sealed record PlaceCard(string Name, PlaceState State, DateTime? LastSeen
     /// <summary>Null for a network place.</summary>
     public Drive? Drive { get; init; }
 
+    /// <summary>The id of a network place; null for a drive.</summary>
+    public Guid? NetworkId { get; init; }
+
     /// <summary>Null when the drive is not there, and for a network place.</summary>
     public DriveRoom? Room { get; init; }
 
@@ -46,7 +49,7 @@ public sealed class PlaceList(IStore store, DriveRegistry drives, PlaceRegistry 
         PlaceCard OfNetwork(Place place) =>
             new(place.Name, places.Last(place.Id)?.State ?? PlaceState.Away, place.LastSeenUtc, UsersOf([place]))
             {
-                Address = place.Location,
+                NetworkId = place.Id, Address = place.Location,
             };
 
         IReadOnlyList<string> UsersOf(IReadOnlyList<Place> used)

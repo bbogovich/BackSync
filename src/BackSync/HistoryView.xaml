@@ -66,5 +66,48 @@
         <TextBlock Text="{x:Static p:Texts.HistorySaveAbout}" Margin="0,4,0,0" TextWrapping="Wrap" />
         <TextBlock Text="{Binding Problem}" Style="{StaticResource OptionalText}" FontWeight="SemiBold"
                    AutomationProperties.LiveSetting="Assertive" Loaded="OnLiveLoaded" />
+
+        <!-- E4: what the last check of each drive found -->
+        <ItemsControl ItemsSource="{Binding Checks.Results}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Margin="0,24,0,0">
+                        <TextBlock Text="{Binding ResultTitle}" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
+                        <TextBlock Text="{Binding ResultText}" Style="{StaticResource OptionalText}" Margin="0,4,0,0"
+                                   AutomationProperties.LiveSetting="Polite" Loaded="OnLiveLoaded" />
+                        <StackPanel Tag="{Binding HasDamaged}" Style="{StaticResource ShownWhenTagged}">
+                            <ListView ItemsSource="{Binding Damaged}" ItemContainerStyle="{StaticResource Row}" Margin="0,8,0,0" MaxHeight="300"
+                                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                      b:Tables.PassesWheelOn="True" AutomationProperties.Name="{x:Static p:Texts.CheckDamagedList}">
+                                <ListView.View>
+                                    <GridView AllowsColumnReorder="False">
+                                        <b:TextColumn Header="{x:Static p:Texts.CheckColumnFile}" Width="280" Text="{Binding File}" />
+                                        <b:TextColumn Header="{x:Static p:Texts.CheckColumnWhere}" Width="220" Text="{Binding Where}" />
+                                        <b:TextColumn Header="{x:Static p:Texts.CheckColumnWhy}" Width="240" Text="{Binding Why}" />
+                                    </GridView>
+                                </ListView.View>
+                            </ListView>
+                        </StackPanel>
+                        <TextBlock Text="{Binding OnlyNamed}" Style="{StaticResource OptionalText}" />
+                        <StackPanel Tag="{Binding HasCopy}" Style="{StaticResource ShownWhenTagged}">
+                            <Button Content="{x:Static p:Texts.CheckCopy}" Command="{Binding CopyCommand}" Padding="16,6" Margin="0,8,0,0"
+                                    HorizontalAlignment="Left" AutomationProperties.Name="{Binding CopyName}"
+                                    AutomationProperties.HelpText="{x:Static p:Texts.CheckCopyAbout}" />
+                            <TextBlock Text="{x:Static p:Texts.CheckCopyAbout}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Tag="{Binding IsWorking}" Style="{StaticResource ShownWhenTagged}" Margin="0,8,0,0">
+                            <TextBlock Text="{Binding Progress}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Loaded="OnLiveLoaded" />
+                            <Button Content="{x:Static p:Texts.CheckStop}" Command="{Binding CheckCommand}" Padding="16,6" Margin="0,8,0,0"
+                                    HorizontalAlignment="Left" AutomationProperties.Name="{Binding ButtonName}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding Copied}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite"
+                                   Loaded="OnLiveLoaded" />
+                        <TextBlock Text="{Binding Problem}" Style="{StaticResource OptionalText}" FontWeight="SemiBold"
+                                   AutomationProperties.LiveSetting="Assertive" Loaded="OnLiveLoaded" />
+                        <b:LeftList AutomationProperties.Name="{x:Static p:Texts.CheckLeftList}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
     </StackPanel>
 </UserControl>

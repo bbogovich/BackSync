@@ -33,6 +33,12 @@ public enum HistoryKind
     /// <summary>A folder on the network could not be reached any more.</summary>
     PlaceLeft,
     PlaceBack,
+
+    /// <summary>Copies on a drive or network place were read and compared (R-HLT-003). Copied counts the files read.</summary>
+    Check,
+
+    /// <summary>Damaged files of a backup were copied again.</summary>
+    Repair,
 }
 
 /// <summary>What was done with a file (M-RIT-1.F2). The names are part of the layout of the store.</summary>

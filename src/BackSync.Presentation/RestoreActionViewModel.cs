@@ -5,11 +5,12 @@ using BackSync.Core;
 namespace BackSync.Presentation;
 
 /// <summary>A file that was not put back, and why.</summary>
-public sealed class LeftRow(NotRestored left)
+/// <param name="why">When it is to be told in other words than for a restore.</param>
+public sealed class LeftRow(NotRestored left, string? why = null)
 {
     public string Path { get; } = left.Path.Replace('/', '\\');
 
-    public string Why { get; } = WhyOf(left.Reason);
+    public string Why { get; } = why ?? WhyOf(left.Reason);
 
     /// <summary>The row as one sentence, for screen readers.</summary>
     public string Announcement => $"{Path}. {Why}";

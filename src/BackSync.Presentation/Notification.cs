@@ -18,6 +18,9 @@ public enum NotificationKind
 
     /// <summary>Everything has been paused for a day (SCR-HOME-01.E6).</summary>
     Paused,
+
+    /// <summary>A drive or network place has not been checked for 6 months (R-HLT-003.C6).</summary>
+    NotChecked,
 }
 
 /// <summary>One notification of Windows (SCR-HOME-02.E3).</summary>
@@ -80,6 +83,9 @@ public sealed record Notification(NotificationKind Kind, string Title, string Te
 
     public static Notification ForUnplugged(Guid drive, string name) =>
         Of(NotificationKind.CanBeUnplugged, "{0}", Texts.UnplugDone, name, drive);
+
+    public static Notification ForNotChecked(Guid target, string name) =>
+        Of(NotificationKind.NotChecked, Texts.NotifyNotCheckedTitle, Texts.NotifyNotChecked, name, target);
 
     public static Notification ForPaused() => new(NotificationKind.Paused, Texts.NotifyPausedTitle, Texts.NotifyPaused);
 

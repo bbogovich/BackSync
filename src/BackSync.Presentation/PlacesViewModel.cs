@@ -9,9 +9,10 @@ namespace BackSync.Presentation;
 /// <param name="signIn">Opens the sign-in of Windows for an address, on another thread.</param>
 /// <param name="notifier">Told when Windows has confirmed that a drive can be unplugged (R-PLC-004.C3).</param>
 /// <param name="unplug">Has Windows let go of a drive, on another thread. Without it, no drive can be unplugged here.</param>
+/// <param name="checks">The check of each drive (E4). Without it, none can be checked here.</param>
 public sealed class PlacesViewModel(
     Func<IReadOnlyList<PlaceCard>> read, Action<string> signIn, TimeProvider time, Notifier notifier,
-    Func<Guid, UnplugResult>? unplug = null)
+    Func<Guid, UnplugResult>? unplug = null, DriveChecksViewModel? checks = null)
     : INotifyPropertyChanged
 {
     // Drives that are being let go, and why others could not be let go since they were connected.
@@ -27,6 +28,9 @@ public sealed class PlacesViewModel(
 
     public IReadOnlyList<PlaceCardViewModel> Cards { get; private set; } = [];
 
+    /// <summary>What a check does and what it cannot tell; null when there is nothing to check.</summary>
+    public string? CheckNote => Cards.Any(c => c.Check is not null) ? Texts.CheckNote : null;
+
     /// <summary>Why there is no card, or null.</summary>
     public string? Message { get; private set; }
 
@@ -38,6 +42,7 @@ public sealed class PlacesViewModel(
         try
         {
             cards = await Task.Run(read);
+            await (checks?.RefreshAsync() ?? Task.CompletedTask);
         }
         catch (Exception)
         {
@@ -103,15 +108,16 @@ public sealed class PlacesViewModel(
 
     private PlaceCardViewModel Describe(PlaceCard card)
     {
+        var check = (card.Drive?.Id ?? card.NetworkId) is { } place ? checks?.Of(place) : null;
         if (unplug is null || card is not { Drive.Id: var id, State: PlaceState.Present })
         {
-            return new PlaceCardViewModel(card, signIn, time);
+            return new PlaceCardViewModel(card, signIn, time) { Check = check };
         }
 
         var isReleasing = _releasing.Contains(id);
         return new PlaceCardViewModel(card, signIn, time, isReleasing ? null : () => _ = UnplugAsync(id))
         {
-            HasUnplug = true,
+            HasUnplug = true, Check = check,
             Explanation = isReleasing ? Texts.PlaceReleasing : _inUse.TryGetValue(id, out var why) ? why.With(card.Name) : null,
         };
     }
@@ -174,6 +180,12 @@ public sealed class PlaceCardViewModel
 
     /// <summary>The button with the name of the drive, for the menu and for screen readers.</summary>
     public string UnplugText { get; }
+
+    /// <summary>The check of what is on it (E4); null when nothing is backed up there.</summary>
+    public DriveCheckViewModel? Check { get; internal init; }
+
+    /// <summary>What is not there cannot be read, but it says when that was done last.</summary>
+    public bool CanCheck => IsConnected && Check is not null;
 
     /// <summary>The card as one sentence, for screen readers.</summary>
     public string Announcement => $"{Name}, {StateText}";

@@ -120,6 +120,48 @@ public sealed class SchedulerTests : IDisposable
         Assert.Contains(backup, _started.Select(s => s.Link));
     }
 
+    /// <summary>R-HLT-003.C7: a run that needs the drive asks the check of it to give way; another check waits, and other drives do not matter.</summary>
+    [Fact]
+    public void ACheckGivesWayToARunAndToNothingElse()
+    {
+        var other = Add(TaskPurpose.Backup, Mine, OnSecond);
+        var link = Add(TaskPurpose.Backup, Mine, OnUsb);
+        LookForPlaces();
+        using var check = _scheduler.AskToRead("the drive", OnUsb).Take(CancellationToken.None);
+        using (var second = _scheduler.AskToRead("the drive", OnUsb))
+        {
+            Assert.False(IsGiven(second));
+        }
+
+        using (var free = _scheduler.Ask(TaskOf(other).Task.Id, [other]))
+        {
+            Assert.True(IsGiven(free));
+        }
+
+        Assert.False(check.GiveWay.IsCancellationRequested);
+
+        using var run = _scheduler.Ask(TaskOf(link).Task.Id, [link]);
+        Assert.False(IsGiven(run));
+        Assert.True(check.GiveWay.IsCancellationRequested);
+
+        check.Dispose();
+        Assert.True(IsGiven(run));
+
+        static bool IsGiven(RunRequest request)
+        {
+            using var soon = new CancellationTokenSource(200);
+            try
+            {
+                request.Take(soon.Token).Dispose();
+                return true;
+            }
+            catch (OperationCanceledException)
+            {
+                return false;
+            }
+        }
+    }
+
     /// <summary>C1: a link of a task that runs only on request is not run, whoever tells that it is due.</summary>
     [Fact]
     public void OnRequestNothingRunsByItself()

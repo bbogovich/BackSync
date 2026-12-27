@@ -59,9 +59,14 @@ public partial class App
                 open = id => new StoredTask(_store, places, work, mover.SetAside, engine, TimeProvider.System, scheduler, id, finder, history: history);
                 found.AddRange(_store.GetTasks().Select(t => open(t.Id)));
                 Watch(places, partitions, probe, removal, history);
+                _checks = new DriveChecksViewModel(
+                    new DriveChecker(
+                        _store, (ICheckStore)_store, places, work, scheduler, mover, new CheckpointStore(), scanner, TimeProvider.System, history),
+                    TimeProvider.System, notifier);
+                _checks.Failed += e => _log.Write("Checking what is on a drive failed.", e);
                 _places = new PlacesViewModel(
                     new PlaceList(_store, _drives, places, room).Read, SignInAndLook, TimeProvider.System, notifier,
-                    drive => Unplug(work, drive));
+                    drive => Unplug(work, drive), _checks);
                 _places.Refused += (_, _) => OpenPlaces(); // the card says why; that is no notification (UXR-GEN-004.C1)
             }
             catch (Exception e)
@@ -105,7 +110,7 @@ public partial class App
                 () => [.. _store!.GetQuestions().Where(q => q.Answer is null).Select(q => q.Asked.Path)],
                 waiting.Look, waiting.Answer, (question, side) => OpenCopy(() => waiting.CopyTo(copies, question, side))),
             scheduler: scheduler, pageOf: PageOf, restoreOf: RestoreOf,
-            historyOf: () => new HistoryViewModel((IHistoryStore)_store!, _store!.GetTasks, SaveHistory));
+            historyOf: () => new HistoryViewModel((IHistoryStore)_store!, _store!.GetTasks, SaveHistory, checks: _checks));
 
         TaskCard CardOf(StoredTask stored)
         {
@@ -302,6 +307,7 @@ public partial class App
 
             RemoveUnfinished();
             history.DeleteOld();
+            Dispatcher.InvokeAsync(() => _checks!.RemindAsync()); // once for each drive, then not until it was checked (R-HLT-003.C6)
         }
 
         // What is left of checkpoints that were cut off, once their drive is there (R-CHK-001.C6).

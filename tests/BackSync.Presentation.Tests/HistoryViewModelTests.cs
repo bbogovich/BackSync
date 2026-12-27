@@ -279,6 +279,43 @@ public class HistoryViewModelTests
         Assert.Empty(page.Rows);
     }
 
+    /// <summary>SCR-HIST-01: a check and what was copied again are entries like others (R-HLT-003).</summary>
+    [Fact]
+    public async Task ChecksOfADriveAreToldAsSentences()
+    {
+        var check = new HistoryEntry(0, HistoryKind.Check, Now) { To = "Blue", Outcome = RunOutcome.Complete, Copied = 9 };
+        var repair = check with { Kind = HistoryKind.Repair, Outcome = RunOutcome.CompleteWithSkips, Copied = 1, Skipped = 1 };
+        Add(check);
+        Add(check with { StartedUtc = Now.AddHours(-1), Outcome = RunOutcome.CompleteWithSkips, Skipped = 1, Asked = 2 },
+            new HistoryItem("Docs/a.txt", FileAct.Skipped, null, nameof(DamageReason.Unreadable)));
+        Add(check with { StartedUtc = Now.AddHours(-2), Outcome = RunOutcome.Stopped, Copied = 1 });
+        Add(repair with { StartedUtc = Now.AddHours(-3) },
+            new HistoryItem("b.txt", FileAct.Replaced, Side.B), new HistoryItem("c.txt", FileAct.Skipped, null, nameof(RestoreReason.ChangedSince)));
+        using var page = await Open();
+
+        Assert.Equal(
+            [
+                "“Blue” was checked: 9 files read, all fine", "“Blue” was checked: 9 files read, 1 damaged or missing, 2 not compared",
+                "The check of “Blue” was stopped: 1 file read", "1 file was copied again on “Blue”: 1 skipped",
+            ],
+            page.Rows.Select(r => r.What));
+        List<(string?, string)> files = [];
+        foreach (var row in page.Rows)
+        {
+            page.Selected = row;
+            await page.Working;
+            files.Add((page.FilesNote, string.Join(" | ", page.Files.Select(f => f.Announcement))));
+        }
+
+        Assert.Equal(
+            [
+                (Texts.HistoryFilesCheck, ""), (Texts.HistoryFilesCheck, $@"“Docs\a.txt”: {Texts.DamageUnreadable}"),
+                (Texts.HistoryFilesCheck, ""),
+                (null, $"“b.txt” was replaced in “Blue” | “c.txt” was skipped. {Texts.CheckLeftChanged}"),
+            ],
+            files);
+    }
+
     /// <summary>The files of a checkpoint are not noted one by one, and a file that could not be noted is not kept secret.</summary>
     [Fact]
     public async Task WhatTheListOfFilesLacksIsTold()

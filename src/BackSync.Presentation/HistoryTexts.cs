@@ -12,6 +12,8 @@ internal static class HistoryTexts
         HistoryKind.PutBack => Back(entry, Texts.HistoryPutBackNone, Texts.HistoryPutBackOne, Texts.HistoryPutBackMany),
         HistoryKind.Restore => Back(entry, Texts.HistoryRestoredNone, Texts.HistoryRestoredOne, Texts.HistoryRestoredMany),
         HistoryKind.Undo => Back(entry, Texts.HistoryUndoneNone, Texts.HistoryUndoneOne, Texts.HistoryUndoneMany),
+        HistoryKind.Check => OfCheck(entry),
+        HistoryKind.Repair => Back(entry, Texts.HistoryRepairNone, Texts.HistoryRepairOne, Texts.HistoryRepairMany),
         HistoryKind.FileAnswer => OfAnswer(entry),
         HistoryKind.Agreed => Texts.Format(entry.Asked == 1 ? Texts.HistoryAgreedOne : Texts.HistoryAgreedMany, entry.To, entry.Asked),
         HistoryKind.MatchAnswer => Texts.Format(Texts.HistoryMatched, entry.From, entry.To, ChoiceOf(entry)),
@@ -42,6 +44,7 @@ internal static class HistoryTexts
         var place = item.Side == Side.A ? entry.From : entry.To;
         return item.Act switch
         {
+            FileAct.Skipped when entry.Kind == HistoryKind.Check => Texts.Format(Texts.HistoryFileDamaged, path, WhyOf(entry, item)),
             FileAct.Skipped => Texts.Format(Texts.HistoryFileSkipped, path, WhyOf(entry, item)),
             FileAct.Asked => Texts.Format(Texts.HistoryFileAsked, path),
             FileAct.Removed when entry.Kind == HistoryKind.Undo => Texts.Format(Texts.HistoryFileUndoneRemoved, path, place),
@@ -158,10 +161,32 @@ internal static class HistoryTexts
         _ => Texts.MatchOneByOne,
     };
 
-    private static string WhyOf(HistoryEntry entry, HistoryItem item) =>
-        entry.Kind is HistoryKind.Restore or HistoryKind.Undo
-            ? Enum.TryParse<RestoreReason>(item.Reason, out var left) ? LeftRow.WhyOf(left) : ""
-            : Enum.TryParse<SkipReason>(item.Reason, out var skipped) ? SkippedFile.WhyOf(new(item.Path, skipped)) : "";
+    private static string WhyOf(HistoryEntry entry, HistoryItem item) => entry.Kind switch
+    {
+        HistoryKind.Check => Enum.TryParse<DamageReason>(item.Reason, out var damage) ? DamagedRow.WhyOf(damage) : "",
+        HistoryKind.Repair => Enum.TryParse<RestoreReason>(item.Reason, out var left) ? DriveCheckViewModel.WhyLeft(left) : "",
+        HistoryKind.Restore or HistoryKind.Undo => Enum.TryParse<RestoreReason>(item.Reason, out var left) ? LeftRow.WhyOf(left) : "",
+        _ => Enum.TryParse<SkipReason>(item.Reason, out var skipped) ? SkippedFile.WhyOf(new(item.Path, skipped)) : "",
+    };
+
+    /// <summary>What was copied are here the files that were compared, what was skipped the damaged ones.</summary>
+    private static string OfCheck(HistoryEntry entry)
+    {
+        var isWhole = entry.Outcome is RunOutcome.Complete or RunOutcome.CompleteWithSkips;
+        var files = Texts.Format(Texts.HistoryCheckFiles, Files(entry.Copied));
+        List<string> parts = [entry.Outcome == RunOutcome.Complete ? Texts.Format(Texts.HistoryCheckFine, files) : files];
+        if (entry.Skipped > 0)
+        {
+            parts.Add(Texts.Format(Texts.HistoryCheckDamaged, entry.Skipped));
+        }
+
+        if (entry.Asked > 0)
+        {
+            parts.Add(Texts.Format(Texts.HistoryCheckUnjudged, entry.Asked));
+        }
+
+        return With(Texts.Format(isWhole ? Texts.HistoryChecked : Texts.HistoryCheckStopped, entry.To), [.. parts]);
+    }
 
     private static string Away(HistoryEntry entry)
     {

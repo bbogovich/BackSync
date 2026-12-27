@@ -235,5 +235,37 @@ internal static class Layout
             since INTEGER NOT NULL
         ) STRICT, WITHOUT ROWID;
         """,
+        """
+        CREATE TABLE drive_check (
+            target TEXT PRIMARY KEY,
+            started INTEGER,
+            part TEXT NOT NULL DEFAULT '',
+            path TEXT NOT NULL DEFAULT '',
+            files INTEGER NOT NULL DEFAULT 0,
+            bytes INTEGER NOT NULL DEFAULT 0,
+            unjudged INTEGER NOT NULL DEFAULT 0,
+            total_files INTEGER NOT NULL DEFAULT 0,
+            total_bytes INTEGER NOT NULL DEFAULT 0,
+            reminded INTEGER,
+            last_started INTEGER,
+            last_ended INTEGER,
+            last_files INTEGER,
+            last_bytes INTEGER,
+            last_damaged INTEGER,
+            last_unjudged INTEGER
+        ) STRICT, WITHOUT ROWID;
+
+        CREATE TABLE drive_damage (
+            target TEXT NOT NULL REFERENCES drive_check (target) ON DELETE CASCADE,
+            part TEXT NOT NULL,
+            path_key TEXT NOT NULL,
+            path TEXT NOT NULL,
+            task TEXT NOT NULL,
+            taken INTEGER,
+            folder TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            PRIMARY KEY (target, part, path_key)
+        ) STRICT, WITHOUT ROWID;
+        """,
     ];
 }

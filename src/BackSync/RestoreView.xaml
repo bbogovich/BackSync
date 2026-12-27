@@ -28,18 +28,7 @@
             <TextBlock Text="{Binding Result}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite" Loaded="OnLiveLoaded" />
             <TextBlock Text="{Binding Problem}" Style="{StaticResource OptionalText}" FontWeight="SemiBold"
                        AutomationProperties.LiveSetting="Assertive" Loaded="OnLiveLoaded" />
-            <StackPanel Tag="{Binding HasLeft}" Style="{StaticResource ShownWhenTagged}">
-                <ListView ItemsSource="{Binding Left}" ItemContainerStyle="{StaticResource Row}" Margin="0,8,0,0" MaxHeight="200"
-                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
-                          b:Tables.PassesWheelOn="True" AutomationProperties.Name="{x:Static p:Texts.RestoreLeft}">
-                    <ListView.View>
-                        <GridView AllowsColumnReorder="False">
-                            <b:TextColumn Header="{x:Static p:Texts.RestoreFile}" Width="300" Text="{Binding Path}" />
-                            <b:TextColumn Header="{x:Static p:Texts.RestoreWhy}" Width="420" Text="{Binding Why}" />
-                        </GridView>
-                    </ListView.View>
-                </ListView>
-            </StackPanel>
+            <b:LeftList AutomationProperties.Name="{x:Static p:Texts.RestoreLeft}" />
             <StackPanel Tag="{Binding CanUndo}" Style="{StaticResource ShownWhenTagged}">
                 <Button Content="{x:Static p:Texts.RestoreUndo}" Command="{Binding UndoCommand}" Padding="16,6" Margin="0,8,0,0"
                         HorizontalAlignment="Left" AutomationProperties.HelpText="{x:Static p:Texts.RestoreUndoAbout}" />
