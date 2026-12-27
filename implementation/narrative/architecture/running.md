@@ -35,7 +35,8 @@ writes a folder that the other reads or writes (C3). What has to wait keeps its 
 link that becomes due waits 2 seconds, so that places which come back together are put in the right order.
 
 A link that is told twice before it has run runs once. A due link whose places are not there is dropped, and `ChangeFinder` is
-told that it did not start. One whose start came to nothing otherwise, such as a card that is busy, is tried again after 10
+told that it did not start. The finder knows automatic tasks only, so the
+rest of a run for files that were in use, in a task that runs on request, is not asked for again when its place comes back. One whose start came to nothing otherwise, such as a card that is busy, is tried again after 10
 seconds and holds up no other (C11).
 
 The other work of a task takes a turn too: "Put them back" and removing the task. "Update everything now" and stopping the
