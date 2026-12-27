@@ -48,4 +48,4 @@ VStack(alignment: .leading, spacing: 10) {
 | Only "Put them in another folder" is offered | The original folder cannot be reached now, for example because the NAS is away. |
 | A file is listed under "not put back" | The line says why, for example because a program is using it. Your present file is unchanged. |
 | It says that a task will ask | So many files were replaced that the task wants to be sure. Choose there to replace them. **Put them back** would undo your restore. |
-| You have a new computer | Install BackSync, connect the drive and click **Look on a drive…**, then choose the drive. BackSync only reads it. Tick files and put them in another folder. Or open the drive in File Explorer: checkpoints and backups are ordinary folders. |
+| You have a new computer | Install BackSync, connect the drive and click **Look on a drive…**, then choose the drive. BackSync only reads it. Tick files and put them in another folder. Or open the drive in File Explorer: checkpoints and backups are ordinary folders. To bring your tasks along too, use **Load from a drive…** in the settings. |

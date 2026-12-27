@@ -20,7 +20,7 @@ Checkpoints are found through the tasks that use the drive: those of a task that
 | Of a backup | Verdict |
 |---|---|
 | size and time as the last run left them, other SHA-256 | damaged: its contents are not what was copied |
-| not there, though its folder is | damaged: missing |
+| not there, though its folder is | damaged: missing; not compared when the name is [left out](settings.md#when-the-list-changes-c11) now |
 | the drive reports an error at two attempts, and is still there | damaged: cannot be read |
 | the folder of the backup is not on the drive | one row for the whole folder |
 | no stored SHA-256, and the original, unchanged since, differs | damaged, but it is not known which of the two is right |

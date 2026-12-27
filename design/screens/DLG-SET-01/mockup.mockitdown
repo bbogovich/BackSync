@@ -1,0 +1,23 @@
+import WinUI
+import "backsync/shell"
+@Screen(title: "BackSync", id: "DLG-SET-01", device: .desktop, chrome: "windows", window: "dialog")
+
+VStack(alignment: .leading, spacing: 14) {
+  Text("Load settings from a drive").font(.title2).bold()
+  Text("This brings in the tasks of another computer, or of this one before it was set up anew. Connect one of its backup drives. The tasks arrive paused: nothing is copied or removed until you continue them.").frame(width: 632, alignment: .leading)
+  Text("Which settings?").bold()
+  RadioButton("OLD-LAPTOP · 19 December 2026, 18:31", checked: true).id("E1")
+  Text("On the drive “Home drive”").foregroundStyle(.secondary)
+  Text("New here: Family photos, Documents").id("E2")
+  VStack(alignment: .leading, spacing: 12) {
+    Text("Their folders").bold()
+    HStack { VStack(alignment: .leading, spacing: 2) { Text("C:\\Users\\Anna\\Pictures").bold(); Text("For Family photos"); Text("Not found on this computer. Choose where it is now. You can also do that later: the task waits for it.").frame(width: 520, alignment: .leading) }; Spacer(); Button("Choose…") }.frame(width: 632)
+    HStack { VStack(alignment: .leading, spacing: 2) { Text("Home drive\\Photos").bold(); Text("For Family photos"); Text("Found: E:\\Photos") }; Spacer(); Button("Choose…") }.frame(width: 632)
+    HStack { VStack(alignment: .leading, spacing: 2) { Text("\\\\NAS\\home\\Documents").bold(); Text("For Documents"); Text("On the network. BackSync looks for it after loading, because Windows may sign in there.").frame(width: 520, alignment: .leading) }; Spacer(); Button("Choose…") }.frame(width: 632)
+  }
+  .id("E3")
+  Text("These names are left out here too, as they were there: *.iso").id("E4")
+  Text("If the other computer is still in use, stop its tasks before you continue them here. Otherwise both write to the same backup, and each may undo what the other did.").bold().frame(width: 632, alignment: .leading)
+  HStack { Spacer(); Button("Look again"); Button("Close"); Button("Load").buttonStyle(.accent).id("E5") }
+}
+.padding(24).frame(width: 680)

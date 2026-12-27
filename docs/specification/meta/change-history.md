@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.4.33 | 2026-12-27 | `ARCH.2`, `REQ.CPY`, `REQ.DAT`, `REQ.SCN` | as built (#30): files to leave out and what happens when the list changes, the copy of the settings on each backup drive, loading it on a new computer, about and report |
 | 0.4.32 | 2026-12-27 | `REQ.RUN` | As built: Show me first, the preview of what a run would do |
 | 0.4.31 | 2026-12-27 | `ARCH.1`, `ARCH.2`, `REQ.HLT` | Check what is really on a drive: what counts as damaged and what is not compared, going on after a stop, giving way to runs, Copy them again, a reminder after 6 months |
 | 0.4.30 | 2026-12-27 | `ARCH.2`, `REQ.HLT` | The history as built (#27) |

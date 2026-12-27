@@ -15,6 +15,7 @@ decisions taken in code and known debt. Pages cite the A- and R- items they real
 - [Checking a drive](architecture/checking.md): what counts as damaged, going on later, giving way, and "Copy them again"
 - [Show me first](architecture/preview.md): what a run would do, from its own plan, and what cannot be known before
 - [Finding changes](architecture/changes.md): when a task has a reason to run again
+- [Settings and a new computer](architecture/settings.md): files to leave out, the copy on each backup drive, loading it, and the report
 - [Running by itself](architecture/running.md): which run comes next, the pause and the battery
 - [Store](architecture/store.md): what is remembered between runs, and how it survives a power cut
 - [App](architecture/app.md): the window, the icon beside the clock, starting and stopping

@@ -29,7 +29,7 @@ flowchart LR
 
 ## From a notice to a run
 
-1. A notice names a path. Left-out names and `.backsync` are dropped at once (`FolderScanner.IsLeftOut`).
+1. A notice names a path. Names that are [left out](settings.md#files-to-leave-out-r-scn-001c3-c8-c10) are dropped at once (`LeaveOutRules.LeavesOut`).
 2. The path is looked at until its size and time have been the same for 5 seconds (C2), at most once a second.
 3. It is compared with the baseline. What is as both sides last agreed on was mostly written by BackSync itself, and
    is dropped (C8). A folder counts only when its name came or went, because Windows does not name what is in it.
@@ -42,7 +42,7 @@ two versions are asked as always.
 
 | Occasion | When |
 |---|---|
-| start, a new or changed task, the end of a pause, a place that arrives, after sleep | at once, when both places are there |
+| start, a new or changed task, [other names to leave out](settings.md#when-the-list-changes-c11), the end of a pause, a place that arrives, after sleep | at once, when both places are there |
 | notices were lost, or the watch ended | at once; after 1 to 15 minutes when the watch had lasted less than a minute (C9) |
 | the last run was ended by an error | after 1 to 15 minutes |
 | the last run could not start, or lost a place | when the place is there, after 10 seconds at the earliest |

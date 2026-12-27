@@ -109,7 +109,7 @@ Paths are matched exactly first, then without regard to case, as Windows does.
 | another size | changed, without reading it |
 | the same size, and a time at most 2 seconds apart | the same, without reading it |
 | the same size and another time | this one file is read; its SHA-256 against the list says changed or the same (V1) |
-| the path is, or is below, something that cannot be read, a link, or a file that is only online | not known, with the reason (C3) |
+| the path is, or is below, something that cannot be read, a link, a file that is only online, or a name that is [left out](settings.md#when-the-list-changes-c11) now | not known, with the reason (C3) |
 | the original is away, goes away meanwhile, or the comparison is stopped | not known for every file that was not compared by then |
 
 - After the scan the original is looked for once more, so that a drive pulled out during the scan does not look like an empty folder.

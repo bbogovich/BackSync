@@ -8,6 +8,8 @@ DLG-HOME-02 | screens | active | 0.3.14 r0 | - | Something went wrong
 DLG-PLACE-01 | screens | active | 0.3.19 r3 | - | What is this drive?
 DLG-SAFE-01 | screens | active | 0.3.19 r2 | - | Two versions of a file
 DLG-SAFE-02 | screens | active | 0.3.19 r2 | - | An unusually large change
+DLG-SET-01 | screens | active | 0.3.28 r0 | - | Load settings from a drive
+DLG-SET-02 | screens | active | 0.3.28 r0 | - | About BackSync
 DLG-SETUP-01 | screens | active | 0.3.21 r3 | - | Add a task: what do you want to do?
 DLG-SETUP-02 | screens | active | 0.3.19 r4 | - | Add a task: which folders?
 DLG-SETUP-03 | screens | active | 0.3.22 r5 | - | Add a task: when?
@@ -24,7 +26,7 @@ FL-REST-01 | flows | active | 0.3.19 r1 | - | Getting files back
 FL-REST-02 | flows | active | 0.3.19 r0 | - | Bringing back a recently removed file
 FL-SAFE-01 | flows | active | 0.1.0 r0 | - | Two versions
 FL-SAFE-02 | flows | active | 0.3.19 r0 | - | An unusually large change
-FL-SET-01 | flows | active | 0.3.19 r0 | - | Moving to a new computer
+FL-SET-01 | flows | active | 0.3.28 r1 | - | Moving to a new computer
 FL-SETUP-01 | flows | active | 0.1.0 r0 | - | Which kind of task
 FL-SETUP-02 | flows | active | 0.3.19 r0 | - | Setting up a backup
 FL-SETUP-03 | flows | active | 0.3.19 r0 | - | Saving a checkpoint
@@ -35,7 +37,7 @@ SCR-HOME-01 | screens | active | 0.3.25 r18 | - | Home
 SCR-HOME-02 | screens | active | 0.3.26 r7 | - | The icon beside the clock
 SCR-PLACE-01 | screens | active | 0.3.26 r4 | - | Drives and places
 SCR-REST-01 | screens | active | 0.3.24 r2 | - | Get files back
-SCR-SET-01 | screens | active | 0.3.19 r2 | - | Settings
+SCR-SET-01 | screens | active | 0.3.28 r3 | - | Settings
 SCR-TASK-01 | screens | active | 0.3.27 r6 | - | A task
 ST-1 | states | active | 0.3.19 r3 | - | The words for a status
 UC-HIST-01 | usecases | active | 0.3.19 r1 | - | Look something up and check a backup
@@ -48,7 +50,7 @@ UC-REST-01 | usecases | active | 0.3.24 r1 | - | Get files back from a checkpoin
 UC-REST-02 | usecases | active | 0.3.24 r3 | - | Bring back a recently removed file
 UC-SAFE-01 | usecases | active | 0.3.19 r1 | - | Choose between two versions
 UC-SAFE-02 | usecases | active | 0.3.19 r2 | - | Be asked about a large change
-UC-SET-01 | usecases | active | 0.3.19 r1 | - | Move to a new computer
+UC-SET-01 | usecases | active | 0.3.28 r2 | - | Move to a new computer
 UC-SETUP-01 | usecases | active | 0.3.19 r1 | - | Set up two folders to be the same
 UC-SETUP-02 | usecases | active | 0.3.19 r1 | - | Set up a backup to one or more drives
 UC-SETUP-03 | usecases | active | 0.3.19 r2 | - | Save a checkpoint

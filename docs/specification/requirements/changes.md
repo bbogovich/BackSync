@@ -1,8 +1,8 @@
 ---
 title: "Requirements: Finding changes"
-spec_version: 0.4.22
+spec_version: 0.4.33
 status: draft
-updated: 2026-12-26
+updated: 2026-12-27
 page_id: REQ.SCN
 ---
 
@@ -18,19 +18,25 @@ page_id: REQ.SCN
 
 A link and a file of OneDrive look alike in a listing: both are reparse points. Only the kind of the reparse point tells them apart, and Windows gives it without opening the file. Without that difference every file of a OneDrive folder would be skipped as a link.
 
+A name that is left out is a third thing that must not be confused with "it is gone". A run of two folders that are kept the same therefore forgets what it knew about such files: otherwise a file that one side lost meanwhile would be removed from the other when the name comes back. A backup keeps what it knew, because its original always decides, and what it replaces is set aside.
+
+Bringing files back does not follow the list of the user: what is on a drive can always be brought back.
+
 **Verification.** Core tests on temporary folders, with listings that are changed on the way to stand for OneDrive and for a folder that cannot be read. What Windows itself reports is checked by hand (TC-M1).
 
 | | Statement |
 |---|---|
 | C1 | A-SCAN-1 MUST list every file and folder below a place with relative path, size, modified time in UTC and attributes, without opening files. |
 | C2 | A-SCAN-1 MUST mark a folder that cannot be read as unknown, and A-CORE-1 MUST NOT plan any action for a path below an unknown folder. |
-| C3 | A-SCAN-1 MUST leave out `.backsync`, `.backsync-drive`, `BackSync Checkpoints`, and names that match the common patterns: `~$*`, `*.tmp`, `*.backsync-part`, `Thumbs.db`, `desktop.ini`, `.DS_Store`, `._*`, `$RECYCLE.BIN`, `System Volume Information`. |
+| C3 | A-SCAN-1 MUST always leave out `.backsync`, `.backsync-drive`, `BackSync Checkpoints`, `*.backsync-part`, `$RECYCLE.BIN` and `System Volume Information`, and, unless the user has switched that off, the temporary and system files `~$*`, `*.tmp`, `Thumbs.db`, `desktop.ini`, `.DS_Store` and `._*`. |
 | C4 | A-SCAN-1 MUST list links to other folders and files as skipped and MUST NOT follow them. |
 | C5 | A-SCAN-1 MUST list a file whose contents are online only as skipped, MUST NOT read it, and A-CORE-1 MUST NOT treat it as deleted. |
 | C6 | A-SCAN-1 MUST handle paths longer than 260 characters. |
 | C7 | A file that is left out or skipped on one side MUST NOT be removed or replaced on the other. |
-| C8 | A-SCAN-1 MUST compare names with the patterns of C3 without regard to upper and lower case, for files and folders at every level, and MUST leave out a matching folder with everything in it. |
+| C8 | A-SCAN-1 MUST compare names with the patterns of C3 and C10 without regard to upper and lower case, for files and folders at every level, and MUST leave out a matching folder with everything in it. |
 | C9 | A-SCAN-1 MUST list as ordinary a file or folder that Windows marks as a reparse point but that stands for no other one, as OneDrive's do, and MUST treat one as a link when Windows cannot tell. |
+| C10 | A-SCAN-1 MUST also leave out the names that the user has listed, in all tasks; `*` stands for any characters and `?` for one. A-UI-1 MUST refuse a name with a folder in it, one that no file can have, and one that would leave out nearly everything, and MUST say in words what a name means. |
+| C11 | When the names to leave out change, nothing MUST look deleted because of it. While a name is left out, the copies on a backup stay as they are, and a comparison MUST say "not known" for them. When it is not left out any more, a backup goes on from what it knew; two folders that are kept the same are compared anew, and the user is asked where their files differ. |
 | V1 | Removing the read permission from a subfolder leads to no removals on the other side. |
 
 ---
@@ -67,8 +73,10 @@ A hint leads to an ordinary run, which scans both sides and decides from that. W
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.33 | 2026-12-27 | as built (#30): files to leave out and what happens when the list changes, the copy of the settings on each backup drive, loading it on a new computer, about and report |
 | 0.4.22 | 2026-12-26 | as built (#21): when hints lead to a run, pauses after failures, and watched folders on a drive |
 | 0.4.5 | 2026-12-26 | as built (#5): patterns match in any case and at every level, and reparse points that are no links are listed |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.22 | 2026-12-26 | as built (#21): when hints lead to a run, pauses after failures, and watched folders on a drive |
 | 0.4.5 | 2026-12-26 | as built (#5): patterns match in any case and at every level, and reparse points that are no links are listed |
 | 0.2.0 | 2026-12-25 | Page created |

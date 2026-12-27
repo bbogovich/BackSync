@@ -77,7 +77,8 @@ Of two ticked versions of a file the newer one is put back last, and stays.
 
 "Look on a drive…" looks at the chosen folder, the folders above it and three levels below it, for lists of checkpoints and for the marker
 of a backup. It follows no link and looks into 2,000 folders at most. **It only reads**: no marker, no entry in the store, and unfinished checkpoints stay.
-There is nothing to compare with, so each file is "Not known" and goes into another folder.
+There is nothing to compare with, so each file is "Not known" and goes into another folder. The tasks of the other computer are brought in with
+["Load from a drive…"](settings.md#loading-c5-c6-c10-to-c12).
 
 A live backup has no list. Its file is read twice: first for the SHA-256, then for the copy, which must match. This shows a drive that
 reads badly, but not a file that was damaged before. The page says that there is no list.

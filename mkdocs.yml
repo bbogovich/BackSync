@@ -126,6 +126,7 @@ nav:
           - Checking a drive: implementation/architecture/checking.md
           - Show me first: implementation/architecture/preview.md
           - Finding changes: implementation/architecture/changes.md
+          - Settings and a new computer: implementation/architecture/settings.md
           - Running by itself: implementation/architecture/running.md
           - Store: implementation/architecture/store.md
           - App: implementation/architecture/app.md

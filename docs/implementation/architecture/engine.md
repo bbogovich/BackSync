@@ -53,7 +53,7 @@ again at a large change and answers it; `SyncEngine.Setup.cs` measures and compa
 | Found | In the scan | Then |
 |---|---|---|
 | a file or folder | an entry with size, time in UTC and attributes (C1) | compared with the other side |
-| a name of the common patterns, in any case; a folder with all that is in it | only its path, as left out (C3, C8) | not touched on either side, and not counted as skipped |
+| a name that is [left out](settings.md#files-to-leave-out-r-scn-001c3-c8-c10), in any case; a folder with all that is in it | only its path, as left out (C3, C8, C10) | not touched on either side, and not counted as skipped |
 | a link: symbolic link, junction, disk mounted in a folder | skipped, `Link` (C4) | not followed; what has this path on the other side stays |
 | a file with the attribute offline, recall on open or recall on data access | skipped, `OnlineOnly` (C5) | not opened, because reading would download it; its copy stays |
 | a folder that cannot be listed completely | the folder, and skipped, `Unreadable` (C2) | nothing is planned for what is below it |
@@ -253,7 +253,8 @@ nothing.
 **Equal sizes** on two changed files are planned as a comparison: both are read, and equal contents are only recorded.
 
 **What is not touched.** A path that is skipped on either side, is in question, or has two names on one side that differ
-only in case is left alone with all that is in it, and keeps its baseline. The folders above it stay.
+only in case is left alone with all that is in it, and keeps its baseline. The folders above it stay. A name that is
+[left out](settings.md#when-the-list-changes-c11) is left alone too, but its baseline is forgotten, so it is matched anew when it comes off the list.
 
 **A file that is missing because of a cut-off run.** Step 5 of copying sets the earlier version aside and then names the
 new one. If the run ends between the two, the file is missing on that side, which looks like a deletion. The
@@ -412,4 +413,4 @@ that runs.
 
 A run is stored as stopped until it ends (M-RUN-1.I1). While one is going on, `Facts` therefore gives the run before it.
 A run that left files as they are has finished, so the link is not "No backup yet", but it is no success: the link still
-becomes late (C2). Names left out by a pattern do not count (C7).
+becomes late (C2). Names that are left out do not count (C7).

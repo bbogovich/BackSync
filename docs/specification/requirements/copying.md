@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Copying safely"
-spec_version: 0.4.26
+spec_version: 0.4.33
 status: draft
 updated: 2026-12-27
 page_id: REQ.CPY
@@ -57,7 +57,7 @@ The offer of C5 names how many files and how much, and says that it cannot be un
 |---|---|
 | C1 | A-COPY-1 MUST move each file it is about to replace or remove to `.backsync/removed/<date and time of the run>/<path>` of the same place, before it does so; the date and time are in UTC, written `yyyy-MM-dd HH-mm-ssZ`, with `-2`, `-3` and so on after them when the path is taken there. |
 | C2 | A-COPY-1 MUST store with each set-aside file the time, the task, the reason, the keepDays that applied and whether they stay as they are (C3), as one line of JSON in `<date and time of the run>.jsonl` beside the folder, before it moves the file. |
-| C3 | A-COPY-1 MUST delete set-aside files older than the task's keepDays once a day while the place is present; for a file that an answer to a file question (R-SAF-001.C4), "Put them back" (R-SAF-002.C7), a first match (C10) or bringing a file back (C6) set aside, the keepDays stored with it, at least 30, count instead. |
+| C3 | A-COPY-1 MUST delete set-aside files older than the task's keepDays once a day while the place is present, but not for a task that has not run on this computer yet (R-DAT-001.C6); for a file that an answer to a file question (R-SAF-001.C4), "Put them back" (R-SAF-002.C7), a first match (C10) or bringing a file back (C6) set aside, the keepDays stored with it, at least 30, count instead. |
 | C4 | With keepDays 0, A-COPY-1 MUST remove and replace directly, except where C6, C10, R-SAF-001.C4 or "Put them back" (R-SAF-002.C7) keeps the file for 30 days, and A-UI-1 MUST warn when this is chosen. |
 | C5 | When a drive lacks room, A-COPY-1 MUST NOT delete set-aside files before their time, and MUST offer this to the user when the oldest of them would make up for the missing room. |
 | C6 | Bringing a file back MUST put it at its old path and set aside a present file of that name for at least 30 days, also with keepDays 0. |
@@ -104,6 +104,7 @@ A change of only upper or lower case is not carried over (R-BAK-001.C6), and nei
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.33 | 2026-12-27 | as built (#30): files to leave out and what happens when the list changes, the copy of the settings on each backup drive, loading it on a new computer, about and report |
 | 0.4.26 | 2026-12-27 | as built (#23): checkpoints are saved on request, listed and deleted by the user; unfinished ones are removed |
 | 0.4.25 | 2026-12-27 | as built (#43): what an answer or 'Put them back' sets aside keeps its own days, 30 at least, and the texts say so |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
@@ -112,6 +113,7 @@ A change of only upper or lower case is not carried over (R-BAK-001.C6), and nei
 | 0.4.6 | 2026-12-26 | as built (#6): retry times, room for a run, the names and records of set-aside files, putting an earlier version back, and the states of Home for skipped files and too little room |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.26 | 2026-12-27 | as built (#23): checkpoints are saved on request, listed and deleted by the user; unfinished ones are removed |
 | 0.4.25 | 2026-12-27 | as built (#43): what an answer or 'Put them back' sets aside keeps its own days, 30 at least, and the texts say so |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.17 | 2026-12-26 | as built (#17): what the answer covers, when a first match asks and when it is completed, files against folders, and 30 days for what it replaces |

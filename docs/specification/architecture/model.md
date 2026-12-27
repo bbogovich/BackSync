@@ -1,6 +1,6 @@
 ---
 title: "Data model"
-spec_version: 0.4.31
+spec_version: 0.4.33
 status: draft
 updated: 2026-12-27
 page_id: ARCH.2
@@ -131,6 +131,10 @@ erDiagram
     datetime pausedSince
     boolean pauseReminded
     boolean easyOnBattery
+    integer keepDays
+    boolean leaveOutTemporary
+    string__ leaveOutNames
+    guid computerId
   }
   Task {
     guid taskId PK
@@ -215,7 +219,7 @@ What the user calls a task.
 | F4 | mode: enum — automatic or onRequest |
 | F5 | repeat: enum · optional — week, month or quarter, for a checkpoint |
 | F6 | keepDays: integer — 0, 7, 30 or 90; how long files are set aside |
-| F7 | exclude: string[] — name patterns in addition to the common ones; stored, but nothing sets or applies it yet |
+| F7 | exclude: string[] — name patterns of this task alone; stored, but nothing sets or applies it: the names to leave out hold for all tasks (M-SET-1.F6) |
 | F8 | paused: boolean |
 | R1 | source: → M-PLC-1 (1) — the original, or the first folder |
 | R2 | links: → M-LNK-1 (1..*) — the other sides |
@@ -374,13 +378,17 @@ after run is stored once, with the first and the last of these entries.
 
 What holds for all tasks together. A pause of one task is a field of that task (M-TSK-1.F8).
 
-**Level.** entity · **Realizes.** F-RUN-1, F-RUN-2
+**Level.** entity · **Realizes.** F-RUN-1, F-RUN-2, F-SAF-3, F-RST-1
 
 | | Statement |
 |---|---|
 | F1 | pausedSince: datetime · optional — since when "Pause everything" holds back automatic runs; empty when it does not |
 | F2 | pauseReminded: boolean — whether the user was reminded of this pause |
 | F3 | easyOnBattery: boolean — whether large copies wait while the battery is low; true to begin with |
+| F4 | keepDays: integer — suggested for new tasks (M-TSK-1.F6); 30 to begin with |
+| F5 | leaveOutTemporary: boolean — whether temporary and system files are left out; true to begin with |
+| F6 | leaveOutNames: string[] — the user's own names to leave out, at most 200 (R-SCN-001.C10) |
+| F7 | computerId: guid · optional — tells the copy of this computer from those of others on a drive (R-DAT-001.C9); made when it is first needed |
 | I1 | There MUST be exactly one record, made with the store |
 
 ---
@@ -452,12 +460,12 @@ A copy on a drive that a check found missing or damaged, as long as nothing was 
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.33 | 2026-12-27 | as built (#30): files to leave out and what happens when the list changes, the copy of the settings on each backup drive, loading it on a new computer, about and report |
 | 0.4.31 | 2026-12-27 | New M-DCK-1: Drive check; as built (#28): checking a drive, what counts as damaged, copying again, giving way, the reminder; New M-DMG-1: Damaged copy |
 | 0.4.30 | 2026-12-27 | as built (#27): the history, its entries, the names it keeps and what is never deleted |
 | 0.4.29 | 2026-12-27 | as built (#26): damaged files are put nowhere, live backups are checked against the drive, ticks, undo, another computer's drive, and marks for the tasks |
 | 0.4.26 | 2026-12-27 | as built (#23): checkpoints are saved on request, listed and deleted by the user; unfinished ones are removed |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
-| 0.4.23 | 2026-12-26 | New M-SET-1: Settings |
 | 0.4.20 | 2026-12-26 | as built (#19): questions about files are stored, shown and answered, and an answer counts only for the versions shown |
 | 0.4.18 | 2026-12-26 | as built (#18): unusually large changes are held, answered for each drive, and can be put back |
 | 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |
@@ -465,11 +473,11 @@ A copy on a drive that a check found missing or damaged, as long as nothing was 
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.31 | 2026-12-27 | New M-DCK-1: Drive check; as built (#28): checking a drive, what counts as damaged, copying again, giving way, the reminder; New M-DMG-1: Damaged copy |
 | 0.4.30 | 2026-12-27 | as built (#27): the history, its entries, the names it keeps and what is never deleted |
 | 0.4.29 | 2026-12-27 | as built (#26): damaged files are put nowhere, live backups are checked against the drive, ticks, undo, another computer's drive, and marks for the tasks |
 | 0.4.26 | 2026-12-27 | as built (#23): checkpoints are saved on request, listed and deleted by the user; unfinished ones are removed |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
-| 0.4.23 | 2026-12-26 | New M-SET-1: Settings |
 | 0.4.20 | 2026-12-26 | as built (#19): questions about files are stored, shown and answered, and an answer counts only for the versions shown |
 | 0.4.18 | 2026-12-26 | as built (#18): unusually large changes are held, answered for each drive, and can be put back |
 | 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |

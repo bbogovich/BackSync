@@ -72,8 +72,12 @@ code is behind them.
   - After a file was given up once for a run, it is read to its end, and a run can wait for one large file.
   - Two-way syncs are not checked, nor checkpoints of a task that was removed.
   - "What is wrong" is known until the next check begins; the history has it for 90 days.
-- R-DAT-001: C4, C5 and C6 (the copy of the settings on drives, and loading it) are not built.
-  TC-2 is therefore not tested.
+- R-DAT-001: the [copy of the settings](architecture/settings.md) on drives, and loading it, are written and tested with real folders on macOS. Their limits:
+  - Only drives get a copy. Someone who backs up to the NAS alone has none.
+  - Nothing notices that two computers back up into the same folder.
+  - Two computers with copied data of BackSync and the same name write the same file.
+  - A task that was loaded does not list the checkpoints of the other computer; "Look on a drive…" does.
+  - The copy of a computer that is gone, or on a drive that is no destination any more, stays until someone deletes it.
 - The store can keep the state of the last run (the baseline), and the two-way sync plans from it, but
   **a backup only counts its files**, to know what a large change is.
 - What Windows reports about the developer's real drives has not been seen yet (point 42 below).
@@ -99,8 +103,7 @@ code is behind them.
 - The refusal of a drive that cannot hold the largest file (R-CPY-003.C2, C3) has these limits:
   - A destination in a folder where another drive is mounted is judged by the drive with the letter.
   - A rename that changes only upper or lower case, or only the Unicode form, is not carried over (R-BAK-001.C6).
-- Files to leave out: the common patterns always apply. The switch and the list of own names (SCR-SET-01.E3,
-  M-TSK-1.F7) are not built, and the scanner does not use a task's own patterns yet.
+- Files to leave out are the same for all tasks. The names of a single task (M-TSK-1.F7) are stored, but not used and not shown.
 - Two computers that back up to the same folder at the same time can delete each other's unfinished copies. The file is
   then skipped and copied by a later run.
 - R-UI-002: its notifications, texts and the message about an unexpected error are written. Its limits:
@@ -108,15 +111,15 @@ code is behind them.
   - That a problem or a question was told is remembered until BackSync ends; after a restart it can be told again the same
     day.
   - The icons do not grow with the text size of Windows.
-- The navigation, and the settings except the one for the battery.
+- The navigation, and "Start with Windows" in the settings (SCR-SET-01.E1, #31).
 
 ## Not yet checked on Windows
 
 The code was written and compiled on macOS. The engine and the states of the window have automated tests; the window,
 the icon, the notification, the refresh after sleep, the dialogs, the text size, the message about an unexpected error, the single instance, the button that makes room or answers the first run, the dialog about a drive, the window of the drives and
 places, the notices about devices and the network, the release of a drive with its button, menu entries and notification, the lock of BitLocker, the errors of a real NAS, the sign-in dialog, the list of
-external drives with `tools/BackSync.Drives`, the setup dialog and the dialog of the comparison, the page of a task, the settings, "Pause everything" in the menu of the icon, the source of power, the request to stay awake, the runs that start by themselves, the question for the address behind a drive letter, the one whether an item is a link and the one for the free room have only been compiled. That Windows refuses to
-open a file in use is known from its documentation; the tests ran against the locks of macOS. R-RUN-001.TC-M1, R-DAT-001.TC-M1 (a day of recording the network), R-SCN-001.TC-M1,
+external drives with `tools/BackSync.Drives`, the setup dialog and the dialog of the comparison, the page of a task, the settings, the dialogs for loading them and about BackSync, "Pause everything" in the menu of the icon, the source of power, the request to stay awake, the runs that start by themselves, the question for the address behind a drive letter, the one whether an item is a link and the one for the free room have only been compiled. That Windows refuses to
+open a file in use is known from its documentation; the tests ran against the locks of macOS. R-RUN-001.TC-M1, R-DAT-001.TC-M1 (a day of recording the network), R-DAT-001.TC-M2, R-SCN-001.TC-M1,
 R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not been run, and neither has a manual check of R-RUN-002; the tutorials of R-UI-001.TC-M1 are not written yet. To check:
 
 1. Closing and minimising the window leave the icon, and a click on it opens the window (C2).
@@ -456,6 +459,21 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
 197. "Stop", Esc and closing the window while it compares or waits: nothing goes on in the background, and the next run starts at once.
 198. A drive with too little room, one that is not connected and a folder without permission: each says what is wrong and what to do.
 199. At 150% and with the largest text size the buttons are reachable; the keyboard reaches the choice, the list and the buttons; Enter on "Close" closes; Narrator reads each row as one sentence and tells the progress and the result. The dialog of a large change looks as before: it shares its colours and greatest height with this one now.
+
+**Settings and a new computer (R-DAT-001.C4 to C6, C9 to C13, R-SCN-001.C10, C11, SCR-SET-01, DLG-SET-01, DLG-SET-02)**
+
+200. The days for new tasks are suggested in the next setup; tasks that exist keep theirs.
+201. `*.iso` is added and removed with keyboard and mouse; a folder name is accepted; `*`, `*.*`, `a\b` and an empty name are refused with a reason that Narrator reads.
+202. A name is left out that has files in a backup and in two folders that are kept the same: the files stay on all sides after the next runs, and "Get files back" says "not known" for them.
+203. The same name is taken off again, after one file was changed on one side, one on both and one was deleted: the backup copies and removes as always, the two folders ask about those that differ, and no older version replaces a newer one.
+204. Within a minute after a task was made, `.backsync-drive` on the drive, hidden, has the file `settings-….json`, readable in a text editor. No `.backsync-part` file is beside it.
+205. The drive is pulled out, and unplugged with "Unplug", right after a setting was changed: BackSync says nothing, "Unplug" is not held up, and the copy is there after connecting it again. A write-protected drive leaves only a line in the log.
+206. A drive that sleeps is not woken by the look every 30 seconds.
+207. R-DAT-001.TC-M2: a second Windows computer with another user name and drive letter loads the settings; the drive's folder is found, the original is asked for, all tasks are paused, and a backup with an empty original asks before it removes anything.
+208. A copy with an address on the NAS: Windows does not ask for a sign-in before "Load" was clicked.
+209. A copy that was cut short in a text editor, and one with `"format": 99`: the dialog says which drive has it, and nothing is loaded.
+210. The report shows no name of a folder, file, task or drive, and is saved where the user says. The licences can be read to the end, and the address of the Windows SDK terms is right.
+211. The settings and both dialogs are readable at 150% and with the largest text size; the keyboard reaches everything, Esc closes the dialogs, and Narrator tells problems and results.
 
 The points that need a chosen folder, a drive or a two-way sync can now be tried with a task made in the setup. What Windows
 itself answers in point 67 still needs a small test program.

@@ -4,13 +4,23 @@ import "backsync/shell"
 
 Shell(page: "Settings") {
   Text("Settings").font(.title2).bold()
-  VStack(spacing: 6) {
+  VStack(alignment: .leading, spacing: 6) {
     SettingsCard("Start with Windows", description: "Without this, nothing is copied until you start BackSync") { ToggleSwitch(isOn: true) }.id("E1")
-    SettingsCard("Keep removed and replaced files for", description: "Used for new tasks") { ComboBox(items: ["30 days"], selection: "30 days") }.id("E2")
-    SettingsCard("Leave out temporary and system files", description: "Files that Windows, Office and a Mac make for themselves") { ToggleSwitch(isOn: true) }.id("E3")
+    SettingsCard("Keep removed and replaced files for", description: "Used for new tasks. The tasks you have already keep their own number of days.") { ComboBox(items: ["30 days"], selection: "30 days") }.id("E2")
+    VStack(alignment: .leading, spacing: 8) {
+      Text("Files to leave out").bold()
+      CheckBox("Leave out temporary and system files", checked: true)
+      Text("Files that Windows, Office and a Mac make for themselves, for example Thumbs.db, files that end with .tmp and files that begin with ~$.").foregroundStyle(.secondary).frame(width: 742, alignment: .leading)
+      HStack(spacing: 8) { TextBox("Name to leave out", text: "*.vhdx").frame(width: 640); Button("Add") }
+      Text("Every file and folder whose name ends with “.vhdx”")
+      Text("You can leave out more files and folders by their names, in all tasks. Type a name, or a part of it with * for the rest: *.iso means every file that ends with .iso. It counts in every folder, in capital and small letters alike.").foregroundStyle(.secondary).frame(width: 742, alignment: .leading)
+      Text("Copies that are on your drives already stay there as they are, but are no longer updated. Nothing is deleted because it is left out.").foregroundStyle(.secondary).frame(width: 742, alignment: .leading)
+      HStack(spacing: 8) { Text("*.iso").bold(); Text("Every file and folder whose name ends with “.iso”"); Spacer(); Button("Remove") }.frame(width: 742)
+    }
+    .id("E3")
     SettingsCard("Go easy on battery", description: "While the battery is below 20 %, files larger than 100 MB wait until the computer is plugged in. Files that you update yourself are copied at once.") { CheckBox("Go easy on battery", checked: true) }.id("E4")
-    SettingsCard("Settings from another computer", description: "A copy of the settings is on every backup drive") { Button("Load from a drive…") }.id("E5")
-    SettingsCard("About BackSync", description: "Version, licences, a report for someone who helps") { Button("Open") }.id("E6")
+    SettingsCard("Settings from another computer", description: "A copy of your tasks and settings is on every backup drive that BackSync knows. The names of your folders and drives are in it, so whoever has the drive can read them. No files, no passwords and no history are in it.") { Button("Load from a drive…") }.id("E5")
+    SettingsCard("About BackSync", description: "Version, licences, and a report for someone who helps you") { Button("Open") }.id("E6")
   }
   .frame(width: 742)
 }

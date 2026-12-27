@@ -25,7 +25,7 @@ flowchart LR
 | `LinkUse` | what a run touches. `Excludes` says whether two runs may go on together |
 | `Heartbeat` | passes on the progress of a run, and repeats the last one every second while nothing new comes (C7) |
 | `IPower`, `WindowsPower` | mains or battery, the charge, and the request that the computer stays awake during a run |
-| `AppSettings` | the pause and the switch for the battery, in [the store](store.md) |
+| `AppSettings` | the pause, the switch for the battery, and the [other settings](settings.md), in [the store](store.md) |
 
 ## Which run comes next
 

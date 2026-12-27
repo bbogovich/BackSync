@@ -65,6 +65,7 @@ never changed; the next version is a new step at the end of the list.
 | 9 | nothing; the index of the runs is made again, so that the last run of a link is the one added last, whatever the clock said (R-CHK-002.C5) |
 | 10 | the [history](history.md): entries, their files, what was left, and which drives are away (`history`, `history_item`, `history_left`, `history_away`; M-HIS-1, M-RIT-1). It starts empty; runs of older versions are not carried over, because their files are not known |
 | 11 | how far the [check of each drive](checking.md) is and what it found (`drive_check`, `drive_damage`; M-DCK-1, M-DMG-1). Both start empty |
+| 12 | the [settings](settings.md) for all tasks: days for new tasks, names to leave out (none), the switch for temporary files (on), and the identity of this computer, which it gets when it is first needed (M-SET-1) |
 
 ## Decisions in the code
 

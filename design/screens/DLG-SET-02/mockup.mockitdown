@@ -1,0 +1,27 @@
+import WinUI
+import "backsync/shell"
+@Screen(title: "BackSync", id: "DLG-SET-02", device: .desktop, chrome: "windows", window: "dialog")
+
+VStack(alignment: .leading, spacing: 14) {
+  Text("About BackSync").font(.title2).bold()
+  Text("Version 0.4.0").id("E1")
+  Text("Licences of the parts that others made").bold()
+  Panel(width: 592) {
+    Text("Microsoft.Data.Sqlite 10.0.16, Microsoft.Data.Sqlite.Core 10.0.16")
+    Text("MIT License. Copyright (c) .NET Foundation and Contributors")
+  }
+  .id("E2")
+  VStack(alignment: .leading, spacing: 10) {
+    Text("A report for someone who helps").bold()
+    Text("It tells how BackSync is set up and how the last runs went. It has no names of files, folders, tasks, computers or drives. BackSync sends it to nobody: you see it here first, and save it as a file that you can pass on.").frame(width: 592, alignment: .leading)
+    Button("Show the report")
+    Panel(width: 592) {
+      Text("Folders: 4. Drives: 1. Files waiting for an answer: 0.")
+      Text("Task 1: Keep a backup up to date. Keeps removed files for 30 days. Paused: no.")
+    }
+    Button("Save the report…")
+  }
+  .id("E3")
+  HStack { Spacer(); Button("Close") }
+}
+.padding(24).frame(width: 640)

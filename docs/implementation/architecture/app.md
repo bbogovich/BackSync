@@ -6,7 +6,7 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 
 | Symbol | What it does |
 |---|---|
-| `App` | puts the parts together. It ends only when told to, so closing the window ends nothing (C2). It is one class in three files: `App.xaml.cs` has the fields, the start, the end, the return from sleep, unexpected errors and the text size; `App.Composition.cs` opens the store and wires up what is behind the windows (`Remember`, `Watch`, drives and the sign-in); `App.Dialogs.cs` opens the windows and dialogs and acts on their answers, also from a click on a notification |
+| `App` | puts the parts together. It ends only when told to, so closing the window ends nothing (C2). It writes the [copies of the settings](settings.md#the-copy-on-a-drive-c4-c9) every 30 seconds. It is one class in three files: `App.xaml.cs` has the fields, the start, the end, the return from sleep, unexpected errors and the text size; `App.Composition.cs` opens the store and wires up what is behind the windows (`Remember`, `Watch`, drives and the sign-in); `App.Dialogs.cs` opens the windows and dialogs and acts on their answers, also from a click on a notification |
 | `MainWindow` | Home (SCR-HOME-01) with a card for each task, or the empty state; in its place the page of a task, "Get files back", "History" or the settings. Closing hides it |
 | `TrayIcon` | the icon, its tooltip and its menu (SCR-HOME-02), with the `NotifyIcon` of Windows Forms (ADR-1), which adds itself again when Windows restarts the taskbar (C7); it also shows what `Notifier` hands it, and passes a click back. The menu is filled when it opens, with one entry "Unplug …" for each connected drive, and has "Pause everything" or "Continue" |
 | `StopDialog` | asks before the app ends (DLG-HOME-01) |
@@ -21,7 +21,9 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 | `DriveChecksViewModel`, `DriveCheckViewModel` | the [check of a drive](checking.md), on its card in "Drives and places" and in "History" |
 | `Tables`, `TextColumn` | hands the wheel on to the page when a table inside it has nothing to scroll; a column with a text that wraps |
 | `UiThread` | does something on the thread of the window, or at once in a test |
-| `SettingsViewModel` | settings (SCR-SET-01), so far the switch for the battery (E4), which [the scheduler](running.md#the-battery-r-run-001c6) stores |
+| `SettingsView`, `SettingsViewModel` | [settings](settings.md) (SCR-SET-01): days for new tasks, files to leave out, the [battery](running.md#the-battery-r-run-001c6), and the ways to the two dialogs. Starting with Windows (E1) is not built |
+| `LoadSettingsDialog`, `AboutDialog` | [loading the settings of another computer](settings.md#loading-c5-c6-c10-to-c12) (DLG-SET-01), and [version, licences and report](settings.md#the-report-c13) (DLG-SET-02) |
+| `ProblemView` | an icon and a sentence about what went wrong; three windows share it |
 | `SetupDialog`, `SetupViewModel`, `SetupFolder` | [setting up a task](#setting-up-a-task-r-ui-001) (DLG-SETUP-01 to 05) |
 | `FolderView`, `FolderFinder` | the control that chooses one folder and says what was found about it, and the look behind it; the setup and the page of a task share both |
 | `KeepDaysView` | the control that chooses how long changed and deleted files are kept, with the warning about it; the setup and the page of a task share it |
@@ -224,7 +226,7 @@ When a run skipped something, the sentence under the status names the first item
 do (SCR-HOME-01.S10). When all are open in another program, or all lack room, it gives that reason; otherwise it gives the
 possible ones: open in another program, a link, online only, or not allowed to be read. The words
 cover files that could not be replaced or removed as well as those not copied. For open files it says that
-BackSync tries again by itself, as long as it does. Names left out by a pattern are not mentioned (R-HLT-001.C7).
+BackSync tries again by itself, as long as it does. Names that are [left out](settings.md#files-to-leave-out-r-scn-001c3-c8-c10) are not mentioned (R-HLT-001.C7).
 
 Names that Windows does not allow and files that are too large for the drive have a sentence of their own, because waiting
 does not help (R-CPY-003.C1, C5), and so have files that wait for mains power, because nothing needs to be done. `BackupLine.Explain` puts up to three such sentences one under the other. For several
