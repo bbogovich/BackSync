@@ -3,9 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:p="clr-namespace:BackSync.Presentation;assembly=BackSync.Presentation"
         xmlns:b="clr-namespace:BackSync"
-        Title="{x:Static p:Texts.AppName}" Width="720" SizeToContent="Height" ResizeMode="NoResize"
-        WindowStartupLocation="CenterScreen" FontSize="{DynamicResource TextSize}" Style="{StaticResource Dialog}"
-        FocusManager.FocusedElement="{Binding ElementName=CloseButton}">
+        Title="{x:Static p:Texts.AppName}" Width="720" SizeToContent="Height" WindowStartupLocation="CenterScreen"
+        FontSize="{DynamicResource TextSize}" Style="{StaticResource Dialog}" FocusManager.FocusedElement="{Binding ElementName=CloseButton}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="24">
             <TextBlock Text="{Binding Title}" FontSize="{DynamicResource DialogTitleSize}" FontWeight="SemiBold" TextWrapping="Wrap"

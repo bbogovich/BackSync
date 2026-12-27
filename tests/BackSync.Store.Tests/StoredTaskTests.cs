@@ -580,7 +580,7 @@ public sealed partial class StoredTaskTests : TempFolder
         var drives = new DriveRegistry(store, partitions ?? new Partitions(), new PlaceFolders(), mover, time);
         var places = new PlaceRegistry(store, new PlaceFolders(), mover, new NoLetters(), drives, time);
         var work = new DriveWork(drives, removal ?? new Removal(), time);
-        var engine = new SyncEngine(scanner ?? new FolderScanner(), mover, room ?? new Room(() => null), time);
+        var engine = new SyncEngine(scanner ?? new FolderScanner(new FolderLister(), () => store.GetSettings().LeaveOut), mover, room ?? new Room(() => null), time);
         if (store.GetTasks().Count == 0)
         {
             Directory.CreateDirectory(original);

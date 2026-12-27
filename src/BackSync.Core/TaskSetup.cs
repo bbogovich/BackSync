@@ -60,6 +60,9 @@ public sealed class TaskSetup(
         return [.. hosts.OrderBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase), .. connected];
     }
 
+    /// <summary>For how long a new task keeps removed and replaced files unless the user says otherwise (SCR-SET-01.E2).</summary>
+    public int SuggestedKeepDays => store.GetSettings().KeepDays;
+
     /// <summary>The drive of the folder when it is not known yet, for the user to name it.</summary>
     public Partition? NewDriveOf(string folder) => places.NewDriveOf(folder);
 

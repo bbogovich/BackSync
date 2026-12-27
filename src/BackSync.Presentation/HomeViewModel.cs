@@ -43,11 +43,14 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     /// <param name="pageOf">Makes the page of a task (SCR-TASK-01).</param>
     /// <param name="restoreOf">Makes the page "Get files back" (SCR-REST-01), beginning with a checkpoint if one was chosen.</param>
     /// <param name="historyOf">Makes the page "History" (SCR-HIST-01).</param>
+    /// <param name="loadSettings">Opens "Load settings from a drive" (DLG-SET-01).</param>
+    /// <param name="about">Opens "About BackSync" (DLG-SET-02).</param>
     public HomeViewModel(
         IEnumerable<TaskCard> cards, TimeProvider? time = null, string? notice = null, Notifier? notifier = null,
         FileQuestionSource? files = null, Action<TaskPurpose?>? addTask = null,
         Scheduler? scheduler = null, Func<TaskCard, TaskViewModel>? pageOf = null,
-        Func<TaskCheckpoint?, RestoreViewModel>? restoreOf = null, Func<HistoryViewModel>? historyOf = null)
+        Func<TaskCheckpoint?, RestoreViewModel>? restoreOf = null, Func<HistoryViewModel>? historyOf = null,
+        Action? loadSettings = null, Action? about = null)
     {
         _time = time ?? TimeProvider.System;
         (_storeNotice, _files, _scheduler, _pageOf, _restoreOf) = (notice, files, scheduler, pageOf, restoreOf);
@@ -59,7 +62,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
             new RelayCommand(() => addTask?.Invoke(purpose), () => CanAdd))];
         CanAdd = addTask is not null;
         _pause = new RelayCommand(() => _ = PauseOrContinueAsync(), () => _scheduler is not null && !_isPausing);
-        _settings = new RelayCommand(() => Page = new SettingsViewModel(_scheduler!), () => _scheduler is not null);
+        _settings = new RelayCommand(() => Page = new SettingsViewModel(_scheduler!, loadSettings, about), () => _scheduler is not null);
         _restore = new RelayCommand(() => OpenRestore(), () => _restoreOf is not null);
         _history = new RelayCommand(() => Page = historyOf!(), () => historyOf is not null);
         _back = new RelayCommand(() => Page = null, () => true);

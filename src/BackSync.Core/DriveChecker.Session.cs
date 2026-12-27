@@ -39,6 +39,7 @@ public sealed partial class DriveChecker
         private readonly List<FoundHash> _hashes = [];
         private readonly List<HistoryItem> _named = [];
         private readonly HashSet<string> _folders = [];
+        private readonly LeaveOutRules _leaveOut = owner.Scanner.LeaveOut;
         private DriveCheck _check = new(target.Id);
         private HistoryRun? _notes;
         private DateTime _savedUtc;
@@ -414,7 +415,8 @@ public sealed partial class DriveChecker
 
             if (owner.Scanner.Find(root, item.Path) is not { } before)
             {
-                return Gone();
+                // The copy of a file that is left out by now may be deleted by anyone who needs the room.
+                return _leaveOut.LeavesOut(item.Path) && IsThere(part) ? (Verdict.Unjudged, default) : Gone();
             }
 
             if (!IsAsKnown(before, known.SizeB, known.TimeBUtc))

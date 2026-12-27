@@ -12,6 +12,10 @@ namespace BackSync;
 
 public partial class App
 {
+    private static readonly TimeSpan CopySettingsEvery = TimeSpan.FromSeconds(30);
+
+    private static string Version => typeof(App).Assembly.GetName().Version!.ToString(3);
+
     /// <summary>Opens what BackSync remembers. Without it nothing is copied, and the window says why (R-DAT-001).</summary>
     private HomeViewModel Remember(Notifier notifier)
     {
@@ -25,6 +29,7 @@ public partial class App
         WaitingFiles? waiting = null;
         FileRestorer? restorer = null;
         HistoryLog? history = null;
+        SettingsLoader? loader = null;
         if (_store is not null)
         {
             try
@@ -37,7 +42,7 @@ public partial class App
                 history.Failed += e => _log.Write("Writing the history failed.", e);
                 _drives = new DriveRegistry(_store, partitions, folders, mover, TimeProvider.System, history);
                 var places = new PlaceRegistry(_store, folders, mover, letters, _drives, TimeProvider.System);
-                var scanner = new FolderScanner(new WindowsFolderLister());
+                var scanner = new FolderScanner(new WindowsFolderLister(), () => _store.GetSettings().LeaveOut);
                 waiting = new WaitingFiles(_store, places, scanner, TimeProvider.System, history);
                 var removal = new DriveRemoval();
                 var work = new DriveWork(_drives, removal, TimeProvider.System);
@@ -58,6 +63,10 @@ public partial class App
                     _store, places, work, scheduler, mover, new CheckpointStore(), scanner, room, TimeProvider.System, history);
                 open = id => new StoredTask(_store, places, work, mover.SetAside, engine, TimeProvider.System, scheduler, id, finder, history: history);
                 found.AddRange(_store.GetTasks().Select(t => open(t.Id)));
+                var files = new SettingsFiles();
+                loader = new SettingsLoader(_store, places, _drives, work, folders, files, TimeProvider.System);
+                _copies = new SettingsCopies(_store, _drives, work, files, TimeProvider.System, Environment.MachineName);
+                _copies.Failed += e => _log.Write("Copying the settings to a drive failed.", e);
                 Watch(places, partitions, probe, removal, history);
                 _checks = new DriveChecksViewModel(
                     new DriveChecker(
@@ -82,7 +91,7 @@ public partial class App
 
         var notice = HomeViewModel.NoticeFor(opening);
         if (opening.State == StoreState.Unavailable || setup is null || open is null || waiting is null || scheduler is null
-            || restorer is null || history is null)
+            || restorer is null || history is null || loader is null)
         {
             return new HomeViewModel([], notice: notice, notifier: notifier);
         }
@@ -92,6 +101,7 @@ public partial class App
 
         // Asked every hour, because a place may be away when a day is over; it is done once a day (R-CPY-002.C3).
         _cleaning = TimeProvider.System.CreateTimer(_ => DeleteExpired(), null, TimeSpan.FromMinutes(1), TimeSpan.FromHours(1));
+        _copying = TimeProvider.System.CreateTimer(_ => CopySettings(), null, CopySettingsEvery, Timeout.InfiniteTimeSpan);
         _tidy = RemoveUnfinished;
         _restoring = new RestoreActionViewModel(restorer);
         _restoring.Failed += e => _log.Write("Putting files back failed.", e);
@@ -110,7 +120,10 @@ public partial class App
                 () => [.. _store!.GetQuestions().Where(q => q.Answer is null).Select(q => q.Asked.Path)],
                 waiting.Look, waiting.Answer, (question, side) => OpenCopy(() => waiting.CopyTo(copies, question, side))),
             scheduler: scheduler, pageOf: PageOf, restoreOf: RestoreOf,
-            historyOf: () => new HistoryViewModel((IHistoryStore)_store!, _store!.GetTasks, SaveHistory, checks: _checks));
+            historyOf: () => new HistoryViewModel((IHistoryStore)_store!, _store!.GetTasks, SaveHistory, checks: _checks),
+            loadSettings: () => Ask(new LoadSettingsDialog(new LoadSettingsViewModel(loader, ChooseFolder, Loaded))),
+            about: () => Ask(new AboutDialog(new AboutViewModel(
+                _store!, Version, Environment.OSVersion.VersionString, text => SaveText(text, Texts.ReportFileName, "report")))));
 
         TaskCard CardOf(StoredTask stored)
         {
@@ -150,9 +163,11 @@ public partial class App
             return dialog.ShowDialog(_window) == true ? dialog.FolderName : null;
         }
 
-        void SaveHistory(string text)
+        void SaveHistory(string text) => SaveText(text, Texts.HistoryFileName, "history");
+
+        void SaveText(string text, string name, string what)
         {
-            var dialog = new SaveFileDialog { FileName = Texts.HistoryFileName, DefaultExt = ".txt", Filter = $"{Texts.HistoryFileType}|*.txt" };
+            var dialog = new SaveFileDialog { FileName = name, DefaultExt = ".txt", Filter = $"{Texts.HistoryFileType}|*.txt" };
             if (dialog.ShowDialog(_window) == true)
             {
                 try
@@ -161,7 +176,7 @@ public partial class App
                 }
                 catch (Exception e)
                 {
-                    _log.Write("Saving the history failed.", e);
+                    _log.Write($"Saving the {what} failed.", e);
                     throw;
                 }
             }
@@ -246,6 +261,35 @@ public partial class App
             }
 
             Task.Run(() => Try("Watching the folders of a new task", () => _finder?.Read()));
+        }
+
+        // What is stored counts, because loading may have been cut off. The tasks are paused, so none of them runs.
+        void Loaded(IReadOnlyList<SyncTask> loaded)
+        {
+            foreach (var task in _store!.GetTasks())
+            {
+                if (tasks.TryGetValue(task.Id, out var known))
+                {
+                    if (loaded.All(l => l.Id != task.Id))
+                    {
+                        continue;
+                    }
+
+                    _home!.Remove(known.Card); // it was loaded before, and has another folder now
+                }
+
+                _home!.Add(CardOf(open(task.Id)));
+            }
+
+            RefreshPlaces();
+            Task.Run(() => Try("Watching the folders of loaded tasks", () => _finder?.Read()));
+        }
+
+        // One after the other: a slow drive must not let them pile up.
+        void CopySettings()
+        {
+            Try("Copying the settings to the drives", _copies!.Look);
+            Try("Waiting for the next copy", () => _copying?.Change(CopySettingsEvery, Timeout.InfiniteTimeSpan));
         }
 
         void OpenFile(string folder, string path) => OpenCopy(() => WaitingFiles.CopyTo(copies, folder, path));
@@ -397,6 +441,7 @@ public partial class App
             Find();
         };
         _watcher.DrivesChanged += Find;
+        _watcher.DrivesChanged += () => _copying?.Change(TimeSpan.Zero, Timeout.InfiniteTimeSpan);
         _watcher.DrivesChanged += () => Dispatcher.BeginInvoke(() =>
         {
             RefreshPlaces();

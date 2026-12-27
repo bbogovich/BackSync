@@ -267,5 +267,11 @@ internal static class Layout
             PRIMARY KEY (target, part, path_key)
         ) STRICT, WITHOUT ROWID;
         """,
+        """
+        ALTER TABLE setting ADD COLUMN keep_days INTEGER NOT NULL DEFAULT 30;
+        ALTER TABLE setting ADD COLUMN leave_out_temporary INTEGER NOT NULL DEFAULT 1;
+        ALTER TABLE setting ADD COLUMN leave_out TEXT NOT NULL DEFAULT '[]';
+        ALTER TABLE setting ADD COLUMN computer_id TEXT;
+        """,
     ];
 }

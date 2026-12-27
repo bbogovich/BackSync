@@ -291,7 +291,7 @@ public sealed class RepeatedCheckpointTests : IDisposable
 
         if (byTheSetting)
         {
-            _scheduler.GoEasyOnBattery(false);
+            _scheduler.Change(s => s with { IsEasyOnBattery = false });
         }
         else
         {

@@ -196,7 +196,7 @@ public sealed partial class FileRestorer
 
         /// <summary>Whether a path may be used at all, whatever it says in the list.</summary>
         private static RestoreReason? WhyNot(string path) =>
-            path.Split('/', '\\').Any(n => n.Length == 0 || n is "." or "..") || FolderScanner.IsLeftOut(path) ? RestoreReason.LeadsElsewhere
+            path.Split('/', '\\').Any(n => n.Length == 0 || n is "." or "..") || LeaveOutRules.IsAlways(path) ? RestoreReason.LeadsElsewhere
             : WindowsNames.Find(path) is not null ? RestoreReason.NameNotAllowed
             : path.Split('/').Any(n => n.Length > LongestName) ? RestoreReason.TooLong
             : null;

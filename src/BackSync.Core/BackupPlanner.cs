@@ -43,7 +43,7 @@ public static class BackupPlanner
 
     /// <summary>
     /// Plans what makes the backup equal to the original. Nothing at or below a path that either scan skipped is
-    /// touched: what is there may exist in the original. Which paths are one path is up to <see cref="PathNames"/>.
+    /// touched: what is there may exist in the original. The same holds for what either scan left out because of its name. Which paths are one path is up to <see cref="PathNames"/>.
     /// </summary>
     /// <param name="equal">Files of the original whose contents are known to be those of the backup.</param>
     /// <param name="largest">The size of the largest file that the backup's drive can hold.</param>
@@ -61,6 +61,9 @@ public static class BackupPlanner
                 skipped.Add(skip);
             }
         }
+
+        // Left out by either scan: the names to leave out may have been changed between the two.
+        var leftOut = original.LeftOut.Concat(backup.LeftOut).ToHashSet(names);
 
         // A file that was put back with the size and time of the last run has other contents all the same.
         var changed = (baseline ?? []).Where(e => e.SizeA == BaselineEntry.Changed).Select(e => e.Path).ToHashSet(names);
@@ -86,7 +89,7 @@ public static class BackupPlanner
         }
 
         // The folders that hold something that stays.
-        var held = blocked.Keys.Concat(backup.LeftOut).SelectMany(Paths.Above).ToHashSet(names);
+        var held = blocked.Keys.Concat(leftOut).SelectMany(Paths.Above).ToHashSet(names);
 
         // What is in the way of a file or folder of the original goes first, with all that is in it.
         var inTheWay = new HashSet<string>(names);
@@ -113,6 +116,11 @@ public static class BackupPlanner
         foreach (var entry in original.Entries.OrderBy(e => e.Path, StringComparer.Ordinal))
         {
             var known = inTheWay.Contains(entry.Path) ? null : present.GetValueOrDefault(entry.Path);
+            if (IsLeftOut(entry.Path))
+            {
+                continue;
+            }
+
             if (WhyBlocked(entry.Path) is { } reason)
             {
                 if (reported.Add(entry.Path))
@@ -138,7 +146,7 @@ public static class BackupPlanner
         foreach (var entry in backup.Entries.OrderBy(e => e.Path, StringComparer.Ordinal))
         {
             var isInTheWay = inTheWay.Count > 0 && Paths.Above(entry.Path).Prepend(entry.Path).Any(inTheWay.Contains);
-            if ((wanted.ContainsKey(entry.Path) && !isInTheWay) || WhyBlocked(entry.Path) is not null)
+            if ((wanted.ContainsKey(entry.Path) && !isInTheWay) || IsLeftOut(entry.Path) || WhyBlocked(entry.Path) is not null)
             {
                 continue;
             }
@@ -163,7 +171,7 @@ public static class BackupPlanner
                 .SelectMany(p => Paths.Above(p).Take(1)))
             .ToHashSet(names);
         var folderTimes = original.Entries
-            .Where(e => e.IsFolder && WhyBlocked(e.Path) is null
+            .Where(e => e.IsFolder && !IsLeftOut(e.Path) && WhyBlocked(e.Path) is null
                 && (touched.Contains(e.Path) || !present.TryGetValue(e.Path, out var known) || TimeDiffers(e, known)))
             .OrderByDescending(e => e.Path, StringComparer.Ordinal)
             .Select(e => e with
@@ -187,6 +195,8 @@ public static class BackupPlanner
 
             return index;
         }
+
+        bool IsLeftOut(string path) => leftOut.Count > 0 && Paths.Above(path).Prepend(path).Any(leftOut.Contains);
 
         // The reason that the path, or a folder above it, must be left alone.
         SkipReason? WhyBlocked(string path)

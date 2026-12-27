@@ -393,7 +393,7 @@ public sealed class SchedulerTests : IDisposable
         }
         else
         {
-            _scheduler.GoEasyOnBattery(false);
+            _scheduler.Change(s => s with { IsEasyOnBattery = false });
             Advance(5);
         }
 

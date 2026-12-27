@@ -52,6 +52,44 @@ public sealed class FolderPairs(IStore store, PlaceRegistry places)
             [.. store.GetTasks().Where(t => t.Id != task.Id)], isNew);
     }
 
+    /// <summary>
+    /// Judges a task whose places are stored, though it is not; null when it can work. A place that is away is known by
+    /// what is stored about it, and no folder is opened for that.
+    /// </summary>
+    /// <param name="found">Where the places are that the user has just shown.</param>
+    internal FolderRefusal? Check(SyncTask task, IReadOnlyDictionary<Guid, string> found)
+    {
+        var known = store.GetPlaces().ToDictionary(p => p.Id);
+        var source = FolderOf(task.SourceId);
+        var tasks = store.GetTasks().Where(t => t.Id != task.Id).ToList();
+        var others = new List<Folder> { source };
+        foreach (var link in task.Links)
+        {
+            var target = FolderOf(link.DestinationId);
+            var refusal = Related(target, others)
+                ?? (IsWhole(known[link.DestinationId]) ? new FolderRefusal(PlaceRefusal.WholeDrive) : null)
+                ?? InTheWay(task.Purpose, source, target, tasks);
+            if (refusal is not null)
+            {
+                return refusal;
+            }
+
+            others.Add(target);
+        }
+
+        return null;
+
+        Folder FolderOf(Guid id) =>
+            found.TryGetValue(id, out var path) && places.Spot(path).Spot is { } spot ? new Folder(places, spot) : new Folder(places, known[id]);
+
+        static bool IsWhole(Place place) => place.Kind switch
+        {
+            PlaceKind.Drive => place.Location.Length == 0,
+            PlaceKind.Network => PathNames.Comparer.Equals(NetworkPath.ShareOf(place.Location), place.Location),
+            _ => place.Location.TrimEnd('\\', '/') is "" or [_, ':'],
+        };
+    }
+
     private FolderRefusal? Check(
         string name, TaskPurpose purpose, Folder source, IReadOnlyList<Folder> others, string destination, IReadOnlyList<SyncTask> tasks,
         bool isNew = false)
@@ -63,12 +101,9 @@ public sealed class FolderPairs(IStore store, PlaceRegistry places)
         }
 
         var target = new Folder(places, spot);
-        foreach (var relation in others.Prepend(source).Select(target.To).Order())
+        if (Related(target, others.Prepend(source)) is { } related)
         {
-            if (relation != Relation.Apart)
-            {
-                return new FolderRefusal(relation == Relation.Same ? PlaceRefusal.AlreadyUsed : PlaceRefusal.Overlaps);
-            }
+            return related;
         }
 
         if (spot.IsWhole)
@@ -79,6 +114,21 @@ public sealed class FolderPairs(IStore store, PlaceRegistry places)
                 PlaceRefusal.WholeDrive, Suggestion: destination.TrimEnd('\\', '/') + separator + folder);
         }
 
+        return InTheWay(purpose, source, target, tasks);
+    }
+
+    /// <summary>The destination is another folder of the task, or one of the two is in the other.</summary>
+    private static FolderRefusal? Related(Folder target, IEnumerable<Folder> others) =>
+        others.Select(target.To).Order().FirstOrDefault(r => r != Relation.Apart) switch
+        {
+            Relation.Same => new FolderRefusal(PlaceRefusal.AlreadyUsed),
+            Relation.Nested => new FolderRefusal(PlaceRefusal.Overlaps),
+            _ => null,
+        };
+
+    /// <summary>What other tasks do with the two folders already.</summary>
+    private FolderRefusal? InTheWay(TaskPurpose purpose, Folder source, Folder target, IReadOnlyList<SyncTask> tasks)
+    {
         var known = KnownFolders();
         var steps = tasks.SelectMany(t => t.Links.Select(l => (Task: t, From: known[t.SourceId], To: known[l.DestinationId]))).ToList();
 

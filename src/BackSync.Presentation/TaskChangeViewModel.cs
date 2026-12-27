@@ -29,12 +29,12 @@ public sealed class TaskChangeViewModel : INotifyPropertyChanged
         Modes = TaskTimes.For(task.Purpose, null);
         Modes.Choose(TaskTimes.Of(task));
         HasReminders = task.Purpose != TaskPurpose.Checkpoint;
-        KeepDays = Days(SetupViewModel.KeptDays, task.KeepDays, d => TaskTexts.Kept(d, Texts.SetupDays, Texts.SetupKeepNot));
+        KeepDays = DayChoices.Keep(Show, task.KeepDays);
         Reminders =
         [
             .. task.Links.Select(l => new ReminderChoice(
                 Texts.Format(Texts.SetupRemindOf, $"“{folders.GetValueOrDefault(l.Id, task.Name)}”"), l.Id,
-                Days(SetupFolder.RemindDays, l.RemindDays, d => Texts.Format(Texts.SetupDays, d)))),
+                DayChoices.Of(Show, SetupFolder.RemindDays, l.RemindDays, d => Texts.Format(Texts.SetupDays, d)))),
         ];
     }
 
@@ -108,15 +108,6 @@ public sealed class TaskChangeViewModel : INotifyPropertyChanged
             _isSaving = false;
             Show();
         }
-    }
-
-    // A number that is not offered stays possible as long as it is the one in use.
-    private Choices<int> Days(IEnumerable<int> offered, int now, Func<int, string> text)
-    {
-        var days = offered.Contains(now) ? offered : [now, .. offered];
-        Choices<int> choices = new(Show, days.Select(d => (d, text(d), (string?)null)));
-        choices.Choose(now);
-        return choices;
     }
 
     private void Show()

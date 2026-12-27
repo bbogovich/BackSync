@@ -238,14 +238,16 @@ public sealed partial class Scheduler : IDisposable
         Look();
     }
 
-    /// <summary>Whether large copies wait while the battery is low.</summary>
-    public bool IsEasyOnBattery => _store.GetSettings().IsEasyOnBattery;
+    /// <summary>What holds for all tasks together.</summary>
+    public AppSettings Settings => _store.GetSettings();
 
-    /// <summary>Whether large copies wait while the battery is low; it applies at once.</summary>
-    public void GoEasyOnBattery(bool isEasy)
+    /// <summary>Changes what holds for all tasks together, and returns it. It applies at once.</summary>
+    public AppSettings Change(Func<AppSettings, AppSettings> change)
     {
-        _store.ChangeSettings(s => s with { IsEasyOnBattery = isEasy });
+        _store.ChangeSettings(change);
+        _finder?.Read(); // other names may be left out now
         OnPowerChanged();
+        return _store.GetSettings();
     }
 
     /// <summary>Looks what can start now. To be called when the computer wakes up: timers stand still meanwhile.</summary>

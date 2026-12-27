@@ -150,8 +150,13 @@ public sealed partial class SqliteStore : IStore, IHistoryStore
 
     public AppSettings GetSettings() =>
         Read(
-            "SELECT paused_since, pause_reminded, easy_on_battery FROM setting",
-            r => new AppSettings(Time(r, 0), r.GetBoolean(1), r.GetBoolean(2)))[0];
+            "SELECT paused_since, pause_reminded, easy_on_battery, keep_days, leave_out_temporary, leave_out, computer_id FROM setting",
+            r => new AppSettings(Time(r, 0), r.GetBoolean(1), r.GetBoolean(2))
+            {
+                KeepDays = r.GetInt32(3),
+                LeaveOut = new(r.GetBoolean(4), JsonSerializer.Deserialize<string[]>(r.GetString(5)) ?? []),
+                ComputerId = r.IsDBNull(6) ? null : r.GetGuid(6),
+            })[0];
 
     public void ChangeSettings(Func<AppSettings, AppSettings> change)
     {
@@ -159,8 +164,12 @@ public sealed partial class SqliteStore : IStore, IHistoryStore
         {
             var now = change(GetSettings());
             Write(run => run(
-                "UPDATE setting SET paused_since = $1, pause_reminded = $2, easy_on_battery = $3",
-                [now.PausedSinceUtc, now.IsPauseReminded, now.IsEasyOnBattery]));
+                "UPDATE setting SET paused_since = $1, pause_reminded = $2, easy_on_battery = $3, keep_days = $4, "
+                + "leave_out_temporary = $5, leave_out = $6, computer_id = $7",
+                [
+                    now.PausedSinceUtc, now.IsPauseReminded, now.IsEasyOnBattery, now.KeepDays, now.LeaveOut.Temporary,
+                    JsonSerializer.Serialize(now.LeaveOut.Names), now.ComputerId,
+                ]));
         }
     }
 

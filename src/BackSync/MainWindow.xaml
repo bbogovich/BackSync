@@ -18,19 +18,8 @@
         <DataTemplate DataType="{x:Type p:HistoryViewModel}">
             <b:HistoryView />
         </DataTemplate>
-        <!-- SCR-SET-01, so far only E4 -->
         <DataTemplate DataType="{x:Type p:SettingsViewModel}">
-            <StackPanel>
-                <TextBlock Text="{x:Static p:Texts.SettingsTitle}" Focusable="True" Loaded="OnTitleLoaded" FontSize="{DynamicResource TitleSize}"
-                           FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level1" />
-                <CheckBox IsChecked="{Binding IsEasyOnBattery}" AutomationProperties.Name="{x:Static p:Texts.BatteryName}"
-                          AutomationProperties.HelpText="{x:Static p:Texts.BatteryAbout}" Margin="0,16,0,0" VerticalContentAlignment="Center">
-                    <TextBlock Text="{x:Static p:Texts.BatteryName}" TextWrapping="Wrap" />
-                </CheckBox>
-                <TextBlock Text="{x:Static p:Texts.BatteryAbout}" Margin="20,2,0,0" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Problem}" Style="{StaticResource OptionalText}" FontWeight="SemiBold"
-                           AutomationProperties.LiveSetting="Assertive" Loaded="OnLiveLoaded" />
-            </StackPanel>
+            <b:SettingsView />
         </DataTemplate>
     </Window.Resources>
     <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Focusable="False">

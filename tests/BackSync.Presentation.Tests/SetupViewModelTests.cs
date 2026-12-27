@@ -46,6 +46,14 @@ public sealed class SetupViewModelTests : IDisposable
     public void Dispose() => _store.Dispose();
 
     /// <summary>TC-1 (C1, C3): a backup to two places, from the first step to the task.</summary>
+    /// <summary>SCR-SET-01.E2: the setup suggests what the settings say.</summary>
+    [Fact]
+    public void TheDaysOfTheSettingsAreSuggested()
+    {
+        _store.ChangeSettings(s => s with { KeepDays = 90 });
+        Assert.Equal(90, Model().KeepDays.Chosen!.Value);
+    }
+
     [Fact]
     public async Task ABackupIsSetUpInFourSteps()
     {

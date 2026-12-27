@@ -114,7 +114,7 @@ public sealed partial class SyncEngine
                 null);
         }
 
-        var large = new LargeChangeCheck(store, linkId, _time);
+        var large = new LargeChangeCheck(store, linkId, scanner.LeaveOut, _time);
         large.Look(baseline, plan.Skipped, PlannedChanges.Of(plan, original, baseline));
         return new BackupLook(plan, null, large);
     }
@@ -145,7 +145,7 @@ public sealed partial class SyncEngine
             return new SyncLook(plan, rule, asks ? Comparison(plan, compared) : null, null);
         }
 
-        var large = new LargeChangeCheck(store, linkId, _time);
+        var large = new LargeChangeCheck(store, linkId, scanner.LeaveOut, _time);
         large.Look(baseline, plan.Skipped, PlannedChanges.Of(plan, Side.A, a), PlannedChanges.Of(plan, Side.B, b));
         return new SyncLook(plan, rule, null, large);
     }

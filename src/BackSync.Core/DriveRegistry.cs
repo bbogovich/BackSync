@@ -51,7 +51,7 @@ public sealed class DriveRegistry(
                 return null;
             }
 
-            var drive = Describe(id, partition, Unused(name, partition), offSite);
+            var drive = Describe(id, partition, Unused(name, partition.Model), offSite);
             store.SaveDrive(drive);
             return drive;
         }
@@ -313,9 +313,10 @@ public sealed class DriveRegistry(
         partition.Size, offSite, partition.Root);
 
     /// <summary>The name with a number behind it when another drive has it already.</summary>
-    private string Unused(string name, Partition partition)
+    /// <param name="model">What to call it when it has no name.</param>
+    internal string Unused(string name, string? model = null)
     {
-        name = new[] { name.Trim(), partition.Model, NoName }.First(n => !string.IsNullOrEmpty(n))!;
+        name = new[] { name.Trim(), model, NoName }.First(n => !string.IsNullOrEmpty(n))!;
         var used = store.GetDrives().Select(d => d.Name).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
         return Enumerable.Range(1, used.Count + 1).Select(n => n == 1 ? name : $"{name} ({n})").First(n => !used.Contains(n));
     }

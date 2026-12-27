@@ -1,55 +1,227 @@
 using System.ComponentModel;
+using System.Windows.Input;
 using BackSync.Core;
 
 namespace BackSync.Presentation;
 
-/// <summary>Settings (SCR-SET-01); so far the one for the battery (E4). A change applies at once.</summary>
+/// <summary>A name on the user's own list of what is left out.</summary>
+/// <param name="Meaning">Which files and folders it means, in words.</param>
+/// <param name="RemoveName">What the button that takes it off the list is called for a screen reader.</param>
+public sealed record LeftOutName(string Text, string Meaning, string RemoveName, ICommand RemoveCommand);
+
+/// <summary>Settings (SCR-SET-01). A change applies at once; one that cannot be saved is taken back (I1).</summary>
 /// <remarks>Make and use it on the thread of the user interface.</remarks>
 public sealed class SettingsViewModel : INotifyPropertyChanged
 {
     private readonly Scheduler _scheduler;
-    private bool _isEasyOnBattery;
+    private readonly RelayCommand _load;
+    private readonly RelayCommand _about;
 
-    public SettingsViewModel(Scheduler scheduler)
+    // Those that are not saved yet, in their order: what is shown is what is saved with these changes made to it.
+    private readonly List<Func<AppSettings, AppSettings>> _changes = [];
+    private AppSettings _saved;
+    private AppSettings _shown;
+
+    /// <param name="load">Lets the user load a copy from a drive (DLG-SET-01), and returns when that is over.</param>
+    /// <param name="about">Shows what BackSync is made of (DLG-SET-02).</param>
+    public SettingsViewModel(Scheduler scheduler, Action? load = null, Action? about = null)
     {
         _scheduler = scheduler;
-        _isEasyOnBattery = scheduler.IsEasyOnBattery;
+        _saved = _shown = scheduler.Settings;
+        KeepDays = DaysOf(_shown);
+        Names = NamesOf(_shown);
+        AddCommand = new RelayCommand(Add, () => true);
+        _load = new RelayCommand(() => Load(load!), () => load is not null);
+        _about = new RelayCommand(() => about!(), () => about is not null);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    /// <summary>Whether large copies wait while the battery is low (R-RUN-001.C6).</summary>
+    /// <summary>Whether large copies wait while the battery is low (E4, R-RUN-001.C6).</summary>
     public bool IsEasyOnBattery
     {
-        get => _isEasyOnBattery;
+        get => _shown.IsEasyOnBattery;
         set
         {
-            if (value != _isEasyOnBattery)
+            if (value != IsEasyOnBattery)
             {
-                Saving = SaveAsync(value);
+                Change(s => s with { IsEasyOnBattery = value });
             }
         }
     }
 
+    /// <summary>For how long new tasks are suggested to keep removed files (E2).</summary>
+    public Choices<int> KeepDays { get; private set; }
+
+    public string? KeepWarning => _shown.KeepDays == 0 ? Texts.SetupKeepWarning : null;
+
+    /// <summary>Whether files that programs, Windows and a Mac make for themselves are left out (E3).</summary>
+    public bool LeavesOutTemporary
+    {
+        get => _shown.LeaveOut.Temporary;
+        set
+        {
+            if (value != LeavesOutTemporary)
+            {
+                Change(s => s with { LeaveOut = s.LeaveOut with { Temporary = value } });
+            }
+        }
+    }
+
+    /// <summary>The names that the user leaves out (E3).</summary>
+    public IReadOnlyList<LeftOutName> Names { get; private set; }
+
+    public bool HasNames => Names.Count > 0;
+
+    /// <summary>The name that is typed.</summary>
+    public string NewName
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                (NameProblem, Note) = (null, null);
+                Raise();
+            }
+        }
+    } = "";
+
+    /// <summary>Which files and folders the typed name would leave out; null when it cannot be used.</summary>
+    public string? NewMeaning => _shown.LeaveOut.Check(NewName) is null ? MeaningOf(NewName.Trim()) : null;
+
+    /// <summary>Why the typed name was not added, or null.</summary>
+    public string? NameProblem { get; private set; }
+
+    /// <summary>What happens now with files that were left out until now, or null.</summary>
+    public string? Note { get; private set; }
+
+    public ICommand AddCommand { get; }
+
+    public ICommand LoadCommand => _load;
+
+    public ICommand AboutCommand => _about;
+
     /// <summary>What went wrong with the last change, or null.</summary>
     public string? Problem { get; private set; }
 
-    /// <summary>The last change, until it is saved.</summary>
+    /// <summary>The changes so far, until they are saved.</summary>
     public Task Saving { get; private set; } = Task.CompletedTask;
 
-    private async Task SaveAsync(bool isEasy)
+    private static string MeaningOf(string name)
     {
-        var before = _isEasyOnBattery;
-        (_isEasyOnBattery, Problem) = (isEasy, null);
+        // Only a star at the ends can be said without explaining the signs.
+        var core = name.Trim('*');
+        var isPlain = core.Length > 0 && core.AsSpan().IndexOfAny('*', '?') < 0;
+        return Texts.Format(
+            (isPlain, name[0] == '*', name[^1] == '*') switch
+            {
+                (true, false, false) => Texts.SettingsNameIs,
+                (true, true, false) => Texts.SettingsNameEnds,
+                (true, false, true) => Texts.SettingsNameBegins,
+                (true, true, true) => Texts.SettingsNameHas,
+                _ => Texts.SettingsNameLike,
+            },
+            isPlain ? core : name);
+    }
+
+    private void Add()
+    {
+        var name = NewName.Trim();
+        if (_shown.LeaveOut.Check(name) is { } problem)
+        {
+            NameProblem = (problem switch
+            {
+                LeaveOutProblem.Empty => Texts.SettingsNameEmptyProblem,
+                LeaveOutProblem.HasFolder => Texts.SettingsNameFolderProblem,
+                LeaveOutProblem.TooMuch => Texts.SettingsNameTooMuchProblem,
+                LeaveOutProblem.Known => Texts.SettingsNameKnownProblem,
+                LeaveOutProblem.TooMany => Texts.SettingsNamesFullProblem,
+                _ => Texts.SettingsNameWrongProblem,
+            }).With(name);
+            Raise();
+            return;
+        }
+
+        NewName = "";
+        Change(s => s.LeaveOut.Check(name) is null ? s with { LeaveOut = s.LeaveOut.With(name) } : s);
+    }
+
+    private void Remove(string name)
+    {
+        Change(s => s with { LeaveOut = s.LeaveOut.Without(name) });
+        Note = Texts.Format(Texts.SettingsNameBack, name);
+        Raise();
+    }
+
+    private void Load(Action load)
+    {
+        load();
+        _saved = _scheduler.Settings;
+        Show();
+    }
+
+    private void Change(Func<AppSettings, AppSettings> change)
+    {
+        (Problem, Note) = (null, null);
+        _changes.Add(change);
+        Show();
+        Saving = SaveAsync(Saving, change);
+    }
+
+    private async Task SaveAsync(Task before, Func<AppSettings, AppSettings> change)
+    {
+        await before;
         try
         {
-            await Task.Run(() => _scheduler.GoEasyOnBattery(isEasy));
+            _saved = await Task.Run(() => _scheduler.Change(change));
         }
         catch (Exception)
         {
-            (_isEasyOnBattery, Problem) = (before, Texts.NotSavedProblem.Text);
+            (Problem, Note) = (Texts.NotSavedProblem.Text, null);
         }
 
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // every property
+        _changes.Remove(change);
+        Show();
     }
+
+    private void Show()
+    {
+        var before = _shown;
+        _shown = _changes.Aggregate(_saved, (settings, change) => change(settings));
+        if (_shown.KeepDays != KeepDays.Chosen!.Value)
+        {
+            KeepDays = DaysOf(_shown);
+        }
+
+        if (!_shown.LeaveOut.Equals(before.LeaveOut))
+        {
+            Names = NamesOf(_shown); // only then, because the rows and the focus in them are made anew
+        }
+
+        Raise();
+    }
+
+    private Choices<int> DaysOf(AppSettings settings)
+    {
+        Choices<int>? choices = null;
+        return choices = DayChoices.Keep(
+            () =>
+            {
+                if (choices is not null)
+                {
+                    Change(s => s with { KeepDays = choices.Chosen!.Value });
+                }
+            },
+            settings.KeepDays);
+    }
+
+    private IReadOnlyList<LeftOutName> NamesOf(AppSettings settings) =>
+    [
+        .. settings.LeaveOut.Names.Select(n => new LeftOutName(
+            n, MeaningOf(n), Texts.Format(Texts.SettingsNameRemoveOf, n), new RelayCommand(() => Remove(n), () => true))),
+    ];
+
+    private void Raise() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // every property
 }

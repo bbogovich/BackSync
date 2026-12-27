@@ -9,12 +9,13 @@ namespace BackSync.Core;
 public static class PathNames
 {
     /// <summary>Compares paths, and sorts a folder before what is in it.</summary>
-    public static StringComparer Comparer { get; } = new OneForm();
+    public static StringComparer Comparer { get; } = new Spelling();
 
     /// <summary>The same text for all spellings of one path, for a database.</summary>
-    public static string Key(string path) => FormC(path).ToUpperInvariant();
+    public static string Key(string path) => OneForm(path).ToUpperInvariant();
 
-    private static string FormC(string path)
+    /// <summary>The path with each letter written in one way.</summary>
+    internal static string OneForm(string path)
     {
         if (Ascii.IsValid(path))
         {
@@ -31,14 +32,14 @@ public static class PathNames
         }
     }
 
-    private sealed class OneForm : StringComparer
+    private sealed class Spelling : StringComparer
     {
         public override int Compare(string? x, string? y) =>
-            OrdinalIgnoreCase.Compare(x is null ? null : FormC(x), y is null ? null : FormC(y));
+            OrdinalIgnoreCase.Compare(x is null ? null : OneForm(x), y is null ? null : OneForm(y));
 
         public override bool Equals(string? x, string? y) =>
-            OrdinalIgnoreCase.Equals(x is null ? null : FormC(x), y is null ? null : FormC(y));
+            OrdinalIgnoreCase.Equals(x is null ? null : OneForm(x), y is null ? null : OneForm(y));
 
-        public override int GetHashCode(string obj) => OrdinalIgnoreCase.GetHashCode(FormC(obj));
+        public override int GetHashCode(string obj) => OrdinalIgnoreCase.GetHashCode(OneForm(obj));
     }
 }

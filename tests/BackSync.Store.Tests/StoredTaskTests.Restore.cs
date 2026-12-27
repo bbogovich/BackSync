@@ -395,7 +395,6 @@ public sealed partial class StoredTaskTests
     /// <summary>BackSync as the app puts it together, with more than one task.</summary>
     private sealed class World : IDisposable
     {
-        private readonly DriveRegistry _drives;
         private readonly SyncEngine _engine;
         private readonly CheckpointStore _checkpoints = new();
 
@@ -407,10 +406,10 @@ public sealed partial class StoredTaskTests
             Mover = files is null ? new FileMover() : new FileMover(files);
             Store = SqliteStore.Open(Path.Combine(folder, data), Time).Store!;
             History = new HistoryLog((IHistoryStore)Store, Time);
-            _drives = new DriveRegistry(Store, partitions ?? new Partitions(), new PlaceFolders(), Mover, Time, History);
-            Places = new PlaceRegistry(Store, new PlaceFolders(), Mover, new NoLetters(), _drives, Time);
-            Work = new DriveWork(_drives, new Removal(), Time);
-            _engine = new SyncEngine(new FolderScanner(), Mover, new Room(() => null), Time);
+            Drives = new DriveRegistry(Store, partitions ?? new Partitions(), new PlaceFolders(), Mover, Time, History);
+            Places = new PlaceRegistry(Store, new PlaceFolders(), Mover, new NoLetters(), Drives, Time);
+            Work = new DriveWork(Drives, new Removal(), Time);
+            _engine = new SyncEngine(new FolderScanner(new FolderLister(), () => Store.GetSettings().LeaveOut), Mover, new Room(() => null), Time);
             Scheduler = new Scheduler(Store, Places, Work, new FakePower(), Time);
             Restorer = new FileRestorer(
                 Store, Places, Work, Scheduler, Mover, _checkpoints, new FolderScanner(), room ?? new Room(() => null), Time, History);
@@ -425,6 +424,8 @@ public sealed partial class StoredTaskTests
         public IStore Store { get; }
 
         public PlaceRegistry Places { get; }
+
+        public DriveRegistry Drives { get; }
 
         public DriveWork Work { get; }
 
@@ -447,7 +448,7 @@ public sealed partial class StoredTaskTests
             {
                 KeepDays = keepDays,
             };
-            var start = new TaskSetup(Store, Places, _drives, Work, Mover, _engine, Time).Start(draft);
+            var start = new TaskSetup(Store, Places, Drives, Work, Mover, _engine, Time).Start(draft);
             Assert.True(start.Task is not null, $"{start.Refusal}");
             return new(Store, Places, Work, Mover.SetAside, _engine, Time, Scheduler, start.Task.Id, history: History);
         }

@@ -37,6 +37,7 @@ public sealed class ChangeFinder : IDisposable
     private readonly PlaceRegistry _places;
     private readonly DriveWork _work;
     private readonly IScanner _scanner;
+    private volatile LeaveOutRules _leaveOut; // read with the tasks; a hint is not worth a look into the store
     private readonly IFolderNotices _notices;
     private readonly TimeProvider _time;
     private readonly ITimer _timer;
@@ -58,6 +59,7 @@ public sealed class ChangeFinder : IDisposable
         _places = places;
         _work = work;
         _scanner = scanner;
+        _leaveOut = scanner.LeaveOut;
         _notices = notices;
         _time = time;
         _timer = time.CreateTimer(_ => Look(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
@@ -288,9 +290,13 @@ public sealed class ChangeFinder : IDisposable
             _links.Remove(gone.Id);
         }
 
-        foreach (var link in links.Values.Where(l => _links.TryAdd(l.Id, l)))
+        // Nobody told of what was left out until now, so every folder has to be read.
+        var leaveOut = _scanner.LeaveOut;
+        var isChanged = !leaveOut.Equals(_leaveOut);
+        _leaveOut = leaveOut;
+        foreach (var link in links.Values.Where(l => _links.TryAdd(l.Id, l) || isChanged))
         {
-            Need(link);
+            Need(_links[link.Id]);
         }
 
         foreach (var place in _watches.Keys.Except(_links.Values.SelectMany(l => l.Watched)).ToList())
@@ -488,7 +494,7 @@ public sealed class ChangeFinder : IDisposable
 
     private void OnNotice(Guid place, Watch watch, FolderNotice notice)
     {
-        if (!FolderScanner.IsLeftOut(notice.Path))
+        if (!_leaveOut.LeavesOut(notice.Path))
         {
             Tell(() => Take(place, watch, notice));
         }

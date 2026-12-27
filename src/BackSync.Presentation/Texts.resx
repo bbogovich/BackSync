@@ -1074,4 +1074,111 @@ Size {1}</value></data>
   <data name="PreviewFailed.What" xml:space="preserve"><value>BackSync could not find out what would happen for {about}.</value></data>
   <data name="PreviewFailed.About" xml:space="preserve"><value>“{0}”</value></data>
   <data name="PreviewFailed.Do" xml:space="preserve"><value>Close this and try again.</value></data>
+  <data name="SettingsKeepAbout" xml:space="preserve"><value>Used for new tasks. The tasks you have already keep their own number of days.</value></data>
+  <data name="SettingsLeaveOut" xml:space="preserve"><value>Files to leave out</value></data>
+  <data name="SettingsTemporary" xml:space="preserve"><value>Leave out temporary and system files</value></data>
+  <data name="SettingsTemporaryAbout" xml:space="preserve"><value>Files that Windows, Office and a Mac make for themselves, for example Thumbs.db, files that end with .tmp and files that begin with ~$.</value></data>
+  <data name="SettingsNamesAbout" xml:space="preserve"><value>You can leave out more files and folders by their names, in all tasks. Type a name, or a part of it with * for the rest: *.iso means every file that ends with .iso. It counts in every folder, in capital and small letters alike.</value></data>
+  <data name="SettingsNamesKept" xml:space="preserve"><value>Copies that are on your drives already stay there as they are, but are no longer updated. Nothing is deleted because it is left out.</value></data>
+  <data name="SettingsNameNew" xml:space="preserve"><value>Name to leave out</value></data>
+  <data name="SettingsNameAdd" xml:space="preserve"><value>Add</value></data>
+  <data name="SettingsNames" xml:space="preserve"><value>Names that are left out</value></data>
+  <data name="SettingsNameRemove" xml:space="preserve"><value>Remove</value></data>
+  <data name="SettingsNameRemoveOf" xml:space="preserve"><value>Remove from the list: {0}</value></data>
+  <data name="SettingsNameBack" xml:space="preserve"><value>“{0}” is not left out any more. Its files are compared with their copies at the next run.</value></data>
+  <data name="SettingsNameIs" xml:space="preserve"><value>Every file and folder that is called “{0}”, whatever its folder</value></data>
+  <data name="SettingsNameEnds" xml:space="preserve"><value>Every file and folder whose name ends with “{0}”</value></data>
+  <data name="SettingsNameBegins" xml:space="preserve"><value>Every file and folder whose name begins with “{0}”</value></data>
+  <data name="SettingsNameHas" xml:space="preserve"><value>Every file and folder that has “{0}” in its name</value></data>
+  <data name="SettingsNameLike" xml:space="preserve"><value>Every file and folder whose name is like “{0}”; * stands for any characters, ? for one</value></data>
+  <data name="SettingsNameEmptyProblem.What" xml:space="preserve"><value>{about} is empty.</value></data>
+  <data name="SettingsNameEmptyProblem.About" xml:space="preserve"><value>The name</value></data>
+  <data name="SettingsNameEmptyProblem.Do" xml:space="preserve"><value>Type the name of a file or folder first, for example *.iso.</value></data>
+  <data name="SettingsNameFolderProblem.What" xml:space="preserve"><value>{about} is a path, not a name.</value></data>
+  <data name="SettingsNameFolderProblem.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="SettingsNameFolderProblem.Do" xml:space="preserve"><value>Type only the name of the file or folder, without the folders above it.</value></data>
+  <data name="SettingsNameWrongProblem.What" xml:space="preserve"><value>No file or folder can be called {about}.</value></data>
+  <data name="SettingsNameWrongProblem.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="SettingsNameWrongProblem.Do" xml:space="preserve"><value>Leave out the characters that Windows does not allow in names, such as : " &lt; &gt; and the upright line.</value></data>
+  <data name="SettingsNameTooMuchProblem.What" xml:space="preserve"><value>{about} would leave out nearly all your files.</value></data>
+  <data name="SettingsNameTooMuchProblem.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="SettingsNameTooMuchProblem.Do" xml:space="preserve"><value>Type more of the name, for example *.iso.</value></data>
+  <data name="SettingsNameKnownProblem.What" xml:space="preserve"><value>{about} is on the list already.</value></data>
+  <data name="SettingsNameKnownProblem.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="SettingsNameKnownProblem.Do" xml:space="preserve"><value>Type another name.</value></data>
+  <data name="SettingsNamesFullProblem.What" xml:space="preserve"><value>There is no room on the list for {about}.</value></data>
+  <data name="SettingsNamesFullProblem.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="SettingsNamesFullProblem.Do" xml:space="preserve"><value>Remove a name that you no longer need first.</value></data>
+  <data name="SettingsOther" xml:space="preserve"><value>Settings from another computer</value></data>
+  <data name="SettingsOtherAbout" xml:space="preserve"><value>A copy of your tasks and settings is on every backup drive that BackSync knows. The names of your folders and drives are in it, so whoever has the drive can read them. No files, no passwords and no history are in it.</value></data>
+  <data name="SettingsLoad" xml:space="preserve"><value>Load from a drive…</value></data>
+  <data name="SettingsApp" xml:space="preserve"><value>About BackSync</value></data>
+  <data name="SettingsAppAbout" xml:space="preserve"><value>Version, licences, and a report for someone who helps you</value></data>
+  <data name="SettingsOpen" xml:space="preserve"><value>Open</value></data>
+  <data name="LoadTitle" xml:space="preserve"><value>Load settings from a drive</value></data>
+  <data name="LoadAbout" xml:space="preserve"><value>This brings in the tasks of another computer, or of this one before it was set up anew. Connect one of its backup drives. The tasks arrive paused: nothing is copied or removed until you continue them.</value></data>
+  <data name="LoadLooking" xml:space="preserve"><value>Looking for settings on the drives…</value></data>
+  <data name="LoadReading" xml:space="preserve"><value>Looking for the folders…</value></data>
+  <data name="LoadLoading" xml:space="preserve"><value>Loading…</value></data>
+  <data name="LoadNone" xml:space="preserve"><value>There are no settings on the drives that are connected. Connect a drive that BackSync has made backups on, then look again.</value></data>
+  <data name="LoadLookAgain" xml:space="preserve"><value>Look again</value></data>
+  <data name="LoadChoose" xml:space="preserve"><value>Which settings?</value></data>
+  <data name="LoadOffer" xml:space="preserve"><value>{0} · {1:d MMMM yyyy, HH:mm}</value></data>
+  <data name="LoadOfferOwn" xml:space="preserve"><value>This computer · {0:d MMMM yyyy, HH:mm}</value></data>
+  <data name="LoadOn" xml:space="preserve"><value>On the drive “{0}”</value></data>
+  <data name="LoadDamaged" xml:space="preserve"><value>There is a copy of settings on “{0}” that is damaged. It cannot be loaded.</value></data>
+  <data name="LoadNewer" xml:space="preserve"><value>There is a copy of settings on “{0}” that a newer BackSync wrote. Install the newest BackSync here to load it.</value></data>
+  <data name="LoadTasks" xml:space="preserve"><value>New here: {0}</value></data>
+  <data name="LoadKnown" xml:space="preserve"><value>Here already, and left as they are: {0}</value></data>
+  <data name="LoadNothingNew" xml:space="preserve"><value>Every task of this copy is here already.</value></data>
+  <data name="LoadFolders" xml:space="preserve"><value>Their folders</value></data>
+  <data name="LoadFolderFound" xml:space="preserve"><value>Found: {0}</value></data>
+  <data name="LoadFolderChosen" xml:space="preserve"><value>You chose: {0}</value></data>
+  <data name="LoadFolderMissing" xml:space="preserve"><value>Not found on this computer. Choose where it is now. You can also do that later: the task waits for it.</value></data>
+  <data name="LoadFolderNetwork" xml:space="preserve"><value>On the network. BackSync looks for it after loading, because Windows may sign in there.</value></data>
+  <data name="LoadFolderTasks" xml:space="preserve"><value>For {0}</value></data>
+  <data name="LoadNamesTaken" xml:space="preserve"><value>These names are left out here too, as they were there: {0}</value></data>
+  <data name="LoadNamesOther" xml:space="preserve"><value>The other computer leaves out these names and this one does not: {0}. You can add them in the settings.</value></data>
+  <data name="LoadTwice" xml:space="preserve"><value>If the other computer is still in use, stop its tasks before you continue them here. Otherwise both write to the same backup, and each may undo what the other did.</value></data>
+  <data name="LoadStart" xml:space="preserve"><value>Load</value></data>
+  <data name="LoadClose" xml:space="preserve"><value>Close</value></data>
+  <data name="LoadedTasks" xml:space="preserve"><value>Loaded, and paused: {0}. Open each one on Home and continue it when you are ready. At its first run BackSync compares the folders anew, and asks before it replaces or removes anything on a backup.</value></data>
+  <data name="LoadedWaits" xml:space="preserve"><value>A task whose folder is not found waits for it. To show the folder, load these settings again.</value></data>
+  <data name="LoadNotTogether" xml:space="preserve"><value>“{0}” was not loaded, because its folders cannot be used together on this computer.</value></data>
+  <data name="LoadUsedBy" xml:space="preserve"><value>“{0}” was not loaded, because one of its folders is used by your task “{1}”.</value></data>
+  <data name="LoadFailedProblem.What" xml:space="preserve"><value>BackSync could not load {about} completely.</value></data>
+  <data name="LoadFailedProblem.About" xml:space="preserve"><value>the settings</value></data>
+  <data name="LoadFailedProblem.Do" xml:space="preserve"><value>Look at Home which tasks are there; they are paused. Then try again.</value></data>
+  <data name="AboutTitle" xml:space="preserve"><value>About BackSync</value></data>
+  <data name="AboutVersion" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="AboutLicences" xml:space="preserve"><value>Licences of the parts that others made</value></data>
+  <data name="AboutReport" xml:space="preserve"><value>A report for someone who helps</value></data>
+  <data name="AboutReportAbout" xml:space="preserve"><value>It tells how BackSync is set up and how the last runs went. It has no names of files, folders, tasks, computers or drives. BackSync sends it to nobody: you see it here first, and save it as a file that you can pass on.</value></data>
+  <data name="AboutReportShow" xml:space="preserve"><value>Show the report</value></data>
+  <data name="AboutReportSave" xml:space="preserve"><value>Save the report…</value></data>
+  <data name="ReportFileName" xml:space="preserve"><value>BackSync report</value></data>
+  <data name="ReportNotSaved.What" xml:space="preserve"><value>{about} could not be saved.</value></data>
+  <data name="ReportNotSaved.About" xml:space="preserve"><value>The report</value></data>
+  <data name="ReportNotSaved.Do" xml:space="preserve"><value>Choose another folder, then try again.</value></data>
+  <data name="ReportNoStore" xml:space="preserve"><value>The tasks and settings could not be read.</value></data>
+  <data name="ReportHead" xml:space="preserve"><value>BackSync report, {0}</value></data>
+  <data name="ReportSystem" xml:space="preserve"><value>BackSync {0}, {1}, .NET {2}</value></data>
+  <data name="ReportSettings" xml:space="preserve"><value>Settings: new tasks keep removed files for {0} days; temporary and system files are left out: {1}; own names to leave out: {2}; does less on battery: {3}</value></data>
+  <data name="ReportCounts" xml:space="preserve"><value>Folders: {0}. Drives: {1}. Files waiting for an answer: {2}.</value></data>
+  <data name="ReportOn" xml:space="preserve"><value>yes</value></data>
+  <data name="ReportOff" xml:space="preserve"><value>no</value></data>
+  <data name="ReportTask" xml:space="preserve"><value>Task {0}: {1}. When: {2}. Keeps removed files for {3} days. Paused: {4}.</value></data>
+  <data name="ReportFrom" xml:space="preserve"><value>  First folder: {0}</value></data>
+  <data name="ReportTo" xml:space="preserve"><value>  Other folder: {0}. First run done: {1}. Last success: {2}.</value></data>
+  <data name="ReportRun" xml:space="preserve"><value>    Last run: {0}, {1}; copied {2}, replaced {3}, skipped {4}</value></data>
+  <data name="ReportNever" xml:space="preserve"><value>never</value></data>
+  <data name="ReportComputer" xml:space="preserve"><value>on this computer</value></data>
+  <data name="ReportNetwork" xml:space="preserve"><value>on the network</value></data>
+  <data name="ReportDrive" xml:space="preserve"><value>on an external drive</value></data>
+  <data name="ReportGone" xml:space="preserve"><value>not known</value></data>
+  <data name="ReportComplete" xml:space="preserve"><value>complete</value></data>
+  <data name="ReportSkips" xml:space="preserve"><value>complete, with files left as they are</value></data>
+  <data name="ReportStopped" xml:space="preserve"><value>stopped</value></data>
+  <data name="ReportFailed" xml:space="preserve"><value>failed</value></data>
+  <data name="ReportHeld" xml:space="preserve"><value>waits for an answer</value></data>
 </root>

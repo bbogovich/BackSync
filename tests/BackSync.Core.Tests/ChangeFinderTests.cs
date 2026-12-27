@@ -353,6 +353,31 @@ public sealed class ChangeFinderTests : IDisposable
         AssertOneRunOf(link);
     }
 
+    /// <summary>R-SCN-001.C3: the names to leave out can change while folders are watched, and then every folder is read once.</summary>
+    [Fact]
+    public void WhatIsLeftOutChangesWhileFoldersAreWatched()
+    {
+        var link = Started(TaskPurpose.Same, Mine, Copy);
+        _files.LeaveOut = LeaveOutRules.Standard.With("*.iso");
+        _finder.Read();
+        AssertOneRunOf(link);
+
+        Write(Mine, "disk.ISO", "film");
+        Advance(3600);
+        Assert.Empty(_due);
+
+        _finder.Read();
+        Tick();
+        Assert.Empty(_due); // the same names as before
+
+        _files.LeaveOut = LeaveOutRules.Standard;
+        _finder.Read();
+        AssertOneRunOf(link);
+        Write(Mine, "disk.ISO", "a film");
+        Advance(5);
+        AssertOneRunOf(link);
+    }
+
     /// <summary>A deletion is a reason to look, like any change.</summary>
     [Fact]
     public void ADeletedFileLeadsToARun()

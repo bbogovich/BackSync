@@ -9,4 +9,8 @@
     <ProjectReference Include="..\BackSync.Core\BackSync.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Licences\Licences.txt" LogicalName="Licences.txt" WithCulture="false" />
+  </ItemGroup>
+
 </Project>

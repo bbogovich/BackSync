@@ -10,6 +10,9 @@ internal sealed class MemoryPlaces : IScanner, IFileMover, IPlaceFolders
 
     private readonly Dictionary<string, SortedDictionary<string, StoredFile?>> _places = [];
 
+    /// <inheritdoc/>
+    public LeaveOutRules LeaveOut { get; set; } = LeaveOutRules.Standard;
+
     /// <summary>The root of every write, in order.</summary>
     public List<string> WrittenRoots { get; } = [];
 

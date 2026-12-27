@@ -28,6 +28,8 @@ public partial class App : Application
     private IStore? _store;
     private DriveRegistry? _drives;
     private ITimer? _cleaning;
+    private ITimer? _copying;
+    private SettingsCopies? _copies;
     private ChangeFinder? _finder;
     private Scheduler? _scheduler;
     private WindowsPower? _power;
@@ -125,6 +127,7 @@ public partial class App : Application
         _notifier?.Dispose();
         _icon?.Dispose();
         _cleaning?.Dispose();
+        _copying?.Dispose();
         _store?.Dispose();
         _instance?.Dispose();
         base.OnExit(e);

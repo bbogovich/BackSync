@@ -573,12 +573,14 @@ public sealed partial class StoredTask
     /// <summary>
     /// Deletes the files set aside whose days are over (R-CPY-002.C3). It may be called at any time: it does so once
     /// a day for each folder, and only while that is present. The original has some too when two folders are kept the same, and after "Put them
-    /// back".
+    /// back". A task that never ran deletes nothing: what is there is of another one, perhaps on another computer
+    /// (R-DAT-001.C6).
     /// </summary>
     public void DeleteExpired()
     {
         var task = Task;
-        foreach (var place in task.Links.Select(l => l.DestinationId).Prepend(task.SourceId))
+        var links = task.Links.Where(l => l.Matched || l.LastRunUtc is not null).ToList();
+        foreach (var place in links.Select(l => l.DestinationId).Concat(links.Count > 0 ? [task.SourceId] : []))
         {
             DeleteExpired(place);
         }

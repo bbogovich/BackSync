@@ -279,34 +279,8 @@ public sealed class FileMover : IFileMover
         }
     });
 
-    private static void Write(Marker marker, string root, Guid id)
-    {
-        var folder = marker.FolderIn(root);
-        var isNew = !Directory.Exists(folder);
-        var target = marker.PathIn(root);
-        var part = target + PartSuffix;
-        try
-        {
-            Paths.CreateHidden(folder);
-            using (var file = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None))
-            {
-                file.Write(Encoding.UTF8.GetBytes(marker.Write(id)));
-                file.Flush(flushToDisk: true);
-            }
-
-            File.Move(part, target, overwrite: true);
-        }
-        catch
-        {
-            Quietly(() => File.Delete(part));
-            if (isNew)
-            {
-                Quietly(() => Directory.Delete(folder)); // only when it is empty
-            }
-
-            throw;
-        }
-    }
+    private static void Write(Marker marker, string root, Guid id) =>
+        WholeFile.Write(marker.FolderIn(root), marker.FileName, marker.Write(id));
 
     /// <summary>Fails when another program has the file open for writing, so half-saved contents are never read.</summary>
     private static FileStream OpenToRead(string root, string path) => new(
@@ -379,7 +353,7 @@ public sealed class FileMover : IFileMover
     private static bool IsInUse(IOException e) =>
         OperatingSystem.IsWindows() ? (e.HResult & 0xFFFF) is 32 or 33 : e.HResult is 11 or 35;
 
-    private static void Quietly(Action change)
+    internal static void Quietly(Action change)
     {
         try
         {

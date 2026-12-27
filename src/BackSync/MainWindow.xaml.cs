@@ -44,8 +44,6 @@ public partial class MainWindow : Window
 
     private void OnLiveLoaded(object sender, RoutedEventArgs e) => LiveText.Follow((TextBlock)sender);
 
-    private void OnTitleLoaded(object sender, RoutedEventArgs e) => ((UIElement)sender).Focus();
-
     /// <summary>A click on a card, or its button, opens the page of the task (SCR-HOME-01.E2).</summary>
     private void OnOpen(object sender, RoutedEventArgs e)
     {

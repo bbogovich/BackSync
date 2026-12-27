@@ -38,7 +38,7 @@ public sealed partial class SyncEngine
         IStore store, Guid linkId, IReadOnlyList<BaselineEntry> baseline, IReadOnlyList<SkippedPath> skipped,
         params IReadOnlyList<PlannedChanges> sides)
     {
-        var check = new LargeChangeCheck(store, linkId, _time);
+        var check = new LargeChangeCheck(store, linkId, scanner.LeaveOut, _time);
         check.Look(baseline, skipped, sides);
         return new LargeChangeLook(check.Large, check.Waiting);
     }

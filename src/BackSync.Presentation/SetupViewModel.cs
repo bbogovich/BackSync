@@ -29,7 +29,6 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
     ];
 
     private static readonly TaskPurpose[] Offered = [TaskPurpose.Same, TaskPurpose.Backup, TaskPurpose.Checkpoint];
-    internal static readonly int[] KeptDays = [7, 30, 90, 0];
     private readonly TaskSetup _setup;
     private readonly Action<SyncTask, MatchAnswer?> _started;
     private readonly Func<DriveDialogViewModel, bool> _askDrive;
@@ -72,9 +71,7 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
         Purposes = new(OnPurpose, Offered.Select(p =>
             (p, TaskTexts.PurposeOf(p), (string?)TaskTexts.AboutOf(p))));
         Modes = TaskTimes.For(TaskPurpose.Backup, Show);
-        KeepDays = new(Show, KeptDays.Select(d =>
-            (d, TaskTexts.Kept(d, Texts.SetupDays, Texts.SetupKeepNot), (string?)null)));
-        KeepDays.Choose(TaskSetup.KeepDays);
+        KeepDays = DayChoices.Keep(Show, setup.SuggestedKeepDays);
         First = NewFolder(Texts.SetupFromBackup);
         Destinations.Add(NewFolder(Texts.SetupToBackup));
         OffersRead = ReadOffersAsync();

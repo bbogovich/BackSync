@@ -23,8 +23,6 @@ public partial class FolderView : UserControl
         set => SetValue(OffersProperty, value);
     }
 
-    private void OnLiveLoaded(object sender, RoutedEventArgs e) => LiveText.Follow((TextBlock)sender);
-
     /// <summary>Enter takes the path, and does not go to the next step before anything has looked at it.</summary>
     private void OnPathKey(object sender, KeyEventArgs e)
     {

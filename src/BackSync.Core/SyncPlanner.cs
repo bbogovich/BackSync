@@ -159,6 +159,19 @@ public static class SyncPlanner
             var inA = onA.GetValueOrDefault(path);
             var inB = onB.GetValueOrDefault(path);
             var last = known.GetValueOrDefault(path);
+
+            // Left out by one scan and perhaps not by the other, when the names to leave out were changed in between.
+            // It is not known here any more, so that it looks deleted on neither side when it comes back.
+            if (IsLeftOut(path))
+            {
+                if (last is not null)
+                {
+                    forgotten.Add(last.Path);
+                }
+
+                continue;
+            }
+
             if ((inA ?? inB) is not { } any)
             {
                 forgotten.Add(last!.Path);
@@ -507,6 +520,8 @@ public static class SyncPlanner
 
             return index;
         }
+
+        bool IsLeftOut(string path) => leftOut.Count > 0 && Paths.Above(path).Prepend(path).Any(leftOut.Contains);
 
         bool IsBlocked(string path) => blocked.Count > 0 && (blocked.Contains(path) || Paths.Above(path).Any(blocked.Contains));
     }

@@ -43,6 +43,21 @@ public sealed class SqliteStoreTests : TempFolder
         Assert.False(again.GetSettings().IsPaused);
     }
 
+    /// <summary>SCR-SET-01.E2, E3, R-DAT-001.C4: so are the days, the names to leave out and which computer this is.</summary>
+    [Fact]
+    public void WhatIsSetForNewTasksAndNamesIsKept()
+    {
+        var computer = Guid.NewGuid();
+        var rules = new LeaveOutRules(false, ["*.iso", "Zwischenablage \u201cx\u201d"]);
+        using (var store = Open())
+        {
+            store.ChangeSettings(s => s with { KeepDays = 0, LeaveOut = rules, ComputerId = computer });
+        }
+
+        using var again = Open();
+        Assert.Equal(new AppSettings { KeepDays = 0, LeaveOut = rules, ComputerId = computer }, again.GetSettings());
+    }
+
     /// <summary>SCR-TASK-01.S3: with a task goes all that is known about it, but no place and nothing of another task.</summary>
     [Fact]
     public void ARemovedTaskLeavesNothingBehindButItsPlaces()

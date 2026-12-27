@@ -12,6 +12,7 @@
         <s:Double x:Key="TitleSize">24</s:Double>
         <!-- a dialog, which is as high as its content and never higher than the screen -->
         <Style x:Key="Dialog" TargetType="Window">
+            <Setter Property="ResizeMode" Value="NoResize" />
             <Setter Property="MaxHeight" Value="{x:Static SystemParameters.FullPrimaryScreenHeight}" />
             <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
             <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />

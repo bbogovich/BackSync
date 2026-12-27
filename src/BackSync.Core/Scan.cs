@@ -78,6 +78,9 @@ public interface IScanner
     /// <remarks>It throws an <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/> when that is not known.</remarks>
     FileEntry? Find(string root, string path);
 
+    /// <summary>What a scan that starts now leaves out because of its name.</summary>
+    LeaveOutRules LeaveOut => LeaveOutRules.Standard;
+
     /// <summary>Whether the place can be reached now.</summary>
     bool IsPresent(string root);
 }

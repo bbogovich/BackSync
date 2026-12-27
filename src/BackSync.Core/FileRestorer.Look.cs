@@ -122,7 +122,7 @@ public sealed partial class FileRestorer
             {
                 found.AddRange(CheckpointStore.ListAll(root).Select(c => new RestoreSource(root, c)));
                 if (Marker.Place.ReadIn(root) is { } id
-                    && Directory.EnumerateFileSystemEntries(root).Any(e => !FolderScanner.IsLeftOut(Path.GetFileName(e))))
+                    && Directory.EnumerateFileSystemEntries(root).Any(e => !LeaveOutRules.Standard.LeavesOutName(Path.GetFileName(e))))
                 {
                     found.Add(new RestoreSource(root, null, MarkerId: id));
                     return true;
@@ -143,7 +143,7 @@ public sealed partial class FileRestorer
                 return
                 [
                     .. new DirectoryInfo(parent).EnumerateDirectories()
-                        .Where(d => d.LinkTarget is null && !d.Attributes.HasFlag(FileAttributes.System) && !FolderScanner.IsLeftOut(d.Name))
+                        .Where(d => d.LinkTarget is null && !d.Attributes.HasFlag(FileAttributes.System) && !LeaveOutRules.Standard.LeavesOutName(d.Name))
                         .Select(d => d.FullName).Order(StringComparer.OrdinalIgnoreCase),
                 ];
             }

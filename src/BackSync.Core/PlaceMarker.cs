@@ -13,6 +13,8 @@ internal sealed class Marker(string folderName, string fileName, string key)
 
     public string FolderName => folderName;
 
+    public string FileName => fileName;
+
     public string FolderIn(string root) => Path.Combine(root, folderName);
 
     public string PathIn(string root) => Path.Combine(root, folderName, fileName);

@@ -95,7 +95,8 @@ internal sealed record PlannedChanges(Side Arose, ScanResult Now, IReadOnlyList<
 }
 
 /// <summary>Finds the changes of a run that are unusually large, and remembers them until they are gone or agreed to (R-SAF-002).</summary>
-internal sealed class LargeChangeCheck(IStore store, Guid linkId, TimeProvider time)
+/// <param name="leaveOut">What is left out counts neither as changed nor as one of the files that there are.</param>
+internal sealed class LargeChangeCheck(IStore store, Guid linkId, LeaveOutRules leaveOut, TimeProvider time)
 {
     private const int LeastFiles = 20;
 
@@ -123,7 +124,7 @@ internal sealed class LargeChangeCheck(IStore store, Guid linkId, TimeProvider t
     {
         var recent = store.GetRecentChanges(linkId, NowUtc - LargeChange.Together);
         var waiting = store.GetWaiting(linkId);
-        var files = baseline.Count(e => !e.IsFolder);
+        var files = baseline.Count(e => !e.IsFolder && !leaveOut.LeavesOut(e.Path));
         List<LargeChange> large = [];
         foreach (var side in sides.Where(s => s.Files.Count > 0))
         {
@@ -140,10 +141,10 @@ internal sealed class LargeChangeCheck(IStore store, Guid linkId, TimeProvider t
             _counted.UnionWith(side.Files.Select(f => (side.Arose, PathNames.Key(f.Path))));
         }
 
-        if (waiting.Count > 0 && skipped.Count > 0)
+        if (waiting.Count > 0)
         {
             var left = skipped.Select(s => s.Path).ToHashSet(PathNames.Comparer);
-            _unseen = [.. waiting.Where(w => Paths.Above(w.Path).Prepend(w.Path).Any(left.Contains))];
+            _unseen = [.. waiting.Where(w => Paths.Above(w.Path).Prepend(w.Path).Any(left.Contains) || leaveOut.LeavesOut(w.Path))];
         }
 
         _hasWaited = waiting.Count > 0;
