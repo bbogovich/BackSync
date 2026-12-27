@@ -239,7 +239,8 @@ notification, open the dialog. "Leave everything as it is" is the default and ca
   without the button until the hourly look, or "Update now", has found them.
 - **After an answer** `Notifier` forgets the question, so that a new large change is told at once and not the next day.
 
-`OptionalButton` in `App.xaml` is the style of every button that is there only when it has a text.
+`OptionalButton` in `App.xaml` is the style of every button that is there only when it has a text. A button that is there
+only while a yes or no of its model is yes binds its visibility through `WhenTrue`, the one converter in `App.xaml`.
 
 ## Files with two versions (DLG-SAFE-01)
 
