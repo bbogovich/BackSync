@@ -27,5 +27,6 @@ Area codes used in item IDs (R-SYN-001, A-CORE-1, M-DRV-1).
 | LNK | link | Link (entity) |
 | FIL | baseline | Baseline entry (entity) |
 | QUE | question | Question (entity) |
-| RIT | run-item | Run item (entity) |
+| HIS | history-entry | History entry (entity) |
+| RIT | run-item | File of an entry (entity) |
 | SET | settings | Settings (entity) |

@@ -4,14 +4,17 @@ import "backsync/shell"
 
 Shell(page: "History") {
   Text("History").font(.title2).bold()
+  Text("What BackSync did during the last 90 days, and what happened to each file. Older entries are deleted.").frame(width: 742, alignment: .leading)
   HStack(spacing: 10) {
     AutoSuggestBox("Search for a file").frame(width: 260).id("E1")
     ComboBox(items: ["All tasks"], selection: "All tasks").frame(width: 160)
     CheckBox("Only problems").id("E2")
-    Spacer()
-    Button("Save as a file…")
   }
   .frame(width: 742)
-  Table(columns: ["When", "Task", "What happened"], rows: [["Today, 18:31", "Family photos", "Home drive updated: 412 copied, 1 removed, 2 skipped"], ["Today, 18:20", "Documents", "Caught up: 9 files to the NAS, 2 to the laptop"], ["Today, 18:19", "—", "The NAS can be reached again after 6 days"], ["19 December, 07:55", "Documents", "Budget.xlsx: you kept the laptop's version"], ["1 December, 20:15", "Family photos, monthly", "Checkpoint saved: 41,455 files, 3.1 GB new"]]).frame(width: 742).id("E3")
+  Table(columns: ["When", "Task", "What happened"], rows: [["Today, 18:31", "Family photos", "“Home drive” was updated: 412 copied, 1 removed, 2 skipped"], ["Today, 18:20", "Documents", "Caught up: 9 files to “NAS”, 2 to “Laptop”"], ["Today, 18:19", "—", "“NAS” can be reached again after 6 days"], ["19 December 2026, 07:55", "Documents", "“Budget.xlsx”: you kept the version in “Laptop”"], ["1 December 2026, 20:15", "Letters", "Checkpoint saved on “Blue drive”: 41,455 files"]]).frame(width: 742).id("E3")
+  Text("“Home drive” was updated: 412 copied, 1 removed, 2 skipped").bold()
+  Table(columns: ["Files of the chosen entry"], rows: [["“Lake\\IMG_2041.jpg” was copied to “Home drive”"], ["“Lake\\blurred.jpg” was removed from “Home drive”"]]).frame(width: 742).id("E5")
+  Button("Save as a file…")
+  Text("Writes the entries that are listed here as plain text, for someone who helps you. The text contains names of files and folders.").frame(width: 742, alignment: .leading)
   InfoBar("Home drive was checked on 2 October", message: "41,102 files read, all fine.", severity: .success, isClosable: false).frame(width: 742).id("E4")
 }

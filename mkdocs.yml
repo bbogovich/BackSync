@@ -122,6 +122,7 @@ nav:
           - Unplugging: implementation/architecture/unplugging.md
           - Checkpoints: implementation/architecture/checkpoints.md
           - Putting files back: implementation/architecture/restore.md
+          - History: implementation/architecture/history.md
           - Finding changes: implementation/architecture/changes.md
           - Running by itself: implementation/architecture/running.md
           - Store: implementation/architecture/store.md

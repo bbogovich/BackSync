@@ -1,6 +1,6 @@
 ---
 title: "Data model"
-spec_version: 0.4.29
+spec_version: 0.4.30
 status: draft
 updated: 2026-12-27
 page_id: ARCH.2
@@ -46,6 +46,22 @@ erDiagram
     string hash
     A broughtBack
   }
+  Historyentry {
+    integer entryId PK
+    enum kind
+    datetime started
+    datetime ended
+    string names
+    enum result
+    integer copied
+    integer replaced
+    integer removed
+    integer skipped
+    integer asked
+    integer missing
+    string answer
+    datetime awaySince
+  }
   Link {
     guid linkId PK
     integer remindDays
@@ -74,7 +90,7 @@ erDiagram
     string stateB
     enum answer
   }
-  Runitem {
+  Fileofanentry {
     string path
     enum action
     string reason
@@ -105,13 +121,15 @@ erDiagram
     string__ exclude
     boolean paused
   }
+  Historyentry ||--o{ Fileofanentry : "files"
+  Historyentry ||--|o Link : "link"
   Link ||--|| Place : "destination"
   Link ||--o{ Baselineentry : "baseline"
   Link ||--o{ Run : "runs"
   Place ||--|o Drive : "drive"
   Question ||--|o Link : "link"
+  Fileofanentry ||--|| Historyentry : "entry"
   Run ||--|| Link : "link"
-  Run ||--o{ Runitem : "items"
   Task ||--|| Place : "source"
   Task ||--|{ Link : "links"
 ```
@@ -261,7 +279,7 @@ that names an old id is refused.
 
 One pass over one link.
 
-The store keeps the other numbers of a run but not the files removed (F7), nor its items (R2). The history (R-HLT-002, issue #27) needs both.
+The status, the reminders and the dates of checkpoints follow from it. What the run did to each file is in the history (M-HIS-1), which is apart from it and goes after 90 days.
 
 **Level.** entity · **Realizes.** F-HLT-2
 
@@ -273,19 +291,50 @@ The store keeps the other numbers of a run but not the files removed (F7), nor i
 | F4 | result: enum — complete, completeWithSkips, stopped, failed or held |
 | F5 | copied: integer |
 | F6 | replaced: integer |
-| F7 | removed: integer — counted by a run, not stored yet |
+| F7 | removed: integer — kept in the entry of the history (M-HIS-1.F9) only |
 | F8 | skipped: integer · optional — files and folders left as they are; unknown for runs of layouts before 3 |
 | R1 | link: → M-LNK-1 (1) |
-| R2 | items: → M-RIT-1 (0..*) |
 | I1 | A run without an end time MUST be read as stopped after a restart |
 
 ---
 
-#### M-RIT-1 — Run item
+#### M-HIS-1 — History entry
+
+Something that happened, for the history (R-HLT-002). It keeps the names of that day, because tasks and drives are changed and removed.
+
+It is apart from the run (M-RUN-1), from which the status follows and which outlives it.
+
+**Level.** entity · **Realizes.** F-HLT-2
+
+| | Statement |
+|---|---|
+| F1 | entryId: integer · key — a later entry has a higher one |
+| F2 | kind: enum — run, putBack, restore, undo, fileAnswer, agreed, matchAnswer, driveAnswer, driveLeft, driveBack, placeLeft or placeBack |
+| F3 | started: datetime |
+| F4 | ended: datetime · optional — empty while it is going on |
+| F5 | names: string — of the task, and of the folders or drives, as they were then |
+| F6 | result: enum · optional — as M-RUN-1.F4 |
+| F7 | copied: integer |
+| F8 | replaced: integer |
+| F9 | removed: integer |
+| F10 | skipped: integer |
+| F11 | asked: integer |
+| F12 | missing: integer — the bytes that were missing when there was no room |
+| F13 | answer: string · optional — with the file it was given for |
+| F14 | awaySince: datetime · optional — of a drive or computer that is back |
+| R1 | files: → M-RIT-1 (0..*) |
+| R2 | link: → M-LNK-1 (0..1) — the entry outlives it |
+| I1 | An entry without an end that is not going on MUST be read as stopped, with the numbers of the files noted for it |
+| I2 | An entry MUST be deleted with its files after 90 days |
+
+---
+
+#### M-RIT-1 — File of an entry
 
 What happened to one file; the source for searching the history.
 
-Not stored yet: the store has no table for run items. It comes with the history (R-HLT-002, issue #27).
+A file that was changed is noted in the same step as the baseline (M-FIL-1), so that neither is there without the other. A file that was left as it is by run
+after run is stored once, with the first and the last of these entries.
 
 **Level.** entity · **Realizes.** F-HLT-2
 
@@ -294,7 +343,8 @@ Not stored yet: the store has no table for run items. It comes with the history 
 | F1 | path: string |
 | F2 | action: enum — copy, replace, remove, ask or skip |
 | F3 | reason: string · optional — why it was skipped, as a message key |
-| F4 | side: enum — source or destination, the side that was written |
+| F4 | side: enum · optional — source or destination, the side that was written; empty when nothing was |
+| R1 | entry: → M-HIS-1 (1) |
 
 ---
 
@@ -336,6 +386,7 @@ Stored beside the checkpoint's folder of files as `<yyyy-MM-dd HHmm>.jsonl`: the
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.30 | 2026-12-27 | as built (#27): the history, its entries, the names it keeps and what is never deleted; New M-HIS-1: History entry |
 | 0.4.29 | 2026-12-27 | as built (#26): damaged files are put nowhere, live backups are checked against the drive, ticks, undo, another computer's drive, and marks for the tasks |
 | 0.4.26 | 2026-12-27 | as built (#23): checkpoints are saved on request, listed and deleted by the user; unfinished ones are removed |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
@@ -347,6 +398,7 @@ Stored beside the checkpoint's folder of files as `<yyyy-MM-dd HHmm>.jsonl`: the
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.29 | 2026-12-27 | as built (#26): damaged files are put nowhere, live backups are checked against the drive, ticks, undo, another computer's drive, and marks for the tasks |
 | 0.4.26 | 2026-12-27 | as built (#23): checkpoints are saved on request, listed and deleted by the user; unfinished ones are removed |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.23 | 2026-12-26 | New M-SET-1: Settings |

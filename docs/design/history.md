@@ -51,15 +51,18 @@ import "backsync/shell"
 
 Shell(page: "History") {
   Text("History").font(.title2).bold()
+  Text("What BackSync did during the last 90 days, and what happened to each file. Older entries are deleted.").frame(width: 742, alignment: .leading)
   HStack(spacing: 10) {
     AutoSuggestBox("Search for a file").frame(width: 260).id("E1")
     ComboBox(items: ["All tasks"], selection: "All tasks").frame(width: 160)
     CheckBox("Only problems").id("E2")
-    Spacer()
-    Button("Save as a file…")
   }
   .frame(width: 742)
-  Table(columns: ["When", "Task", "What happened"], rows: [["Today, 18:31", "Family photos", "Home drive updated: 412 copied, 1 removed, 2 skipped"], ["Today, 18:20", "Documents", "Caught up: 9 files to the NAS, 2 to the laptop"], ["Today, 18:19", "—", "The NAS can be reached again after 6 days"], ["19 December, 07:55", "Documents", "Budget.xlsx: you kept the laptop's version"], ["1 December, 20:15", "Family photos, monthly", "Checkpoint saved: 41,455 files, 3.1 GB new"]]).frame(width: 742).id("E3")
+  Table(columns: ["When", "Task", "What happened"], rows: [["Today, 18:31", "Family photos", "“Home drive” was updated: 412 copied, 1 removed, 2 skipped"], ["Today, 18:20", "Documents", "Caught up: 9 files to “NAS”, 2 to “Laptop”"], ["Today, 18:19", "—", "“NAS” can be reached again after 6 days"], ["19 December 2026, 07:55", "Documents", "“Budget.xlsx”: you kept the version in “Laptop”"], ["1 December 2026, 20:15", "Letters", "Checkpoint saved on “Blue drive”: 41,455 files"]]).frame(width: 742).id("E3")
+  Text("“Home drive” was updated: 412 copied, 1 removed, 2 skipped").bold()
+  Table(columns: ["Files of the chosen entry"], rows: [["“Lake\\IMG_2041.jpg” was copied to “Home drive”"], ["“Lake\\blurred.jpg” was removed from “Home drive”"]]).frame(width: 742).id("E5")
+  Button("Save as a file…")
+  Text("Writes the entries that are listed here as plain text, for someone who helps you. The text contains names of files and folders.").frame(width: 742, alignment: .leading)
   InfoBar("Home drive was checked on 2 October", message: "41,102 files read, all fine.", severity: .success, isClosable: false).frame(width: 742).id("E4")
 }
 ```
@@ -70,20 +73,24 @@ Shell(page: "History") {
 
 - state empty: → "Nothing has happened yet"
 - state no match: → "No file with that name in the last 90 days"
+- state filtered: no entry fits E2 → "Nothing here fits what you chose above."
+- state too many: more than 5,000 files have the name → a sentence says that only the latest were looked at, and to type more of the name
+- state unreadable: → a sentence says so, and to open the page again
 
 **Elements.**
 
 | Element | Content source | Behaviour |
 |---|---|---|
-| Search | — | finds runs and files by name |
-| Filter | — | all, or only problems; one task or all |
-| Entries | the runs of the last 90 days | time, task and one sentence; opening an entry lists its files |
-| Check result | the last check of a drive | "41,870 files read, all fine", or the list of damaged files with "Copy them again" |
+| Search | — | "Search for a file" finds files by any part of their name or path, without regard to case, and runs by the name of their task, folder or drive; each file found is a row with what happened to it, so that the list reads as its story |
+| Filter | — | "Only problems": what was skipped, stopped, failed or had to wait; and one task or all, also tasks that were removed, by their last name |
+| Entries | what happened in the last 90 days | a table with "When", "Task" and "What happened", one sentence each, the newest first; a dash when no task is concerned; choosing a row lists its files (E5) |
+| Check result | the last check of a drive | "41,870 files read, all fine", or the list of damaged files with "Copy them again"; not built yet (R-HLT-003) |
+| Files of the chosen entry | the row chosen in E3 | the sentence of the entry, and under it one sentence for each file, with the reason for one that was skipped; for a checkpoint only the files that were left out, and a sentence says that the checkpoint holds the others |
 
 **Entry and exit.**
 
-- entry: "History"
-- "Save as a file…" writes the shown entries as a text file, for someone who helps
+- entry: "History" on SCR-HOME-01, in the same window, with Back at the top; the page shows what had happened when it was opened
+- "Save as a file…" asks for a place and writes the entries that are listed as plain text, each with its full date; a sentence says that the text contains names of files and folders; one that cannot be saved is told
 
 ### FL-HIST-01 Looking something up { #fl-hist-01 }
 

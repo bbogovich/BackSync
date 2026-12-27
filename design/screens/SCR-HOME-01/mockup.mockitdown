@@ -42,6 +42,7 @@ VStack(alignment: .leading, spacing: 14) {
   HStack(spacing: 8) {
     Button("Add a task").id("E5")
     Button("Get files back")
+    Button("History")
     Button("Drives and places")
     Button("Pause everything").id("E6")
     Button("Settings")

@@ -49,7 +49,11 @@ code is behind them.
   - A checkpoint that the user stops is started again an hour later. Only a pause holds it back for longer.
   - Neither Home nor the page of the task says when the next one is due.
 - The answer to the first run (R-BAK-001.C9) is not stored, and the files it concerns are only counted, not listed.
-- The history does not store how many files a run removed (M-RUN-1.F7), for a backup and for a two-way sync.
+- R-HLT-002 has the [history](architecture/history.md), with these limits:
+  - It begins with the version that has it. Runs before that are not listed.
+  - A drive that leaves and comes back while BackSync is not running is not noted.
+  - The page does not follow what happens while it is open.
+  - The database keeps its size when entries are deleted. Their room is used again.
 - R-RST-002 [puts files back](architecture/restore.md), with these limits:
   - "Undo" is known until the next restore or until BackSync ends. After that the replaced versions are under "Recently removed".
   - Empty folders are not brought back, because the list of a checkpoint has files only.
@@ -62,7 +66,7 @@ code is behind them.
 - Reading a copy back from the drive to check it (R-HLT-003). What is compared now is what was read and what was handed to
   the drive.
 - R-DAT-001: C4, C5 and C6 (the copy of the settings on drives, and loading it) are not built.
-  TC-2 is therefore not tested. The history has no table yet.
+  TC-2 is therefore not tested.
 - The store can keep the state of the last run (the baseline), and the two-way sync plans from it, but
   **a backup only counts its files**, to know what a large change is.
 - What Windows reports about the developer's real drives has not been seen yet (point 42 below).
@@ -406,6 +410,19 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
 167. Quitting BackSync, and signing out of Windows, during a restore of a large file: the present file is whole.
 168. The page is readable at 150% and with the largest text size; the keyboard reaches both lists, all ticks and buttons, and Narrator tells the number of ticked files, the progress and the result.
 169. Files and paths with reserved names (`CON`), with more than 260 characters, and two that differ only in case are put back or named with the reason.
+
+**What happened (R-HLT-002, SCR-HIST-01)**
+
+170. "History" on Home opens the page in the window, and "Back" returns. The first start with this version keeps the tasks, their status and their questions.
+171. A file is copied, changed on both sides, answered and deleted: the search for a part of its name, in capitals, shows the four sentences, the latest first.
+172. An external drive is pulled out and put back, and the NAS is switched off and on: each is told once, with how long it was away. "Unplug" followed by pulling out is told as well.
+173. After ending BackSync in Task Manager during a run of many files, the run is listed as one that did not come to its end, with exactly the files that are on the drive.
+174. A first run of 100,000 files or more to an external drive is not noticeably slower than with the version before; its entry opens at once and its list scrolls smoothly, by wheel and keyboard.
+175. "Only problems" and the choice of a task change the list; a task that was removed can still be chosen; a renamed drive has its old name in old entries.
+176. "Save as a file…" opens the dialog of Windows; the file has only the rows that are listed, and Notepad shows its quotation marks and dates correctly. A folder without permission is told.
+177. Times and dates are those of the Windows clock, also after the time zone was changed.
+178. The page is readable at 150% and with the largest text size; the keyboard reaches the search, the choices, both lists and the button; Narrator reads each row as one sentence and tells the result of a search.
+179. With the clock set 91 days ahead, on a test computer, the entries are gone after an hour, and Home still says when each task was last up to date.
 
 The points that need a chosen folder, a drive or a two-way sync can now be tried with a task made in the setup. What Windows
 itself answers in point 67 still needs a small test program.

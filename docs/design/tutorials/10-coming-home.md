@@ -25,7 +25,7 @@ You worked on the laptop for a week, without the NAS and without the backup driv
 
 ## How you know it worked
 
-Home reads **All your folders are up to date**, and History has an entry such as "Caught up: 9 files to the NAS, 2 to the laptop".
+Home reads **All your folders are up to date**, and History has an entry such as "Caught up: 9 files to “NAS”, 2 to “Laptop”".
 
 ```mockitdown pack="fluent" device="fit" chrome="none" title="Catching up on Home"
 import WinUI

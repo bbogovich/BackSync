@@ -7,7 +7,7 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 | Symbol | What it does |
 |---|---|
 | `App` | puts the parts together. It ends only when told to, so closing the window ends nothing (C2). It is one class in three files: `App.xaml.cs` has the fields, the start, the end, the return from sleep, unexpected errors and the text size; `App.Composition.cs` opens the store and wires up what is behind the windows (`Remember`, `Watch`, drives and the sign-in); `App.Dialogs.cs` opens the windows and dialogs and acts on their answers, also from a click on a notification |
-| `MainWindow` | Home (SCR-HOME-01) with a card for each task, or the empty state; in its place the page of a task, "Get files back" or the settings. Closing hides it |
+| `MainWindow` | Home (SCR-HOME-01) with a card for each task, or the empty state; in its place the page of a task, "Get files back", "History" or the settings. Closing hides it |
 | `TrayIcon` | the icon, its tooltip and its menu (SCR-HOME-02), with the `NotifyIcon` of Windows Forms (ADR-1), which adds itself again when Windows restarts the taskbar (C7); it also shows what `Notifier` hands it, and passes a click back. The menu is filled when it opens, with one entry "Unplug …" for each connected drive, and has "Pause everything" or "Continue" |
 | `StopDialog` | asks before the app ends (DLG-HOME-01) |
 | `DriveDialog`, `DriveDialogViewModel` | "What is this drive?" (DLG-PLACE-01), in its three states |
@@ -16,6 +16,7 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 | `TaskCard` | one task on Home: its status, which is the most serious one of its destinations, the hourly look, what there is to [notify](#notifications-r-ui-002c3-c4), the progress, its "Update now", and the tries again for files in use |
 | `TaskView`, `TaskViewModel` | [the page of a task](#the-page-of-a-task-scr-task-01) (SCR-TASK-01). `TaskChangeViewModel` is its form for changes, `TaskDriveViewModel` the one for another drive, `SkippedFile` a row of the list |
 | `RestoreView`, `RestoreViewModel` | ["Get files back"](checkpoints.md#what-changed-since-r-rst-001) (SCR-REST-01), with [putting back](restore.md), opened from Home or from a checkpoint on the page of a task |
+| `HistoryView`, `HistoryViewModel`, `HistoryTexts` | ["History"](history.md) (SCR-HIST-01), opened from Home |
 | `Tables`, `TextColumn` | hands the wheel on to the page when a table inside it has nothing to scroll; a column with a text that wraps |
 | `UiThread` | does something on the thread of the window, or at once in a test |
 | `SettingsViewModel` | settings (SCR-SET-01), so far the switch for the battery (E4), which [the scheduler](running.md#the-battery-r-run-001c6) stores |

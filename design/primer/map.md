@@ -30,8 +30,8 @@ FL-SETUP-02 | flows | active | 0.3.19 r0 | - | Setting up a backup
 FL-SETUP-03 | flows | active | 0.3.19 r0 | - | Saving a checkpoint
 FL-TASK-01 | flows | active | 0.3.19 r0 | - | Running a task by hand
 FL-TASK-02 | flows | active | 0.3.19 r0 | - | Changing or removing a task
-SCR-HIST-01 | screens | active | 0.1.0 r0 | - | History
-SCR-HOME-01 | screens | active | 0.3.23 r17 | - | Home
+SCR-HIST-01 | screens | active | 0.3.25 r1 | - | History
+SCR-HOME-01 | screens | active | 0.3.25 r18 | - | Home
 SCR-HOME-02 | screens | active | 0.3.21 r6 | - | The icon beside the clock
 SCR-PLACE-01 | screens | active | 0.3.14 r3 | - | Drives and places
 SCR-REST-01 | screens | active | 0.3.24 r2 | - | Get files back

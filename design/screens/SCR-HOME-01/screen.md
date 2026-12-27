@@ -2,8 +2,8 @@
 id: SCR-HOME-01
 title: Home
 status: active
-version: 0.3.23
-rev: 17
+version: 0.3.25
+rev: 18
 maturity: draft
 area: HOME
 order: 270
@@ -12,9 +12,9 @@ serves: [F-HLT-1, F-RUN-1, F-RUN-3, F-SAF-1 (E1 S4), F-SAF-2 (S4 S15 S16 I7), F-
 satisfies: [F-HLT-1.AC1, F-HLT-1.AC4, F-RUN-3.AC4, F-SAF-1.AC4]
 w: 1034
 h: 636
-hash: c8c16411cea1
+hash: 77fcd061775f
 pins: [definition@0.4.3]
-refs: [DLG-SAFE-01, DLG-SAFE-02, DLG-SETUP-01, DLG-SETUP-04, F-SAF-2, SCR-PLACE-01, SCR-REST-01, SCR-SET-01, SCR-TASK-01]
+refs: [DLG-SAFE-01, DLG-SAFE-02, DLG-SETUP-01, DLG-SETUP-04, F-SAF-2, SCR-HIST-01, SCR-PLACE-01, SCR-REST-01, SCR-SET-01, SCR-TASK-01]
 ---
 
 E1: Attention bar | everything that waits for the user | under the title, one sentence for each thing, one under the other: what is wrong with BackSync's own data (S6, S7), a change that could not be saved, each large change that waits, the files with two versions, and each late backup (S12); its button, "See what changed…" or else "Choose" (S4), opens the question; it is hidden when there is nothing to say
@@ -49,5 +49,5 @@ I8: "Settings" → opens SCR-SET-01 in the same window, with Back at the top
 S17: state saves power: large files wait for the charger (SCR-SET-01.E4) → a sentence names one, says that they are copied by themselves once the computer is plugged in, and that "Update now" copies them at once; a checkpoint with such a file is not started at all, and the sentence says so
 I7: "See what changed…", in the attention bar and in the line of the destination, only in S15 once the number is known → opens DLG-SAFE-02 for that destination
 S18: state checkpoint: the card of a checkpoint task → its destinations are headed "Checkpoints on"; the status says when the last one was saved, "Last checkpoint today, 20:15", with "without 2 items" when it lacks files, or "No checkpoint yet"; without enough room (S9) it offers nothing to delete; when checkpoints are repeated and one failed, was cut off or is missing, the sentence says when BackSync tries again by itself and that "Save one now" does it at once, and a failure that repeats is told beside the clock only the first time
-I9: "Add a task", "Pause everything" (E5, E6), "Get files back", "Drives and places" and "Settings" → a row of buttons under the cards, in the order Add a task, Get files back, Drives and places, Pause everything, Settings; "Get files back" opens SCR-REST-01 in the same window, with Back at the top
+I9: "Add a task", "Pause everything" (E5, E6), "Get files back", "History", "Drives and places" and "Settings" → a row of buttons under the cards, in the order Add a task, Get files back, History, Drives and places, Pause everything, Settings; "Get files back" opens SCR-REST-01 and "History" opens SCR-HIST-01, both in the same window, with Back at the top
 A1: each card is announced as one sentence: name, purpose, status

@@ -23,7 +23,7 @@ flowchart LR
   Windows --> Core
 ```
 
-Of A-CHK-1 the core has the [checkpoints](checkpoints.md); and [puts files back](restore.md). The history of A-HLT-1 has no code yet.
+Of A-CHK-1 the core has the [checkpoints](checkpoints.md); and [puts files back](restore.md). A-HLT-1 has its status in the [engine](engine.md#status-and-lateness-r-hlt-001) and the [history](history.md); the drive check has no code yet.
 
 The specification puts the interface in one element, A-UI-1. In the code it is two projects, so that everything except
 the drawing of the window is tested without Windows.
