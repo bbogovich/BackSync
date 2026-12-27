@@ -17,10 +17,15 @@ decisions taken in code and known debt. Pages cite the A- and R- items they real
 
 ## Build and run
 
+Needed: the .NET SDK 10 or later. The code is on the branch `main`; run these in its root.
+
 - Build: `dotnet build`
 - Test: `dotnet test`
-- Run: `dotnet run --project src/BackSync` (Windows only)
-- Draw the icons again: `python3 tools/make-icons.py`
+- Run: `dotnet run --project src/BackSync` (Windows only, with the .NET 10 Desktop Runtime)
+- List what Windows reports about each drive: `dotnet run --project tools/BackSync.Drives` (Windows only)
+- Draw the icons again: `python3 tools/make-icons.py` (standard library only; it writes the committed files again)
 
-Everything compiles on macOS and Linux too, and the tests run there; only the app itself needs Windows.
+Everything compiles on macOS too, and the tests run there; only the app and the drive list need Windows. The test
+projects may run on a later runtime than .NET 10. Linux has not been tried. The app has never been run on Windows:
+[what is still to be checked](open.md#not-yet-checked-on-windows).
 Warnings are errors. `packages.lock.json` in each project names every package used, with its version.

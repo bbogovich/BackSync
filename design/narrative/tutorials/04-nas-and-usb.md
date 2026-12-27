@@ -22,7 +22,7 @@ A folder on the NAS and a folder on a USB drive should match, whichever of them 
 
 ## How you know it worked
 
-Home shows both places and **The same**.
+Home shows both places and **Up to date**.
 
 ```mockitdown pack="fluent" device="fit" chrome="none" title="Shared music on Home"
 import WinUI

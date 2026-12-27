@@ -15,20 +15,24 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 | `HomeViewModel` | the cards of all tasks, the most serious status of them for the icon, the attention bar, the questions about files, and "Update now" of the menu, which runs one task after the other |
 | `TaskCard` | one task on Home: its status, which is the most serious one of its destinations, the hourly look, what there is to [notify](#notifications-r-ui-002c3-c4), the progress, its "Update now", and the tries again for files in use |
 | `TaskView`, `TaskViewModel` | [the page of a task](#the-page-of-a-task-scr-task-01) (SCR-TASK-01). `TaskChangeViewModel` is its form for changes, `TaskDriveViewModel` the one for another drive, `SkippedFile` a row of the list |
-| `SettingsViewModel` | settings (SCR-SET-01), so far the switch for the battery (E4) |
+| `SettingsViewModel` | settings (SCR-SET-01), so far the switch for the battery (E4), which [the scheduler](running.md#the-battery-r-run-001c6) stores |
 | `SetupDialog`, `SetupViewModel`, `SetupFolder` | [setting up a task](#setting-up-a-task-r-ui-001) (DLG-SETUP-01 to 05) |
+| `FolderView`, `FolderFinder` | the control that chooses one folder and says what was found about it, and the look behind it; the setup and the page of a task share both |
 | `MatchView`, `MatchDialog`, `MatchViewModel` | [both folders contain files](#both-folders-contain-files-dlg-setup-04) (DLG-SETUP-04), as a step of the setup or in a window of its own |
 | `BackupLine` | one [destination](#several-destinations-r-bak-002) on Home: its status, the words, the sentence, and the one button that answers: make room, go on with the first run, see a large change, or sign in to the NAS |
 | `LargeChangeDialog`, `LargeChangeViewModel` | "An unusually large change" (DLG-SAFE-02), for one [destination](#a-large-change-dlg-safe-02) |
 | `FileQuestionsDialog`, `FileQuestionsViewModel` | "Budget.xlsx has two versions" (DLG-SAFE-01), for [all files that wait](#files-with-two-versions-dlg-safe-01) |
 | `Texts`, `ProblemText` | every visible text, from `Texts.resx`; see [Texts](#texts-r-ui-002c1-c2) |
+| `LiveText` | has Narrator told of a text that changes while the user is elsewhere, and of a new status but not each step of progress |
+| `TaskTexts`, `SizeText`, `Choices`, `RelayCommand` | the words for a task's purpose and days, sizes in words, a set of choices of which one is taken, and a command behind a button |
 | `Notification`, `Notifier` | what may be told beside the clock, and one after the other |
 | `ErrorDialog`, `ErrorViewModel` | "Something went wrong" (DLG-HOME-02), for an [unexpected error](#unexpected-errors-r-ui-002c6-c7) |
 | `SingleInstance` | a named event of the Windows session. A second start sets it and ends; the first then shows its window (C4) |
 
 ## Starting
 
-`App` opens the store in `%LOCALAPPDATA%\BackSync` before it shows the window. What was found decides what Home shows:
+`App` opens the store in `%LOCALAPPDATA%\BackSync` before it shows the window. Once the icon is there it starts the hourly
+looks, [the scheduler](running.md) and [the watcher](watching.md). What was found decides what Home shows:
 
 | Store | Home |
 |---|---|
@@ -49,7 +53,7 @@ The log and the console program `tools/BackSync.Drives` are not part of the cata
 
 ## Notifications (R-UI-002.C3, C4)
 
-`Notification.Kind` has the four kinds that UXR-GEN-004 allows and no other, so nothing else can be told.
+`Notification.Kind` has the kinds of UXR-GEN-004 and the reminder of a long pause (SCR-HOME-01.E6), so nothing else can be told.
 
 | Kind | Told when | A click opens |
 |---|---|---|
@@ -57,6 +61,7 @@ The log and the console program `tools/BackSync.Drives` are not part of the cata
 | `LateOrProblem` | a backup is late, or could not be finished | Home |
 | `CaughtUp` | a backup that was away is up to date again | Home |
 | `CanBeUnplugged` | Windows has released a drive | "Drives and places" |
+| `Paused` | everything has been paused for 24 hours, once for each pause | Home |
 
 - **One after the other.** Windows does not tell which notification was clicked. `Notifier` therefore shows the next one
   10 seconds after the one before, and a click belongs to the one shown last.
@@ -168,19 +173,26 @@ task that an earlier version made, in `%USERPROFILE%\BackSync`, is one like any 
 `MatchViewModel` shows the `MatchComparison` of the engine. No choice is made for the user. The dates are buttons that open the
 version, so they can be reached with the keyboard.
 
+**Known defect (#43):** the text names the task's own days, although what the match replaces is kept for at least 30; with
+"Do not keep them" it says that the versions cannot be brought back, although they are kept for 30 days.
+
 The answer is kept in memory for the first run. When it was not used up, for example because BackSync was restarted, the next
 run asks again: the status is "Needs you", and "Choose…" on Home opens the same view in `MatchDialog`.
 
 ## The page of a task (SCR-TASK-01)
 
-A click on a card, or "Show details" on it, opens the page in the window of Home. It shows the status, each folder with the time of
-its last update, the times, and the files that the last run left as they were.
+A click on a card, or "Show details" on it, opens the page in the window of Home; "Back" leads to Home. It shows what the task
+does and when (E1), the status, each folder with whether it is connected, its last update and its reminder time (E2), and the
+files that the last run left as they were, each with the reason and what to do (E5). "Update now", which is "Stop" during a run,
+is the button of the card (E3). The names of skipped files are not stored: after a restart the page only says that there were some.
 
 - **Changing** the name, the mode, the reminder times and the days to keep applies with "Save". Fewer days to keep says beforehand what it does to files that are kept now.
-- **Another drive** is checked like a destination in the setup, and nothing is written before "Add".
+- **Another drive** (a backup only) is checked like a destination in the setup, and nothing is written before "Add". An automatic
+  task then gets a full scan by itself.
 - **Pausing one task** holds back its automatic runs. It is stored with the task, apart from "Pause everything".
-- **Removing** asks first, then forgets the task (`IStore.RemoveTask`). No file is touched on either side: the copies, the markers and what was set aside stay.
+- **Removing** asks first, stops the run, waits for its turn, then forgets the task (`IStore.RemoveTask`). No file is touched on either side: the copies, the markers and what was set aside stay.
 
+A change that cannot be saved is said on the page, and everything stays as it was.
 What the page lacks is under [Not built yet](../open.md#not-built-yet).
 
 ## Asking about a drive (DLG-PLACE-01)
@@ -203,14 +215,14 @@ cover files that could not be replaced or removed as well as those not copied. F
 BackSync tries again by itself, as long as it does. Names left out by a pattern are not mentioned (R-HLT-001.C7).
 
 Names that Windows does not allow and files that are too large for the drive have a sentence of their own, because waiting
-does not help (R-CPY-003.C1, C5). `BackupLine.Explain` puts up to three such sentences one under the other. For several
+does not help (R-CPY-003.C1, C5), and so have files that wait for mains power, because nothing needs to be done. `BackupLine.Explain` puts up to three such sentences one under the other. For several
 names it says what is wrong with the first.
 
 ## The first run into a folder that holds files (SCR-HOME-01.S11)
 
 When the first run would replace or remove files in the backup, the status is "Needs you", blue with a question mark, in
-the window and beside the clock. The sentence says how many files it concerns, that nothing has been changed, and where
-they are kept for 30 days. The button (I4) passes the answer to `StoredTask.Agree` and starts the run. "Update now"
+the window and beside the clock. The sentence says how many files it concerns, that nothing has been changed, and for how
+long they are kept, which is the task's own days. The button (I4) passes the answer to `StoredTask.Agree` and starts the run. "Update now"
 without it asks again.
 
 ## A large change (DLG-SAFE-02)
@@ -250,6 +262,8 @@ change first. The dialog works with [`WaitingFiles`](engine.md#files-in-question
 - **"Open"** copies the version to `Opened` in BackSync's data folder, read-only, and starts the program for it. The copies are
   deleted when BackSync starts; one that is still open stays until the next time.
 - **An answer is only remembered**, and a run of the task it belongs to starts, which carries it out.
+- **Known defect (#43):** in a task that keeps 7 days the version that was not chosen is deleted after 7, not 30, and the text
+  says 7; with "Do not keep them" the text says it cannot be brought back, although it is kept for 30 days.
 
 ## Too little room (SCR-HOME-01.S9)
 

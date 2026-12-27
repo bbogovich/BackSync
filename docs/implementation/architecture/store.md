@@ -14,7 +14,7 @@ flowchart LR
 
 | Symbol | What it does |
 |---|---|
-| `IStore` | places, drives, tasks with their links, baselines, questions about files and runs (M-PLC-1, M-DRV-1, M-TSK-1, M-LNK-1, M-FIL-1, M-QUE-1, M-RUN-1). When a method returns, what it wrote is on the disk |
+| `IStore` | places, drives, tasks with their links, baselines, questions about files, runs and settings (M-PLC-1, M-DRV-1, M-TSK-1, M-LNK-1, M-FIL-1, M-QUE-1, M-RUN-1, M-SET-1). When a method returns, what it wrote is on the disk |
 | `SqliteStore.Open` | opens or makes the database and says what it found; it never throws for a bad file or a full disk |
 | `Layout.Steps` | the versions of the layout, one script for each step |
 | `LogFile` | what was going on at each problem, and of the error its kind, its numbers, and the classes and methods it came through. It leaves out the text of the error, because that can name files, folders and people (R-UI-002.C7). At 1 MB the file becomes `backsync.log.old`, replacing the one before |

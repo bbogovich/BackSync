@@ -84,8 +84,10 @@ may now show that two folders are one; make new folders and mark the destination
 fails, `PlaceRegistry.TakeBack` removes the markers and places that this start made, in reverse, and a folder that it made is
 deleted if it is empty. What was there before stays as it was (R-UI-001.C6).
 
-For one more destination of a stored backup there is `StoredTask.AddDestination`, which checks before it writes anything (C8).
-Nothing in the app calls it yet. Two calls at the same moment are not checked against each other, except for the same folder.
+For one more destination of a stored backup, [the page of the task](app.md#the-page-of-a-task-scr-task-01) calls `TaskSetup.Add`:
+it checks the folder, makes it when it is new, and calls `StoredTask.AddDestination`, which checks again before it writes
+anything (C8). A folder that was made for nothing is removed if it is empty. Two such calls at the same moment are not checked
+against each other, except for the same folder.
 
 ## Decisions in the code
 

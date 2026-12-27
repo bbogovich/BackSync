@@ -28,9 +28,11 @@ flowchart LR
 | `SyncMatch` | what a run needs to know about the first match: whether it is done, the name of the second place, and the answer, if there is one. `MatchComparison` is the question, `MatchAnswer` the choice with the comparison it was made on, `MatchRules` what the planner does with them |
 | `FileQuestions`, `WaitingFiles` | the questions about files: the first keeps them during a run, the second shows them and takes the answers. See [files in question](#files-in-question-r-saf-001) |
 | `LargeChangeCheck` | whether a planned run removes or replaces unusually much, and what waits for the user. `LargeChange` is the question, and also the answer to go ahead. See [large changes](#large-changes-r-saf-002) |
+| `RunMeter` | counts the files and bytes done and to do, for the progress of a run |
+| `putsOff` | asked with the size before each copy: true leaves the file as `SavesPower`, for [the battery](running.md#the-battery-r-run-001c6) |
 | `SyncEngine.Scanned` | tells how long the scan of both sides took, for [the time of the next one](changes.md) |
 | `SyncEngine.PutBack` | copies the files of such a question back to where they are gone or changed |
-| `StoredTask` | one task of the store: at each run it asks for [the places](places.md), runs the engine for [each destination](#several-destinations-r-bak-002), as a backup or as a two-way sync, and records the start, each copy and the result. Once a day it has old set-aside files deleted on both sides, and it works out which to offer when a drive is full. All tasks take turns, because two can have a folder in common |
+| `StoredTask` | one task of the store: at each run it asks for [the places](places.md), runs the engine for [each destination](#several-destinations-r-bak-002), as a backup or as a two-way sync, and records the start, each copy and the result. Once a day it has old set-aside files deleted on both sides, and it works out which to offer when a drive is full. Each run takes a turn from [the scheduler](running.md), which keeps apart two runs that could get in each other's way |
 | `SyncEngine.Measure`, `Compare` | what [the setup](places.md#setting-up-a-task-tasksetup) shows before a task exists: files, size, free and missing room, the first file that is too large, online-only files, and the comparison of two folders. They write nothing |
 | `FileMover` | the only code that changes a user's files or reads their contents. See [copying](#copying-r-cpy-001). It also writes the markers |
 | `SetAsideStore` | the files that were replaced or removed: keep, list, bring back, delete. See [setting aside](#setting-aside-r-cpy-002) |
@@ -105,7 +107,7 @@ flowchart LR
   baseline as it was, so the next run comes to the same result.
 - **At setup** (C3, C11): `SyncEngine.Measure` names the largest file for the setup, and `StoredTask.AddDestination` refuses the folder with
   `PlaceRefusal.FileTooLarge` before the marker is written. The original is listed for it only when the format has a
-  limit. Nothing in the app calls `AddDestination` yet.
+  limit. [The page of a task](app.md#the-page-of-a-task-scr-task-01) reaches it through `TaskSetup.Add`.
 
 ## Setting aside (R-CPY-002)
 
@@ -122,6 +124,9 @@ flowchart LR
 - Expiry uses the task's days as they are now, and the days in the line when the task is gone or keeps nothing now (C9). A
   file that made way for one brought back stays at least 30 days.
 - What a first match replaced also stays at least 30 days, with the reason `Matched` in its line (C10).
+- **Known defect (#43):** what an answer about a file or "Put them back" sets aside is stored with 30 days at least, but with
+  the reason `Replaced` or `Removed`. So `Expire` uses the task's days: in a task that keeps 7 days it is deleted after 7.
+  Only in a task that keeps nothing do the 30 days count.
 - A read-only file is moved or deleted like any other.
 - When the drive is full, `StoredTask` offers the oldest files that together make up for the missing room, or none when
   all of them would not. Only the button on Home deletes them (C5).
@@ -195,7 +200,7 @@ ends only its own run.
   received (C3).
 - **`StoredTask.AddDestination`** adds a link and leaves the others alone (C4). It refuses a folder that the task has
   already (`PlaceRefusal.AlreadyUsed`, C8), and one that [cannot work](places.md#folders-that-cannot-work-together-r-saf-003)
-  with the folders of this or another task, before anything is written to it. **Nothing in the app calls it yet.**
+  with the folders of this or another task, before anything is written to it. The page of a task calls it through `TaskSetup.Add`.
 - **The reminder time** starts at 7 days, or 45 when the drive is known as kept somewhere else (`Drive.OffSite`, C5).
 - **A link is changed alone.** What a run writes to its link is put into the task as it is stored at that moment, so a
   destination added during the run is not lost.
@@ -268,8 +273,9 @@ for each link and path. Its id stands for these versions, so new versions get a 
 | was skipped on a side | nothing; it is never taken for deleted |
 
 **Answers.** "First" and "second" set the other version aside and copy the chosen one. "Both" renames the second one as a
-first match does. "Delete" sets the one that is left aside. What an answer sets aside is kept for at least 30 days, even if
-the task keeps nothing, and is not counted as a [large change](#large-changes-r-saf-002). During a first match answers wait.
+first match does. "Delete" sets the one that is left aside. What an answer sets aside is kept for 30 days in a task
+that keeps nothing, but only for the task's own days in one that keeps fewer than 30 ([known defect #43](#setting-aside-r-cpy-002)).
+It is not counted as a [large change](#large-changes-r-saf-002). During a first match answers wait.
 
 **A file on one side and a folder on the other** cannot both stay. The state of the folder is the size of all in it and the
 latest time. If the folder is not chosen, what is in it is set aside file by file. If something in it was skipped or left out,
@@ -365,7 +371,7 @@ one of these is true and the run would remove or replace at least one file there
 - **The hourly look** (`SyncEngine.LookAtBackup`) scans and plans but changes no file. It is done only for a destination
   that is held, and what it finds is dropped when a run has started meanwhile.
 - **Put them back** copies through `FileMover`, so each file is checked before it gets its name, and a present version is
-  set aside in the original for at least 30 days. A file that is already back is passed over; one that changed on either
+  set aside in the original, for how long as an answer about a file ([known defect #43](#setting-aside-r-cpy-002)). A file that is already back is passed over; one that changed on either
   side since the question is left and reported. The baseline follows each file. When it is stopped, or a file fails, the
   next run is held for what is missing (C13).
 - **Files of the last hour that are already gone** from the backup are not put back. They are in its set-aside files (C12).

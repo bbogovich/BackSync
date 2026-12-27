@@ -41,6 +41,10 @@ flowchart LR
 | cannot be read now | any | any | away, no question |
 | locked by BitLocker | cannot be read | matches one known drive | locked, no question (R-PLC-003.C5) |
 
+**Known limit (R-PLC-002.C2):** a sector-by-sector copy of a drive has its marker and its partition serial number. Connected
+without the original it is taken for the original, whatever hardware number it reports. Connected together with it, both are
+refused (C5).
+
 A USB case that reports no hardware serial number, or the same one for every drive, is therefore good enough while the
 marker is there. The tests run three exFAT drives in all six orders of attachment, with and without hardware numbers.
 

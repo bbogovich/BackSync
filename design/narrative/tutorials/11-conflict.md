@@ -22,7 +22,7 @@ This is rare. It happens when the same file was changed in both places before Ba
 
 ## How you know it worked
 
-The question disappears from Home and the task reads **The same**.
+The question disappears from Home and the task reads **Up to date**.
 
 ```mockitdown pack="fluent" device="fit" chrome="none" title="Budget.xlsx has two versions"
 import WinUI

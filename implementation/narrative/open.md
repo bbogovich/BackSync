@@ -9,9 +9,17 @@ code is behind them.
 |---|---|
 | Checkpoints are not offered, neither on Home nor in the setup; "Help me choose" names the backup instead | they can be saved (R-CHK-001) |
 | A task in `%USERPROFILE%\BackSync` that an earlier version made by itself is kept as an ordinary task | the user removes it on its page |
-| The attention bar of Home counts nothing | other things need the user (SCR-HOME-01.E1) |
 | "Drives and places" is a window of its own, opened with a button on Home | the app has its navigation |
 | The app always opens its window when it starts | it starts with Windows (R-RUN-001.C1) |
+
+## Known defects
+
+- **#43:** in a task that keeps files for fewer than 30 days, what an answer about a file or "Put them back" sets aside is
+  deleted after the task's days, not after 30. The texts of the first match and of a file question name the wrong time
+  ([Engine](architecture/engine.md#setting-aside-r-cpy-002)).
+- **A sector-by-sector copy of a drive** that is connected without the original is taken for the original (R-PLC-002.C2,
+  [Drives](architecture/drives.md#what-a-connected-partition-is)).
+- **#44:** that a two-way sync puts large copies off on a low battery has no test.
 
 ## Not built yet
 
@@ -26,8 +34,10 @@ code is behind them.
 - [The page of a task](architecture/app.md#the-page-of-a-task-scr-task-01) lacks these parts:
   - "Show me first" (SCR-TASK-01.E4), and the list of checkpoints with its action (E6, I2).
   - A single destination cannot be taken out of a task, and no design item asks for it.
+  - A new destination is not run by itself when the task runs on request: it waits for "Update now".
   - The list of skipped files is known until BackSync ends. After a restart the page has it again after the next run.
-  - After a task is removed, the files set aside in its folders stay there, and nothing deletes them when their days are over.
+  - After a task is removed, the files set aside in its folders stay there, and nothing deletes them when their days are over,
+    unless another task uses the folder.
 - Large changes are held (R-SAF-002), with these limits: "Put them back" does not bring back files that runs of the last hour had already removed,
   and no screen does yet (R-RST-002); and the limits of 20 files and a quarter cannot be set (ADR-8.C1).
 - The answer to the first run (R-BAK-001.C9) is not stored, and the files it concerns are only counted, not listed.
@@ -40,7 +50,7 @@ code is behind them.
   - A folder that holds only left-out files, such as `Thumbs.db`, stays when it is deleted on the other side.
 - Reading a copy back from the drive to check it (R-HLT-003). What is compared now is what was read and what was handed to
   the drive.
-- R-DAT-001: C4, C5 and C6 (the copy of the settings on drives, and loading it); they follow once drives are known.
+- R-DAT-001: C4, C5 and C6 (the copy of the settings on drives, and loading it) are not built.
   TC-2 is therefore not tested. The history has no table yet.
 - The store can keep the state of the last run (the baseline), and the two-way sync plans from it, but
   **a backup only counts its files**, to know what a large change is.
@@ -59,7 +69,7 @@ code is behind them.
 - R-PLC-004 is written and tested with a made-up Windows. Its limits:
   - While Windows waits for the answer to "Safely remove", the window can stand still for up to 5 seconds.
 - **A last success in the future**, after the computer's clock was wrong, delays "Late" until that time has passed.
-- Several destinations (R-BAK-002) can be chosen when a backup is set up. Their limits:
+- Several destinations (R-BAK-002) can be chosen when a backup is set up, and one more added on its page. Their limits:
   - The order of the destinations cannot be changed.
   - A slow drive makes the next one of the same task wait.
 - What the refusal of folders that cannot work together (R-SAF-003) cannot tell apart is under
@@ -96,9 +106,11 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
 7. After a restart Home shows the same status as before, with the time (R-HLT-001.C1).
 8. With `%LOCALAPPDATA%\BackSync\backsync.db` overwritten by other content, Home shows the attention bar, and the old
    file is kept beside it (R-DAT-001.C3).
-9. The tests of the store pass on Windows too, where a file in use cannot be renamed.
-10. The power is cut during a backup (R-DAT-001.C2): the automated test ends the process, not the computer.
-11. The window and the menu are sharp at 150% and readable in a contrast theme.
+9. Run `dotnet test` on Windows: every test passes, also those of the store, although Windows refuses to rename a file
+    that is in use.
+10. Cut the power of the computer during a backup, not just the process. After the restart BackSync opens without the
+    notice of damaged data, and Home shows that run as stopped (R-DAT-001.C2).
+11. At 150 % and then in a contrast theme, open the window and the menu of the icon: both are sharp and readable.
 12. `.backsync` is hidden in Explorer, on NTFS and on the real NAS. On the Mac every name with a dot counts as hidden,
     so the test there does not show it (R-PLC-001.C2).
 13. With `.backsync` deleted from the folder of the backup, "Update now" copies nothing and shows "Away" with the moon, in
@@ -124,7 +136,8 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
 25. A USB drive pulled out during a copy still holds the earlier version, under its real name or among the set-aside
     files, and the next run deletes the leftover (R-CPY-001.C6, V1).
 26. On FAT32 and exFAT, a second "Update now" copies nothing (R-CPY-001.C3).
-27. With BackSync running for more than a day, set-aside files older than 30 days are deleted (R-CPY-002.C3).
+27. Set the date of Windows more than the task's days ahead (30 unless changed) and leave BackSync running for an hour:
+    the set-aside files older than that are gone, and younger ones stay (R-CPY-002.C3).
 28. A single look at a file (`FolderScanner.Find`) gives the same size, time and attributes as the listing, on NTFS, on
     the NAS and in OneDrive. If not, a two-way sync would skip the file as changed at each run (R-SYN-003.C1).
 29. A two-way sync removes a read-only file and a read-only folder, and names a file that is open in another program as in
@@ -141,8 +154,9 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
     run changes nothing (R-BAK-001.C6, C13).
 35. A file replaced by a folder of the same name, and the reverse, changes places in the backup (R-BAK-001.C11).
 
-36. With the date of Windows set 31 days ahead, or the last success in the database set back, the status turns to "Late"
-    within an hour without a click, in the window and beside the clock; after 61 days to "Problem" (R-HLT-001.V1).
+36. With a task that runs on request and a reminder of 7 days, set the date of Windows 8 days ahead: within an hour and
+    without a click the status is "Late", in the window and beside the clock. 15 days ahead it is "Problem"
+    (R-HLT-001.V1).
 37. The notification "Your backup is late" appears with both folders, the days and the next step, and is not cut off; a
     click opens the window; it does not come again after a restart on the same day (R-HLT-001.C6, C10).
 38. After sleep the status is worked out at once (R-HLT-001.C5).
@@ -177,7 +191,9 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
     Narrator, which reads the serial number digit by digit, and closes with Esc (SCR-PLACE-01).
 54. "Unplug" releases a real USB drive without administrator rights, and Windows no longer needs "Safely remove". Try a
     hard disk in a case, a stick and a card reader; the log names the result and the reason of a refusal (R-PLC-004.C2).
-55. A release that succeeds reports the result 0 and the reason 0. BackSync takes any other reason for a refusal.
+55. With nothing open on the drive, click "Unplug": the card says that it can be unplugged. If it says that the drive is in
+    use, note the result and the reason from `%LOCALAPPDATA%\BackSync\logs\backsync.log`: BackSync takes any reason other
+    than 0 for a refusal.
 56. With a file of the drive open in another program, the drive is not released, "Drives and places" opens and says so, and
     "Unplug" works after that program is closed (R-PLC-004.C3).
 57. "Safely remove" works at the first try while nothing is copied (R-PLC-004.TC-M1), and also during a run, which leaves no
@@ -192,8 +208,8 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
 61. The button "Unplug" is named with its drive by Narrator, and the keyboard focus stays in the window when the cards
     change (SCR-PLACE-01.E3).
 
-62. With one backup, Home looks as before: the original, the backup, one status, the sentence and its button. With two, each
-    line has its own icon and words, and long names and sentences fit at 150% (SCR-HOME-01.E2).
+62. With one backup, the card on Home shows the original, the backup, one status, its sentence and button. With two, each
+    destination has its own icon and words, and long names and sentences fit at 150 % (SCR-HOME-01.E2).
 63. With two drives that both ask, Narrator names the folder of each button, the keyboard reaches both, and the focus stays
     when a run ends. A change of the status in a line may not be read aloud; only that of the task is announced.
 64. Two backups that turn late together give two notifications, the second 10 seconds after the first. The documentation of
@@ -214,8 +230,8 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
     such a name another form, and BackSync then sees that form (R-CPY-003.C1).
 71. The sentences on Home about names and sizes fit at 150%, also three one under the other (SCR-HOME-01.S10). This can be
     tried only for a name that Windows lets into the original at all.
-72. The drives are still listed with their serial numbers, and a locked one as locked: the question to Windows moved to
-    `Volumes`.
+72. Run `dotnet run --project tools/BackSync.Drives` with a locked BitLocker drive and others connected: each is listed with
+    its serial numbers, and the locked one as locked.
 
 73. A folder on the real NAS is recognised as one when it is chosen by name and by mapped letter (R-SAF-003.C1). By IP
     address it is recognised once it has its marker. Note what Windows names as the address behind each letter.
@@ -233,8 +249,9 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
     while BackSync runs.
 81. A debug build started with `--fail` shows "Something went wrong" and goes on; "Technical details" opens and can be
     copied; the log has the kind, the numbers and the methods, and no text of the error (R-UI-002.C6, C7).
-82. An error at the start and one on another thread show that BackSync has to stop, and it ends after the button is clicked.
-    No test causes these yet.
+82. An error at the start and one on another thread should show that BackSync has to stop, and it should end after the button
+    is clicked. Nothing in the app can cause these, and no test does: check it if one happens, or with a debug build changed
+    to throw there.
 83. A click on a notification opens Home, "Drives and places" or the dialog about the drive, also when the window was closed
     or minimised (R-UI-002.C4), and a click on an older one in the notification centre does no harm.
 84. The notifications for a problem, for a backup that caught up and for the first run that waits appear once, and are not
@@ -288,7 +305,8 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
 106. Cancel at each step, and a "Start" that is refused, leave no `.backsync` in either folder (C6).
 107. "Stop" ends the comparison of two large folders at once, and a date opens that version of the file, from the NAS too.
 108. After BackSync was stopped before the first match had run, "Choose…" on Home asks again and the answer is carried out.
-109. With two tasks, each card has its own status, progress and buttons, and "Update now" in the menu runs one after the other.
+109. With two tasks, each card has its own status, progress and buttons, and "Update everything now" in the menu of the icon
+    runs one after the other, "Keep the same" first.
 110. A large change in a two-way task opens the dialog, and "Put them back" and "Go ahead" work for both directions (R-SAF-002).
 111. The task that an earlier version made by itself is still there, with its folders and its last success.
 112. Without a task Home shows the two large buttons; each opens the setup with its purpose chosen.
@@ -310,7 +328,9 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
 121. While a run is held for a large change, or waits for the answer to the first run, no run changes the files, and the notification does not come again the same day.
 122. "Pause everything" in the menu of the icon turns the icon grey with its bar, still holds after a restart, and becomes "Continue". "Update now" works meanwhile. After 24 hours one notification reminds of it.
 123. "Unplug" during an automatic run ends it, and no run takes the drive again.
-124. `powercfg /requests` lists BackSync during a run and not afterwards. Two values that BackSync hands to Windows for this are unconfirmed: `PowerRequestSystemRequired` = 1 and `POWER_REQUEST_CONTEXT_VERSION` = 0.
+124. In a terminal run as administrator, `powercfg /requests` lists BackSync during a run on mains power and not afterwards.
+    Two values that BackSync hands to Windows for this are unconfirmed: `PowerRequestSystemRequired` = 1 and
+    `POWER_REQUEST_CONTEXT_VERSION` = 0.
 125. On battery below 20 % an automatic run leaves out a file of more than 100 MB, and copies it after the charger is connected. It is unconfirmed that Windows reports the charge passing 20 % (`PowerModeChanged`, `StatusChange`).
 126. A computer with Modern Standby that goes to sleep on battery during a run goes on correctly after it wakes up.
 127. While nothing changes, BackSync uses less than 1 % of the processor (R-RUN-001.TC-M1).
@@ -323,5 +343,10 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
 131. Removing a task takes the card away, and every file on both sides is still there.
 132. The switch for the battery is still as it was set after a restart.
 
+**The look**
+
+133. Compare Home, the menu of the icon, the page of a task, the settings, the steps of the setup and the dialog about a drive
+     with their mockups in the design site: the same parts in the same order with the same words. Note each difference.
+
 The points that need a chosen folder, a drive or a two-way sync can now be tried with a task made in the setup. What Windows
-itself answers in points 55 and 67 still needs a small test program.
+itself answers in point 67 still needs a small test program.
