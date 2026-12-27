@@ -104,6 +104,7 @@ nav:
           - Finding changes: implementation/architecture/changes.md
           - Settings and a new computer: implementation/architecture/settings.md
           - Running by itself: implementation/architecture/running.md
+          - Installing, updating and removing: implementation/architecture/installing.md
           - Store: implementation/architecture/store.md
           - App: implementation/architecture/app.md
       - Not built yet: implementation/open.md

@@ -9,7 +9,6 @@ code is behind them.
 |---|---|
 | A task in `%USERPROFILE%\BackSync` that an earlier version made by itself is kept as an ordinary task | the user removes it on its page |
 | "Drives and places" is a window of its own, opened with a button on Home | the app has its navigation |
-| The app always opens its window when it starts | it starts with Windows (R-RUN-001.C1) |
 
 ## Known defects
 
@@ -22,11 +21,17 @@ code is behind them.
 - R-SCN-002 is connected and tested with made-up notices. Its limits:
   - One changed file leads to a scan of both sides, so in a very large folder or on a slow NAS it can take longer than a minute to arrive (F-RUN-1.AC2).
   - A change that keeps a file's size and time is found neither by a notice nor by a scan.
-- R-RUN-001: C1 (start with Windows) is not built, and C5 (use of the processor) has not been measured (TC-M1).
+- R-RUN-001: C5 (use of the processor) has not been measured (TC-M1).
+- R-RUN-004 [installs, updates and removes](architecture/installing.md) BackSync, with these limits:
+  - **It is not signed**, so Windows can warn, or refuse it where Smart App Control is on.
+  - BackSync does not look for new versions and does not fetch any.
+  - It is a folder with about 270 files, not a single one to download.
+  - While a dialog of Windows for choosing a folder is open in BackSync, it may not end in time. The update then says so and changes nothing.
+  - There is no way back to the version before once an update is done.
+  - A program folder that was moved is noticed only when BackSync is opened.
 - R-RUN-002 runs links by itself. Its limits:
   - **A deletion that is spread over many hours is not asked about.** Only what runs remove within an hour is added up (R-SAF-002), so
     just under the limit can go every hour. Each file is still set aside for the days to keep.
-  - The switch for the battery is the only setting there is (SCR-SET-01.E4); the others are not built.
 - [The page of a task](architecture/app.md#the-page-of-a-task-scr-task-01) lacks these parts:
   - A single destination cannot be taken out of a task, and no design item asks for it.
   - A new destination is not run by itself when the task runs on request: it waits for "Update now".
@@ -111,16 +116,16 @@ code is behind them.
   - That a problem or a question was told is remembered until BackSync ends; after a restart it can be told again the same
     day.
   - The icons do not grow with the text size of Windows.
-- The navigation, and "Start with Windows" in the settings (SCR-SET-01.E1, #31).
+- The navigation.
 
 ## Not yet checked on Windows
 
 The code was written and compiled on macOS. The engine and the states of the window have automated tests; the window,
 the icon, the notification, the refresh after sleep, the dialogs, the text size, the message about an unexpected error, the single instance, the button that makes room or answers the first run, the dialog about a drive, the window of the drives and
 places, the notices about devices and the network, the release of a drive with its button, menu entries and notification, the lock of BitLocker, the errors of a real NAS, the sign-in dialog, the list of
-external drives with `tools/BackSync.Drives`, the setup dialog and the dialog of the comparison, the page of a task, the settings, the dialogs for loading them and about BackSync, "Pause everything" in the menu of the icon, the source of power, the request to stay awake, the runs that start by themselves, the question for the address behind a drive letter, the one whether an item is a link and the one for the free room have only been compiled. That Windows refuses to
+external drives with `tools/BackSync.Drives`, the setup dialog and the dialog of the comparison, the page of a task, the settings, the dialogs for loading them and about BackSync, the dialog for installing and removing, the start entry, the list of installed apps, the link in the Start menu, the signal that ends BackSync and the script that deletes the program, "Pause everything" in the menu of the icon, the source of power, the request to stay awake, the runs that start by themselves, the question for the address behind a drive letter, the one whether an item is a link and the one for the free room have only been compiled. That Windows refuses to
 open a file in use is known from its documentation; the tests ran against the locks of macOS. R-RUN-001.TC-M1, R-DAT-001.TC-M1 (a day of recording the network), R-DAT-001.TC-M2, R-SCN-001.TC-M1,
-R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not been run, and neither has a manual check of R-RUN-002; the tutorials of R-UI-001.TC-M1 are not written yet. To check:
+R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-RUN-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not been run, and neither has a manual check of R-RUN-002; the tutorials of R-UI-001.TC-M1 are not written yet. To check:
 
 1. Closing and minimising the window leave the icon, and a click on it opens the window (C2).
 2. "Stop BackSync" asks, and during a large copy leaves no `.backsync-part` file (C3).
@@ -474,6 +479,37 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
 209. A copy that was cut short in a text editor, and one with `"format": 99`: the dialog says which drive has it, and nothing is loaded.
 210. The report shows no name of a folder, file, task or drive, and is saved where the user says. The licences can be read to the end, and the address of the Windows SDK terms is right.
 211. The settings and both dialogs are readable at 150% and with the largest text size; the keyboard reaches everything, Esc closes the dialogs, and Narrator tells problems and results.
+
+**Installing, updating, removing and starting with Windows (R-RUN-004, R-RUN-001.C1, C8 to C10, SCR-SET-01.E1, DLG-SET-03, DLG-SET-04)**
+
+212. The steps of the page "Installing, updating and removing", from a clone, with an ordinary account: no question for an administrator appears, the numbers of files and the size are about those made on the Mac, and BackSync's window opens.
+213. The folder made on the Mac, copied over, installs and runs too. `BackSync.exe` has its icon and version in File Explorer.
+214. Note what Windows says at the first start of a folder published on the PC, and of one that came as a download: SmartScreen, Smart App Control, the virus scanner.
+215. Settings of Windows, Installed apps: BackSync is there with icon, version and size. The Start menu has it, and the link opens the window.
+216. Sign out and in: only the icon appears, no window, and a due backup runs. Task Manager shows one BackSync.
+217. With BackSync running, `BackSync.exe --tray` does nothing visible, and the link in the Start menu shows the window.
+218. Switch BackSync off in Settings, Apps, Startup, and in Task Manager: BackSync's settings say that it is off in Windows, the button opens the right page, and after a sign-in it does not start. Read the first byte of `StartupApproved\Run` in both states and note it.
+219. Switched off that way, then updated and started: it is still off. The same after switching it off in BackSync.
+220. Switch it on again in Windows: BackSync's settings follow when they are opened.
+221. Rename the installed folder and start `BackSync.exe` in it: Home and the settings say that it does not start any more. Installing again puts it right.
+222. `dotnet run --project src/BackSync` shows the state of the entry and cannot change it. `--install` from a `bin` folder says that it is not complete.
+223. With a damaged `backsync.db`, a start with `--tray` opens the window.
+224. Update while a large file is copied: BackSync ends, no `.backsync-part` file stays, the new one is beside the clock and the run goes on.
+225. Update during a check of a drive: "Go on" continues it. Update while files are put back: what is done is undamaged, and the dialog had said that the rest must be started again.
+226. Update with the dialog for choosing a folder open, and with one of BackSync's own dialogs open: it ends, or the update says after a minute that it does not and leaves all as it was.
+227. "Cancel" and Esc while it copies: the old version still runs, and no `BackSync.new` stays.
+228. Keep a file of the installed folder open in another program during an update: it says that it failed, and the old version runs again.
+229. Cut the power, or end the process, during an update; then start the new version with `--install` again: it puts things in order.
+230. An older version, started with `--install` over a newer one, refuses.
+231. An own file in the program's folder is still there after an update.
+232. Uninstall from the settings of Windows, box empty: the text about backups is clear; program, link, start entry and list entry are gone, `%LOCALAPPDATA%\BackSync` is there. The backup, `.backsync` and the originals have the same files as before.
+233. Install again after that: the same tasks go on.
+234. Uninstall with the box ticked: `%LOCALAPPDATA%\BackSync` is gone, unless it holds a file of the user's own.
+235. The script that deletes the program shows no window, leaves nothing in `%TEMP%`, and keeps an own file in the program's folder.
+236. Uninstall while a copy runs: no `.backsync-part` file stays.
+237. All of this with a user name that has a space, an accent, `&` or `%`: the paths of the entry, the link and the script are right.
+238. BackSync started as administrator, then an update by an ordinary start: note what happens. It should say that BackSync does not end.
+239. Both dialogs at 150%, in a contrast theme and with the largest text size; keyboard only; Narrator reads the title, the progress and the result.
 
 The points that need a chosen folder, a drive or a two-way sync can now be tried with a task made in the setup. What Windows
 itself answers in point 67 still needs a small test program.

@@ -95,5 +95,5 @@ It is text, shown whole before it is saved to a file that the user chooses. It h
 the settings, of the own names only their number; how many folders, drives and open questions there are; and for each task, by number,
 its kind, times, days, the kinds of its folders, and its last run with the outcome and the counts. It has no names or paths. BackSync sends it nowhere.
 
-`Licences/Licences.txt` lists what is shipped with the app, Microsoft.Data.Sqlite, SQLitePCLRaw, SQLite and the projection of the Windows SDK, and .NET, which is
-installed on its own. A test compares it with `packages.lock.json`. The projection is not in that file; its terms are named by their address.
+`Licences/Licences.txt` lists what is shipped with the app, Microsoft.Data.Sqlite, SQLitePCLRaw, SQLite and the projection of the Windows SDK, and .NET, which
+BackSync brings along; the notices of its parts are in the folder `licences` beside the [installed program](installing.md). A test compares it with `packages.lock.json`. The projection is not in that file; its terms are named by their address.

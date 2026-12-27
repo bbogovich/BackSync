@@ -11,7 +11,7 @@ A-RUN-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Scheduler
 A-SCAN-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Scanner and watcher
 A-STORE-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Local store
 A-UI-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Tray app and window
-A-WIN-1 | architecture | active | 0.4.11 r4 | ARCH.1 | Windows layer
+A-WIN-1 | architecture | active | 0.4.34 r5 | ARCH.1 | Windows layer
 ADR-1 | decisions | active | 0.2.0 r0 | ARCH.3 | WPF on .NET 10
 ADR-2 | decisions | active | 0.2.0 r0 | ARCH.3 | An own engine instead of wrapping Robocopy
 ADR-3 | decisions | active | 0.2.0 r0 | ARCH.3 | Remember the last agreed state
@@ -20,6 +20,7 @@ ADR-5 | decisions | active | 0.3.0 r1 | ARCH.3 | Checkpoints as complete ordinar
 ADR-6 | decisions | active | 0.4.3 r1 | ARCH.3 | SQLite for the local store
 ADR-7 | decisions | active | 0.2.0 r0 | ARCH.3 | A per-user app, not a Windows service
 ADR-8 | decisions | active | 0.2.0 r0 | ARCH.3 | Hold large changes
+ADR-9 | decisions | active | 0.4.34 r0 | ARCH.3 | The program installs itself from a folder
 M-CHK-1 | model | active | 0.4.26 r2 | ARCH.2 | Checkpoint
 M-DCK-1 | model | active | 0.4.31 r0 | ARCH.2 | Drive check
 M-DMG-1 | model | active | 0.4.31 r0 | ARCH.2 | Damaged copy
@@ -50,9 +51,10 @@ R-PLC-003 | requirements | active | 0.4.11 r1 | REQ.PLC | Noticing arrivals and 
 R-PLC-004 | requirements | active | 0.4.22 r2 | REQ.PLC | Unplugging safely
 R-RST-001 | requirements | active | 0.4.28 r1 | REQ.RST | Showing what changed since a checkpoint
 R-RST-002 | requirements | active | 0.4.29 r1 | REQ.RST | Putting files back
-R-RUN-001 | requirements | active | 0.4.27 r3 | REQ.RUN | In the background
+R-RUN-001 | requirements | active | 0.4.34 r4 | REQ.RUN | In the background
 R-RUN-002 | requirements | active | 0.4.23 r1 | REQ.RUN | What runs and when
 R-RUN-003 | requirements | active | 0.4.32 r1 | REQ.RUN | Show me first
+R-RUN-004 | requirements | active | 0.4.34 r0 | REQ.RUN | Installing, updating and removing
 R-SAF-001 | requirements | active | 0.4.25 r2 | REQ.SAF | Two versions of a file
 R-SAF-002 | requirements | active | 0.4.24 r3 | REQ.SAF | Holding a large change
 R-SAF-003 | requirements | active | 0.4.15 r1 | REQ.SAF | Folder pairs that cannot work

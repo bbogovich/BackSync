@@ -17,6 +17,7 @@ decisions taken in code and known debt. Pages cite the A- and R- items they real
 - [Finding changes](architecture/changes.md): when a task has a reason to run again
 - [Settings and a new computer](architecture/settings.md): files to leave out, the copy on each backup drive, loading it, and the report
 - [Running by itself](architecture/running.md): which run comes next, the pause and the battery
+- [Installing, updating and removing](architecture/installing.md): step by step from a clone, starting with Windows, and what is left alone
 - [Store](architecture/store.md): what is remembered between runs, and how it survives a power cut
 - [App](architecture/app.md): the window, the icon beside the clock, starting and stopping
 - [Not built yet, and checks still open](open.md)
@@ -27,7 +28,9 @@ Needed: the .NET SDK 10 or later. The code is on the branch `main`; run these in
 
 - Build: `dotnet build`
 - Test: `dotnet test`
-- Run: `dotnet run --project src/BackSync` (Windows only, with the .NET 10 Desktop Runtime)
+- Run: `dotnet run --project src/BackSync` (Windows only; it does not install anything and does not start with Windows)
+- Publish, with .NET inside: `dotnet publish src/BackSync -c Release -r win-x64 --self-contained -o artifacts/BackSync` (on macOS too)
+- Install or update for this user: `.\artifacts\BackSync\BackSync.exe --install` (Windows only); [all steps](architecture/installing.md#step-by-step-on-the-windows-pc)
 - List what Windows reports about each drive: `dotnet run --project tools/BackSync.Drives` (Windows only)
 - Draw the icons again: `python3 tools/make-icons.py` (standard library only; it writes the committed files again)
 

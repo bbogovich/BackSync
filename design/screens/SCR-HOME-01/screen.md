@@ -2,8 +2,8 @@
 id: SCR-HOME-01
 title: Home
 status: active
-version: 0.3.25
-rev: 18
+version: 0.3.29
+rev: 19
 maturity: draft
 area: HOME
 order: 270
@@ -12,12 +12,12 @@ serves: [F-HLT-1, F-RUN-1, F-RUN-3, F-SAF-1 (E1 S4), F-SAF-2 (S4 S15 S16 I7), F-
 satisfies: [F-HLT-1.AC1, F-HLT-1.AC4, F-RUN-3.AC4, F-SAF-1.AC4]
 w: 1034
 h: 636
-hash: 77fcd061775f
+hash: 1892cab1d3a3
 pins: [definition@0.4.3]
 refs: [DLG-SAFE-01, DLG-SAFE-02, DLG-SETUP-01, DLG-SETUP-04, F-SAF-2, SCR-HIST-01, SCR-PLACE-01, SCR-REST-01, SCR-SET-01, SCR-TASK-01]
 ---
 
-E1: Attention bar | everything that waits for the user | under the title, one sentence for each thing, one under the other: what is wrong with BackSync's own data (S6, S7), a change that could not be saved, each large change that waits, the files with two versions, and each late backup (S12); its button, "See what changed…" or else "Choose" (S4), opens the question; it is hidden when there is nothing to say
+E1: Attention bar | everything that waits for the user | under the title, one sentence for each thing, one under the other: what is wrong with BackSync's own data (S6, S7), a change that could not be saved, that Windows looks for BackSync where it is not any more (S19), each large change that waits, the files with two versions, and each late backup (S12); its button, "See what changed…" or else "Choose" (S4), opens the question; it is hidden when there is nothing to say
 E2: Task card | one per task | name and purpose in words; the status (E3) with its icon; "Original" and "Backup", or "First folder" and "Second folder", each with its path; a sentence on what happens to changed and deleted files; "Update now", which runs this task alone and is never the default button, and "Show details", which opens SCR-TASK-01 as a click elsewhere on the card does; with several destinations each has its own status in its part, and the sentence and the button of S8 to S11 and S13 to S16 are in the part they concern; a button answers for that destination alone
 E3: Task status | ST-1; with several destinations the most serious of theirs, and of equal ones that with the oldest last success | icon and word; for "Up to date" and "Up to date except …" also when the last check ended, "checked at 18:38" or, when that was not today, with the date; for every other status when the task was last up to date, if it ever was; it is the same after a restart
 E4: Progress | the running task | files done of files to do, and the time left once it can be estimated; when the status stays more serious than "Copying" during a run (ST-1.V2), they are on a line of their own under it
@@ -49,5 +49,6 @@ I8: "Settings" → opens SCR-SET-01 in the same window, with Back at the top
 S17: state saves power: large files wait for the charger (SCR-SET-01.E4) → a sentence names one, says that they are copied by themselves once the computer is plugged in, and that "Update now" copies them at once; a checkpoint with such a file is not started at all, and the sentence says so
 I7: "See what changed…", in the attention bar and in the line of the destination, only in S15 once the number is known → opens DLG-SAFE-02 for that destination
 S18: state checkpoint: the card of a checkpoint task → its destinations are headed "Checkpoints on"; the status says when the last one was saved, "Last checkpoint today, 20:15", with "without 2 items" when it lacks files, or "No checkpoint yet"; without enough room (S9) it offers nothing to delete; when checkpoints are repeated and one failed, was cut off or is missing, the sentence says when BackSync tries again by itself and that "Save one now" does it at once, and a failure that repeats is told beside the clock only the first time
+S19: state does not start any more: Windows is to start BackSync from a place where it is not → the attention bar names the place and says what to do: switch "Start with Windows" on again, or install BackSync again; switched off on purpose, nothing is said
 I9: "Add a task", "Pause everything" (E5, E6), "Get files back", "History", "Drives and places" and "Settings" → a row of buttons under the cards, in the order Add a task, Get files back, History, Drives and places, Pause everything, Settings; "Get files back" opens SCR-REST-01 and "History" opens SCR-HIST-01, both in the same window, with Back at the top
 A1: each card is announced as one sentence: name, purpose, status

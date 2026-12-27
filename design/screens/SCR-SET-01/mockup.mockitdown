@@ -5,7 +5,7 @@ import "backsync/shell"
 Shell(page: "Settings") {
   Text("Settings").font(.title2).bold()
   VStack(alignment: .leading, spacing: 6) {
-    SettingsCard("Start with Windows", description: "Without this, nothing is copied until you start BackSync") { ToggleSwitch(isOn: true) }.id("E1")
+    SettingsCard("Start with Windows", description: "BackSync starts when you sign in to Windows, with its icon beside the clock and without a window.") { CheckBox("Start with Windows", checked: true) }.id("E1")
     SettingsCard("Keep removed and replaced files for", description: "Used for new tasks. The tasks you have already keep their own number of days.") { ComboBox(items: ["30 days"], selection: "30 days") }.id("E2")
     VStack(alignment: .leading, spacing: 8) {
       Text("Files to leave out").bold()

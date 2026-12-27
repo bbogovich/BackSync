@@ -1,12 +1,12 @@
 # App
 
 Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the single instance of A-WIN-1 in
-`src/BackSync.Windows`; implements R-UI-001, R-UI-002, R-RUN-001.C2, C3, C4, C6 and C7, the texts and controls of R-RUN-002, and R-HLT-001 together with `LinkHealth` in
+`src/BackSync.Windows`; implements R-UI-001, R-UI-002, R-RUN-001.C1 (with [Installing](installing.md)), C2, C3, C4, C6 and C7, the texts and controls of R-RUN-002, and R-HLT-001 together with `LinkHealth` in
 [the engine](engine.md#status-and-lateness-r-hlt-001). It also asks the questions of R-PLC-002 and shows what [the watcher](watching.md) finds.
 
 | Symbol | What it does |
 |---|---|
-| `App` | puts the parts together. It ends only when told to, so closing the window ends nothing (C2). It writes the [copies of the settings](settings.md#the-copy-on-a-drive-c4-c9) every 30 seconds. It is one class in three files: `App.xaml.cs` has the fields, the start, the end, the return from sleep, unexpected errors and the text size; `App.Composition.cs` opens the store and wires up what is behind the windows (`Remember`, `Watch`, drives and the sign-in); `App.Dialogs.cs` opens the windows and dialogs and acts on their answers, also from a click on a notification |
+| `App` | puts the parts together. It ends only when told to, so closing the window ends nothing (C2). It writes the [copies of the settings](settings.md#the-copy-on-a-drive-c4-c9) every 30 seconds. It is one class in four files: `App.xaml.cs` has the fields, the start, the end, the return from sleep, unexpected errors and the text size; `App.Composition.cs` opens the store and wires up what is behind the windows (`Remember`, `Watch`, drives and the sign-in); `App.Dialogs.cs` opens the windows and dialogs and acts on their answers, also from a click on a notification; `App.Program.cs` shows the dialogs for [installing and removing](installing.md) |
 | `MainWindow` | Home (SCR-HOME-01) with a card for each task, or the empty state; in its place the page of a task, "Get files back", "History" or the settings. Closing hides it |
 | `TrayIcon` | the icon, its tooltip and its menu (SCR-HOME-02), with the `NotifyIcon` of Windows Forms (ADR-1), which adds itself again when Windows restarts the taskbar (C7); it also shows what `Notifier` hands it, and passes a click back. The menu is filled when it opens, with one entry "Unplug …" for each connected drive, and has "Pause everything" or "Continue" |
 | `StopDialog` | asks before the app ends (DLG-HOME-01) |
@@ -21,8 +21,9 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 | `DriveChecksViewModel`, `DriveCheckViewModel` | the [check of a drive](checking.md), on its card in "Drives and places" and in "History" |
 | `Tables`, `TextColumn` | hands the wheel on to the page when a table inside it has nothing to scroll; a column with a text that wraps |
 | `UiThread` | does something on the thread of the window, or at once in a test |
-| `SettingsView`, `SettingsViewModel` | [settings](settings.md) (SCR-SET-01): days for new tasks, files to leave out, the [battery](running.md#the-battery-r-run-001c6), and the ways to the two dialogs. Starting with Windows (E1) is not built |
+| `SettingsView`, `SettingsViewModel` | [settings](settings.md) (SCR-SET-01): days for new tasks, files to leave out, the [battery](running.md#the-battery-r-run-001c6), and the ways to the two dialogs. Also the switch for [starting with Windows](installing.md#starting-with-windows) (E1) |
 | `LoadSettingsDialog`, `AboutDialog` | [loading the settings of another computer](settings.md#loading-c5-c6-c10-to-c12) (DLG-SET-01), and [version, licences and report](settings.md#the-report-c13) (DLG-SET-02) |
+| `ProgramDialog`, `ProgramViewModel` | [installing, updating and removing](installing.md) (DLG-SET-03, DLG-SET-04) |
 | `ProblemView` | an icon and a sentence about what went wrong; three windows share it |
 | `SetupDialog`, `SetupViewModel`, `SetupFolder` | [setting up a task](#setting-up-a-task-r-ui-001) (DLG-SETUP-01 to 05) |
 | `FolderView`, `FolderFinder` | the control that chooses one folder and says what was found about it, and the look behind it; the setup and the page of a task share both |
@@ -36,9 +37,12 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 | `TaskTexts`, `SizeText`, `Choices`, `RelayCommand` | the words for a task's purpose and days, sizes in words, a set of choices of which one is taken, and a command behind a button |
 | `Notification`, `Notifier` | what may be told beside the clock, and one after the other |
 | `ErrorDialog`, `ErrorViewModel` | "Something went wrong" (DLG-HOME-02), for an [unexpected error](#unexpected-errors-r-ui-002c6-c7) |
-| `SingleInstance` | a named event of the Windows session. A second start sets it and ends; the first then shows its window (C4) |
+| `SingleInstance` | a named event of the Windows session. A second start sets it and ends; the first then shows its window (C4). A start by Windows ends without that. A second event asks the first to end, for an [update or a removal](installing.md) |
 
 ## Starting
+
+With `--install` or `--remove` only [that dialog](installing.md) is shown, and the store is not opened. With `--tray`, as Windows starts it, the window stays
+closed, unless the store was damaged or cannot be used.
 
 `App` opens the store in `%LOCALAPPDATA%\BackSync` before it shows the window. Once the icon is there it starts the hourly
 looks, [the scheduler](running.md) and [the watcher](watching.md). What was found decides what Home shows:
@@ -300,7 +304,7 @@ deletes them and starts the run (R-CPY-002.C5). The offer is gone as soon as ano
 ## Stopping (R-RUN-001.C3)
 
 "Stop BackSync" asks first. From then on nothing starts by itself. Then the run is cancelled and the app waits, for at most 10 seconds, until the unfinished
-copy is deleted. When Windows ends the session nothing is asked and the wait is at most 4 seconds, because Windows
+copy is deleted. An update or a removal ends BackSync the same way, without the question. When Windows ends the session nothing is asked and the wait is at most 4 seconds, because Windows
 allows about 5.
 
 ## Threads

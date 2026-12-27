@@ -1,0 +1,20 @@
+import WinUI
+import "backsync/shell"
+@Screen(title: "BackSync", id: "DLG-SET-04", device: .desktop, chrome: "windows", window: "dialog")
+
+VStack(alignment: .leading, spacing: 14) {
+  VStack(alignment: .leading, spacing: 12) {
+    Text("Remove BackSync?").font(.title2).bold()
+    Text("No backup runs any more after this. New and changed files are not copied until you install BackSync again.").frame(width: 512, alignment: .leading)
+    Text("Your files, the backups, the checkpoints and the files that were set aside stay where they are. So do the small files by which BackSync knows its backup folders.").frame(width: 512, alignment: .leading)
+    Text("If BackSync is working, it stops first. This can take up to a minute.").frame(width: 512, alignment: .leading)
+  }
+  .id("E1")
+  VStack(alignment: .leading, spacing: 2) {
+    CheckBox("Also delete the settings and history of BackSync", checked: false)
+    Text("Otherwise they stay in “C:\\Users\\Anna\\AppData\\Local\\BackSync”, and BackSync goes on with the same tasks when you install it again. If they are deleted, you have to set the tasks up again.").frame(width: 492, alignment: .leading)
+  }
+  .id("E2")
+  HStack(spacing: 8) { Spacer(); Button("Remove").id("E3"); Button("Cancel") }
+}
+.padding(24).frame(width: 560)

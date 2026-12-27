@@ -1,8 +1,8 @@
 ---
 title: "Technical decisions"
-spec_version: 0.4.3
+spec_version: 0.4.34
 status: draft
-updated: 2026-12-26
+updated: 2026-12-27
 page_id: ARCH.3
 ---
 
@@ -150,12 +150,37 @@ page_id: ARCH.3
 | O2 | rejected: a number alone — large folders have busy days |
 | C1 | The limits are assumptions and should be reviewed after some weeks of use |
 
+---
+
+#### ADR-9 — The program installs itself from a folder
+
+**Context.** ADR-7 wants an installation for one user without administrator rights, and leaves the way open. MSIX is out for the prototype, because it needs a certificate.
+
+**Decision.** The simplest thing that can be updated and removed cleanly: a folder that is copied by the program in it. No tool is added to the build.
+
+**What a tool would bring.** One file to download instead of a folder, a compressed one, and code that has been tried on many computers. Their licences, looked up on 27 December 2026: Inno Setup has a licence of its own that allows any use; Velopack has the MIT License; WiX has the Microsoft Reciprocal License, and a maintenance fee for its finished downloads from users who earn money with it; NSIS has the zlib licence, with parts under the bzip2 and Common Public licences. None is GPL. Velopack would also be a package inside the app.
+
+**Consequences.** None of these tools would remove the warning of Windows: that takes a signature. A signed MSIX package or the Microsoft Store stays the way for a production version, and is the developer's decision.
+
+| | Statement |
+|---|---|
+| D1 | BackSync is handed over as one folder with .NET inside; BackSync.exe in it installs, updates and removes BackSync for the signed-in user |
+| D2 | The program goes to `%LOCALAPPDATA%\Programs\BackSync`, and its data stays beside it in `%LOCALAPPDATA%\BackSync`, so that an update never replaces the data |
+| O1 | rejected: an installer tool, such as Inno Setup, WiX, NSIS or Velopack — each is a dependency of the build, and what is hard here would still be ours to write: ending a run in good order, and respecting the switch in Windows |
+| O2 | rejected: only a folder that the user copies — nothing would be in the list of installed apps, and an update by hand can replace half of the files |
+| O3 | rejected: a single file — it unpacks its native parts to a temporary folder at the start, and hides from the user what is in it |
+| O4 | rejected: a version without .NET inside — the user would install the .NET Desktop Runtime first, which needs an administrator |
+| C1 | The program is not signed, so Windows can warn before its first start, and Smart App Control can refuse it |
+| C2 | The folder takes about 180 MB, and security updates of .NET reach the user only with a new BackSync |
+
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.34 | 2026-12-27 | New ADR-9: The program installs itself from a folder |
 | 0.4.3 | 2026-12-26 | as built (#3): licences confirmed; Home shows the last success and the states of a damaged or unusable store |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.3 | 2026-12-26 | as built (#3): licences confirmed; Home shows the last success and the states of a damaged or unusable store |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |

@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Running"
-spec_version: 0.4.32
+spec_version: 0.4.34
 status: draft
 updated: 2026-12-27
 page_id: REQ.RUN
@@ -14,17 +14,23 @@ page_id: REQ.RUN
 
 **Rationale.** A user who closes a window does not mean to end the protection.
 
-**Verification.** Core tests for the battery rule; the rest by hand on Windows, with a measurement.
+The entry that Windows keeps for the user is the only memory of "Start with Windows". So the setting cannot say "on" while nothing starts.
+Windows has a switch of its own for the same thing. Who has used it there finds it respected here, and is shown the way back to it.
+
+**Verification.** Core tests for the battery rule and, with a made-up Windows, for the start; the rest by hand on Windows, with a measurement.
 
 | | Statement |
 |---|---|
-| C1 | A-UI-1 MUST start with Windows for the current user unless this is switched off, without opening its window. |
+| C1 | The installed A-UI-1 MUST start with Windows for the current user, from the first installation on and unless this is switched off, without opening its window unless its own data is damaged or cannot be used. |
 | C2 | Closing or minimising the window MUST leave the app running with its icon beside the clock. |
-| C3 | A-UI-1 MUST end the app only by "Stop BackSync" or when Windows ends the session, and MUST let the current file finish or discard it. |
+| C3 | A-UI-1 MUST end the app only by "Stop BackSync", when Windows ends the session or for an update or removal (R-RUN-004), and MUST let the current file finish or discard it. |
 | C4 | Starting BackSync a second time MUST show the window of the running one. |
 | C5 | With nothing to copy, BackSync MUST use less than 1% of the processor averaged over 10 minutes, full scans included, for 50,000 files on an internal disk. |
 | C6 | BackSync MUST put off copies larger than 100 MB while the laptop runs on battery below 20%, unless this is switched off or the user started the run; the other files of the run are copied, except in a checkpoint, which is put off as a whole (R-CHK-002.C6), and the link is run again when the laptop is plugged in, charged to 20% or the setting is switched off. |
 | C7 | BackSync MUST put the icon back when Windows restarts its taskbar. |
+| C8 | A-UI-1 MUST show whether Windows really starts it, and MUST NOT change what the user has switched off in the settings of Windows. |
+| C9 | BackSync MUST NOT let a start or an update switch starting with Windows on again. |
+| C10 | A BackSync that is not installed MUST NOT write what Windows starts, and A-UI-1 MUST tell the user when that leads to a program that is not there. |
 | V1 | After signing in, the icon is there and no window has opened. |
 
 ---
@@ -81,15 +87,44 @@ The limits for large changes add up the runs of one hour (R-SAF-002), whoever st
 | C6 | A preview MUST give way to a run that waits for its folders or their drives, and end when a drive is to be unplugged or the user stops it. |
 | V1 | A preview followed at once by a run gives the same actions. |
 
+---
+
+### R-RUN-004 — Installing, updating and removing
+
+**Requires:** R-RUN-001, R-DAT-001
+
+**Requirement.** The program comes, changes and goes without an administrator, and what it keeps safe stays.
+
+**Rationale.** A user removes a program and not the backups. So the dialog says what stays, and that nothing is copied any more. Settings and history stay unless asked otherwise, because someone who installs BackSync again expects the same tasks.
+
+An older version never replaces a newer one, because it could not read the newer data (R-DAT-001.C8). The data moves to a newer layout at the first start of the new version.
+
+**Verification.** On real folders with a made-up Windows; by hand on Windows for the registry, the Start menu, the deletion of the running program and the warnings.
+
+| | Statement |
+|---|---|
+| C1 | A-UI-1 MUST install BackSync for the signed-in user without administrator rights, from a folder that contains .NET, only when every file on that folder's list is there. |
+| C2 | An installation MUST copy the new version completely beside the installed one before it changes anything, and until then the installed one MUST go on working. |
+| C3 | An update MUST ask a running BackSync to end as "Stop BackSync" does (R-RUN-001.C3), and MUST NOT end it by force; when it has not ended after a minute, nothing is changed. |
+| C4 | An update that fails MUST leave the installed version, its entries in Windows and its data as they were. |
+| C5 | A-UI-1 MUST NOT replace a newer version with an older one. |
+| C6 | Installing, updating and removing BackSync MUST NOT touch the user's files, backups, checkpoints, files that were set aside or the markers in the backup folders, and before a removal A-UI-1 MUST say that no backup runs any more. |
+| C7 | A removal MUST take away the program, its link in the Start menu, its entry in the list of installed apps and what Windows starts, and MUST keep settings and history unless the user chooses to delete them. |
+| C8 | The program's folder MUST NOT contain the data of BackSync, and a removal or update MUST NOT delete a file there that is not on the list of the program. |
+| C9 | After an update BackSync MUST be running again if it ran before. |
+| V1 | After a removal the backup on the drive has the same files as before. |
+
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.34 | 2026-12-27 | New R-RUN-004: Installing, updating and removing; as built (#31): BackSync installs, updates and removes itself for one user, and starts with Windows |
 | 0.4.32 | 2026-12-27 | as built (#29): what the preview asks first, what it cannot know, when it gives way; not offered for checkpoints |
 | 0.4.27 | 2026-12-27 | as built (#24): checkpoints repeat every week, month or three months; pace after a failure, low battery, reminder |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.23 | 2026-12-26 | as built (#22): runs start by themselves, the pause, the page of a task and the switch for the battery |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.32 | 2026-12-27 | as built (#29): what the preview asks first, what it cannot know, when it gives way; not offered for checkpoints |
 | 0.4.27 | 2026-12-27 | as built (#24): checkpoints repeat every week, month or three months; pace after a failure, low battery, reminder |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.23 | 2026-12-26 | as built (#22): runs start by themselves, the pause, the page of a task and the switch for the battery |

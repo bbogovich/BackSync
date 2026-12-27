@@ -1,0 +1,15 @@
+import WinUI
+import "backsync/shell"
+@Screen(title: "BackSync", id: "DLG-SET-03", device: .desktop, chrome: "windows", window: "dialog")
+
+VStack(alignment: .leading, spacing: 14) {
+  VStack(alignment: .leading, spacing: 12) {
+    Text("Update BackSync").font(.title2).bold()
+    Text("BackSync 0.4.0 is replaced by 0.5.0. Your tasks, settings and history stay.").frame(width: 512, alignment: .leading)
+    Text("If BackSync is working, it stops first. This can take up to a minute. What it has not copied by then is copied afterwards; if it is putting files back, start that again.").frame(width: 512, alignment: .leading)
+    Text("If something goes wrong, the version you have goes on working.").frame(width: 512, alignment: .leading)
+  }
+  .id("E1")
+  HStack(spacing: 8) { Spacer(); Button("Update").id("E2"); Button("Cancel") }
+}
+.padding(24).frame(width: 560)

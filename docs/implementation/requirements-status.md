@@ -14,11 +14,11 @@ Specification .. A requirement is **outdated** when the specification changed it
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
-| R-RUN-001 | In the background | 0.4.27 | 0.4.27 | 2026-12-27 | #24 |
+| R-RUN-001 | In the background | 0.4.34 | 0.4.34 | 2026-12-27 | #31 |
 | R-UI-001 | Setting up a task | 0.4.21 | 0.4.21 | 2026-12-26 | #20 |
 | R-UI-002 | Words, messages and access | 0.4.16 | 0.4.16 | 2026-12-26 | #19 |
 
-## Implemented (26)
+## Implemented (27)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -40,6 +40,7 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-RST-001 | Showing what changed since a checkpoint | 0.4.28 | 0.4.28 | 2026-12-27 | #25 |
 | R-RUN-002 | What runs and when | 0.4.23 | 0.4.23 | 2026-12-26 | #22 |
 | R-RUN-003 | Show me first | 0.4.32 | 0.4.32 | 2026-12-27 | #29 |
+| R-RUN-004 | Installing, updating and removing | 0.4.34 | 0.4.34 | 2026-12-27 | #31 |
 | R-SAF-001 | Two versions of a file | 0.4.25 | 0.4.25 | 2026-12-27 | #43 |
 | R-SAF-002 | Holding a large change | 0.4.24 | 0.4.24 | 2026-12-27 | #35 |
 | R-SAF-003 | Folder pairs that cannot work | 0.4.15 | 0.4.15 | 2026-12-26 | #20 |

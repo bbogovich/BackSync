@@ -1,0 +1,1 @@
+The dialog is BackSync itself, started with another word. There is no setup program. Whoever installs has already seen the warning that Windows gives for programs without a signature, if there is one; the dialog cannot influence that.

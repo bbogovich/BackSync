@@ -1,6 +1,6 @@
 ---
 title: "Architecture elements"
-spec_version: 0.4.31
+spec_version: 0.4.34
 status: draft
 updated: 2026-12-27
 page_id: ARCH.1
@@ -194,6 +194,8 @@ All calls to Windows are in one place, behind interfaces.
 | P3 | provides: change notices, file attributes, free space and a network probe |
 | P4 | provides: one running BackSync for each signed-in user, and a call to it when BackSync is started again |
 | P5 | provides: the sign-in dialog of Windows for a network address; the password goes to Windows only |
+| P6 | provides: what Windows starts for this user at the sign-in, and whether the user has switched it off in Windows, which is only read |
+| P7 | provides: the entry in this user's list of installed apps, the link in the Start menu, whether a BackSync runs and the request that it ends, its start, and the deletion of its program files once it has ended |
 | K1 | It MUST implement interfaces that A-CORE-1's library defines, so that tests can replace it |
 | K2 | It MUST work without administrator rights |
 
@@ -220,6 +222,7 @@ WPF, with view models that can be tested without a window.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.34 | 2026-12-27 | as built (#31): BackSync installs, updates and removes itself for one user, and starts with Windows |
 | 0.4.31 | 2026-12-27 | as built (#28): checking a drive, what counts as damaged, copying again, giving way, the reminder |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.11 | 2026-12-26 | as built (#11): how arrivals and departures are noticed, the states of a place, and the window Drives and places |
@@ -228,6 +231,7 @@ WPF, with view models that can be tested without a window.
 | 0.4.2 | 2026-12-26 | The Windows layer also provides the single running instance (#2) |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.31 | 2026-12-27 | as built (#28): checking a drive, what counts as damaged, copying again, giving way, the reminder |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.11 | 2026-12-26 | as built (#11): how arrivals and departures are noticed, the states of a place, and the window Drives and places |
 | 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |

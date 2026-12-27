@@ -2,7 +2,7 @@
 
 id | kind | status | version r# | page | title
 ---|---|---|---|---|---
-APP-1 | app | active | 0.3.19 r1 | - | One window beside the clock
+APP-1 | app | active | 0.3.29 r2 | - | One window beside the clock
 DLG-HOME-01 | screens | active | 0.3.2 r0 | - | Stop BackSync?
 DLG-HOME-02 | screens | active | 0.3.14 r0 | - | Something went wrong
 DLG-PLACE-01 | screens | active | 0.3.19 r3 | - | What is this drive?
@@ -10,6 +10,8 @@ DLG-SAFE-01 | screens | active | 0.3.19 r2 | - | Two versions of a file
 DLG-SAFE-02 | screens | active | 0.3.19 r2 | - | An unusually large change
 DLG-SET-01 | screens | active | 0.3.28 r0 | - | Load settings from a drive
 DLG-SET-02 | screens | active | 0.3.28 r0 | - | About BackSync
+DLG-SET-03 | screens | active | 0.3.29 r0 | - | Install or update BackSync
+DLG-SET-04 | screens | active | 0.3.29 r0 | - | Remove BackSync
 DLG-SETUP-01 | screens | active | 0.3.21 r3 | - | Add a task: what do you want to do?
 DLG-SETUP-02 | screens | active | 0.3.19 r4 | - | Add a task: which folders?
 DLG-SETUP-03 | screens | active | 0.3.22 r5 | - | Add a task: when?
@@ -33,11 +35,11 @@ FL-SETUP-03 | flows | active | 0.3.19 r0 | - | Saving a checkpoint
 FL-TASK-01 | flows | active | 0.3.19 r0 | - | Running a task by hand
 FL-TASK-02 | flows | active | 0.3.19 r0 | - | Changing or removing a task
 SCR-HIST-01 | screens | active | 0.3.26 r2 | - | History
-SCR-HOME-01 | screens | active | 0.3.25 r18 | - | Home
+SCR-HOME-01 | screens | active | 0.3.29 r19 | - | Home
 SCR-HOME-02 | screens | active | 0.3.26 r7 | - | The icon beside the clock
 SCR-PLACE-01 | screens | active | 0.3.26 r4 | - | Drives and places
 SCR-REST-01 | screens | active | 0.3.24 r2 | - | Get files back
-SCR-SET-01 | screens | active | 0.3.28 r3 | - | Settings
+SCR-SET-01 | screens | active | 0.3.29 r4 | - | Settings
 SCR-TASK-01 | screens | active | 0.3.27 r6 | - | A task
 ST-1 | states | active | 0.3.19 r3 | - | The words for a status
 UC-HIST-01 | usecases | active | 0.3.19 r1 | - | Look something up and check a backup

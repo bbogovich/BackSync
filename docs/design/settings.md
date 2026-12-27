@@ -47,7 +47,7 @@ Few settings, because the choices that matter belong to each task.
 
 The names in E3 hold for all tasks. A name counts for files and folders in every folder, in capital and small letters alike; it is never a path. Leaving something out never deletes it anywhere.
 
-"Start with Windows" (E1) is not built yet: the page has no row for it so far, and the picture shows where it comes.
+"Start with Windows" (E1) shows what Windows really does, and looks again each time the user comes back to the window. BackSync keeps no note of its own that could differ from it. What the user has switched off in Windows is not switched on by BackSync, because that is the one place where Windows promises the last word to the user.
 
 <div class="mock" style="--w:1034;--h:636" markdown="1">
 
@@ -61,7 +61,7 @@ import "backsync/shell"
 Shell(page: "Settings") {
   Text("Settings").font(.title2).bold()
   VStack(alignment: .leading, spacing: 6) {
-    SettingsCard("Start with Windows", description: "Without this, nothing is copied until you start BackSync") { ToggleSwitch(isOn: true) }.id("E1")
+    SettingsCard("Start with Windows", description: "BackSync starts when you sign in to Windows, with its icon beside the clock and without a window.") { CheckBox("Start with Windows", checked: true) }.id("E1")
     SettingsCard("Keep removed and replaced files for", description: "Used for new tasks. The tasks you have already keep their own number of days.") { ComboBox(items: ["30 days"], selection: "30 days") }.id("E2")
     VStack(alignment: .leading, spacing: 8) {
       Text("Files to leave out").bold()
@@ -88,12 +88,15 @@ Shell(page: "Settings") {
 
 - state settings loaded: → the tasks are listed on SCR-HOME-01, paused, and wait until their places are found; the values taken over are shown here
 - state name removed from E3: → a sentence says that its files are compared with their copies at the next run
+- state switched off in Windows: the user has switched BackSync off in the settings of Windows → E1 is off and cannot be changed here; a sentence says that only the user can switch it on again, there, with the button "Open the settings of Windows"
+- state starts something else: Windows is to start another BackSync, or one that is not there any more → E1 is off, and the sentence names the path; the installed BackSync can switch it on, which puts the path right
+- state not installed: this BackSync runs from a folder in which it was not installed → E1 cannot be changed, and a sentence says why
 
 **Elements.**
 
 | Element | Content source | Behaviour |
 |---|---|---|
-| Start with Windows | — | on to begin with; switching it off says that backups then depend on starting BackSync |
+| Start with Windows | what Windows does for this user | a check box, on to begin with once BackSync is installed (DLG-SET-03), and a sentence under it; switched off, it says that nothing is backed up while BackSync does not run, and that the user then has to start it after each sign-in |
 | Keep removed and replaced files for | — | the value suggested for new tasks, 30 days to begin with; tasks that are there already keep their own; not to keep them warns as in the setup |
 | Files to leave out | — | a check box "Leave out temporary and system files", on to begin with; under it the user's own names, such as "*.iso": what is typed is explained in words before "Add", for example "Every file and folder whose name ends with “.iso”"; a name that would leave out nearly everything, that has a folder in it, that no file can have or that is there already is refused with a sentence; each name can be removed; it says that copies which are there already stay and are no longer updated |
 | Go easy on battery | — | a check box, on to begin with, with the sentence "While the battery is below 20 %, files larger than 100 MB wait until the computer is plugged in. Files that you update yourself are copied at once." |
@@ -229,6 +232,111 @@ VStack(alignment: .leading, spacing: 14) {
 
 - entry: "Open" beside "About BackSync" on SCR-SET-01
 - BackSync sends the report to nobody
+
+### DLG-SET-03 Install or update BackSync { #dlg-set-03 }
+
+**Kind:** dialog · **Use cases:** — · **Status:** draft
+
+**Purpose.** The dialog is BackSync itself, started with another word. There is no setup program. Whoever installs has already seen the warning that Windows gives for programs without a signature, if there is one; the dialog cannot influence that.
+
+<div class="mock" style="--w:1280;--h:800" markdown="1">
+
+**Mockup.**
+
+```mockitdown
+import WinUI
+import "backsync/shell"
+@Screen(title: "BackSync", id: "DLG-SET-03", device: .desktop, chrome: "windows", window: "dialog")
+
+VStack(alignment: .leading, spacing: 14) {
+  VStack(alignment: .leading, spacing: 12) {
+    Text("Update BackSync").font(.title2).bold()
+    Text("BackSync 0.4.0 is replaced by 0.5.0. Your tasks, settings and history stay.").frame(width: 512, alignment: .leading)
+    Text("If BackSync is working, it stops first. This can take up to a minute. What it has not copied by then is copied afterwards; if it is putting files back, start that again.").frame(width: 512, alignment: .leading)
+    Text("If something goes wrong, the version you have goes on working.").frame(width: 512, alignment: .leading)
+  }
+  .id("E1")
+  HStack(spacing: 8) { Spacer(); Button("Update").id("E2"); Button("Cancel") }
+}
+.padding(24).frame(width: 560)
+```
+
+</div>
+
+**States.**
+
+- state same version: this version is installed already → the title says so, and "Install again" is offered; the installed program itself only says how to update it
+- state newer version installed: → a sentence says that this one could not read its data; there is only "Close"
+- state not a whole BackSync: files are missing, or it is the output of a developer's build → a sentence says so and what to do; there is only "Close"
+- state copying: → a line says so; "Cancel" stops it, and nothing was changed
+- state changing over: the running BackSync is asked to stop → a line says that it is waited for; this cannot be cancelled
+- state done: → the title says which version is installed, and a sentence whether it starts with Windows and where to find it
+- state not done: → a sentence says that nothing was changed or that everything is as before, why, and what to do; the button can be used again
+
+**Elements.**
+
+| Element | Content source | Behaviour |
+|---|---|---|
+| What happens | the folder that BackSync was started from, and what is installed | title "Install BackSync" or "Update BackSync"; for an installation the version, the folder, that no administrator is needed, and that BackSync starts with Windows from now on; for an update both versions, that tasks, settings and history stay, that a BackSync that is working stops first, and that the old version goes on working if something goes wrong |
+| Install, Update or Install again | — | does it; "Cancel" has the focus at the beginning |
+
+**Entry and exit.**
+
+- entry: "BackSync.exe --install", started in the folder that was made to be installed
+- after an installation BackSync opens its window; after an update only its icon is there again, if it was there before
+
+### DLG-SET-04 Remove BackSync { #dlg-set-04 }
+
+**Kind:** dialog · **Use cases:** — · **Status:** draft
+
+**Purpose.** Removing a backup program is the moment when a user could believe that the backups go with it, or that they still go on. The dialog says both plainly, before and after.
+
+<div class="mock" style="--w:1280;--h:800" markdown="1">
+
+**Mockup.**
+
+```mockitdown
+import WinUI
+import "backsync/shell"
+@Screen(title: "BackSync", id: "DLG-SET-04", device: .desktop, chrome: "windows", window: "dialog")
+
+VStack(alignment: .leading, spacing: 14) {
+  VStack(alignment: .leading, spacing: 12) {
+    Text("Remove BackSync?").font(.title2).bold()
+    Text("No backup runs any more after this. New and changed files are not copied until you install BackSync again.").frame(width: 512, alignment: .leading)
+    Text("Your files, the backups, the checkpoints and the files that were set aside stay where they are. So do the small files by which BackSync knows its backup folders.").frame(width: 512, alignment: .leading)
+    Text("If BackSync is working, it stops first. This can take up to a minute.").frame(width: 512, alignment: .leading)
+  }
+  .id("E1")
+  VStack(alignment: .leading, spacing: 2) {
+    CheckBox("Also delete the settings and history of BackSync", checked: false)
+    Text("Otherwise they stay in “C:\\Users\\Anna\\AppData\\Local\\BackSync”, and BackSync goes on with the same tasks when you install it again. If they are deleted, you have to set the tasks up again.").frame(width: 492, alignment: .leading)
+  }
+  .id("E2")
+  HStack(spacing: 8) { Spacer(); Button("Remove").id("E3"); Button("Cancel") }
+}
+.padding(24).frame(width: 560)
+```
+
+</div>
+
+**States.**
+
+- state done: → "BackSync is removed", that no backup runs any more, whether settings and history are still there and where, and that the program's folder disappears after the dialog is closed
+- state settings and history not all deleted: → a sentence names the folder, which the user can delete
+- state not done: BackSync did not stop, or Windows did not take the change → a sentence says so and what to do; the button can be used again
+
+**Elements.**
+
+| Element | Content source | Behaviour |
+|---|---|---|
+| What happens | — | "Remove BackSync?"; no backup runs any more after this; the user's files, the backups, the checkpoints, the files that were set aside and the small files in the backup folders stay; a BackSync that is working stops first |
+| Also delete the settings and history of BackSync | — | a check box, not ticked to begin with; the sentence under it names their folder and says what each choice means for installing BackSync again |
+| Remove | — | does it; "Cancel" has the focus at the beginning |
+
+**Entry and exit.**
+
+- entry: "Uninstall" at BackSync in the installed apps of Windows
 
 ### FL-SET-01 Moving to a new computer { #fl-set-01 }
 
