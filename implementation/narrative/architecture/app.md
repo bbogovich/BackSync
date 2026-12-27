@@ -18,6 +18,7 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 | `SettingsViewModel` | settings (SCR-SET-01), so far the switch for the battery (E4), which [the scheduler](running.md#the-battery-r-run-001c6) stores |
 | `SetupDialog`, `SetupViewModel`, `SetupFolder` | [setting up a task](#setting-up-a-task-r-ui-001) (DLG-SETUP-01 to 05) |
 | `FolderView`, `FolderFinder` | the control that chooses one folder and says what was found about it, and the look behind it; the setup and the page of a task share both |
+| `KeepDaysView` | the control that chooses how long changed and deleted files are kept, with the warning about it; the setup and the page of a task share it |
 | `MatchView`, `MatchDialog`, `MatchViewModel` | [both folders contain files](#both-folders-contain-files-dlg-setup-04) (DLG-SETUP-04), as a step of the setup or in a window of its own |
 | `BackupLine` | one [destination](#several-destinations-r-bak-002) on Home: its status, the words, the sentence, and the one button that answers: make room, go on with the first run, see a large change, or sign in to the NAS |
 | `LargeChangeDialog`, `LargeChangeViewModel` | "An unusually large change" (DLG-SAFE-02), for one [destination](#a-large-change-dlg-safe-02) |
