@@ -36,7 +36,7 @@ flowchart LR
 Two runs go on together only when they belong to different tasks, share no drive and no network computer, and neither
 writes a folder that the other reads or writes (C3). What has to wait keeps its place: nothing that would hold it up further starts before it. A
 link that becomes due waits 2 seconds, so that places which come back together are put in the right order.
-The [check of a drive](checking.md#giving-way-c7-c13) only reads, and it is the one turn that is asked to give way when something else waits for its drive.
+The [check of a drive](checking.md#giving-way-c7-c13) only reads, and so does [the preview](preview.md#giving-way-c6). These two turns are asked to give way when something else waits for their folders or drives.
 
 A link that is told twice before it has run runs once. A due link whose places are not there is dropped, and `ChangeFinder` is
 told that it did not start. A checkpoint is found again when its drive is back, because a place that comes back leads to a new look.

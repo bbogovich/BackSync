@@ -13,6 +13,7 @@ decisions taken in code and known debt. Pages cite the A- and R- items they real
 - [Putting files back](architecture/restore.md): from a checkpoint, another computer's drive and "Recently removed", with undo
 - [History](architecture/history.md): what is recorded, how long, and what is never deleted
 - [Checking a drive](architecture/checking.md): what counts as damaged, going on later, giving way, and "Copy them again"
+- [Show me first](architecture/preview.md): what a run would do, from its own plan, and what cannot be known before
 - [Finding changes](architecture/changes.md): when a task has a reason to run again
 - [Running by itself](architecture/running.md): which run comes next, the pause and the battery
 - [Store](architecture/store.md): what is remembered between runs, and how it survives a power cut

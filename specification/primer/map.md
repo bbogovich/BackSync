@@ -52,7 +52,7 @@ R-RST-001 | requirements | active | 0.4.28 r1 | REQ.RST | Showing what changed s
 R-RST-002 | requirements | active | 0.4.29 r1 | REQ.RST | Putting files back
 R-RUN-001 | requirements | active | 0.4.27 r3 | REQ.RUN | In the background
 R-RUN-002 | requirements | active | 0.4.23 r1 | REQ.RUN | What runs and when
-R-RUN-003 | requirements | active | 0.2.0 r0 | REQ.RUN | Show me first
+R-RUN-003 | requirements | active | 0.4.32 r1 | REQ.RUN | Show me first
 R-SAF-001 | requirements | active | 0.4.25 r2 | REQ.SAF | Two versions of a file
 R-SAF-002 | requirements | active | 0.4.24 r3 | REQ.SAF | Holding a large change
 R-SAF-003 | requirements | active | 0.4.15 r1 | REQ.SAF | Folder pairs that cannot work

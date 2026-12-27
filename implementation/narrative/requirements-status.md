@@ -19,14 +19,7 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-UI-001 | Setting up a task | 0.4.21 | 0.4.21 | 2026-12-26 | #20 |
 | R-UI-002 | Words, messages and access | 0.4.16 | 0.4.16 | 2026-12-26 | #19 |
 
-## Not started (2)
-
-| Requirement | Title | Implemented | Specification | Date | Issue |
-|---|---|---|---|---|---|
-| R-HLT-003 | Checking a drive | — | 0.3.0 |  |  |
-| R-RUN-003 | Show me first | — | 0.2.0 |  |  |
-
-## Implemented (23)
+## Implemented (25)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -39,12 +32,14 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-CPY-003 | Names, sizes and formats | 0.4.14 | 0.4.14 | 2026-12-26 | #20 |
 | R-HLT-001 | Status and lateness | 0.4.27 | 0.4.27 | 2026-12-27 | #24 |
 | R-HLT-002 | History | 0.4.30 | 0.4.30 | 2026-12-27 | #27 |
+| R-HLT-003 | Checking a drive | 0.4.31 | 0.4.31 | 2026-12-27 | #28 |
 | R-PLC-001 | Places and their markers | 0.4.4 | 0.4.4 | 2026-12-26 | #4 |
 | R-PLC-002 | Recognising a drive | 0.4.24 | 0.4.24 | 2026-12-27 | #35 |
 | R-PLC-003 | Noticing arrivals and departures | 0.4.11 | 0.4.11 | 2026-12-26 | #11 |
 | R-PLC-004 | Unplugging safely | 0.4.22 | 0.4.22 | 2026-12-26 | #21 |
 | R-RST-001 | Showing what changed since a checkpoint | 0.4.28 | 0.4.28 | 2026-12-27 | #25 |
 | R-RUN-002 | What runs and when | 0.4.23 | 0.4.23 | 2026-12-26 | #22 |
+| R-RUN-003 | Show me first | 0.4.32 | 0.4.32 | 2026-12-27 | #29 |
 | R-SAF-001 | Two versions of a file | 0.4.25 | 0.4.25 | 2026-12-27 | #43 |
 | R-SAF-002 | Holding a large change | 0.4.24 | 0.4.24 | 2026-12-27 | #35 |
 | R-SAF-003 | Folder pairs that cannot work | 0.4.15 | 0.4.15 | 2026-12-26 | #20 |

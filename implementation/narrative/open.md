@@ -28,7 +28,6 @@ code is behind them.
     just under the limit can go every hour. Each file is still set aside for the days to keep.
   - The switch for the battery is the only setting there is (SCR-SET-01.E4); the others are not built.
 - [The page of a task](architecture/app.md#the-page-of-a-task-scr-task-01) lacks these parts:
-  - "Show me first" (SCR-TASK-01.E4).
   - A single destination cannot be taken out of a task, and no design item asks for it.
   - A new destination is not run by itself when the task runs on request: it waits for "Update now".
   - The list of skipped files is known until BackSync ends. After a restart the page has it again after the next run.
@@ -63,6 +62,10 @@ code is behind them.
   - The answer to the first match is not stored. When BackSync is stopped before the first run has used it, the next run asks again.
   - The comparison shows how many files there are, not how far it has come.
   - A folder that holds only left-out files, such as `Thumbs.db`, stays when it is deleted on the other side.
+- R-RUN-003 [shows what a run would do](architecture/preview.md), with these limits:
+  - Files that are open in another program, and new files of the same size on both sides, are known only to the run.
+  - A run that goes first makes the look begin again from the start, also after files were read for a first match.
+  - The room is looked at for each destination alone, also when two are on one drive.
 - R-HLT-003 [checks a drive](architecture/checking.md), with these limits:
   - Windows can answer from its memory for files that were copied or read shortly before. Reading past its cache is not built.
   - A check that was stopped, by the user, an unplugged drive or the end of BackSync, goes on only when the user clicks "Go on".
@@ -442,6 +445,17 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
 189. On battery the computer goes to sleep during a check, and the check continues or says why it ended; on mains power it stays awake.
 190. With the clock set 7 months ahead, on a test computer, one notification comes for each drive, also for one that is away, and not again after an hour or a restart. A click opens "Drives and places".
 191. Card and history are readable at 150% and with the largest text size; the keyboard reaches both buttons and all lists, the focus stays on the button when it becomes "Stop", and Narrator tells the progress and the result.
+
+**What would happen (R-RUN-003, DLG-TASK-01, SCR-TASK-01.E4)**
+
+192. "Show me first" on the page of a backup lists what "Update now" then does; after "Close" the folders, "History" and the status on Home are as before. A checkpoint task has no such button.
+193. Two folders that were never matched, and 60 deleted files: the dialog says what would be asked, "Do this now" leads to that question, and nothing was changed before the answer.
+194. A file added, and one deleted, while the dialog is open: "Do this now" goes by the new state, and "History" shows it.
+195. A task of 100,000 files or more: the window stays usable while it compares, the list opens at once and scrolls smoothly by wheel and keyboard, and the filter answers without a noticeable wait. Note how long the comparison takes on an external drive and on the NAS.
+196. "Update now" of another task on the same drive, and "Unplug", while it compares: the run goes first and the dialog says that it waits; the drive is let go at once and the dialog says that it is away.
+197. "Stop", Esc and closing the window while it compares or waits: nothing goes on in the background, and the next run starts at once.
+198. A drive with too little room, one that is not connected and a folder without permission: each says what is wrong and what to do.
+199. At 150% and with the largest text size the buttons are reachable; the keyboard reaches the choice, the list and the buttons; Enter on "Close" closes; Narrator reads each row as one sentence and tells the progress and the result. The dialog of a large change looks as before: it shares its colours and greatest height with this one now.
 
 The points that need a chosen folder, a drive or a two-way sync can now be tried with a task made in the setup. What Windows
 itself answers in point 67 still needs a small test program.

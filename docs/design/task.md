@@ -76,7 +76,6 @@ Not possible: taking one drive out of a task; only the whole task can be removed
 
 Everything about one task, including the reasons why a file was not copied.
 
-Not built yet: "Show me first" (E4, shown in the picture where it will be).
 The picture shows a backup; the table E6 at its end is there only for a checkpoint task, which has no E5 when nothing was left out. A single drive cannot be taken out of a task; only the whole task can be removed.
 
 <div class="mock" style="--w:1034;--h:636" markdown="1">
@@ -144,7 +143,7 @@ VStack(alignment: .leading, spacing: 14) {
 | Title and status | the task | name; purpose and when it runs, as "Keep a backup up to date · Automatically"; status (ST-1) |
 | Sides | the task's folders | under "Folder" the first folder with its state; then a table of the other folders, headed "Backup on", for two folders that are kept the same "Other folder", or for checkpoints "Checkpoints on", with "State", "Last updated" ("Today, 18:31", a date, or "Never") and "Remind after"; under it what a folder has to say, with its button, as on SCR-HOME-01.E2 |
 | Update now, or "Save one now" for a checkpoint task | — | runs the task for everything that is connected, also while it is paused; while running it reads "Stop" |
-| Show me first | — | opens DLG-TASK-01; hidden until there is a preview |
+| Show me first | — | opens DLG-TASK-01, also while the task is paused; a checkpoint task does not have it |
 | Skipped files | the last run | a table "Not copied" with file, why and what to do, such as "It is open in another program."; which program is not known; a file that is left out for the same reason at several destinations is listed once |
 | Checkpoints | the finished checkpoints of a checkpoint task on every place that is connected | a table, the newest first, with date, files, how many were left out, size and place; "Open" shows the folder in File Explorer; "Get files back" opens SCR-REST-01 with this checkpoint chosen; "Delete…"; without any it says "No finished checkpoint is on a place that is connected." |
 | Change | — | "Change" opens a form in the page with name, when it runs, the reminder time of each folder and the kept files; "Save" applies them together and "Cancel" leaves them as they are; "Rename" opens the same form at the name; for a checkpoint task the form has the name and the choices of DLG-SETUP-03.E2, and a new time counts from the last checkpoint at once; "Add another drive", not for two folders that are kept the same, and "Remove this task…" are buttons of their own |
@@ -159,7 +158,11 @@ VStack(alignment: .leading, spacing: 14) {
 
 **Kind:** dialog · **Use cases:** [UC-TASK-01](#uc-task-01) · **Status:** draft
 
-**Purpose.** Only looks.
+**Purpose.**
+
+Only looks. It never counts as an answer: what the run has to ask, it asks after "Do this now".
+
+Checkpoints have no such dialog, because a checkpoint only adds a copy.
 
 <div class="mock" style="--w:754;--h:448" markdown="1">
 
@@ -168,12 +171,17 @@ VStack(alignment: .leading, spacing: 14) {
 ```mockitdown
 import WinUI
 import "backsync/shell"
-@Screen(title: "Family photos: what would happen", id: "DLG-TASK-01", device: .desktop, chrome: "windows", window: "dialog")
+@Screen(title: "BackSync", id: "DLG-TASK-01", device: .desktop, chrome: "windows", window: "dialog")
 
 VStack(alignment: .leading, spacing: 14) {
-  Text("Nothing has been changed yet").font(.title2).bold()
-  Text("12 files will be copied · 3 replaced · 1 removed").id("E1")
-  Table(columns: ["What", "File", "Where"], rows: [["Copy", "2026\\Christmas\\IMG_4410.jpg", "to Home drive"], ["Copy", "2026\\Christmas\\IMG_4411.jpg", "to Home drive"], ["Replace", "2026\\Best of.docx", "on Home drive"], ["Remove", "2026\\Blurred.jpg", "from Home drive"]]).frame(width: 672).id("E2")
+  Text("Family photos: what would happen").font(.title2).bold()
+  Text("Nothing has been changed yet").bold()
+  Text("2 files will be copied (8 MB) · 1 replaced (2 MB) · 1 removed (4 MB) · 1 left as they are").id("E1")
+  Text("The copies need at most 10 MB of room in “Home drive”.").foregroundStyle(.secondary)
+  Text("“Do this now” looks at the folders again and goes by what is there then. Files that are in use then are left out.").frame(width: 672, alignment: .leading)
+  Text("Show")
+  ComboBox(items: ["Everything (5)"], selection: "Everything (5)").frame(width: 320)
+  Table(columns: ["What", "File", "Where or why"], rows: [["Copy", "2026\\Christmas\\IMG_4410.jpg", "to “Home drive”"], ["Copy", "2026\\Christmas\\IMG_4411.jpg", "to “Home drive”"], ["Replace", "2026\\Best of.docx", "in “Home drive”"], ["Remove", "2026\\Blurred.jpg", "from “Home drive”"], ["Leave as it is", "2026\\Online.mov", "Its contents are not on this computer."]]).frame(width: 672).id("E2")
   Text("Replaced and removed files can be brought back for 30 days.").foregroundStyle(.secondary)
   HStack { Spacer(); Button("Close"); Button("Do this now").buttonStyle(.accent).id("E3") }
 }
@@ -184,17 +192,20 @@ VStack(alignment: .leading, spacing: 14) {
 
 **States.**
 
-- state comparing: → progress and Stop
-- state nothing to do: → "Both sides already agree"; E3 is hidden
-- state changed meanwhile: files changed while the dialog was open → the run follows the new state, and the history shows what was done
+- state comparing: → progress and Stop; while something else uses a folder it says that it waits; after Stop it says that not everything is known, and there is no list to run from
+- state nothing to do: → "Both sides already agree"; E3 is hidden; when files are left as they are and nothing else would happen, "Nothing would be changed." with the list, and E3 is hidden too
+- state changed meanwhile: files changed while the dialog was open → the run follows the new state, and the history shows what was done; the dialog says before that "Do this now" looks again
+- state asks first: the run would ask before it changes anything, about the first match or a large change → the question in one sentence, that nothing is changed before the answer, and the files concerned as "Ask about"; nothing is listed as if it would be done
+- state not known: new files of the same size on both sides are read only by the run → they are listed as "Compare", and a sentence says that it asks when they are not equal
+- state cannot be done: a folder is away, or the drive has too little room → which one, how much is missing, and what to do
 
 **Elements.**
 
 | Element | Content source | Behaviour |
 |---|---|---|
-| Counts | the comparison | "12 files will be copied · 3 replaced · 1 removed" |
-| List | the comparison | what would happen, file, and where; can be filtered by what would happen |
-| Do this now | — | runs the task and closes the dialog |
+| Counts | the comparison | "12 files will be copied (48 MB) · 3 replaced (2 MB) · 1 removed (4 MB)", then how many are asked about, compared and left as they are; a kind without files is not named; under it the room that the copies need at most; a task with several drives has this for each folder, under its name |
+| List | the comparison | what would happen, file, and where, or why it is left as it is; "Show" filters it by what would happen, with the number of each; it includes the folders that are made or removed and the dates that are corrected |
+| Do this now | — | runs the task as "Update now" does and closes the dialog; it answers no question |
 
 **Entry and exit.**
 

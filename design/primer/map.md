@@ -13,7 +13,7 @@ DLG-SETUP-02 | screens | active | 0.3.19 r4 | - | Add a task: which folders?
 DLG-SETUP-03 | screens | active | 0.3.22 r5 | - | Add a task: when?
 DLG-SETUP-04 | screens | active | 0.3.20 r3 | - | Add a task: both folders contain files
 DLG-SETUP-05 | screens | active | 0.3.22 r5 | - | Add a task: summary
-DLG-TASK-01 | screens | active | 0.1.0 r0 | - | Show me first
+DLG-TASK-01 | screens | active | 0.3.27 r1 | - | Show me first
 FL-HIST-01 | flows | active | 0.3.19 r0 | - | Looking something up
 FL-HOME-01 | flows | active | 0.3.19 r0 | - | Is all well?
 FL-HOME-02 | flows | active | 0.3.19 r0 | - | Pause, continue or stop
@@ -36,7 +36,7 @@ SCR-HOME-02 | screens | active | 0.3.26 r7 | - | The icon beside the clock
 SCR-PLACE-01 | screens | active | 0.3.26 r4 | - | Drives and places
 SCR-REST-01 | screens | active | 0.3.24 r2 | - | Get files back
 SCR-SET-01 | screens | active | 0.3.19 r2 | - | Settings
-SCR-TASK-01 | screens | active | 0.3.23 r5 | - | A task
+SCR-TASK-01 | screens | active | 0.3.27 r6 | - | A task
 ST-1 | states | active | 0.3.19 r3 | - | The words for a status
 UC-HIST-01 | usecases | active | 0.3.19 r1 | - | Look something up and check a backup
 UC-HOME-01 | usecases | active | 0.3.19 r1 | - | See whether all is well

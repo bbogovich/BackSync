@@ -15,6 +15,7 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 | `HomeViewModel` | the cards of all tasks, the most serious status of them for the icon, the attention bar, the questions about files, and "Update now" of the menu, which runs one task after the other |
 | `TaskCard` | one task on Home: its status, which is the most serious one of its destinations, the hourly look, what there is to [notify](#notifications-r-ui-002c3-c4), the progress, its "Update now", and the tries again for files in use |
 | `TaskView`, `TaskViewModel` | [the page of a task](#the-page-of-a-task-scr-task-01) (SCR-TASK-01). `TaskChangeViewModel` is its form for changes, `TaskDriveViewModel` the one for another drive, `SkippedFile` a row of the list |
+| `PreviewDialog`, `PreviewViewModel` | ["Show me first"](preview.md) (DLG-TASK-01), opened from the page of a task |
 | `RestoreView`, `RestoreViewModel` | ["Get files back"](checkpoints.md#what-changed-since-r-rst-001) (SCR-REST-01), with [putting back](restore.md), opened from Home or from a checkpoint on the page of a task |
 | `HistoryView`, `HistoryViewModel`, `HistoryTexts` | ["History"](history.md) (SCR-HIST-01), opened from Home |
 | `DriveChecksViewModel`, `DriveCheckViewModel` | the [check of a drive](checking.md), on its card in "Drives and places" and in "History" |
@@ -192,7 +193,7 @@ run asks again: the status is "Needs you", and "Choose…" on Home opens the sam
 A click on a card, or "Show details" on it, opens the page in the window of Home; "Back" leads to Home. It shows what the task
 does and when (E1), the status, each folder with whether it is connected, its last update and its reminder time (E2), and the
 files that the last run left as they were, each with the reason and what to do (E5). "Update now", which is "Stop" during a run,
-is the button of the card (E3). The names of skipped files are not stored: after a restart the page only says that there were some.
+is the button of the card (E3). "Show me first" (E4) opens [the preview](preview.md); a checkpoint task has none. The names of skipped files are not stored: after a restart the page only says that there were some.
 
 - **Changing** the name, the mode, the reminder times and the days to keep applies with "Save". Fewer days to keep says beforehand what it does to files that are kept now.
 - **Another drive** (a backup only) is checked like a destination in the setup, and nothing is written before "Add". An automatic
@@ -252,6 +253,9 @@ notification, open the dialog. "Leave everything as it is" is the default and ca
 
 `OptionalButton` in `App.xaml` is the style of every button that is there only when it has a text. A button that is there
 only while a yes or no of its model is yes binds its visibility through `WhenTrue`, the one converter in `App.xaml`.
+
+`Dialog` in `App.xaml` has the colours and the greatest height of a dialog. `PreviewDialog` and `LargeChangeDialog` use it; the
+others still say so themselves. The text size stays on each window.
 
 What is not there while it has nothing to show takes one of two styles of `App.xaml`: `GoneWithoutContent`, for a
 control whose content is null (the optional buttons and forms, and "do the same for all" in the dialog about files), and

@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Running"
-spec_version: 0.4.27
+spec_version: 0.4.32
 status: draft
 updated: 2026-12-27
 page_id: REQ.RUN
@@ -76,16 +76,21 @@ The limits for large changes add up the runs of one hour (R-SAF-002), whoever st
 | C1 | A-CORE-1 MUST make a preview with the same planner as a run, and MUST NOT write to any place or change the baseline. |
 | C2 | A-UI-1 MUST show the number of files to be copied, replaced, removed, asked about and skipped, and the list. |
 | C3 | A run started from a preview MUST scan and plan again. |
+| C4 | What a run would ask before it changes anything MUST be shown as a question, and its files MUST NOT be counted as copied, replaced or removed. A preview, and a run started from it, MUST NOT count as an answer. |
+| C5 | After the first match a preview MUST NOT read the contents of files; what only the run can find out by reading MUST be shown as not known yet. |
+| C6 | A preview MUST give way to a run that waits for its folders or their drives, and end when a drive is to be unplugged or the user stops it. |
 | V1 | A preview followed at once by a run gives the same actions. |
 
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.32 | 2026-12-27 | as built (#29): what the preview asks first, what it cannot know, when it gives way; not offered for checkpoints |
 | 0.4.27 | 2026-12-27 | as built (#24): checkpoints repeat every week, month or three months; pace after a failure, low battery, reminder |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.23 | 2026-12-26 | as built (#22): runs start by themselves, the pause, the page of a task and the switch for the battery |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.27 | 2026-12-27 | as built (#24): checkpoints repeat every week, month or three months; pace after a failure, low battery, reminder |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.23 | 2026-12-26 | as built (#22): runs start by themselves, the pause, the page of a task and the switch for the battery |
 | 0.2.0 | 2026-12-25 | Page created |
