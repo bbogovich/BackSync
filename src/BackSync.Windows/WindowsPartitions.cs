@@ -52,7 +52,8 @@ public sealed class WindowsPartitions : IPartitions
         var isHotplug = false;
 
         // Asking for no access at all is what makes it work without administrator rights.
-        using (var handle = CreateFile(@"\\.\" + root.TrimEnd('\\'), 0, ShareReadAndWrite, 0, OpenExisting, 0, 0))
+        using (var handle = Kernel32.CreateFile(
+            @"\\.\" + root.TrimEnd('\\'), 0, ShareReadAndWrite, 0, OpenExisting, 0, 0))
         {
             if (handle.IsInvalid)
             {
@@ -119,24 +120,12 @@ public sealed class WindowsPartitions : IPartitions
     private static byte[]? Ask(SafeFileHandle device, uint question, byte[] input, int size)
     {
         var answer = new byte[size];
-        return DeviceIoControl(device, question, input, input.Length, answer, answer.Length, out var length, 0)
+        return Kernel32.DeviceIoControl(device, question, input, input.Length, answer, answer.Length, out var length, 0)
             ? answer[..length]
             : null;
     }
 
     private static string LastError() => new Win32Exception(Marshal.GetLastPInvokeError()).Message;
-
-    [DllImport("kernel32.dll", EntryPoint = "CreateFileW", CharSet = CharSet.Unicode, SetLastError = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern SafeFileHandle CreateFile(
-        string name, uint access, uint share, nint security, uint disposition, uint flags, nint template);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool DeviceIoControl(
-        SafeFileHandle device, uint code, byte[] input, int inputSize, [Out] byte[] output, int outputSize, out int length,
-        nint overlapped);
 
     [DllImport("kernel32.dll", EntryPoint = "QueryDosDeviceW", CharSet = CharSet.Unicode, SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

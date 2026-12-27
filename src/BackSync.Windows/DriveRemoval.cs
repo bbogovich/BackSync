@@ -214,7 +214,7 @@ public sealed class DriveRemoval : IDriveRemoval
         using var device = Open(path);
         var answer = new int[3]; // STORAGE_DEVICE_NUMBER: type, number, partition
         return !device.IsInvalid
-            && DeviceIoControl(device, GetDeviceNumber, 0, 0, answer, answer.Length * sizeof(int), out _, 0)
+            && Kernel32.DeviceIoControl(device, GetDeviceNumber, 0, 0, answer, answer.Length * sizeof(int), out _, 0)
                 ? (answer[0], answer[1])
                 : null;
     }
@@ -222,7 +222,8 @@ public sealed class DriveRemoval : IDriveRemoval
     private static string DeviceOf(string root) => @"\\.\" + root.TrimEnd('\\');
 
     // Asking for no access at all is what makes it work without administrator rights.
-    private static SafeFileHandle Open(string path) => CreateFile(path, 0, ShareReadAndWrite, 0, OpenExisting, 0, 0);
+    private static SafeFileHandle Open(string path) =>
+        Kernel32.CreateFile(path, 0, ShareReadAndWrite, 0, OpenExisting, 0, 0);
 
     private static string TextOf(ReadOnlySpan<char> text) =>
         new(text.IndexOf('\0') is >= 0 and var end ? text[..end] : text);
@@ -275,18 +276,6 @@ public sealed class DriveRemoval : IDriveRemoval
         public readonly Guid Category = category;
         public readonly uint Number = number;
     }
-
-    [DllImport("kernel32.dll", EntryPoint = "CreateFileW", CharSet = CharSet.Unicode, SetLastError = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern SafeFileHandle CreateFile(
-        string name, uint access, uint share, nint security, uint disposition, uint flags, nint template);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool DeviceIoControl(
-        SafeFileHandle device, uint code, nint input, int inputSize, [Out] int[] output, int outputSize, out int length,
-        nint overlapped);
 
     [DllImport("user32.dll", EntryPoint = "RegisterDeviceNotificationW", SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
