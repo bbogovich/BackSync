@@ -17,7 +17,7 @@ public partial class RestoreView : UserControl
     /// <summary>The space bar ticks the file of the row (A1).</summary>
     private void OnListKey(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Space && e.OriginalSource is ListViewItem { Content: ITicked row })
+        if (e.Key == Key.Space && e.OriginalSource is ListViewItem { Content: TickedRow row })
         {
             row.IsTicked = !row.IsTicked;
             e.Handled = true;

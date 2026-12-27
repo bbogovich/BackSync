@@ -2,11 +2,12 @@ namespace BackSync.Core;
 
 /// <summary>The open questions about the files of a link, while a run plans and carries out its steps (R-SAF-001).</summary>
 /// <param name="nameOfB">The name of the place on side B, for <see cref="FileAnswer.Both"/>.</param>
+/// <param name="notes">Gets each question once, when it is new.</param>
 /// <remarks>
 /// They are written as soon as something is known, and only where something is new, so that an answer given during the
 /// run is not lost.
 /// </remarks>
-internal sealed class FileQuestions(IStore store, Guid linkId, string nameOfB, DateTime nowUtc)
+internal sealed class FileQuestions(IStore store, Guid linkId, string nameOfB, DateTime nowUtc, HistoryRun notes)
 {
     private readonly Dictionary<string, OpenQuestion> _open =
         store.GetQuestions().Where(q => q.LinkId == linkId).ToDictionary(q => q.Asked.Path, PathNames.Comparer);
@@ -45,7 +46,8 @@ internal sealed class FileQuestions(IStore store, Guid linkId, string nameOfB, D
             return;
         }
 
-        store.SaveQuestion(_open[question.Path] = new OpenQuestion(Guid.NewGuid(), linkId, question, nowUtc));
+        var asked = _open[question.Path] = new OpenQuestion(Guid.NewGuid(), linkId, question, nowUtc);
+        notes.Write(note => store.SaveQuestion(asked, note), new HistoryItem(question.Path, FileAct.Asked));
     }
 
     public void Close(string path)

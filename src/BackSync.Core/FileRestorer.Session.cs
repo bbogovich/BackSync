@@ -15,8 +15,8 @@ public sealed partial class FileRestorer
     /// <param name="from">The folder that is copied from; null when files are only moved within the place.</param>
     /// <param name="hasList">Whether it is a checkpoint, so that a file without a fingerprint is not to be trusted.</param>
     private sealed class Session(
-        FileRestorer owner, string? from, bool hasList, string to, RestoreTarget target, SetAsideRule rule, CancellationToken noNewFile,
-        CancellationToken cancellationToken)
+        FileRestorer owner, string? from, bool hasList, string to, RestoreTarget target, SetAsideRule rule, HistoryRun notes,
+        CancellationToken noNewFile, CancellationToken cancellationToken)
     {
         private readonly HashSet<string> _known = [];
         private readonly Dictionary<string, Dictionary<string, string>> _names = [];
@@ -93,7 +93,7 @@ public sealed partial class FileRestorer
             {
                 var aside = owner._mover.SetAside.BringBack(to, file, rule);
                 Tasks.Count(file.Path, isReplaced: aside is not null);
-                _restored.Add(new RestoredFile(file.Path, file.Path, hash, aside));
+                Done(new RestoredFile(file.Path, file.Path, hash, aside));
             }
             catch
             {
@@ -102,6 +102,13 @@ public sealed partial class FileRestorer
                 throw;
             }
         });
+
+        /// <summary>A file is as it was asked for, which the history gets to know at once.</summary>
+        private void Done(RestoredFile file, FileAct? act = null)
+        {
+            _restored.Add(file);
+            notes.Add(new HistoryItem(file.Target, act ?? (file.Aside is null ? FileAct.Copied : FileAct.Replaced)));
+        }
 
         private RestoreResult ForEach<T>(IReadOnlyList<T> files, Func<T, string> pathOf, Action<T> act)
         {
@@ -257,7 +264,7 @@ public sealed partial class FileRestorer
 
                 var aside = copy.Aside is { } kept ? SetAsideStore.RunFolderOf(to, kept) : null;
                 Tasks.Count(path, isReplaced: aside is not null);
-                _restored.Add(new RestoredFile(file.Path, path, copy.Hash, aside));
+                Done(new RestoredFile(file.Path, path, copy.Hash, aside));
             }
             catch
             {
@@ -294,7 +301,7 @@ public sealed partial class FileRestorer
                     var old = new SetAsideFile(run, file.Target, rule.RunUtc, rule.TaskId, rule.TaskName, default, rule.KeepDays, size);
                     var aside = owner._mover.SetAside.BringBack(to, old, rule);
                     Tasks.Count(file.Target, isReplaced: true);
-                    _restored.Add(new RestoredFile(file.Path, file.Target, hash, aside));
+                    Done(new RestoredFile(file.Path, file.Target, hash, aside));
                 }
                 catch
                 {
@@ -307,7 +314,7 @@ public sealed partial class FileRestorer
                 // Elsewhere it is only the copy that was just made: its original is where it was.
                 owner._mover.RemoveFile(to, file.Target, IsInPlace ? rule : rule with { KeepDays = 0 });
                 Tasks.Touch(file.Target);
-                _restored.Add(file);
+                Done(file, FileAct.Removed);
             }
         }
 

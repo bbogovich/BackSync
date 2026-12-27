@@ -4,29 +4,15 @@ using BackSync.Core;
 
 namespace BackSync.Presentation;
 
-/// <summary>A row that can be ticked, to be put back.</summary>
-public interface ITicked
-{
-    bool IsTicked { get; set; }
-}
-
 /// <summary>A file that BackSync set aside, in the list "Recently removed" (SCR-REST-01.E6).</summary>
-public sealed class RemovedRow : INotifyPropertyChanged, ITicked
+public sealed class RemovedRow : TickedRow
 {
-    private readonly Action _ticked;
-    private readonly string _key;
-
     internal RemovedRow(RemovedFile file, TimeProvider time, Action ticked)
+        : base(file.File.Path, ticked)
     {
-        (File, _ticked) = (file, ticked);
-        Path = file.File.Path.Replace('/', '\\');
-        _key = PathNames.Key(Path);
+        File = file;
         Then = Texts.Format(Texts.RestoreVersion, TimeZoneInfo.ConvertTimeFromUtc(file.File.TimeUtc, time.LocalTimeZone), SizeText.Of(file.File.Size));
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    public string Path { get; }
 
     /// <summary>What to call the place that it is in.</summary>
     public string Place => File.Place;
@@ -40,23 +26,7 @@ public sealed class RemovedRow : INotifyPropertyChanged, ITicked
 
     public string Announcement => Texts.Format(Texts.RemovedRow, Path, Place, What, Then, DaysLeft);
 
-    public bool IsTicked
-    {
-        get;
-        set
-        {
-            if (field != value)
-            {
-                field = value;
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsTicked)));
-                _ticked();
-            }
-        }
-    }
-
     internal RemovedFile File { get; }
-
-    internal bool Matches(string key) => _key.Contains(key, StringComparison.Ordinal);
 }
 
 /// <summary>"Recently removed": what BackSync replaced or removed in all places that are connected (SCR-REST-01.E6, R-RST-002.C6).</summary>

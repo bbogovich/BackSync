@@ -10,6 +10,7 @@ public sealed partial class SyncEngine
     /// <param name="agreed">The large changes that the user has agreed to, if any (R-SAF-002.C6).</param>
     /// <param name="noNewFile">Ends the run as well, but the current file is finished first (R-PLC-004.C1).</param>
     /// <param name="putsOff">Asked with the size before each copy; true leaves the file for a later run (R-RUN-001.C6).</param>
+    /// <param name="notes">Gets each file that was copied, replaced, removed or asked about, at once (R-HLT-002.C1).</param>
     /// <remarks>
     /// It can end after any step: the baseline follows each step, and the next run plans from what it finds. What
     /// cannot be done is part of the result; an error of the store ends the run.
@@ -18,15 +19,16 @@ public sealed partial class SyncEngine
     public RunResult RunSync(
         string rootA, string rootB, IStore store, Guid linkId, SetAsideRule rule, SyncMatch match,
         IReadOnlyList<LargeChange>? agreed, IProgress<RunProgress>? progress, CancellationToken cancellationToken, CancellationToken noNewFile = default,
-        Func<long, bool>? putsOff = null)
+        Func<long, bool>? putsOff = null, HistoryRun? notes = null)
     {
+        notes ??= HistoryRun.None;
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, noNewFile);
         LargeChangeCheck? large = null;
         RunMeter? meter = null;
         int copied = 0, replaced = 0, removed = 0;
         List<SkippedPath> skipped = [];
         List<SyncQuestion> questions = [];
-        var asked = new FileQuestions(store, linkId, match.NameOfB, _time.GetUtcNow().UtcDateTime);
+        var asked = new FileQuestions(store, linkId, match.NameOfB, _time.GetUtcNow().UtcDateTime, notes);
         try
         {
             var (a, b) = ScanBoth(linkId, rootA, rootB, stopping.Token);
@@ -171,6 +173,7 @@ public sealed partial class SyncEngine
         {
             var target = RootOf(step.Target);
             BaselineEntry? agreed = null;
+            FileAct? act = null;
             try
             {
                 if (!IsAsScanned(rootA, step.A, step.TargetPath) || !IsAsScanned(rootB, step.B, step.TargetPath))
@@ -211,6 +214,7 @@ public sealed partial class SyncEngine
                         }
 
                         agreed = CopyTo(step, meter!.Copied);
+                        act = step.Old is null ? FileAct.Copied : FileAct.Replaced;
                         break;
 
                     case StepKind.KeepBoth:
@@ -220,11 +224,13 @@ public sealed partial class SyncEngine
                         }
 
                         agreed = CopyTo(step, meter!.Copied);
+                        act = step.Old is null ? FileAct.Copied : FileAct.Replaced;
                         break;
 
                     case StepKind.RemoveFile:
                         mover.RemoveFile(target, step.TargetPath, RuleFor(step));
                         removed++;
+                        act = FileAct.Removed;
                         break;
 
                     case StepKind.RemoveFolder:
@@ -241,14 +247,7 @@ public sealed partial class SyncEngine
                 return step.Kind is StepKind.RemoveFile or StepKind.RemoveFolder ? SkipReason.RemoveFailed : SkipReason.CopyFailed;
             }
 
-            if (agreed is null)
-            {
-                store.RemoveFromBaseline(linkId, [step.Path]);
-            }
-            else
-            {
-                store.SaveBaseline(linkId, [agreed]);
-            }
+            Save(store, linkId, step.Path, agreed, notes, act, step.Target);
 
             if (step.Answers is null || step.Settles)
             {
@@ -287,8 +286,10 @@ public sealed partial class SyncEngine
 
             var onA = mover.CopyFile(rootB, rootA, fileB.Path, null, cancellationToken, nameOnA);
             copied++;
+            notes.Add(new HistoryItem(nameOnA, FileAct.Copied, Side.A));
             var onB = mover.CopyFile(rootB, rootB, fileB.Path, null, cancellationToken, nameOnB);
             copied++;
+            notes.Add(new HistoryItem(nameOnB, FileAct.Copied, Side.B));
             if (onA.Hash != onB.Hash || !IsAsScanned(rootB, fileB, fileB.Path))
             {
                 return SkipReason.ChangedSince;

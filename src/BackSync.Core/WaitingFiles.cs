@@ -11,7 +11,7 @@ public sealed record WaitingFile(OpenQuestion Question, string PlaceA, string Pl
 
 /// <summary>Shows the questions about files, and takes the answers to the versions that were shown (R-SAF-001).</summary>
 /// <remarks>It looks at places that can be slow to answer: not for the thread of the user interface.</remarks>
-public sealed class WaitingFiles(IStore store, PlaceRegistry places, IScanner scanner, TimeProvider time)
+public sealed class WaitingFiles(IStore store, PlaceRegistry places, IScanner scanner, TimeProvider time, HistoryLog? history = null)
 {
     /// <summary>The questions without an answer, the oldest first, each about the versions that are there now.</summary>
     public IReadOnlyList<WaitingFile> Look() => Look(null);
@@ -39,11 +39,24 @@ public sealed class WaitingFiles(IStore store, PlaceRegistry places, IScanner sc
     /// Remembers the answer for the next run. False when a version has changed since it was shown, or the question is
     /// not open any more: then nothing was decided (C5).
     /// </summary>
-    public bool Answer(Guid questionId, FileAnswer answer) =>
-        Look(questionId) is [var shown]
-        && shown.Question.Id == questionId
-        && shown.Question.Asked.CanBeAnswered(answer)
-        && store.AnswerQuestion(questionId, answer);
+    public bool Answer(Guid questionId, FileAnswer answer)
+    {
+        if (Look(questionId) is not [var shown]
+            || shown.Question.Id != questionId
+            || !shown.Question.Asked.CanBeAnswered(answer)
+            || !store.AnswerQuestion(questionId, answer))
+        {
+            return false;
+        }
+
+        var task = store.GetTasks().FirstOrDefault(t => t.Links.Any(l => l.Id == shown.Question.LinkId));
+        history?.Add(new HistoryEntry(0, HistoryKind.FileAnswer, default)
+        {
+            TaskId = task?.Id, LinkId = shown.Question.LinkId, Task = task?.Name ?? "", Purpose = task?.Purpose,
+            From = shown.PlaceA, To = shown.PlaceB, Path = shown.Question.Asked.Path, Answer = answer.ToString(),
+        });
+        return true;
+    }
 
     /// <summary>Copies the version into the folder, so that opening it cannot change it (DLG-SAFE-01.I2).</summary>
     /// <returns>The path of the copy, or null when the version cannot be reached or is a folder.</returns>

@@ -26,7 +26,7 @@ public sealed class SyncRunTests : IDisposable
 
     private SyncPlan Plan() => SyncPlanner.Plan(
         _places.Scan(A, default), _places.Scan(B, default), _store.GetBaseline(_link), long.MaxValue, long.MaxValue, null,
-        new FileQuestions(_store, _link, "NAS", Noon));
+        new FileQuestions(_store, _link, "NAS", Noon, HistoryRun.None));
 
     /// <summary>TC-3 (C4): equal contents with other times are agreed without a copy.</summary>
     [Fact]

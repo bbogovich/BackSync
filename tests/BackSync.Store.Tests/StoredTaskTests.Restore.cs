@@ -406,13 +406,14 @@ public sealed partial class StoredTaskTests
             Time = time ?? TimeProvider.System;
             Mover = files is null ? new FileMover() : new FileMover(files);
             Store = SqliteStore.Open(Path.Combine(folder, data), Time).Store!;
-            _drives = new DriveRegistry(Store, partitions ?? new Partitions(), new PlaceFolders(), Mover, Time);
+            History = new HistoryLog((IHistoryStore)Store, Time);
+            _drives = new DriveRegistry(Store, partitions ?? new Partitions(), new PlaceFolders(), Mover, Time, History);
             Places = new PlaceRegistry(Store, new PlaceFolders(), Mover, new NoLetters(), _drives, Time);
             Work = new DriveWork(_drives, new Removal(), Time);
             _engine = new SyncEngine(new FolderScanner(), Mover, new Room(() => null), Time);
             Scheduler = new Scheduler(Store, Places, Work, new FakePower(), Time);
             Restorer = new FileRestorer(
-                Store, Places, Work, Scheduler, Mover, _checkpoints, new FolderScanner(), room ?? new Room(() => null), Time);
+                Store, Places, Work, Scheduler, Mover, _checkpoints, new FolderScanner(), room ?? new Room(() => null), Time, History);
         }
 
         public TimeProvider Time { get; }
@@ -429,6 +430,10 @@ public sealed partial class StoredTaskTests
 
         public FileRestorer Restorer { get; }
 
+        public HistoryLog History { get; }
+
+        public IHistoryStore Happened => (IHistoryStore)Store;
+
         public StoredTask Start(TaskPurpose purpose, string original, string destination, int keepDays = 30, string name = "Docs")
         {
             Directory.CreateDirectory(original);
@@ -440,7 +445,7 @@ public sealed partial class StoredTaskTests
             };
             var start = new TaskSetup(Store, Places, _drives, Work, Mover, _engine, Time).Start(draft);
             Assert.True(start.Task is not null, $"{start.Refusal}");
-            return new(Store, Places, Work, Mover.SetAside, _engine, Time, Scheduler, start.Task.Id);
+            return new(Store, Places, Work, Mover.SetAside, _engine, Time, Scheduler, start.Task.Id, history: History);
         }
 
         public RestoreSource Checkpoint(string original, string home, int keepDays = 30)

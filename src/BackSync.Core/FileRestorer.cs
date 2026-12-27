@@ -9,7 +9,7 @@ namespace BackSync.Core;
 /// </remarks>
 public sealed partial class FileRestorer(
     IStore store, PlaceRegistry places, DriveWork work, Scheduler scheduler, FileMover mover, CheckpointStore checkpoints,
-    IScanner scanner, IDriveRoom room, TimeProvider time) : IFileRestorer
+    IScanner scanner, IDriveRoom room, TimeProvider time, HistoryLog? history = null) : IFileRestorer
 {
     private readonly IStore _store = store;
     private readonly PlaceRegistry _places = places;
@@ -30,6 +30,7 @@ public sealed partial class FileRestorer(
             source.Checkpoint?.TaskId ?? Guid.Empty, source.Checkpoint?.TaskName ?? "", Now,
             _store.GetTasks().FirstOrDefault(t => t.Id == source.Checkpoint?.TaskId)?.KeepDays ?? 0).ForPuttingBack();
         return InTurn(() => RootOf(source), target, rule, session => session.PutBack(files, progress),
+            target.IsToOpen ? null : HistoryKind.Restore, source.Checkpoint?.TaskName ?? "",
             hasList: source.Checkpoint is not null, cancellationToken);
     }
 
@@ -48,9 +49,11 @@ public sealed partial class FileRestorer(
 
     /// <summary>Does it once no run uses the folders, and tells the tasks that there is something new for them.</summary>
     /// <param name="findSource">Null when nothing is read from another folder.</param>
+    /// <param name="kind">Of the entry in the history; null for none.</param>
+    /// <param name="task">The name of the task that the copies are from, as far as it is known.</param>
     private RestoreResult InTurn(
-        Func<string?>? findSource, RestoreTarget target, SetAsideRule rule, Func<Session, RestoreResult> act, bool hasList,
-        CancellationToken cancellationToken)
+        Func<string?>? findSource, RestoreTarget target, SetAsideRule rule, Func<Session, RestoreResult> act,
+        HistoryKind? kind, string task, bool hasList, CancellationToken cancellationToken)
     {
         RestoreResult Ended(RestoreOutcome outcome) => new(outcome, target);
 
@@ -96,8 +99,18 @@ public sealed partial class FileRestorer(
                 }
 
                 using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, job.Now);
-                session = new Session(this, from, hasList, to, target, rule, job.NoNewFile, stop.Token);
-                result = act(session);
+                var notes = Begin(kind, task, target, to);
+                session = new Session(this, from, hasList, to, target, rule, notes, job.NoNewFile, stop.Token);
+                try
+                {
+                    result = act(session);
+                    End(notes, result);
+                }
+                catch
+                {
+                    notes.Cut();
+                    throw;
+                }
             }
 
             foreach (var link in session.Tasks.Links)
@@ -116,6 +129,32 @@ public sealed partial class FileRestorer(
             // Only finding the folders can end here: each file has its own reasons.
             return Ended(RootOf(target) is null ? RestoreOutcome.TargetAway : RestoreOutcome.SourceAway);
         }
+    }
+
+    private HistoryRun Begin(HistoryKind? kind, string task, RestoreTarget target, string to) =>
+        kind is not { } known || history is null ? HistoryRun.None : history.Begin(new HistoryEntry(0, known, default)
+        {
+            Task = task, To = _store.GetPlaces().FirstOrDefault(p => p.Id == target.PlaceId) is { } place ? _places.Describe(place) : to,
+        });
+
+    private static void End(HistoryRun notes, RestoreResult result)
+    {
+        if (result.Restored.Count + result.Left.Count == 0 && result.Outcome == RestoreOutcome.Done)
+        {
+            notes.Forget(); // each file was there already
+            return;
+        }
+
+        notes.End(new HistoryEnd(default, result.Outcome switch
+        {
+            RestoreOutcome.Done => result.Left.Count == 0 ? RunOutcome.Complete : RunOutcome.CompleteWithSkips,
+            RestoreOutcome.NoRoom => RunOutcome.Failed,
+            _ => RunOutcome.Stopped,
+        })
+        {
+            Copied = result.Restored.Count, MissingBytes = result.MissingBytes,
+            Left = [.. result.Left.Select(l => new HistoryItem(l.Path, FileAct.Skipped, Reason: l.Reason.ToString()))],
+        });
     }
 
     /// <summary>

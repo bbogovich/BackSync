@@ -697,7 +697,7 @@ public sealed class LargeChangeTests : IDisposable
         : Engine().RunSync(A, B, _store, _link, Rule, Matches.Done, agreed, null, default);
 
     private RunResult PutBack(LargeChange change, CancellationToken stop = default) =>
-        Engine().PutBack(A, B, _store, _link, Rule, change, stop);
+        Engine().PutBack(A, B, _store, _link, Rule, change, HistoryRun.None, stop);
 
     private LargeChangeLook? Look() => Engine().LookAtBackup(A, B, _store, _link, default);
 }

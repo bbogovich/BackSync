@@ -52,12 +52,14 @@ public sealed partial class StoredTask
     /// <param name="scheduler">Shared by all tasks: it decides when each of their links may run.</param>
     /// <param name="finder">Told of every run, so that it watches the folders and knows when the next one is needed.</param>
     /// <param name="checkpoints">Those on the drives, unless a test says otherwise.</param>
+    /// <param name="history">Where it is written what the runs do and what the user answers.</param>
     public StoredTask(
         IStore store, PlaceRegistry places, DriveWork work, SetAsideStore setAside, SyncEngine engine, TimeProvider time,
-        Scheduler scheduler, Guid id, ChangeFinder? finder = null, ICheckpoints? checkpoints = null)
+        Scheduler scheduler, Guid id, ChangeFinder? finder = null, ICheckpoints? checkpoints = null, HistoryLog? history = null)
     {
         _checkpoints = checkpoints ?? new CheckpointStore();
         _store = store;
+        _history = history;
         _places = places;
         _pairs = new FolderPairs(store, places);
         _work = work;
@@ -323,6 +325,8 @@ public sealed partial class StoredTask
         }
 
         RunResult result;
+        var notes = Begin(HistoryKind.Run, task, link);
+        var isNoted = false;
         using var heartbeat = progress is null ? null : new Heartbeat(progress, _time);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, job.Now);
         _places.Changed += StopWhenAway;
@@ -336,27 +340,36 @@ public sealed partial class StoredTask
                 TaskPurpose.Same => _engine.RunSync(
                     original, backup, _store, link.Id, rule,
                     new SyncMatch(link.Matched, _places.NameOf(link.DestinationId), _answers.GetValueOrDefault(link.Id), SetMatched),
-                    agreed, heartbeat, stop.Token, job.NoNewFile, turn.PutsOff),
+                    agreed, heartbeat, stop.Token, job.NoNewFile, turn.PutsOff, notes),
                 TaskPurpose.Checkpoint => _engine.RunCheckpoint(
                     original, backup, _checkpoints, task.Id, task.Name, heartbeat, turn.PutsOff, stop.Token, job.NoNewFile),
                 _ => _engine.RunBackup(
                     original, backup, _store, link.Id, rule,
                     link.Matched ? null : new FirstMatch(_agreed.GetValueOrDefault(link.Id), () => SetMatched(true)),
-                    agreed, heartbeat, stop.Token, job.NoNewFile, turn.PutsOff),
+                    agreed, heartbeat, stop.Token, job.NoNewFile, turn.PutsOff, notes),
             };
             result = Remember(link.Id, result);
             if (result.Outcome == RunOutcome.NotStarted)
             {
                 _store.RemoveRun(runId); // it waits for mains power, and what the last one did still counts
+                notes.Forget();
             }
             else
             {
                 _store.FinishRun(runId, Now, result);
+                notes.End(result);
             }
+
+            isNoted = true;
         }
         finally
         {
             _places.Changed -= StopWhenAway;
+            if (!isNoted)
+            {
+                notes.Cut();
+            }
+
             lock (_recording)
             {
                 _runningLink = null;
@@ -417,20 +430,34 @@ public sealed partial class StoredTask
     /// Remembers what the user has chosen for the files that differ, when two folders are kept the same for the first
     /// time (R-SYN-002). It counts until a run has matched the folders; after a restart BackSync asks again.
     /// </summary>
-    public void Answer(Guid linkId, MatchAnswer answer) => _answers[linkId] = answer;
+    public void Answer(Guid linkId, MatchAnswer answer)
+    {
+        ArgumentNullException.ThrowIfNull(answer);
+        _answers[linkId] = answer;
+        Note(HistoryKind.MatchAnswer, linkId, answer.Shown.Different.Count, answer.Choice.ToString());
+    }
 
     /// <summary>
     /// Remembers that the user agrees to what a held run of this destination asked about. It counts for its next runs,
     /// until one of them has matched the folders; after a restart BackSync asks again.
     /// </summary>
-    public void Agree(Guid linkId, HeldChanges changes) => _agreed[linkId] = changes;
+    public void Agree(Guid linkId, HeldChanges changes)
+    {
+        ArgumentNullException.ThrowIfNull(changes);
+        _agreed[linkId] = changes;
+        Note(HistoryKind.Agreed, linkId, changes.Count);
+    }
 
     /// <summary>
     /// The same for a large change (R-SAF-002.C6). It counts for this destination alone, until a run has reached its end
     /// or asks again.
     /// </summary>
-    public void Agree(Guid linkId, LargeChange change) =>
+    public void Agree(Guid linkId, LargeChange change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
         _agreedLarge.AddOrUpdate(linkId, [change], (_, before) => [.. before.Where(a => a.Arose != change.Arose), change]);
+        Note(HistoryKind.Agreed, linkId, change.Files.Count);
+    }
 
     /// <summary>Copies the files of a large change back to the side where they are gone or changed (R-SAF-002.C7).</summary>
     /// <remarks>What could not be put back goes on waiting: the next run is held for it.</remarks>
@@ -469,9 +496,9 @@ public sealed partial class StoredTask
 
         using (turn)
         {
-            return _engine.PutBack(
-                original, backup, _store, linkId, new SetAsideRule(task.Id, task.Name, Now, task.KeepDays), change, stop.Token,
-                job.NoNewFile);
+            return PutBack(task, link, change, notes => _engine.PutBack(
+                original, backup, _store, linkId, new SetAsideRule(task.Id, task.Name, Now, task.KeepDays), change, notes, stop.Token,
+                job.NoNewFile));
         }
     }
 

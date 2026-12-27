@@ -48,9 +48,10 @@ public interface IStore : IDisposable
     IReadOnlyList<BaselineEntry> GetBaseline(Guid linkId);
 
     /// <summary>Adds or changes entries: all of them, or none when it fails.</summary>
-    void SaveBaseline(Guid linkId, IEnumerable<BaselineEntry> entries);
+    /// <param name="note">Written in the same step, so that the history never lacks a file that was changed.</param>
+    void SaveBaseline(Guid linkId, IEnumerable<BaselineEntry> entries, HistoryNote? note = null);
 
-    void RemoveFromBaseline(Guid linkId, IEnumerable<string> paths);
+    void RemoveFromBaseline(Guid linkId, IEnumerable<string> paths, HistoryNote? note = null);
 
     /// <summary>The files that runs have removed or replaced since then without a question, each path once (R-SAF-002.C3).</summary>
     IReadOnlyList<SidePath> GetRecentChanges(Guid linkId, DateTime sinceUtc);
@@ -70,7 +71,7 @@ public interface IStore : IDisposable
     IReadOnlyList<OpenQuestion> GetQuestions();
 
     /// <summary>Takes the place of the question about the same path of the link, if there is one (M-QUE-1.I1).</summary>
-    void SaveQuestion(OpenQuestion question);
+    void SaveQuestion(OpenQuestion question, HistoryNote? note = null);
 
     void RemoveQuestion(Guid questionId);
 

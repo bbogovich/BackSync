@@ -174,5 +174,66 @@ internal static class Layout
 
         // The side to which the user brought a path back; it is new there for the other side (R-RST-002.C7).
         "ALTER TABLE baseline ADD COLUMN brought_back TEXT;",
+
+        // The history (R-HLT-002). It refers to no task and no link, and holds their names as they were, because it
+        // outlives them. An entry without an end is going on, or was cut off. "over" says that what this one had left
+        // was answered, put back or gone since, so that the same files are news when they are left again. The files of
+        // an entry are what was done, each noted with the baseline; "history_left" holds what the runs from "first" to
+        // "last" of a link left as it is, once for all of them, and with an empty owner what a single other entry left.
+        // "history_away" is no entry but the state from which it follows that something is back.
+        """
+        CREATE TABLE history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            kind TEXT NOT NULL,
+            started INTEGER NOT NULL,
+            ended INTEGER,
+            task_id TEXT,
+            link_id TEXT,
+            task_name TEXT NOT NULL,
+            from_name TEXT NOT NULL,
+            to_name TEXT NOT NULL,
+            purpose TEXT,
+            outcome TEXT,
+            copied INTEGER NOT NULL,
+            replaced INTEGER NOT NULL,
+            removed INTEGER NOT NULL,
+            skipped INTEGER NOT NULL,
+            asked INTEGER NOT NULL,
+            to_first INTEGER NOT NULL,
+            missing INTEGER NOT NULL,
+            path TEXT,
+            answer TEXT,
+            since INTEGER,
+            over INTEGER NOT NULL DEFAULT 0
+        ) STRICT;
+
+        CREATE INDEX history_link ON history (link_id);
+
+        CREATE TABLE history_item (
+            history_id INTEGER NOT NULL REFERENCES history (id) ON DELETE CASCADE,
+            number INTEGER NOT NULL,
+            seconds INTEGER NOT NULL,
+            path TEXT NOT NULL,
+            act TEXT NOT NULL,
+            side TEXT,
+            reason TEXT,
+            PRIMARY KEY (history_id, number)
+        ) STRICT, WITHOUT ROWID;
+
+        CREATE TABLE history_left (
+            owner TEXT NOT NULL,
+            path TEXT NOT NULL,
+            act TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            first INTEGER NOT NULL,
+            last INTEGER NOT NULL,
+            PRIMARY KEY (owner, path, act, reason, first)
+        ) STRICT, WITHOUT ROWID;
+
+        CREATE TABLE history_away (
+            name_key TEXT PRIMARY KEY,
+            since INTEGER NOT NULL
+        ) STRICT, WITHOUT ROWID;
+        """,
     ];
 }

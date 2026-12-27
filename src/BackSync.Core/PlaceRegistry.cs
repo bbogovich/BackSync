@@ -321,6 +321,9 @@ public sealed class PlaceRegistry(
     private string? NameOf(Guid? driveId, string location) =>
         store.GetDrives().FirstOrDefault(d => d.Id == driveId)?.Name ?? NetworkPath.HostOf(location)?.ToUpperInvariant();
 
+    /// <summary>Whether the last look found the drive itself.</summary>
+    internal bool IsDriveThere(Guid driveId) => drives.Last(driveId).State == PlaceState.Present;
+
     /// <summary>What to call the folder of the place: its path, with the name of the drive in place of a letter.</summary>
     public string Describe(Place place) =>
         store.GetDrives().FirstOrDefault(d => d.Id == place.DriveId) is not { } drive ? place.Location

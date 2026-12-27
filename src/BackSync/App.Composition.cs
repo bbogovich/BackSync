@@ -24,6 +24,7 @@ public partial class App
         ConcurrentDictionary<Guid, (StoredTask Stored, TaskCard Card)> tasks = []; // runs are asked for on other threads
         WaitingFiles? waiting = null;
         FileRestorer? restorer = null;
+        HistoryLog? history = null;
         if (_store is not null)
         {
             try
@@ -32,10 +33,12 @@ public partial class App
                 var (letters, probe, partitions, room) =
                     (new DriveLetters(), new NetworkProbe(), new WindowsPartitions(), new WindowsDriveRoom());
                 var folders = new NetworkFolders(new PlaceFolders(), letters, probe, TimeProvider.System);
-                _drives = new DriveRegistry(_store, partitions, folders, mover, TimeProvider.System);
+                history = new HistoryLog((IHistoryStore)_store, TimeProvider.System);
+                history.Failed += e => _log.Write("Writing the history failed.", e);
+                _drives = new DriveRegistry(_store, partitions, folders, mover, TimeProvider.System, history);
                 var places = new PlaceRegistry(_store, folders, mover, letters, _drives, TimeProvider.System);
                 var scanner = new FolderScanner(new WindowsFolderLister());
-                waiting = new WaitingFiles(_store, places, scanner, TimeProvider.System);
+                waiting = new WaitingFiles(_store, places, scanner, TimeProvider.System, history);
                 var removal = new DriveRemoval();
                 var work = new DriveWork(_drives, removal, TimeProvider.System);
                 var engine = new SyncEngine(scanner, mover, room, TimeProvider.System);
@@ -52,10 +55,10 @@ public partial class App
                 scheduler = _scheduler = new Scheduler(_store, places, work, power, TimeProvider.System, finder);
                 scheduler.Failed += e => _log.Write("Starting a run failed.", e);
                 restorer = new FileRestorer(
-                    _store, places, work, scheduler, mover, new CheckpointStore(), scanner, room, TimeProvider.System);
-                open = id => new StoredTask(_store, places, work, mover.SetAside, engine, TimeProvider.System, scheduler, id, finder);
+                    _store, places, work, scheduler, mover, new CheckpointStore(), scanner, room, TimeProvider.System, history);
+                open = id => new StoredTask(_store, places, work, mover.SetAside, engine, TimeProvider.System, scheduler, id, finder, history: history);
                 found.AddRange(_store.GetTasks().Select(t => open(t.Id)));
-                Watch(places, partitions, probe, removal);
+                Watch(places, partitions, probe, removal, history);
                 _places = new PlacesViewModel(
                     new PlaceList(_store, _drives, places, room).Read, SignInAndLook, TimeProvider.System, notifier,
                     drive => Unplug(work, drive));
@@ -73,7 +76,8 @@ public partial class App
         }
 
         var notice = HomeViewModel.NoticeFor(opening);
-        if (opening.State == StoreState.Unavailable || setup is null || open is null || waiting is null || scheduler is null || restorer is null)
+        if (opening.State == StoreState.Unavailable || setup is null || open is null || waiting is null || scheduler is null
+            || restorer is null || history is null)
         {
             return new HomeViewModel([], notice: notice, notifier: notifier);
         }
@@ -100,7 +104,8 @@ public partial class App
             files: new(
                 () => [.. _store!.GetQuestions().Where(q => q.Answer is null).Select(q => q.Asked.Path)],
                 waiting.Look, waiting.Answer, (question, side) => OpenCopy(() => waiting.CopyTo(copies, question, side))),
-            scheduler: scheduler, pageOf: PageOf, restoreOf: RestoreOf);
+            scheduler: scheduler, pageOf: PageOf, restoreOf: RestoreOf,
+            historyOf: () => new HistoryViewModel((IHistoryStore)_store!, _store!.GetTasks, SaveHistory));
 
         TaskCard CardOf(StoredTask stored)
         {
@@ -140,11 +145,28 @@ public partial class App
             return dialog.ShowDialog(_window) == true ? dialog.FolderName : null;
         }
 
+        void SaveHistory(string text)
+        {
+            var dialog = new SaveFileDialog { FileName = Texts.HistoryFileName, DefaultExt = ".txt", Filter = $"{Texts.HistoryFileType}|*.txt" };
+            if (dialog.ShowDialog(_window) == true)
+            {
+                try
+                {
+                    File.WriteAllText(dialog.FileName, text);
+                }
+                catch (Exception e)
+                {
+                    _log.Write("Saving the history failed.", e);
+                    throw;
+                }
+            }
+        }
+
         // A copy as well, checked like a file that is put back; the copies are deleted at the next start.
         bool OpenFound(RestoreSource source, CheckpointFile file, CancellationToken stop) => OpenCopy(() =>
         {
             var folder = Directory.CreateDirectory(Path.Combine(copies, Guid.NewGuid().ToString("N"))).FullName;
-            if (restorer.PutBack(source, [file], new RestoreTarget(folder), null, stop).Restored is not [var copy])
+            if (restorer.PutBack(source, [file], new RestoreTarget(folder) { IsToOpen = true }, null, stop).Restored is not [var copy])
             {
                 return null;
             }
@@ -279,6 +301,7 @@ public partial class App
             }
 
             RemoveUnfinished();
+            history.DeleteOld();
         }
 
         // What is left of checkpoints that were cut off, once their drive is there (R-CHK-001.C6).
@@ -351,7 +374,7 @@ public partial class App
     }
 
     /// <summary>Notices drives and network places that come and go, once it is started (R-PLC-003).</summary>
-    private void Watch(PlaceRegistry places, IPartitions partitions, INetworkProbe probe, DriveRemoval removal)
+    private void Watch(PlaceRegistry places, IPartitions partitions, INetworkProbe probe, DriveRemoval removal, HistoryLog history)
     {
         var notices = _notices = new DeviceNotices();
 
@@ -375,8 +398,9 @@ public partial class App
         });
 
         // Told by whoever looked, possibly while a run holds its own data: Home reads on another thread.
-        places.Changed += _ =>
+        places.Changed += place =>
         {
+            Task.Run(() => history.Look(_store!, places, place));
             Task.Run(() => _home?.ReadAgain());
             Task.Run(() => _tidy?.Invoke());
             Dispatcher.BeginInvoke(RefreshPlaces);

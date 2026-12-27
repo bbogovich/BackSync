@@ -11,8 +11,8 @@ public sealed partial class FileRestorer
     /// restore had put there is set aside, so that this too can be undone.
     /// </summary>
     public RestoreResult Undo(RestoreResult done, CancellationToken cancellationToken) =>
-        InTurn(null, done.Folder, new SetAsideRule(Guid.Empty, "", Now, 0).ForPuttingBack(), s => s.Undo(done), false,
-            cancellationToken);
+        InTurn(null, done.Folder, new SetAsideRule(Guid.Empty, "", Now, 0).ForPuttingBack(), s => s.Undo(done),
+            HistoryKind.Undo, "", hasList: false, cancellationToken);
 
     /// <summary>The files set aside in all present places, newest first, with the days that they stay (C6).</summary>
     public IReadOnlyList<RemovedFile> Removed()
@@ -65,7 +65,8 @@ public sealed partial class FileRestorer
             t => t.Id == file.TaskId && t.Purpose == TaskPurpose.Backup && t.Links.Any(l => l.DestinationId == removed.PlaceId));
         if (task is null)
         {
-            return InTurn(null, new RestoreTarget(removed.Root, removed.PlaceId), rule, s => s.BringBack(file), false, cancellationToken);
+            return InTurn(null, new RestoreTarget(removed.Root, removed.PlaceId), rule, s => s.BringBack(file),
+                HistoryKind.Restore, file.TaskName, hasList: false, cancellationToken);
         }
 
         return InTurn(
@@ -73,7 +74,8 @@ public sealed partial class FileRestorer
                 ? SetAsideStore.FolderOf(root, file.Folder)
                 : null,
             new RestoreTarget(_places.Look(task.SourceId).Path ?? "", task.SourceId), rule,
-            s => s.PutBack([new CheckpointFile(file.Path, file.Size, file.TimeUtc, "")], null), false, cancellationToken);
+            s => s.PutBack([new CheckpointFile(file.Path, file.Size, file.TimeUtc, "")], null),
+            HistoryKind.Restore, file.TaskName, hasList: false, cancellationToken);
     }
 
     /// <summary>

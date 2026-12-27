@@ -7,7 +7,7 @@ using Microsoft.Data.Sqlite;
 namespace BackSync.Store;
 
 /// <summary>The store as one SQLite database (A-STORE-1, ADR-6).</summary>
-public sealed class SqliteStore : IStore
+public sealed partial class SqliteStore : IStore, IHistoryStore
 {
     private const string FileName = "backsync.db";
 
@@ -236,9 +236,10 @@ public sealed class SqliteStore : IStore
             },
             linkId);
 
-    public void SaveBaseline(Guid linkId, IEnumerable<BaselineEntry> entries) =>
+    public void SaveBaseline(Guid linkId, IEnumerable<BaselineEntry> entries, HistoryNote? note = null) =>
         Write(run =>
         {
+            Add(run, note);
             foreach (var e in entries)
             {
                 run(
@@ -251,9 +252,10 @@ public sealed class SqliteStore : IStore
             }
         });
 
-    public void RemoveFromBaseline(Guid linkId, IEnumerable<string> paths) =>
+    public void RemoveFromBaseline(Guid linkId, IEnumerable<string> paths, HistoryNote? note = null) =>
         Write(run =>
         {
+            Add(run, note);
             foreach (var path in paths)
             {
                 run("DELETE FROM baseline WHERE link_id = $1 AND path_key = $2", [linkId, PathNames.Key(path)]);
@@ -307,10 +309,13 @@ public sealed class SqliteStore : IStore
                 r.GetGuid(0), r.GetGuid(1), new SyncQuestion(Name<QuestionKind>(r, 2), r.GetString(3), State(r, 6), State(r, 10)),
                 Time(r, 4)!.Value, r.IsDBNull(5) ? null : Name<FileAnswer>(r, 5)));
 
-    public void SaveQuestion(OpenQuestion question)
+    public void SaveQuestion(OpenQuestion question, HistoryNote? note = null)
     {
         var (kind, path, a, b) = question.Asked;
-        Write(run => run(
+        Write(run =>
+        {
+            Add(run, note);
+            run(
             """
             INSERT OR REPLACE INTO question
                 (link_id, path_key, path, id, kind, raised, answer,
@@ -320,7 +325,8 @@ public sealed class SqliteStore : IStore
             [
                 question.LinkId, PathNames.Key(path), path, question.Id, kind, question.RaisedUtc, question.Answer,
                 a?.Path, a?.IsFolder, a?.Size, a?.ModifiedUtc, b?.Path, b?.IsFolder, b?.Size, b?.ModifiedUtc,
-            ]));
+            ]);
+        });
     }
 
     public void RemoveQuestion(Guid questionId) => Write(run => run("DELETE FROM question WHERE id = $1", [questionId]));
@@ -429,6 +435,7 @@ public sealed class SqliteStore : IStore
                 });
             }
 
+            store.SettleAtStart();
             return new StoreOpening(StoreState.Ready, path, store);
         }
         catch

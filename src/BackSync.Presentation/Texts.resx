@@ -841,4 +841,94 @@ Size {1}</value></data>
   <data name="RemovedReading" xml:space="preserve"><value>Looking for files…</value></data>
   <data name="RemovedNone" xml:space="preserve"><value>BackSync has replaced or removed no file that it still keeps.</value></data>
   <data name="RemovedUnreadable" xml:space="preserve"><value>BackSync could not look for these files. Open this page again to try once more.</value></data>
+  <data name="History" xml:space="preserve"><value>History</value></data>
+  <data name="HistoryAbout" xml:space="preserve"><value>What BackSync did during the last 90 days, and what happened to each file. Older entries are deleted.</value></data>
+  <data name="HistorySearch" xml:space="preserve"><value>Search for a file</value></data>
+  <data name="HistoryTask" xml:space="preserve"><value>Task</value></data>
+  <data name="HistoryAllTasks" xml:space="preserve"><value>All tasks</value></data>
+  <data name="HistoryOnlyProblems" xml:space="preserve"><value>Only problems</value></data>
+  <data name="HistorySave" xml:space="preserve"><value>Save as a file…</value></data>
+  <data name="HistorySaveAbout" xml:space="preserve"><value>Writes the entries that are listed here as plain text, for someone who helps you. The text contains names of files and folders.</value></data>
+  <data name="HistoryFileName" xml:space="preserve"><value>BackSync history</value></data>
+  <data name="HistoryFileType" xml:space="preserve"><value>Text file</value></data>
+  <data name="HistoryEntries" xml:space="preserve"><value>What happened</value></data>
+  <data name="HistoryWhen" xml:space="preserve"><value>When</value></data>
+  <data name="HistoryWhat" xml:space="preserve"><value>What happened</value></data>
+  <data name="HistoryReading" xml:space="preserve"><value>Reading the history…</value></data>
+  <data name="HistoryNone" xml:space="preserve"><value>Nothing has happened yet</value></data>
+  <data name="HistoryNoMatch" xml:space="preserve"><value>No file with that name in the last 90 days</value></data>
+  <data name="HistoryNoChoice" xml:space="preserve"><value>Nothing here fits what you chose above.</value></data>
+  <data name="HistoryUnreadable" xml:space="preserve"><value>BackSync could not read the history. Open this page again to try once more.</value></data>
+  <data name="HistoryOnlyLatest" xml:space="preserve"><value>Many files have this name. Only the latest {0:N0} of them were looked at. Type more of the name to find older ones.</value></data>
+  <data name="HistoryFiles" xml:space="preserve"><value>Files of the chosen entry</value></data>
+  <data name="HistoryFilesCheckpoint" xml:space="preserve"><value>Only files that were left out are named here. The checkpoint itself holds all the others.</value></data>
+  <data name="HistoryFilesNone" xml:space="preserve"><value>No files are noted for this entry.</value></data>
+  <data name="HistoryFilesMissing" xml:space="preserve"><value>BackSync could not note every file of this entry.</value></data>
+  <data name="HistoryRow" xml:space="preserve"><value>{0}. {1}. {2}</value></data>
+  <data name="HistoryRowNoTask" xml:space="preserve"><value>{0}. {1}</value></data>
+  <data name="HistoryLine" xml:space="preserve"><value>{0} · {1} · {2}</value></data>
+  <data name="HistoryLineNoTask" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="HistoryAnd" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="HistoryUpdated" xml:space="preserve"><value>“{0}” was updated</value></data>
+  <data name="HistoryStopped" xml:space="preserve"><value>The update of “{0}” did not come to its end</value></data>
+  <data name="HistoryStoppedNothing" xml:space="preserve"><value>The update of “{0}” was stopped before anything was changed</value></data>
+  <data name="HistoryFailed" xml:space="preserve"><value>The update of “{0}” failed</value></data>
+  <data name="HistoryNoRoom" xml:space="preserve"><value>The update of “{0}” failed, because {1} more room was needed</value></data>
+  <data name="HistoryHeld" xml:space="preserve"><value>The update of “{0}” had to wait for your answer</value></data>
+  <data name="HistoryCaughtUp" xml:space="preserve"><value>Caught up</value></data>
+  <data name="HistorySyncStopped" xml:space="preserve"><value>Bringing “{0}” and “{1}” up to date did not come to its end</value></data>
+  <data name="HistorySyncStoppedNothing" xml:space="preserve"><value>Bringing “{0}” and “{1}” up to date was stopped before anything was changed</value></data>
+  <data name="HistorySyncFailed" xml:space="preserve"><value>Bringing “{0}” and “{1}” up to date failed</value></data>
+  <data name="HistorySyncNoRoom" xml:space="preserve"><value>Bringing “{0}” and “{1}” up to date failed, because {2} more room was needed</value></data>
+  <data name="HistorySyncHeld" xml:space="preserve"><value>Bringing “{0}” and “{1}” up to date had to wait for your answer</value></data>
+  <data name="HistoryCheckpoint" xml:space="preserve"><value>Checkpoint saved on “{0}”</value></data>
+  <data name="HistoryCheckpointStopped" xml:space="preserve"><value>A checkpoint on “{0}” was not finished</value></data>
+  <data name="HistoryCheckpointFailed" xml:space="preserve"><value>Saving a checkpoint on “{0}” failed</value></data>
+  <data name="HistoryCheckpointNoRoom" xml:space="preserve"><value>Saving a checkpoint on “{0}” failed, because {1} more room was needed</value></data>
+  <data name="HistoryCopied" xml:space="preserve"><value>{0:N0} copied</value></data>
+  <data name="HistoryReplaced" xml:space="preserve"><value>{0:N0} replaced</value></data>
+  <data name="HistoryRemoved" xml:space="preserve"><value>{0:N0} removed</value></data>
+  <data name="HistorySkipped" xml:space="preserve"><value>{0:N0} skipped</value></data>
+  <data name="HistoryAsked" xml:space="preserve"><value>you were asked about {0:N0}</value></data>
+  <data name="HistoryOneFile" xml:space="preserve"><value>1 file</value></data>
+  <data name="HistoryManyFiles" xml:space="preserve"><value>{0:N0} files</value></data>
+  <data name="HistoryFilesTo" xml:space="preserve"><value>{0} to “{1}”</value></data>
+  <data name="HistoryAlsoTo" xml:space="preserve"><value>{0:N0} to “{1}”</value></data>
+  <data name="HistoryPutBackNone" xml:space="preserve"><value>No file was put back in “{0}”</value></data>
+  <data name="HistoryPutBackOne" xml:space="preserve"><value>1 file was put back in “{0}”</value></data>
+  <data name="HistoryPutBackMany" xml:space="preserve"><value>{1:N0} files were put back in “{0}”</value></data>
+  <data name="HistoryRestoredNone" xml:space="preserve"><value>You got no file back in “{0}”</value></data>
+  <data name="HistoryRestoredOne" xml:space="preserve"><value>You got 1 file back in “{0}”</value></data>
+  <data name="HistoryRestoredMany" xml:space="preserve"><value>You got {1:N0} files back in “{0}”</value></data>
+  <data name="HistoryUndoneNone" xml:space="preserve"><value>Getting files back was not undone in “{0}”</value></data>
+  <data name="HistoryUndoneOne" xml:space="preserve"><value>You undid getting files back: 1 file in “{0}” is as it was before</value></data>
+  <data name="HistoryUndoneMany" xml:space="preserve"><value>You undid getting files back: {1:N0} files in “{0}” are as they were before</value></data>
+  <data name="HistoryNotAll" xml:space="preserve"><value>{0}, but not to the end</value></data>
+  <data name="HistoryKeptOne" xml:space="preserve"><value>“{0}”: you kept the version in “{1}”</value></data>
+  <data name="HistoryKeptBoth" xml:space="preserve"><value>“{0}”: you kept both versions</value></data>
+  <data name="HistoryKeptNone" xml:space="preserve"><value>“{0}”: you chose to delete it on both sides</value></data>
+  <data name="HistoryAgreedOne" xml:space="preserve"><value>You agreed to change 1 file in “{0}”</value></data>
+  <data name="HistoryAgreedMany" xml:space="preserve"><value>You agreed to change {1:N0} files in “{0}”</value></data>
+  <data name="HistoryMatched" xml:space="preserve"><value>“{0}” and “{1}” were compared for the first time, and you chose “{2}”</value></data>
+  <data name="HistoryDriveKnown" xml:space="preserve"><value>You said that a drive is “{0}” after a repair or a copy</value></data>
+  <data name="HistoryDriveReplaced" xml:space="preserve"><value>You said that a new drive replaces “{0}”</value></data>
+  <data name="HistoryDriveOther" xml:space="preserve"><value>You said that a drive that looks like “{0}” is something else</value></data>
+  <data name="HistoryDriveLeft" xml:space="preserve"><value>“{0}” is no longer connected</value></data>
+  <data name="HistoryDriveBack" xml:space="preserve"><value>“{0}” is connected again after {1}</value></data>
+  <data name="HistoryPlaceLeft" xml:space="preserve"><value>“{0}” can no longer be reached</value></data>
+  <data name="HistoryPlaceBack" xml:space="preserve"><value>“{0}” can be reached again after {1}</value></data>
+  <data name="HistoryLessThanHour" xml:space="preserve"><value>less than an hour</value></data>
+  <data name="HistoryHour" xml:space="preserve"><value>1 hour</value></data>
+  <data name="HistoryHours" xml:space="preserve"><value>{0:N0} hours</value></data>
+  <data name="HistoryFileCopied" xml:space="preserve"><value>“{0}” was copied to “{1}”</value></data>
+  <data name="HistoryFileReplaced" xml:space="preserve"><value>“{0}” was replaced in “{1}”</value></data>
+  <data name="HistoryFileRemoved" xml:space="preserve"><value>“{0}” was removed from “{1}”</value></data>
+  <data name="HistoryFileBack" xml:space="preserve"><value>“{0}” was put back in “{1}”</value></data>
+  <data name="HistoryFileUndoneRemoved" xml:space="preserve"><value>“{0}” was removed from “{1}” again, because you undid getting it back</value></data>
+  <data name="HistoryFileUndoneReplaced" xml:space="preserve"><value>“{0}” in “{1}” is as it was before, because you undid getting it back</value></data>
+  <data name="HistoryFileSkipped" xml:space="preserve"><value>“{0}” was skipped. {1}</value></data>
+  <data name="HistoryFileAsked" xml:space="preserve"><value>You were asked about “{0}”</value></data>
+  <data name="HistoryNotSaved.What" xml:space="preserve"><value>{about} could not be saved.</value></data>
+  <data name="HistoryNotSaved.About" xml:space="preserve"><value>The history</value></data>
+  <data name="HistoryNotSaved.Do" xml:space="preserve"><value>Choose another folder, then try again.</value></data>
 </root>

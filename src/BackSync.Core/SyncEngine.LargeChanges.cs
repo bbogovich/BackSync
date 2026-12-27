@@ -29,7 +29,7 @@ public sealed partial class SyncEngine
             return null;
         }
 
-        var asked = new FileQuestions(store, linkId, "", _time.GetUtcNow().UtcDateTime);
+        var asked = new FileQuestions(store, linkId, "", _time.GetUtcNow().UtcDateTime, HistoryRun.None);
         var plan = SyncPlanner.Plan(a, b, baseline, LargestOn(rootA), LargestOn(rootB), null, asked);
         return Look(store, linkId, baseline, plan.Skipped, PlannedChanges.Of(plan, Side.A, a), PlannedChanges.Of(plan, Side.B, b));
     }
@@ -60,7 +60,7 @@ public sealed partial class SyncEngine
     /// back as copied.
     /// </remarks>
     public RunResult PutBack(
-        string rootA, string rootB, IStore store, Guid linkId, SetAsideRule rule, LargeChange change,
+        string rootA, string rootB, IStore store, Guid linkId, SetAsideRule rule, LargeChange change, HistoryRun notes,
         CancellationToken cancellationToken, CancellationToken noNewFile = default)
     {
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, noNewFile);
@@ -190,7 +190,8 @@ public sealed partial class SyncEngine
 
                 var copy = mover.CopyFile(from, to, file.Old.Path, current is null ? null : rule, cancellationToken, target);
                 copied++;
-                store.SaveBaseline(linkId, [EntryOf(change.Arose, file.Path, copy)]);
+                var act = current is null ? FileAct.Copied : FileAct.Replaced;
+                Save(store, linkId, file.Path, EntryOf(change.Arose, file.Path, copy), notes, act, change.Arose);
                 return null;
             }
         }

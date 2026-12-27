@@ -57,18 +57,20 @@ internal sealed class MemoryStore : IStore
 
     public IReadOnlyList<BaselineEntry> GetBaseline(Guid linkId) => [.. Of(linkId).Values];
 
-    public void SaveBaseline(Guid linkId, IEnumerable<BaselineEntry> entries)
+    public void SaveBaseline(Guid linkId, IEnumerable<BaselineEntry> entries, HistoryNote? note = null)
     {
         BeforeWrite?.Invoke();
+        Add(note);
         foreach (var entry in entries)
         {
             Of(linkId)[entry.Path] = entry;
         }
     }
 
-    public void RemoveFromBaseline(Guid linkId, IEnumerable<string> paths)
+    public void RemoveFromBaseline(Guid linkId, IEnumerable<string> paths, HistoryNote? note = null)
     {
         BeforeWrite?.Invoke();
+        Add(note);
         foreach (var path in paths)
         {
             Of(linkId).Remove(path);
@@ -99,8 +101,20 @@ internal sealed class MemoryStore : IStore
 
     public IReadOnlyList<OpenQuestion> GetQuestions() => [.. _questions];
 
-    public void SaveQuestion(OpenQuestion question)
+    /// <summary>The files noted for the history, in their order.</summary>
+    public List<HistoryItem> Notes { get; } = [];
+
+    private void Add(HistoryNote? note)
     {
+        if (note is not null)
+        {
+            Notes.Add(note.Item);
+        }
+    }
+
+    public void SaveQuestion(OpenQuestion question, HistoryNote? note = null)
+    {
+        Add(note);
         _questions.RemoveAll(q => q.LinkId == question.LinkId && PathNames.Comparer.Equals(q.Asked.Path, question.Asked.Path));
         _questions.Add(question);
     }

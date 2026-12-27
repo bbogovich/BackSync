@@ -9,7 +9,11 @@ public sealed record RestoreSource(string Root, Checkpoint? Checkpoint, Guid? Pl
 
 /// <summary>Where files are put.</summary>
 /// <param name="PlaceId">The original when they go back to their old paths; null for a folder in which nothing is replaced (C4).</param>
-public sealed record RestoreTarget(string Folder, Guid? PlaceId = null);
+public sealed record RestoreTarget(string Folder, Guid? PlaceId = null)
+{
+    /// <summary>For copies that are only looked at and soon deleted. The history does not name them.</summary>
+    public bool IsToOpen { get; init; }
+}
 
 /// <summary>How putting files back ended.</summary>
 public enum RestoreOutcome

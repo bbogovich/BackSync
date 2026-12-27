@@ -105,13 +105,15 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
     /// <param name="agreed">The large changes that the user has agreed to, if any (R-SAF-002.C6).</param>
     /// <param name="noNewFile">Ends the run as well, but the current file is finished first (R-PLC-004.C1).</param>
     /// <param name="putsOff">Asked with the size before each copy; true leaves the file for a later run (R-RUN-001.C6).</param>
+    /// <param name="notes">Gets each file that was copied, replaced or removed, at once (R-HLT-002.C1).</param>
     /// <remarks>What cannot be done is part of the result; an error of the store ends the run. Stopping discards an unfinished copy.</remarks>
     [SuppressMessage("Design", "CA1068", Justification = "Only the runs that nobody asked for need the last one.")]
     public RunResult RunBackup(
         string originalRoot, string backupRoot, IStore store, Guid linkId, SetAsideRule rule, FirstMatch? first,
         IReadOnlyList<LargeChange>? agreed, IProgress<RunProgress>? progress, CancellationToken cancellationToken, CancellationToken noNewFile = default,
-        Func<long, bool>? putsOff = null)
+        Func<long, bool>? putsOff = null, HistoryRun? notes = null)
     {
+        notes ??= HistoryRun.None;
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, noNewFile);
         LargeChangeCheck? large = null;
         RunMeter? meter = null;
@@ -265,6 +267,7 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
         SkipReason? Do(PlanAction action)
         {
             BaselineEntry? agreed = null;
+            FileAct? act = null;
             try
             {
                 if (!IsAsScanned(originalRoot, action.Original, action.Path) || !IsAsScanned(backupRoot, action.Backup, action.Target))
@@ -285,6 +288,7 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
                     case ActionKind.RemoveFile:
                         mover.RemoveFile(backupRoot, action.Backup!.Path, rule);
                         removed++;
+                        act = FileAct.Removed;
                         break;
 
                     case ActionKind.SetTime:
@@ -309,6 +313,7 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
                             action.Target, meter!.Copied);
                         agreed = EntryOf(Side.B, action.Path, copy);
                         _ = action.Kind == ActionKind.Replace ? replaced++ : copied++;
+                        act = action.Kind == ActionKind.Replace ? FileAct.Replaced : FileAct.Copied;
                         break;
                 }
             }
@@ -321,17 +326,37 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
                 return action.Kind is ActionKind.RemoveFile or ActionKind.RemoveFolder ? SkipReason.RemoveFailed : SkipReason.CopyFailed;
             }
 
-            if (agreed is null)
-            {
-                store.RemoveFromBaseline(linkId, [action.Path]);
-            }
-            else
-            {
-                store.SaveBaseline(linkId, [agreed]);
-            }
+            Save(store, linkId, action.Path, agreed, notes, act, Side.B);
 
             large?.Count(Side.A, action.Path);
             return null;
+        }
+    }
+
+    /// <summary>Remembers what the sides agree on now, and notes what was done for it.</summary>
+    /// <param name="agreed">Null when the file is gone from both.</param>
+    /// <param name="act">Null when no file was changed.</param>
+    private static void Save(IStore store, Guid linkId, string path, BaselineEntry? agreed, HistoryRun notes, FileAct? act, Side side)
+    {
+        if (act is { } done)
+        {
+            notes.Write(Write, new HistoryItem(path, done, side));
+        }
+        else
+        {
+            Write(null);
+        }
+
+        void Write(HistoryNote? note)
+        {
+            if (agreed is null)
+            {
+                store.RemoveFromBaseline(linkId, [path], note);
+            }
+            else
+            {
+                store.SaveBaseline(linkId, [agreed], note);
+            }
         }
     }
 

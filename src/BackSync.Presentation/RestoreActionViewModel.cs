@@ -9,7 +9,12 @@ public sealed class LeftRow(NotRestored left)
 {
     public string Path { get; } = left.Path.Replace('/', '\\');
 
-    public string Why { get; } = left.Reason switch
+    public string Why { get; } = WhyOf(left.Reason);
+
+    /// <summary>The row as one sentence, for screen readers.</summary>
+    public string Announcement => $"{Path}. {Why}";
+
+    internal static string WhyOf(RestoreReason reason) => reason switch
     {
         RestoreReason.Damaged => Texts.LeftDamaged,
         RestoreReason.NotInCopy => Texts.LeftNotInCopy,
@@ -25,11 +30,8 @@ public sealed class LeftRow(NotRestored left)
         RestoreReason.ChangedSince => Texts.LeftChangedSince,
         RestoreReason.InBackup => Texts.LeftInBackup,
         RestoreReason.Failed => Texts.LeftFailed,
-        _ => throw new ArgumentOutOfRangeException(nameof(left)),
+        _ => throw new ArgumentOutOfRangeException(nameof(reason)),
     };
-
-    /// <summary>The row as one sentence, for screen readers.</summary>
-    public string Announcement => $"{Path}. {Why}";
 }
 
 /// <summary>

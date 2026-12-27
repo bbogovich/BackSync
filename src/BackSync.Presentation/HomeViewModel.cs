@@ -23,6 +23,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     private readonly Func<TaskCard, TaskViewModel>? _pageOf;
     private readonly Func<TaskCheckpoint?, RestoreViewModel>? _restoreOf;
     private readonly RelayCommand _restore;
+    private readonly RelayCommand _history;
     private readonly RelayCommand[] _add;
     private IReadOnlyList<string> _waitingFiles = [];
     private bool _isUpdating;
@@ -41,11 +42,12 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     /// <param name="scheduler">Starts what runs by itself; without it nothing can be paused or set.</param>
     /// <param name="pageOf">Makes the page of a task (SCR-TASK-01).</param>
     /// <param name="restoreOf">Makes the page "Get files back" (SCR-REST-01), beginning with a checkpoint if one was chosen.</param>
+    /// <param name="historyOf">Makes the page "History" (SCR-HIST-01).</param>
     public HomeViewModel(
         IEnumerable<TaskCard> cards, TimeProvider? time = null, string? notice = null, Notifier? notifier = null,
         FileQuestionSource? files = null, Action<TaskPurpose?>? addTask = null,
         Scheduler? scheduler = null, Func<TaskCard, TaskViewModel>? pageOf = null,
-        Func<TaskCheckpoint?, RestoreViewModel>? restoreOf = null)
+        Func<TaskCheckpoint?, RestoreViewModel>? restoreOf = null, Func<HistoryViewModel>? historyOf = null)
     {
         _time = time ?? TimeProvider.System;
         (_storeNotice, _files, _scheduler, _pageOf, _restoreOf) = (notice, files, scheduler, pageOf, restoreOf);
@@ -59,6 +61,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         _pause = new RelayCommand(() => _ = PauseOrContinueAsync(), () => _scheduler is not null && !_isPausing);
         _settings = new RelayCommand(() => Page = new SettingsViewModel(_scheduler!), () => _scheduler is not null);
         _restore = new RelayCommand(() => OpenRestore(), () => _restoreOf is not null);
+        _history = new RelayCommand(() => Page = historyOf!(), () => historyOf is not null);
         _back = new RelayCommand(() => Page = null, () => true);
         IsPaused = _scheduler?.IsPaused == true;
         _scheduler?.PausedLong += OnPausedLong;
@@ -120,7 +123,8 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 
     public ICommand PauseCommand => _pause;
 
-    /// <summary>What is shown in place of Home: a <see cref="TaskViewModel"/>, a <see cref="SettingsViewModel"/>, a <see cref="RestoreViewModel"/>, or null.</summary>
+    /// <summary>What is shown in place of Home: a <see cref="TaskViewModel"/>, a <see cref="SettingsViewModel"/>, a <see cref="RestoreViewModel"/>,
+    /// a <see cref="HistoryViewModel"/>, or null.</summary>
     public object? Page
     {
         get;
@@ -136,6 +140,9 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>"Get files back" (SCR-REST-01.I1).</summary>
     public ICommand RestoreCommand => _restore;
+
+    /// <summary>The way to "History" (I1).</summary>
+    public ICommand HistoryCommand => _history;
 
     /// <summary>Returns to Home.</summary>
     public ICommand BackCommand => _back;
@@ -393,7 +400,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         QuestionText = LargeCard is not null ? Texts.LargeOpen : _waitingFiles.Count > 0 ? Texts.FilesOpen : null;
 
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // every property
-        foreach (var command in _add.Append(_update).Append(_openQuestion).Append(_pause).Append(_settings).Append(_restore))
+        foreach (var command in _add.Append(_update).Append(_openQuestion).Append(_pause).Append(_settings).Append(_restore).Append(_history))
         {
             command.RaiseCanExecuteChanged();
         }

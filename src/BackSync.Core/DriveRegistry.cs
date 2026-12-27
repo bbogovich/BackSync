@@ -4,7 +4,7 @@ namespace BackSync.Core;
 
 /// <summary>Knows the external drives, and says where each one is now (A-PLACE-1). It may be called from any thread.</summary>
 public sealed class DriveRegistry(
-    IStore store, IPartitions partitions, IPlaceFolders folders, IFileMover mover, TimeProvider time)
+    IStore store, IPartitions partitions, IPlaceFolders folders, IFileMover mover, TimeProvider time, HistoryLog? history = null)
 {
     // Only for a drive that has neither a name nor a model; the user can give it a better one.
     private const string NoName = "USB drive";
@@ -62,6 +62,17 @@ public sealed class DriveRegistry(
     /// if one still is, <see cref="Questions"/> has it.
     /// </summary>
     public bool Answer(DriveQuestion question, DriveAnswer answer, string name, bool offSite)
+    {
+        if (!CarryOut(question, answer, name, offSite))
+        {
+            return false;
+        }
+
+        history?.Add(new HistoryEntry(0, HistoryKind.DriveAnswer, default) { To = question.Drive.Name, Answer = answer.ToString() });
+        return true;
+    }
+
+    private bool CarryOut(DriveQuestion question, DriveAnswer answer, string name, bool offSite)
     {
         lock (_lock)
         {
