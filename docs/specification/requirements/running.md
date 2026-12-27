@@ -1,8 +1,8 @@
 ---
 title: "Requirements: Running"
-spec_version: 0.4.23
+spec_version: 0.4.24
 status: draft
-updated: 2026-12-26
+updated: 2026-12-27
 page_id: REQ.RUN
 ---
 
@@ -82,6 +82,8 @@ The limits for large changes add up the runs of one hour (R-SAF-002), whoever st
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.23 | 2026-12-26 | as built (#22): runs start by themselves, the pause, the page of a task and the switch for the battery |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.23 | 2026-12-26 | as built (#22): runs start by themselves, the pause, the page of a task and the switch for the battery |
 | 0.2.0 | 2026-12-25 | Page created |

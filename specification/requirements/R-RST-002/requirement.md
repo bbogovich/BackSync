@@ -12,6 +12,7 @@ constrained_by: [A-CHK-1, A-COPY-1]
 design: [SCR-REST-01.E5, SCR-REST-01.E6, SCR-REST-01.S4, SCR-REST-01.S5, SCR-REST-01.S6]
 requires: [R-RST-001, R-CPY-002]
 hash: 3dde604aa5e4
+pins: [specification@0.4.24]
 ---
 
 C1: A-CHK-1 MUST copy chosen files to their old paths, make missing folders, and clear the read-only mark.

@@ -13,6 +13,7 @@ design: [DLG-SETUP-02.S2]
 requires: [R-PLC-001]
 hash: af4f18ba8ea8
 refs: [A-PLACE-1]
+pins: [specification@0.4.24]
 ---
 
 C1: A-PLACE-1 MUST refuse a task whose folders are the same or one inside the other, also when they are reached under different addresses.

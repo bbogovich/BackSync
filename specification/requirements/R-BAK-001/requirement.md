@@ -13,6 +13,7 @@ design: [DLG-SETUP-01.E2, DLG-SETUP-05.E3]
 requires: [R-SYN-003, R-CPY-002]
 hash: 05546d69d139
 refs: [A-CORE-1, R-SAF-002, R-SCN-001]
+pins: [specification@0.4.24]
 ---
 
 C1: A-CORE-1 MUST plan actions of a backup only for the destination.

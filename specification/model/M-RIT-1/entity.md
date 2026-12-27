@@ -2,14 +2,14 @@
 id: M-RIT-1
 title: Run item
 status: active
-version: 0.2.0
-rev: 0
+version: 0.4.24
+rev: 1
 page: ARCH.2
 slot: entities
 order: 80
 level: entity
 realizes: [F-HLT-2]
-hash: 926b1b427980
+hash: 4cd3b70ed6bb
 ---
 
 F1: path: string

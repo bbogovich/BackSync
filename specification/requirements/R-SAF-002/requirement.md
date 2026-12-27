@@ -2,8 +2,8 @@
 id: R-SAF-002
 title: Holding a large change
 status: active
-version: 0.4.19
-rev: 2
+version: 0.4.24
+rev: 3
 page: REQ.SAF
 slot: reqs
 order: 60
@@ -11,7 +11,7 @@ source: [F-SAF-2.C1, F-SAF-2.C2, F-SAF-2.AC1, F-SAF-2.AC2, F-SAF-2.AC3]
 constrained_by: [A-CORE-1, M-QUE-1, ADR-8]
 design: [DLG-SAFE-02.E1, DLG-SAFE-02.E2, DLG-SAFE-02.E3, DLG-SAFE-02.E4, DLG-SAFE-02.E5, DLG-SAFE-02.S1, DLG-SAFE-02.S2]
 requires: [R-SYN-003, R-BAK-001]
-hash: 69d96592dc9f
+hash: b0086119cb4f
 refs: [A-CORE-1, A-RUN-1, A-UI-1, R-BAK-001]
 ---
 

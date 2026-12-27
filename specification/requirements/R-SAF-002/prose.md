@@ -6,6 +6,6 @@ Where the first wording left a case open, the reading that asks was built: a que
 
 The look of C8 only reads. When the change is gone, the question is withdrawn, and the next run does the rest.
 
-**Built so far.** The engine holds, goes ahead and puts back for a backup and for two folders that are kept the same, in both directions. The app has no two-way task yet, so the question, the look of C8 and the answer reach the user only for a backup.
+**Built so far.** The engine holds, goes ahead and puts back for a backup and for two folders that are kept the same, in both directions. The app offers both kinds of task, and the question, the look of C8 and the answer reach the user for both.
 
 **Verification.** Core tests at and around the limits, store tests with several drives, a restart and a drive that comes back, and tests of the texts. The dialog itself was compiled, not opened.

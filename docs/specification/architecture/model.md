@@ -1,8 +1,8 @@
 ---
 title: "Data model"
-spec_version: 0.4.23
+spec_version: 0.4.24
 status: draft
-updated: 2026-12-26
+updated: 2026-12-27
 page_id: ARCH.2
 ---
 
@@ -173,7 +173,7 @@ What the user calls a task.
 | F4 | mode: enum — automatic or onRequest |
 | F5 | repeat: enum · optional — week, month or quarter, for a checkpoint |
 | F6 | keepDays: integer — 0, 7, 30 or 90; how long files are set aside |
-| F7 | exclude: string[] — name patterns in addition to the common ones |
+| F7 | exclude: string[] — name patterns in addition to the common ones; stored, but nothing sets or applies it yet |
 | F8 | paused: boolean |
 | R1 | source: → M-PLC-1 (1) — the original, or the first folder |
 | R2 | links: → M-LNK-1 (1..*) — the other sides |
@@ -258,6 +258,8 @@ that names an old id is refused.
 
 One pass over one link.
 
+The store keeps the other numbers of a run but not the files removed (F7), nor its items (R2). The history (R-HLT-002, issue #27) needs both.
+
 **Level.** entity · **Realizes.** F-HLT-2
 
 | | Statement |
@@ -268,7 +270,7 @@ One pass over one link.
 | F4 | result: enum — complete, completeWithSkips, stopped, failed or held |
 | F5 | copied: integer |
 | F6 | replaced: integer |
-| F7 | removed: integer |
+| F7 | removed: integer — counted by a run, not stored yet |
 | F8 | skipped: integer · optional — files and folders left as they are; unknown for runs of layouts before 3 |
 | R1 | link: → M-LNK-1 (1) |
 | R2 | items: → M-RIT-1 (0..*) |
@@ -279,6 +281,8 @@ One pass over one link.
 #### M-RIT-1 — Run item
 
 What happened to one file; the source for searching the history.
+
+Not stored yet: the store has no table for run items. It comes with the history (R-HLT-002, issue #27).
 
 **Level.** entity · **Realizes.** F-HLT-2
 
@@ -328,6 +332,7 @@ Stored as `checkpoint.json` beside the checkpoint's folder of files.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.23 | 2026-12-26 | New M-SET-1: Settings |
 | 0.4.20 | 2026-12-26 | as built (#19): questions about files are stored, shown and answered, and an answer counts only for the versions shown |
 | 0.4.18 | 2026-12-26 | as built (#18): unusually large changes are held, answered for each drive, and can be put back |
@@ -336,6 +341,7 @@ Stored as `checkpoint.json` beside the checkpoint's folder of files.
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.23 | 2026-12-26 | New M-SET-1: Settings |
 | 0.4.20 | 2026-12-26 | as built (#19): questions about files are stored, shown and answered, and an answer counts only for the versions shown |
 | 0.4.18 | 2026-12-26 | as built (#18): unusually large changes are held, answered for each drive, and can be put back |
 | 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |

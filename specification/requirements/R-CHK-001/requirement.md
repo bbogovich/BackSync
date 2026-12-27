@@ -13,6 +13,7 @@ design: [SCR-TASK-01.E6, DLG-SETUP-05.S1]
 requires: [R-CPY-001, R-CPY-003]
 hash: 567d05f04ec7
 refs: [A-CHK-1, A-UI-1]
+pins: [specification@0.4.24]
 ---
 
 C1: A-CHK-1 MUST write a checkpoint to `BackSync Checkpoints/<task name>/<yyyy-MM-dd HHmm>/` in the destination, with all files under their own names and paths.

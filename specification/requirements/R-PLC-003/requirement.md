@@ -13,6 +13,7 @@ design: [SCR-PLACE-01.S1, SCR-PLACE-01.S2, SCR-PLACE-01.S3, SCR-PLACE-01.S4]
 requires: [R-PLC-001, R-PLC-002]
 hash: 8cc79726447f
 refs: [A-PLACE-1, A-WIN-1]
+pins: [specification@0.4.24]
 ---
 
 C1: A-WIN-1 MUST report the arrival and removal of partitions from Windows' device notices, and MUST also compare the list of letters with a partition behind them every 30 seconds, at start and after sleep.

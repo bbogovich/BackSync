@@ -1,8 +1,8 @@
 ---
 title: "Architecture elements"
-spec_version: 0.4.11
+spec_version: 0.4.24
 status: draft
-updated: 2026-12-26
+updated: 2026-12-27
 page_id: ARCH.1
 ---
 
@@ -54,7 +54,7 @@ The heart of the app. Because planning only computes, thousands of cases can be 
 | | Statement |
 |---|---|
 | P1 | provides: plan — the list of actions for one link, from two scans and the baseline |
-| P2 | provides: run — a plan carried out, with progress, pause, stop and a result |
+| P2 | provides: run — a plan carried out, with progress, stop and a result |
 | P3 | provides: preview — a plan that is never carried out |
 | U1 | uses A-SCAN-1 — the state of each side |
 | U2 | uses A-COPY-1 — every change to a file |
@@ -214,12 +214,14 @@ WPF, with view models that can be tested without a window.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.11 | 2026-12-26 | as built (#11): how arrivals and departures are noticed, the states of a place, and the window Drives and places |
 | 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.4.2 | 2026-12-26 | The Windows layer also provides the single running instance (#2) |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.11 | 2026-12-26 | as built (#11): how arrivals and departures are noticed, the states of a place, and the window Drives and places |
 | 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.4.2 | 2026-12-26 | The Windows layer also provides the single running instance (#2) |

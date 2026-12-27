@@ -12,6 +12,7 @@ constrained_by: [A-HLT-1, M-RUN-1, M-RIT-1]
 design: [SCR-HIST-01.E1, SCR-HIST-01.E2, SCR-HIST-01.E3, SCR-HIST-01.I2, SCR-HIST-01.S2]
 requires: [R-SYN-003]
 hash: ce79a3563241
+pins: [specification@0.4.24]
 ---
 
 C1: A-HLT-1 MUST record each run with its numbers, and each file copied, replaced, removed, skipped or asked about.

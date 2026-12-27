@@ -12,6 +12,7 @@ constrained_by: [A-PLACE-1, A-WIN-1, M-PLC-1]
 design: [DLG-SETUP-02.E1, DLG-SETUP-02.E2, DLG-SETUP-02.S2]
 hash: cea92f28582e
 refs: [A-PLACE-1]
+pins: [specification@0.4.24]
 ---
 
 C1: A-PLACE-1 MUST accept as a place any folder on an internal partition, on a network share, on a drive letter mapped by another program, and on an external drive.

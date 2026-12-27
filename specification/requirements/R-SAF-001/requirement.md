@@ -13,6 +13,7 @@ design: [DLG-SAFE-01.E2, DLG-SAFE-01.E3, DLG-SAFE-01.E4, DLG-SAFE-01.E5, DLG-SAF
 requires: [R-SYN-001, R-CPY-002]
 hash: d77325eec248
 refs: [A-CORE-1, A-STORE-1, A-UI-1, R-SYN-002]
+pins: [specification@0.4.24]
 ---
 
 C1: While a question about a file is open, no component MUST change that file on either side.

@@ -12,6 +12,7 @@ constrained_by: [A-CORE-1, A-STORE-1]
 requires: [R-SYN-001, R-CPY-001]
 hash: 8b05f3b16a95
 refs: [A-CORE-1, R-CPY-001]
+pins: [specification@0.4.24]
 ---
 
 C1: A-CORE-1 MUST check directly before each action that both files still have the size and time of the scan and that neither has become online-only, and MUST leave the path to the next run otherwise.

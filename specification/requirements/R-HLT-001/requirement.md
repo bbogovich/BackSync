@@ -13,6 +13,7 @@ design: [ST-1, SCR-HOME-01.E1, SCR-HOME-01.E3, SCR-HOME-01.S2, SCR-HOME-01.S4, S
 requires: [R-SYN-003]
 hash: b2a9a5c877d7
 refs: [A-HLT-1, A-UI-1]
+pins: [specification@0.4.24]
 ---
 
 C1: A-HLT-1 MUST work out the status of each link from its last run, its last success, open questions, the presence of its places and the clock, as ST-1 says.

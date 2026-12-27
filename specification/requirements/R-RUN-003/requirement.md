@@ -12,6 +12,7 @@ constrained_by: [A-CORE-1]
 design: [DLG-TASK-01.E1, DLG-TASK-01.E2, DLG-TASK-01.E3, DLG-TASK-01.S2, DLG-TASK-01.S3]
 requires: [R-SYN-001, R-BAK-001]
 hash: 8a494e90f34e
+pins: [specification@0.4.24]
 ---
 
 C1: A-CORE-1 MUST make a preview with the same planner as a run, and MUST NOT write to any place or change the baseline.

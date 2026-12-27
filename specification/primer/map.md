@@ -4,7 +4,7 @@ id | kind | status | version r# | page | title
 ---|---|---|---|---|---
 A-CHK-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Checkpoints and restore
 A-COPY-1 | architecture | active | 0.3.0 r1 | ARCH.1 | File mover
-A-CORE-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Sync engine
+A-CORE-1 | architecture | active | 0.4.24 r1 | ARCH.1 | Sync engine
 A-HLT-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Status and history
 A-PLACE-1 | architecture | active | 0.4.11 r3 | ARCH.1 | Place registry
 A-RUN-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Scheduler
@@ -26,32 +26,32 @@ M-FIL-1 | model | active | 0.2.0 r0 | ARCH.2 | Baseline entry
 M-LNK-1 | model | active | 0.4.18 r2 | ARCH.2 | Link
 M-PLC-1 | model | active | 0.4.4 r1 | ARCH.2 | Place
 M-QUE-1 | model | active | 0.4.20 r3 | ARCH.2 | Question
-M-RIT-1 | model | active | 0.2.0 r0 | ARCH.2 | Run item
-M-RUN-1 | model | active | 0.4.9 r1 | ARCH.2 | Run
+M-RIT-1 | model | active | 0.4.24 r1 | ARCH.2 | Run item
+M-RUN-1 | model | active | 0.4.24 r2 | ARCH.2 | Run
 M-SET-1 | model | active | 0.4.23 r0 | ARCH.2 | Settings
-M-TSK-1 | model | active | 0.2.0 r0 | ARCH.2 | Task
+M-TSK-1 | model | active | 0.4.24 r1 | ARCH.2 | Task
 R-BAK-001 | requirements | active | 0.4.18 r2 | REQ.BAK | Planning a live backup
 R-BAK-002 | requirements | active | 0.4.18 r2 | REQ.BAK | Several destinations
 R-CHK-001 | requirements | active | 0.3.0 r1 | REQ.CHK | Saving a checkpoint
 R-CHK-002 | requirements | active | 0.2.0 r0 | REQ.CHK | Repeating checkpoints
 R-CPY-001 | requirements | active | 0.4.6 r1 | REQ.CPY | Copying a file safely
-R-CPY-002 | requirements | active | 0.4.17 r2 | REQ.CPY | Setting files aside
+R-CPY-002 | requirements | active | 0.4.24 r3 | REQ.CPY | Setting files aside
 R-CPY-003 | requirements | active | 0.4.14 r2 | REQ.CPY | Names, sizes and formats
 R-DAT-001 | requirements | active | 0.2.0 r0 | REQ.DAT | What is stored, and where
 R-HLT-001 | requirements | active | 0.4.9 r1 | REQ.HLT | Status and lateness
 R-HLT-002 | requirements | active | 0.2.0 r0 | REQ.HLT | History
 R-HLT-003 | requirements | active | 0.3.0 r1 | REQ.HLT | Checking a drive
 R-PLC-001 | requirements | active | 0.4.4 r1 | REQ.PLC | Places and their markers
-R-PLC-002 | requirements | active | 0.4.10 r2 | REQ.PLC | Recognising a drive
+R-PLC-002 | requirements | active | 0.4.24 r3 | REQ.PLC | Recognising a drive
 R-PLC-003 | requirements | active | 0.4.11 r1 | REQ.PLC | Noticing arrivals and departures
 R-PLC-004 | requirements | active | 0.4.22 r2 | REQ.PLC | Unplugging safely
 R-RST-001 | requirements | active | 0.2.0 r0 | REQ.RST | Showing what changed since a checkpoint
 R-RST-002 | requirements | active | 0.2.0 r0 | REQ.RST | Putting files back
-R-RUN-001 | requirements | active | 0.4.23 r1 | REQ.RUN | In the background
+R-RUN-001 | requirements | active | 0.4.24 r2 | REQ.RUN | In the background
 R-RUN-002 | requirements | active | 0.4.23 r1 | REQ.RUN | What runs and when
 R-RUN-003 | requirements | active | 0.2.0 r0 | REQ.RUN | Show me first
 R-SAF-001 | requirements | active | 0.4.20 r1 | REQ.SAF | Two versions of a file
-R-SAF-002 | requirements | active | 0.4.19 r2 | REQ.SAF | Holding a large change
+R-SAF-002 | requirements | active | 0.4.24 r3 | REQ.SAF | Holding a large change
 R-SAF-003 | requirements | active | 0.4.15 r1 | REQ.SAF | Folder pairs that cannot work
 R-SCN-001 | requirements | active | 0.4.5 r1 | REQ.SCN | Listing a folder
 R-SCN-002 | requirements | active | 0.4.22 r1 | REQ.SCN | When to look again

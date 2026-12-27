@@ -13,6 +13,7 @@ design: [SCR-SET-01.E3, DLG-SETUP-02.S4]
 requires: [R-PLC-001]
 hash: 4e1785785d81
 refs: [A-CORE-1, A-SCAN-1]
+pins: [specification@0.4.24]
 ---
 
 C1: A-SCAN-1 MUST list every file and folder below a place with relative path, size, modified time in UTC and attributes, without opening files.

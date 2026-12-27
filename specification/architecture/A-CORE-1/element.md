@@ -2,18 +2,19 @@
 id: A-CORE-1
 title: Sync engine
 status: active
-version: 0.2.0
-rev: 0
+version: 0.4.24
+rev: 1
 page: ARCH.1
 slot: elements
 order: 10
 level: component
 realizes: [F-MIR-1, F-MIR-2, F-BAK-1, F-SAF-2]
-hash: 57db7e6a633e
+hash: 7634b6f7efd1
+refs: [A-COPY-1, A-PLACE-1, A-SCAN-1, A-STORE-1]
 ---
 
 P1: provides: plan — the list of actions for one link, from two scans and the baseline
-P2: provides: run — a plan carried out, with progress, pause, stop and a result
+P2: provides: run — a plan carried out, with progress, stop and a result
 P3: provides: preview — a plan that is never carried out
 U1: uses A-SCAN-1 — the state of each side
 U2: uses A-COPY-1 — every change to a file

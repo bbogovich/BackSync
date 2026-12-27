@@ -12,6 +12,7 @@ constrained_by: [A-CHK-1]
 design: [SCR-REST-01.E1, SCR-REST-01.E2, SCR-REST-01.E3, SCR-REST-01.E4, SCR-REST-01.S1, SCR-REST-01.S3]
 requires: [R-CHK-001, R-SCN-001]
 hash: 478f38e45f13
+pins: [specification@0.4.24]
 ---
 
 C1: A-CHK-1 MUST list as deleted each file of the checkpoint that is not in the folder now.

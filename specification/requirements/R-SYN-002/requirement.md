@@ -13,6 +13,7 @@ design: [DLG-SETUP-04.E1, DLG-SETUP-04.E2, DLG-SETUP-04.E4, DLG-SETUP-04.S1, DLG
 requires: [R-SYN-001, R-CPY-002]
 hash: 1b68e763a800
 refs: [A-CORE-1, A-UI-1]
+pins: [specification@0.4.24]
 ---
 
 C1: While a "same" link has no completed first match, A-CORE-1 MUST NOT plan any removal.

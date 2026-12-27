@@ -12,6 +12,7 @@ constrained_by: [A-RUN-1]
 design: [DLG-SETUP-03.E2, SCR-HOME-01.I2]
 requires: [R-CHK-001]
 hash: e8462b55d488
+pins: [specification@0.4.24]
 ---
 
 C1: A-RUN-1 MUST save a checkpoint when the user asks and its places are present.

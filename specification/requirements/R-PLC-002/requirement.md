@@ -2,8 +2,8 @@
 id: R-PLC-002
 title: Recognising a drive
 status: active
-version: 0.4.10
-rev: 2
+version: 0.4.24
+rev: 3
 page: REQ.PLC
 slot: reqs
 order: 20
@@ -11,7 +11,7 @@ source: [F-PLC-2.C1, F-PLC-2.C3, F-PLC-2.AC1, F-PLC-2.AC2, F-PLC-2.AC3, F-PLC-2.
 constrained_by: [A-PLACE-1, M-DRV-1, ADR-4]
 design: [DLG-PLACE-01.E4, DLG-PLACE-01.S2, DLG-PLACE-01.S3]
 requires: [R-PLC-001]
-hash: b327812a301e
+hash: cf844d5f8f62
 refs: [A-PLACE-1]
 ---
 

@@ -1,8 +1,8 @@
 ---
 title: "Requirements: Conflicts and guards"
-spec_version: 0.4.20
+spec_version: 0.4.24
 status: draft
-updated: 2026-12-26
+updated: 2026-12-27
 page_id: REQ.SAF
 ---
 
@@ -49,7 +49,7 @@ Where the first wording left a case open, the reading that asks was built: a que
 
 The look of C8 only reads. When the change is gone, the question is withdrawn, and the next run does the rest.
 
-**Built so far.** The engine holds, goes ahead and puts back for a backup and for two folders that are kept the same, in both directions. The app has no two-way task yet, so the question, the look of C8 and the answer reach the user only for a backup.
+**Built so far.** The engine holds, goes ahead and puts back for a backup and for two folders that are kept the same, in both directions. The app offers both kinds of task, and the question, the look of C8 and the answer reach the user for both.
 
 **Verification.** Core tests at and around the limits, store tests with several drives, a restart and a drive that comes back, and tests of the texts. The dialog itself was compiled, not opened.
 
@@ -113,11 +113,13 @@ the real store that a refused destination stays as it was. Real drives, a real N
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.20 | 2026-12-26 | as built (#19): questions about files are stored, shown and answered, and an answer counts only for the versions shown |
 | 0.4.19 | 2026-12-26 | as built (#18): test cases for waiting files, answers for each drive, and an incomplete put back |
 | 0.4.18 | 2026-12-26 | as built (#18): unusually large changes are held, answered for each drive, and can be put back |
 | 0.4.15 | 2026-12-26 | as built (#15): order of tasks, circles of any kind, and a refused folder stays as it was |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.20 | 2026-12-26 | as built (#19): questions about files are stored, shown and answered, and an answer counts only for the versions shown |
 | 0.4.19 | 2026-12-26 | as built (#18): test cases for waiting files, answers for each drive, and an incomplete put back |
 | 0.4.18 | 2026-12-26 | as built (#18): unusually large changes are held, answered for each drive, and can be put back |
 | 0.4.15 | 2026-12-26 | as built (#15): order of tasks, circles of any kind, and a refused folder stays as it was |

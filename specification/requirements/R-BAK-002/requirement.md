@@ -13,6 +13,7 @@ design: [DLG-SETUP-02.E3, DLG-SETUP-03.E3, SCR-HOME-01.E2, SCR-HOME-01.E3, SCR-T
 requires: [R-BAK-001, R-PLC-002]
 hash: f9ee39b82700
 refs: [A-RUN-1, A-STORE-1, R-BAK-001]
+pins: [specification@0.4.24]
 ---
 
 C1: A-STORE-1 MUST keep a separate baseline, last success and reminder time for each destination.

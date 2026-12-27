@@ -12,6 +12,7 @@ constrained_by: [A-CORE-1, M-FIL-1, ADR-3]
 requires: [R-SCN-001]
 hash: 00834deeee19
 refs: [A-CORE-1, R-SCN-001, R-SYN-002]
+pins: [specification@0.4.24]
 ---
 
 C1: A-CORE-1 MUST call a file unchanged on a side when its size equals the baseline's and its time differs by at most 2 seconds from the baseline's time for that side.

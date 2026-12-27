@@ -12,6 +12,7 @@ constrained_by: [A-STORE-1, ADR-6]
 design: [SCR-SET-01.E5, SCR-SET-01.S1]
 requires: [R-PLC-001]
 hash: 640b358fb10a
+pins: [specification@0.4.24]
 ---
 
 C1: A-STORE-1 MUST keep its database and logs in the user's local application data folder under `BackSync`.

@@ -1,8 +1,8 @@
 ---
 title: "Requirements: Places and drives"
-spec_version: 0.4.22
+spec_version: 0.4.24
 status: draft
-updated: 2026-12-26
+updated: 2026-12-27
 page_id: REQ.PLC
 ---
 
@@ -64,6 +64,10 @@ away until its folder is chosen again: an empty folder must never be taken for t
 because the letter may belong to another drive by now.
 
 **Verification.** A table-driven test covers every row; a manual test uses two real drives.
+
+**A copy of a whole drive.** A sector-by-sector copy of a known drive carries its marker and partition serial number.
+Connected together with the original it is one of two drives with the same driveId (C5). Connected alone it is
+recognised as the original (C2), also when its case reports another hardware serial number.
 
 | | Statement |
 |---|---|
@@ -151,6 +155,7 @@ C9 is about the regular look. The hourly look for the status (R-HLT-001) still r
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.22 | 2026-12-26 | as built (#21): when hints lead to a run, pauses after failures, and watched folders on a drive |
 | 0.4.12 | 2026-12-26 | as built (#12): releasing a drive, from the window, the menu and Windows |
 | 0.4.11 | 2026-12-26 | as built (#11): how arrivals and departures are noticed, the states of a place, and the window Drives and places |
@@ -158,6 +163,7 @@ C9 is about the regular look. The hourly look for the status (R-HLT-001) still r
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.4.0 | 2026-12-25 | NAS by network path; every order of attachment tested (#33) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.22 | 2026-12-26 | as built (#21): when hints lead to a run, pauses after failures, and watched folders on a drive |
 | 0.4.12 | 2026-12-26 | as built (#12): releasing a drive, from the window, the menu and Windows |
 | 0.4.11 | 2026-12-26 | as built (#11): how arrivals and departures are noticed, the states of a place, and the window Drives and places |
 | 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |
