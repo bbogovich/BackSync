@@ -23,7 +23,7 @@ flowchart LR
   Windows --> Core
 ```
 
-Checkpoints and restore (A-CHK-1) have no code yet, and neither has the history of A-HLT-1.
+Of A-CHK-1 the core has the [checkpoints](checkpoints.md); restoring has no code yet, and neither has the history of A-HLT-1.
 
 The specification puts the interface in one element, A-UI-1. In the code it is two projects, so that everything except
 the drawing of the window is tested without Windows.

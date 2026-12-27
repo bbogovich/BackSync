@@ -30,6 +30,15 @@ VStack(alignment: .leading, spacing: 14) {
     Text("Files you change or delete in the backup are put back as they are in the original, and files you delete from the original are removed from the backup. What is replaced or removed is kept for 30 days in the hidden folder “.backsync\\removed” of its folder.").frame(width: 700, alignment: .leading)
     HStack(spacing: 8) { Button("Update now"); Button("Show details") }
   }
+  Panel {
+    Text("Letters").font(.headline)
+    Text("Save a checkpoint")
+    Status(kind: "ok", text: "Last checkpoint 1 December 2026")
+    LabeledContent("Original", value: "C:\\Users\\Anna\\Letters")
+    LabeledContent("Checkpoints on", value: "E:\\")
+    Text("Each checkpoint is a full copy that is never changed. BackSync never deletes one by itself.").frame(width: 700, alignment: .leading)
+    HStack(spacing: 8) { Button("Save one now"); Button("Show details") }
+  }
   HStack(spacing: 8) {
     Button("Add a task").id("E5")
     Button("Drives and places")

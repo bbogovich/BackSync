@@ -35,13 +35,13 @@ VStack {
   Panel(width: 620) {
     HStack(spacing: 8) {
       Image(systemName: "camera")
-      Text("Family photos, monthly").font(.headline)
+      Text("Family photos").font(.headline)
       Text("Save a checkpoint").foregroundStyle(.secondary)
       Spacer()
-      Status(kind: "ok", text: "Last one 1 December, 20:15")
+      Status(kind: "ok", text: "Last checkpoint 1 December 2026")
     }
     PlaceLine(icon: "windows.network", name: "NAS · Family photos", kind: "ok", state: "Connected")
-    PlaceLine(icon: "local.disk", name: "Home drive", kind: "ok", state: "4 checkpoints")
+    PlaceLine(icon: "local.disk", name: "Home drive", kind: "ok", state: "Connected")
   }
 }
 .padding(12)
@@ -51,6 +51,7 @@ VStack {
 
 | You see | What it means and what to do |
 |---|---|
-| "Unfinished" | The drive was removed too early. Connect it, and BackSync completes the checkpoint or removes it. |
+| The checkpoint is not in the list | The drive was removed too early, or the run was stopped. Connect the drive, and BackSync removes what is left of it. Then click **Save one now**. |
+| "without 2 items" | Two files could not be copied, for example because they were open in another program. The checkpoint has all the others. |
 | "Not enough room" | Delete an old checkpoint on the task's page. This cannot be undone, so BackSync asks first. |
-| You are tempted to edit a file inside a checkpoint | Do not: the same stored file may belong to several checkpoints. Files there are marked read-only for this reason. Use **Get files back** to get a copy to work on. |
+| You are tempted to edit a file inside a checkpoint | Do not: it would no longer show what the folder was like on that day. Files there are marked read-only for this reason. Use **Get files back** to get a copy to work on. |

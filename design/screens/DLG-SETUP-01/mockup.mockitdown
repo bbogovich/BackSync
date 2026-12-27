@@ -21,5 +21,6 @@ struct Choice: View {
 Wizard(step: "Step 1 of 4", title: "What do you want to do?", back: false) {
   Choice(icon: "arrow.triangle.2.circlepath", title: "Keep two folders the same", text: "Work in either folder. Changes and deletions are repeated in the other.").id("E1")
   Choice(icon: "arrow.right", title: "Keep a backup up to date", text: "A copy that always looks like the original. Files you delete are deleted from the copy too, and can be brought back for 30 days.", on: true).id("E2")
+  Choice(icon: "camera", title: "Save a checkpoint", text: "A copy of today’s files that never changes. Use it to get old versions back later.").id("E3")
   Button("Help me choose").id("E4")
 }

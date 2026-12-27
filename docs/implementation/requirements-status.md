@@ -13,11 +13,10 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-UI-001 | Setting up a task | 0.4.21 | 0.4.21 | 2026-12-26 | #20 |
 | R-UI-002 | Words, messages and access | 0.4.16 | 0.4.16 | 2026-12-26 | #19 |
 
-## Not started (7)
+## Not started (6)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
-| R-CHK-001 | Saving a checkpoint | — | 0.3.0 |  |  |
 | R-CHK-002 | Repeating checkpoints | — | 0.2.0 |  |  |
 | R-HLT-002 | History | — | 0.2.0 |  |  |
 | R-HLT-003 | Checking a drive | — | 0.3.0 |  |  |
@@ -25,16 +24,17 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-RST-002 | Putting files back | — | 0.2.0 |  |  |
 | R-RUN-003 | Show me first | — | 0.2.0 |  |  |
 
-## Implemented (19)
+## Implemented (20)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
 | R-BAK-001 | Planning a live backup | 0.4.18 | 0.4.18 | 2026-12-26 | #18 |
 | R-BAK-002 | Several destinations | 0.4.18 | 0.4.18 | 2026-12-26 | #18 |
-| R-CPY-001 | Copying a file safely | 0.4.6 | 0.4.6 | 2026-12-26 | #6 |
+| R-CHK-001 | Saving a checkpoint | 0.4.26 | 0.4.26 | 2026-12-27 | #23 |
+| R-CPY-001 | Copying a file safely | 0.4.26 | 0.4.26 | 2026-12-27 | #23 |
 | R-CPY-002 | Setting files aside | 0.4.25 | 0.4.25 | 2026-12-27 | #43 |
 | R-CPY-003 | Names, sizes and formats | 0.4.14 | 0.4.14 | 2026-12-26 | #20 |
-| R-HLT-001 | Status and lateness | 0.4.9 | 0.4.9 | 2026-12-26 | #9 |
+| R-HLT-001 | Status and lateness | 0.4.26 | 0.4.26 | 2026-12-27 | #23 |
 | R-PLC-001 | Places and their markers | 0.4.4 | 0.4.4 | 2026-12-26 | #4 |
 | R-PLC-002 | Recognising a drive | 0.4.24 | 0.4.24 | 2026-12-27 | #35 |
 | R-PLC-003 | Noticing arrivals and departures | 0.4.11 | 0.4.11 | 2026-12-26 | #11 |

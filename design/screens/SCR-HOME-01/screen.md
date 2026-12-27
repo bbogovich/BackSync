@@ -2,8 +2,8 @@
 id: SCR-HOME-01
 title: Home
 status: active
-version: 0.3.19
-rev: 14
+version: 0.3.21
+rev: 15
 maturity: draft
 area: HOME
 order: 270
@@ -12,8 +12,8 @@ serves: [F-HLT-1, F-RUN-1, F-RUN-3, F-SAF-1 (E1 S4), F-SAF-2 (S4 S15 S16 I7), F-
 satisfies: [F-HLT-1.AC1, F-HLT-1.AC4, F-RUN-3.AC4, F-SAF-1.AC4]
 w: 1034
 h: 636
-hash: 33b3d0f0cbb7
-pins: [definition@0.4.3, design@0.3.19]
+hash: b3b53b0c9496
+pins: [definition@0.4.3]
 refs: [DLG-SAFE-01, DLG-SAFE-02, DLG-SETUP-01, DLG-SETUP-04, F-SAF-2, SCR-PLACE-01, SCR-SET-01, SCR-TASK-01]
 ---
 
@@ -23,7 +23,7 @@ E3: Task status | ST-1; with several destinations the most serious of theirs, an
 E4: Progress | the running task | files done of files to do, and the time left once it can be estimated; when the status stays more serious than "Copying" during a run (ST-1.V2), they are on a line of their own under it
 E5: Add a task | — | opens DLG-SETUP-01
 E6: Pause everything | — | starts nothing by itself any more until it is clicked again, "Continue", also over a restart; a run in progress is finished, and what the user starts still runs; after 24 hours one notification reminds the user
-S1: state empty: no task yet → "Nothing is protected yet", the purposes as large buttons (the checkpoint once it can be saved), and a link to the tutorials once there are any
+S1: state empty: no task yet → "Nothing is protected yet", the three purposes as large buttons, and a link to the tutorials once there are any
 S2: state all well: nothing needs the user → no attention bar; the title reads "All your folders are up to date"
 S3: state catching up: a place came back → affected cards show "Catching up" during the run that this starts, with the files done of files to do
 S4: state question: a file or a large change waits → the attention bar opens DLG-SAFE-01 or DLG-SAFE-02, the large change first; files read "“Budget.xlsx” is not the same in both places. It stays as it is until you choose." or "3 files are not the same in both places. …", with the button "Choose"
@@ -40,7 +40,7 @@ S14: state unsure: BackSync is not certain which drive is connected → the stat
 S15: state large change: a run is held (F-SAF-2) → the status is "Needs you", and a sentence says how many files are gone or changed and that nothing was changed in the backup; after a restart it says so without the number, until BackSync has looked again
 S16: state not put back: "Put them back" could not restore every file → a sentence says how many, names one, and says what to do
 I1: entry: click on the icon beside the clock, or start BackSync
-I2: "Save one now" on a checkpoint card starts a checkpoint at once
+I2: "Save one now" on a checkpoint card, in the place of "Update now", starts a checkpoint at once
 I3: "Delete 12 files kept there and update", only in S9 with an offer → deletes the files named, then starts the run; nothing is deleted without this click
 I4: "Replace or remove 12 files and update", only in S11 → starts the run with this answer; without the click nothing is changed, and "Update now" asks again
 I5: "Sign in…", only when the NAS refused the sign-in → opens the Windows sign-in, then starts the run
@@ -48,5 +48,6 @@ I6: "Drives and places" → opens SCR-PLACE-01
 I8: "Settings" → opens SCR-SET-01 in the same window, with Back at the top
 S17: state saves power: large files wait for the charger (SCR-SET-01.E4) → a sentence names one, says that they are copied by themselves once the computer is plugged in, and that "Update now" copies them at once
 I7: "See what changed…", in the attention bar and in the line of the destination, only in S15 once the number is known → opens DLG-SAFE-02 for that destination
+S18: state checkpoint: the card of a checkpoint task → its destinations are headed "Checkpoints on"; the status says when the last one was saved, "Last checkpoint today, 20:15", with "without 2 items" when it lacks files, or "No checkpoint yet"; without enough room (S9) it offers nothing to delete
 I9: "Add a task", "Pause everything" (E5, E6), "Drives and places" and "Settings" → a row of buttons under the cards, in the order Add a task, Drives and places, Pause everything, Settings
 A1: each card is announced as one sentence: name, purpose, status

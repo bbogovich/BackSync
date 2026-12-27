@@ -213,13 +213,9 @@ flowchart TD
 
 **Kind:** dialog · **Use cases:** [UC-SETUP-01](#uc-setup-01), [UC-SETUP-02](#uc-setup-02), [UC-SETUP-03](#uc-setup-03) · **Status:** draft
 
-**Purpose.**
+**Purpose.** The only question whose answer changes what happens to files.
 
-The only question whose answer changes what happens to files.
-
-The picture shows the dialog without E3, as it is until checkpoints can be saved.
-
-<div class="mock" style="--w:754;--h:568" markdown="1">
+<div class="mock" style="--w:754;--h:664" markdown="1">
 
 **Mockup.**
 
@@ -247,6 +243,7 @@ struct Choice: View {
 Wizard(step: "Step 1 of 4", title: "What do you want to do?", back: false) {
   Choice(icon: "arrow.triangle.2.circlepath", title: "Keep two folders the same", text: "Work in either folder. Changes and deletions are repeated in the other.").id("E1")
   Choice(icon: "arrow.right", title: "Keep a backup up to date", text: "A copy that always looks like the original. Files you delete are deleted from the copy too, and can be brought back for 30 days.", on: true).id("E2")
+  Choice(icon: "camera", title: "Save a checkpoint", text: "A copy of today’s files that never changes. Use it to get old versions back later.").id("E3")
   Button("Help me choose").id("E4")
 }
 ```
@@ -263,8 +260,8 @@ Wizard(step: "Step 1 of 4", title: "What do you want to do?", back: false) {
 |---|---|---|
 | Keep two folders the same | — | "Work in either folder. Changes and deletions are repeated in the other." |
 | Keep a backup up to date | — | "A copy that always looks like the original. Files you delete are deleted from the copy too, and can be brought back for 30 days." |
-| Save a checkpoint | hidden until checkpoints can be saved | "A copy of today's files that never changes. Use it to get old versions back later." |
-| Help me choose | — | asks up to three short questions, each with two buttons for the answer, and ends by choosing one of the choices; an answer that asks for a checkpoint explains, until these can be saved, that a backup comes closest |
+| Save a checkpoint | — | "A copy of today's files that never changes. Use it to get old versions back later." |
+| Help me choose | — | asks up to three short questions, each with two buttons for the answer, and ends by choosing one of the choices |
 
 **Entry and exit.**
 
@@ -402,7 +399,7 @@ Wizard(step: "Step 3 of 4 · Keep a backup up to date", title: "When should it r
 | Element | Content source | Behaviour |
 |---|---|---|
 | Automatically or Only when I ask | — | "Automatically" copies changes whenever the places are connected; with "Only when I ask" nothing starts by itself, the first run included |
-| Repeat | — | only for a checkpoint, hidden until checkpoints can be saved: "Only when I ask", "Every week", "Every month", "Every 3 months" |
+| Repeat | — | only for a checkpoint: "Only when I ask"; "Every week", "Every month" and "Every 3 months" are hidden until checkpoints can be repeated |
 | Remind me | — | per place: 7, 14, 30, 45 or 90 days without an update; 7 to start with, 45 when "This drive is kept somewhere else" was ticked in DLG-PLACE-01 |
 | Keep removed files for | — | 7, 30 or 90 days, or "Do not keep them", which shows a warning; 30 to start with; not for a checkpoint |
 
@@ -518,7 +515,7 @@ Wizard(step: "Step 4 of 4 · Keep a backup up to date", title: "Is this what you
 
 **States.**
 
-- state checkpoint: only once checkpoints can be saved → "Each checkpoint needs the full 212 GB"
+- state checkpoint: → "Each checkpoint needs the full 212 GB.", with "on each place" when there are several; E1 says that the first is saved now, and E3 that no finished checkpoint is changed, or deleted by itself
 - state not started: the task could not be set up although no folder is to blame → "BackSync could not set up “Family photos”. Try again.", and nothing was created
 
 **Elements.**
@@ -533,5 +530,5 @@ Wizard(step: "Step 4 of 4 · Keep a backup up to date", title: "Is this what you
 **Entry and exit.**
 
 - entry: Next on DLG-SETUP-03
-- "Start" creates the task and starts it when it is automatic; the dialog closes and the task appears on SCR-HOME-01
+- "Start" creates the task and starts it when it is automatic or a checkpoint, whose first one is saved at once; the dialog closes and the task appears on SCR-HOME-01
 - "Start" that is refused, because something changed since the folders were looked at → back to DLG-SETUP-02 with the reason at the folder it concerns; nothing was created

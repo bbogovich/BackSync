@@ -9,6 +9,7 @@ decisions taken in code and known debt. Pages cite the A- and R- items they real
 - [Drives](architecture/drives.md): how an external drive is recognised, and when BackSync asks
 - [Arrivals and departures](architecture/watching.md): how drives and the NAS are noticed, and the reasons why one cannot be used
 - [Unplugging](architecture/unplugging.md): how a drive is released, from BackSync and from Windows
+- [Checkpoints](architecture/checkpoints.md): how one is saved, and what is deleted when
 - [Finding changes](architecture/changes.md): when a task has a reason to run again
 - [Running by itself](architecture/running.md): which run comes next, the pause and the battery
 - [Store](architecture/store.md): what is remembered between runs, and how it survives a power cut

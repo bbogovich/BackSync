@@ -8,11 +8,11 @@ DLG-HOME-02 | screens | active | 0.3.14 r0 | - | Something went wrong
 DLG-PLACE-01 | screens | active | 0.3.19 r3 | - | What is this drive?
 DLG-SAFE-01 | screens | active | 0.3.19 r2 | - | Two versions of a file
 DLG-SAFE-02 | screens | active | 0.3.19 r2 | - | An unusually large change
-DLG-SETUP-01 | screens | active | 0.3.19 r2 | - | Add a task: what do you want to do?
+DLG-SETUP-01 | screens | active | 0.3.21 r3 | - | Add a task: what do you want to do?
 DLG-SETUP-02 | screens | active | 0.3.19 r4 | - | Add a task: which folders?
-DLG-SETUP-03 | screens | active | 0.3.19 r3 | - | Add a task: when?
+DLG-SETUP-03 | screens | active | 0.3.21 r4 | - | Add a task: when?
 DLG-SETUP-04 | screens | active | 0.3.20 r3 | - | Add a task: both folders contain files
-DLG-SETUP-05 | screens | active | 0.3.19 r3 | - | Add a task: summary
+DLG-SETUP-05 | screens | active | 0.3.21 r4 | - | Add a task: summary
 DLG-TASK-01 | screens | active | 0.1.0 r0 | - | Show me first
 FL-HIST-01 | flows | active | 0.3.19 r0 | - | Looking something up
 FL-HOME-01 | flows | active | 0.3.19 r0 | - | Is all well?
@@ -31,12 +31,12 @@ FL-SETUP-03 | flows | active | 0.3.19 r0 | - | Saving a checkpoint
 FL-TASK-01 | flows | active | 0.3.19 r0 | - | Running a task by hand
 FL-TASK-02 | flows | active | 0.3.19 r0 | - | Changing or removing a task
 SCR-HIST-01 | screens | active | 0.1.0 r0 | - | History
-SCR-HOME-01 | screens | active | 0.3.19 r14 | - | Home
-SCR-HOME-02 | screens | active | 0.3.19 r5 | - | The icon beside the clock
+SCR-HOME-01 | screens | active | 0.3.21 r15 | - | Home
+SCR-HOME-02 | screens | active | 0.3.21 r6 | - | The icon beside the clock
 SCR-PLACE-01 | screens | active | 0.3.14 r3 | - | Drives and places
 SCR-REST-01 | screens | active | 0.1.0 r0 | - | Get files back
 SCR-SET-01 | screens | active | 0.3.19 r2 | - | Settings
-SCR-TASK-01 | screens | active | 0.3.19 r2 | - | A task
+SCR-TASK-01 | screens | active | 0.3.21 r3 | - | A task
 ST-1 | states | active | 0.3.19 r3 | - | The words for a status
 UC-HIST-01 | usecases | active | 0.3.19 r1 | - | Look something up and check a backup
 UC-HOME-01 | usecases | active | 0.3.19 r1 | - | See whether all is well

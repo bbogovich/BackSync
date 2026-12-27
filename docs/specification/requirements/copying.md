@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Copying safely"
-spec_version: 0.4.25
+spec_version: 0.4.26
 status: draft
 updated: 2026-12-27
 page_id: REQ.CPY
@@ -25,7 +25,7 @@ A power cut between setting the earlier version aside and the rename leaves the 
 | C1 | A-COPY-1 MUST write a copy to a temporary name ending in `.backsync-part` in the destination folder, and give it the real name only when it is complete. |
 | C2 | A-COPY-1 MUST flush the copy to the drive, and compare its size and the SHA-256 of the bytes read with what was written, before it gives the real name. |
 | C3 | A-COPY-1 MUST give the copy the original's modified time, and record the time the destination then reports. |
-| C4 | A-COPY-1 MUST skip a file that another program has open for writing, with the reason "in use", and MUST try again 1, 5 and 15 minutes after the end of the run that found it, and at each later run. |
+| C4 | A-COPY-1 MUST skip a file that another program has open for writing, with the reason "in use", and MUST try again 1, 5 and 15 minutes after the end of the run that found it, and at each later run; not for a checkpoint, where another run is another full copy (R-CHK-001.C7). |
 | C5 | A-COPY-1 MUST NOT keep the original from being opened or saved by other programs for longer than the reading takes. |
 | C6 | A-COPY-1 MUST delete leftover `.backsync-part` files in the destination, and none in an original, at the start of a run. |
 | C7 | A-COPY-1 MUST check the free room before a run and before each file, and keep 1 GB or 1% of the drive free, whichever is less. |
@@ -104,6 +104,7 @@ A change of only upper or lower case is not carried over (R-BAK-001.C6), and nei
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.26 | 2026-12-27 | as built (#23): checkpoints are saved on request, listed and deleted by the user; unfinished ones are removed |
 | 0.4.25 | 2026-12-27 | as built (#43): what an answer or 'Put them back' sets aside keeps its own days, 30 at least, and the texts say so |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.17 | 2026-12-26 | as built (#17): what the answer covers, when a first match asks and when it is completed, files against folders, and 30 days for what it replaces |
@@ -111,6 +112,7 @@ A change of only upper or lower case is not carried over (R-BAK-001.C6), and nei
 | 0.4.6 | 2026-12-26 | as built (#6): retry times, room for a run, the names and records of set-aside files, putting an earlier version back, and the states of Home for skipped files and too little room |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.25 | 2026-12-27 | as built (#43): what an answer or 'Put them back' sets aside keeps its own days, 30 at least, and the texts say so |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.17 | 2026-12-26 | as built (#17): what the answer covers, when a first match asks and when it is completed, files against folders, and 30 days for what it replaces |
 | 0.4.14 | 2026-12-26 | as built (#14): what is already at the destination keeps its name, skipped paths are never taken for deleted, and names and sizes have their own sentence |

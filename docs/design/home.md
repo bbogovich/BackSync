@@ -124,7 +124,7 @@ VStack(alignment: .trailing, spacing: 10) {
 | Element | Content source | Behaviour |
 |---|---|---|
 | Icon | the most serious status of any task that is not paused (ST-1) | tick, circling arrows, question mark, triangle, cross, moon or, when all are paused, two bars; the tooltip says it in words |
-| Menu | — | the status in words, "Open BackSync", "Update everything now", "Pause everything", which reads "Continue" during the pause, one "Unplug …" entry for each connected drive, disabled while that drive is being released, "Stop BackSync" |
+| Menu | — | the status in words, "Open BackSync", "Update everything now", which saves no checkpoints, "Pause everything", which reads "Continue" during the pause, one "Unplug …" entry for each connected drive, disabled while that drive is being released, "Stop BackSync" |
 | Notification | see UXR-GEN-004 | title, one sentence, and a click opens what it is about: a file with two versions or one changed and deleted opens DLG-SAFE-01 at that file; a first run that waits, and several questions of one run told as one, open the window at the first of them; a question about a drive opens DLG-PLACE-01; "Your backup is late" names the original, the backup, the days and the next step, and "Your backup has a problem" names the folder, and both open SCR-HOME-01; a drive or folder that was away has its name as the title, with "It was away, and is up to date again."; "The drive can be unplugged now." has the name of the drive as its title, and a click opens SCR-PLACE-01; a large change names the original and how many files would be removed or replaced, with "Nothing was changed yet.", once for each change, and a click opens DLG-SAFE-02; "BackSync is still paused" comes once, a day after "Pause everything", and a click opens SCR-HOME-01 |
 
 **Entry and exit.**
@@ -245,7 +245,7 @@ Answers one question: are my files safe?
 
 The picture shows Home on an ordinary day, with one backup late. The states S3 and S5 to S17 and the buttons of I3 to I8 are described only by their clauses.
 
-The navigation pane and the checkpoint card come with later stages. Until then "Add a task", "Drives and places",
+The navigation pane comes with a later stage. Until then "Add a task", "Drives and places",
 "Pause everything" and "Settings" are buttons under the cards.
 
 <div class="mock" style="--w:1034;--h:636" markdown="1">
@@ -285,6 +285,15 @@ VStack(alignment: .leading, spacing: 14) {
     Text("Files you change or delete in the backup are put back as they are in the original, and files you delete from the original are removed from the backup. What is replaced or removed is kept for 30 days in the hidden folder “.backsync\\removed” of its folder.").frame(width: 700, alignment: .leading)
     HStack(spacing: 8) { Button("Update now"); Button("Show details") }
   }
+  Panel {
+    Text("Letters").font(.headline)
+    Text("Save a checkpoint")
+    Status(kind: "ok", text: "Last checkpoint 1 December 2026")
+    LabeledContent("Original", value: "C:\\Users\\Anna\\Letters")
+    LabeledContent("Checkpoints on", value: "E:\\")
+    Text("Each checkpoint is a full copy that is never changed. BackSync never deletes one by itself.").frame(width: 700, alignment: .leading)
+    HStack(spacing: 8) { Button("Save one now"); Button("Show details") }
+  }
   HStack(spacing: 8) {
     Button("Add a task").id("E5")
     Button("Drives and places")
@@ -300,7 +309,7 @@ VStack(alignment: .leading, spacing: 14) {
 
 **States.**
 
-- state empty: no task yet → "Nothing is protected yet", the purposes as large buttons (the checkpoint once it can be saved), and a link to the tutorials once there are any
+- state empty: no task yet → "Nothing is protected yet", the three purposes as large buttons, and a link to the tutorials once there are any
 - state all well: nothing needs the user → no attention bar; the title reads "All your folders are up to date"
 - state catching up: a place came back → affected cards show "Catching up" during the run that this starts, with the files done of files to do
 - state question: a file or a large change waits → the attention bar opens DLG-SAFE-01 or DLG-SAFE-02, the large change first; files read "“Budget.xlsx” is not the same in both places. It stays as it is until you choose." or "3 files are not the same in both places. …", with the button "Choose"
@@ -317,6 +326,7 @@ VStack(alignment: .leading, spacing: 14) {
 - state large change: a run is held (F-SAF-2) → the status is "Needs you", and a sentence says how many files are gone or changed and that nothing was changed in the backup; after a restart it says so without the number, until BackSync has looked again
 - state not put back: "Put them back" could not restore every file → a sentence says how many, names one, and says what to do
 - state saves power: large files wait for the charger (SCR-SET-01.E4) → a sentence names one, says that they are copied by themselves once the computer is plugged in, and that "Update now" copies them at once
+- state checkpoint: the card of a checkpoint task → its destinations are headed "Checkpoints on"; the status says when the last one was saved, "Last checkpoint today, 20:15", with "without 2 items" when it lacks files, or "No checkpoint yet"; without enough room (S9) it offers nothing to delete
 
 **Elements.**
 
@@ -332,7 +342,7 @@ VStack(alignment: .leading, spacing: 14) {
 **Entry and exit.**
 
 - entry: click on the icon beside the clock, or start BackSync
-- "Save one now" on a checkpoint card starts a checkpoint at once
+- "Save one now" on a checkpoint card, in the place of "Update now", starts a checkpoint at once
 - "Delete 12 files kept there and update", only in S9 with an offer → deletes the files named, then starts the run; nothing is deleted without this click
 - "Replace or remove 12 files and update", only in S11 → starts the run with this answer; without the click nothing is changed, and "Update now" asks again
 - "Sign in…", only when the NAS refused the sign-in → opens the Windows sign-in, then starts the run

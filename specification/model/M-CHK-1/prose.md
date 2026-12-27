@@ -1,1 +1,1 @@
-Stored as `checkpoint.json` beside the checkpoint's folder of files.
+Stored beside the checkpoint's folder of files as `<yyyy-MM-dd HHmm>.jsonl`: the first line has the fields F1 to F6, F10 and the number of skipped files, and each further line is one file or one skipped path. It is written before the first file is copied, with the paths to come, and replaced as a whole at the end.

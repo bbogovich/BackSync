@@ -30,5 +30,10 @@ VStack(alignment: .leading, spacing: 14) {
   .id("E2")
   Text("Not copied").font(.headline)
   Table(columns: ["File", "Why", "What to do"], rows: [["2026/Album.psd", "It is open in another program.", "Close it; BackSync tries again by itself."], ["Scans/Old: list.txt", "Windows does not allow “:” in a name.", "Rename it."]]).frame(width: 742).id("E5")
+  VStack(alignment: .leading, spacing: 6) {
+    Text("Checkpoints").font(.headline)
+    Table(columns: ["Saved", "Files", "Size", "Checkpoints on", ""], rows: [["1 December 2026, 20:15", "1,204 files", "2 GB", "E:\\", "Open   Delete…"], ["1 November 2026, 20:15", "1,198 files, 2 items left out", "2 GB", "E:\\", "Open   Delete…"]]).frame(width: 742)
+  }
+  .id("E6")
 }
 .padding(24)

@@ -120,6 +120,7 @@ nav:
           - Drives: implementation/architecture/drives.md
           - Arrivals and departures: implementation/architecture/watching.md
           - Unplugging: implementation/architecture/unplugging.md
+          - Checkpoints: implementation/architecture/checkpoints.md
           - Finding changes: implementation/architecture/changes.md
           - Running by itself: implementation/architecture/running.md
           - Store: implementation/architecture/store.md

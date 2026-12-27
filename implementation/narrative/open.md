@@ -7,7 +7,7 @@ code is behind them.
 
 | Now | Until |
 |---|---|
-| Checkpoints are not offered, neither on Home nor in the setup; "Help me choose" names the backup instead | they can be saved (R-CHK-001) |
+| A checkpoint is saved only on request; the setup offers no other choice | checkpoints can be repeated (R-CHK-002) |
 | A task in `%USERPROFILE%\BackSync` that an earlier version made by itself is kept as an ordinary task | the user removes it on its page |
 | "Drives and places" is a window of its own, opened with a button on Home | the app has its navigation |
 | The app always opens its window when it starts | it starts with Windows (R-RUN-001.C1) |
@@ -29,7 +29,7 @@ code is behind them.
     just under the limit can go every hour. Each file is still set aside for the days to keep.
   - The switch for the battery is the only setting there is (SCR-SET-01.E4); the others are not built.
 - [The page of a task](architecture/app.md#the-page-of-a-task-scr-task-01) lacks these parts:
-  - "Show me first" (SCR-TASK-01.E4), and the list of checkpoints with its action (E6, I2).
+  - "Show me first" (SCR-TASK-01.E4), and "Get files back" for a checkpoint (E6).
   - A single destination cannot be taken out of a task, and no design item asks for it.
   - A new destination is not run by itself when the task runs on request: it waits for "Update now".
   - The list of skipped files is known until BackSync ends. After a restart the page has it again after the next run.
@@ -37,6 +37,11 @@ code is behind them.
     unless another task uses the folder.
 - Large changes are held (R-SAF-002), with these limits: "Put them back" does not bring back files that runs of the last hour had already removed,
   and no screen does yet (R-RST-002); and the limits of 20 files and a quarter cannot be set (ADR-8.C1).
+- R-CHK-001 saves [checkpoints](architecture/checkpoints.md), with these limits:
+  - Nothing is brought back from one by BackSync (R-RST-001). The user can copy files out of it in File Explorer.
+  - Whether a finished checkpoint is still undamaged is not checked; its list has the fingerprints for it.
+  - After a task is removed, its checkpoints stay on the drive, and BackSync no longer lists them, not even for a new task with the same folder.
+  - An unfinished checkpoint of a removed task stays on the drive too. Nothing in File Explorer tells it from a finished one; only the first line of its list does.
 - The answer to the first run (R-BAK-001.C9) is not stored, and the files it concerns are only counted, not listed.
 - The history does not store how many files a run removed (M-RUN-1.F7), for a backup and for a two-way sync.
 - R-CPY-002: replaced files are set aside, and the code can bring them back, but **no screen lists them or brings them back
@@ -344,6 +349,16 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
 
 133. Compare Home, the menu of the icon, the page of a task, the settings, the steps of the setup and the dialog about a drive
      with their mockups in the design site: the same parts in the same order with the same words. Note each difference.
+
+**Checkpoints (R-CHK-001, SCR-TASK-01.E6)**
+
+134. A checkpoint task made in the setup saves its first checkpoint at once, and "Save one now" on the card and on the page another. The folder in File Explorer has every file, and each is marked read-only.
+135. On an exFAT drive and on the NAS: saving, listing and deleting work, also where the drive keeps no read-only mark.
+136. Pulling the drive out during a checkpoint: it is not in the list. After the drive is connected again, its folder is gone without a click, and the earlier checkpoints are unchanged.
+137. "Open" shows the folder of the checkpoint in File Explorer. "Delete…" takes the focus to the question, also when it is clicked for a second checkpoint while the first question is open; "Keep the checkpoint" deletes nothing.
+138. A drive that becomes full during a checkpoint is reported as full, on NTFS, exFAT and the NAS (`ERROR_DISK_FULL`, `ERROR_HANDLE_DISK_FULL`), and the new checkpoint is gone.
+139. The three large buttons of the empty Home, which now share a style, look and read as before; Narrator reads each name and explanation.
+140. The table of checkpoints is readable at 150%, its two buttons can be reached with the keyboard, and Narrator names the date of each. The forms "Change" and the step "When should it run?" show no reminder and no days to keep for a checkpoint, and show both for other tasks.
 
 The points that need a chosen folder, a drive or a two-way sync can now be tried with a task made in the setup. What Windows
 itself answers in point 67 still needs a small test program.

@@ -20,7 +20,7 @@ ADR-5 | decisions | active | 0.3.0 r1 | ARCH.3 | Checkpoints as complete ordinar
 ADR-6 | decisions | active | 0.4.3 r1 | ARCH.3 | SQLite for the local store
 ADR-7 | decisions | active | 0.2.0 r0 | ARCH.3 | A per-user app, not a Windows service
 ADR-8 | decisions | active | 0.2.0 r0 | ARCH.3 | Hold large changes
-M-CHK-1 | model | active | 0.3.0 r1 | ARCH.2 | Checkpoint
+M-CHK-1 | model | active | 0.4.26 r2 | ARCH.2 | Checkpoint
 M-DRV-1 | model | active | 0.4.10 r1 | ARCH.2 | Drive
 M-FIL-1 | model | active | 0.2.0 r0 | ARCH.2 | Baseline entry
 M-LNK-1 | model | active | 0.4.18 r2 | ARCH.2 | Link
@@ -32,13 +32,13 @@ M-SET-1 | model | active | 0.4.23 r0 | ARCH.2 | Settings
 M-TSK-1 | model | active | 0.4.24 r1 | ARCH.2 | Task
 R-BAK-001 | requirements | active | 0.4.18 r2 | REQ.BAK | Planning a live backup
 R-BAK-002 | requirements | active | 0.4.18 r2 | REQ.BAK | Several destinations
-R-CHK-001 | requirements | active | 0.3.0 r1 | REQ.CHK | Saving a checkpoint
+R-CHK-001 | requirements | active | 0.4.26 r2 | REQ.CHK | Saving a checkpoint
 R-CHK-002 | requirements | active | 0.2.0 r0 | REQ.CHK | Repeating checkpoints
-R-CPY-001 | requirements | active | 0.4.6 r1 | REQ.CPY | Copying a file safely
+R-CPY-001 | requirements | active | 0.4.26 r2 | REQ.CPY | Copying a file safely
 R-CPY-002 | requirements | active | 0.4.25 r4 | REQ.CPY | Setting files aside
 R-CPY-003 | requirements | active | 0.4.14 r2 | REQ.CPY | Names, sizes and formats
 R-DAT-001 | requirements | active | 0.2.0 r0 | REQ.DAT | What is stored, and where
-R-HLT-001 | requirements | active | 0.4.9 r1 | REQ.HLT | Status and lateness
+R-HLT-001 | requirements | active | 0.4.26 r2 | REQ.HLT | Status and lateness
 R-HLT-002 | requirements | active | 0.2.0 r0 | REQ.HLT | History
 R-HLT-003 | requirements | active | 0.3.0 r1 | REQ.HLT | Checking a drive
 R-PLC-001 | requirements | active | 0.4.4 r1 | REQ.PLC | Places and their markers

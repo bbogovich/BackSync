@@ -1,6 +1,6 @@
 ---
 title: "Data model"
-spec_version: 0.4.24
+spec_version: 0.4.26
 status: draft
 updated: 2026-12-27
 page_id: ARCH.2
@@ -21,6 +21,7 @@ erDiagram
     integer totalSize
     list files
     list skipped
+    guid taskId
   }
   Drive {
     guid driveId PK
@@ -312,7 +313,7 @@ What holds for all tasks together. A pause of one task is a field of that task (
 
 #### M-CHK-1 — Checkpoint
 
-Stored as `checkpoint.json` beside the checkpoint's folder of files.
+Stored beside the checkpoint's folder of files as `<yyyy-MM-dd HHmm>.jsonl`: the first line has the fields F1 to F6, F10 and the number of skipped files, and each further line is one file or one skipped path. It is written before the first file is copied, with the paths to come, and replaced as a whole at the end.
 
 **Level.** entity · **Realizes.** F-CHK-1
 
@@ -326,12 +327,14 @@ Stored as `checkpoint.json` beside the checkpoint's folder of files.
 | F6 | totalSize: integer — bytes |
 | F8 | files: list — path, size, time and SHA-256 of each file |
 | F9 | skipped: list — path and reason of each file left out |
+| F10 | taskId: guid — the task that saved it; only its own checkpoints are listed, and removed when unfinished |
 | I1 | The list MUST be stored with the checkpoint on the drive, and MUST be sufficient to restore without the local store |
 
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.26 | 2026-12-27 | as built (#23): checkpoints are saved on request, listed and deleted by the user; unfinished ones are removed |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.23 | 2026-12-26 | New M-SET-1: Settings |
 | 0.4.20 | 2026-12-26 | as built (#19): questions about files are stored, shown and answered, and an answer counts only for the versions shown |
@@ -341,6 +344,7 @@ Stored as `checkpoint.json` beside the checkpoint's folder of files.
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.23 | 2026-12-26 | New M-SET-1: Settings |
 | 0.4.20 | 2026-12-26 | as built (#19): questions about files are stored, shown and answered, and an answer counts only for the versions shown |
 | 0.4.18 | 2026-12-26 | as built (#18): unusually large changes are held, answered for each drive, and can be put back |
