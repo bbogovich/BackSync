@@ -6,7 +6,7 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 
 | Symbol | What it does |
 |---|---|
-| `App` | puts the parts together. It ends only when told to, so closing the window ends nothing (C2) |
+| `App` | puts the parts together. It ends only when told to, so closing the window ends nothing (C2). It is one class in three files: `App.xaml.cs` has the fields, the start, the end, the return from sleep, unexpected errors and the text size; `App.Composition.cs` opens the store and wires up what is behind the windows (`Remember`, `Watch`, drives and the sign-in); `App.Dialogs.cs` opens the windows and dialogs and acts on their answers, also from a click on a notification |
 | `MainWindow` | Home (SCR-HOME-01) with a card for each task, or the empty state; in its place the page of a task or the settings. Closing hides it |
 | `TrayIcon` | the icon, its tooltip and its menu (SCR-HOME-02), with the `NotifyIcon` of Windows Forms (ADR-1), which adds itself again when Windows restarts the taskbar (C7); it also shows what `Notifier` hands it, and passes a click back. The menu is filled when it opens, with one entry "Unplug …" for each connected drive, and has "Pause everything" or "Continue" |
 | `StopDialog` | asks before the app ends (DLG-HOME-01) |
