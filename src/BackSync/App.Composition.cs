@@ -21,6 +21,7 @@ public partial class App
     {
         var opening = SqliteStore.Open(_data, TimeProvider.System);
         _store = opening.Store;
+        var start = new StartWithWindows(new RunEntry(), Path.Combine(_program, ProgramList.ProgramName), Environment.ProcessPath);
         TaskSetup? setup = null;
         Func<Guid, StoredTask>? open = null;
         Scheduler? scheduler = null;
@@ -93,7 +94,7 @@ public partial class App
         if (opening.State == StoreState.Unavailable || setup is null || open is null || waiting is null || scheduler is null
             || restorer is null || history is null || loader is null)
         {
-            return new HomeViewModel([], notice: notice, notifier: notifier);
+            return new HomeViewModel([], notice: notice, notifier: notifier, start: start);
         }
 
         var copies = Path.Combine(_data, "Opened");
@@ -123,7 +124,8 @@ public partial class App
             historyOf: () => new HistoryViewModel((IHistoryStore)_store!, _store!.GetTasks, SaveHistory, checks: _checks),
             loadSettings: () => Ask(new LoadSettingsDialog(new LoadSettingsViewModel(loader, ChooseFolder, Loaded))),
             about: () => Ask(new AboutDialog(new AboutViewModel(
-                _store!, Version, Environment.OSVersion.VersionString, text => SaveText(text, Texts.ReportFileName, "report")))));
+                _store!, Version, Environment.OSVersion.VersionString, text => SaveText(text, Texts.ReportFileName, "report")))),
+            start: start, openStart: () => Try("Opening the settings of Windows", OpenStartApps));
 
         TaskCard CardOf(StoredTask stored)
         {

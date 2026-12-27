@@ -64,7 +64,14 @@ public partial class App : Application
     {
         base.OnStartup(e);
         CatchErrors();
-        _instance = SingleInstance.TryStart("BackSync");
+        var startedFor = AppStarts.Of(e.Args);
+        if (startedFor is AppStart.Install or AppStart.Remove)
+        {
+            ChangeProgram(startedFor == AppStart.Remove);
+            return;
+        }
+
+        _instance = SingleInstance.TryStart(InstanceName, callsFirst: startedFor != AppStart.Tray);
         if (_instance is null)
         {
             Shutdown();
@@ -82,8 +89,13 @@ public partial class App : Application
         _home.QuestionOpened += (_, e) => AskAboutChange(e);
         _home.MatchOpened += (_, e) => AskAboutMatch(e);
         _home.FilesOpened += (_, e) => AskAboutFiles(e);
-        _instance.Listen(() => Dispatcher.BeginInvoke(_window.BringToFront));
-        _window.BringToFront();
+        _instance.Listen(() => Dispatcher.BeginInvoke(_window.BringToFront), () => Dispatcher.BeginInvoke(StopNow));
+        if (startedFor != AppStart.Tray || _home.MustBeSeen)
+        {
+            _window.BringToFront();
+        }
+
+        _window.Activated += (_, _) => _home.LookAtStart(); // the user may come from the settings of Windows
 
         // What was only told while the window was closed is asked when it opens.
         _window.IsVisibleChanged += (_, _) => AskWhenOpen();

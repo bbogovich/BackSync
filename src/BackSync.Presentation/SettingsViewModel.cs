@@ -16,6 +16,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     private readonly Scheduler _scheduler;
     private readonly RelayCommand _load;
     private readonly RelayCommand _about;
+    private readonly RelayCommand _openStart;
+    private readonly StartWithWindows? _start;
 
     // Those that are not saved yet, in their order: what is shown is what is saved with these changes made to it.
     private readonly List<Func<AppSettings, AppSettings>> _changes = [];
@@ -24,7 +26,10 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
 
     /// <param name="load">Lets the user load a copy from a drive (DLG-SET-01), and returns when that is over.</param>
     /// <param name="about">Shows what BackSync is made of (DLG-SET-02).</param>
-    public SettingsViewModel(Scheduler scheduler, Action? load = null, Action? about = null)
+    /// <param name="start">Whether BackSync starts with Windows; without it that is not shown.</param>
+    /// <param name="openStart">Opens the page of the settings of Windows with the apps that start.</param>
+    public SettingsViewModel(
+        Scheduler scheduler, Action? load = null, Action? about = null, StartWithWindows? start = null, Action? openStart = null)
     {
         _scheduler = scheduler;
         _saved = _shown = scheduler.Settings;
@@ -33,9 +38,44 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         AddCommand = new RelayCommand(Add, () => true);
         _load = new RelayCommand(() => Load(load!), () => load is not null);
         _about = new RelayCommand(() => about!(), () => about is not null);
+        _start = start;
+        _openStart = new RelayCommand(() => openStart!(), () => openStart is not null);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    public bool HasStart => _start is not null;
+
+    /// <summary>Whether Windows starts BackSync, as it really is (E1).</summary>
+    public bool StartsWithWindows
+    {
+        get => _start?.State == StartState.On;
+        set
+        {
+            if (value != StartsWithWindows && CanChangeStart)
+            {
+                Switch(value);
+            }
+        }
+    }
+
+    /// <summary>What the user has switched off in Windows is switched on there and not here (R-RUN-001.C8).</summary>
+    public bool CanChangeStart => _start is { CanChange: true, State: not StartState.OffInWindows };
+
+    /// <summary>What Windows does at the next sign-in, and why it cannot be changed here if so.</summary>
+    public string? StartAbout => _start switch
+    {
+        null => null,
+        { State: StartState.OffInWindows } => Texts.StartOffInWindows,
+        { State: StartState.Off, CanChange: false } => Texts.StartNotInstalled,
+        { CanChange: false } => $"{AboutStart(_start)} {Texts.StartOnlyInstalled}",
+        _ => AboutStart(_start),
+    };
+
+    /// <summary>The way to the settings of Windows, where they are what counts; otherwise null.</summary>
+    public string? OpenStartText => _start?.State == StartState.OffInWindows ? Texts.StartOpenWindows : null;
+
+    public ICommand OpenStartCommand => _openStart;
 
     /// <summary>Whether large copies wait while the battery is low (E4, R-RUN-001.C6).</summary>
     public bool IsEasyOnBattery
@@ -108,6 +148,36 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
 
     /// <summary>The changes so far, until they are saved.</summary>
     public Task Saving { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Shows what Windows has now, because the user can change it there.</summary>
+    public void LookAtStart()
+    {
+        _start?.Refresh();
+        Raise();
+    }
+
+    private static string AboutStart(StartWithWindows start) => start.State switch
+    {
+        StartState.On => Texts.StartOn,
+        StartState.Elsewhere => Texts.Format(Texts.StartElsewhere, start.Target!),
+        StartState.Lost => Texts.Format(Texts.StartLost, start.Target!),
+        _ => Texts.StartOff,
+    };
+
+    private void Switch(bool isOn)
+    {
+        (Problem, Note) = (null, null);
+        try
+        {
+            _start!.Change(isOn);
+        }
+        catch (Exception)
+        {
+            Problem = Texts.NotSavedProblem.Text;
+        }
+
+        LookAtStart();
+    }
 
     private static string MeaningOf(string name)
     {

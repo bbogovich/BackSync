@@ -22,6 +22,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     private readonly Scheduler? _scheduler;
     private readonly Func<TaskCard, TaskViewModel>? _pageOf;
     private readonly Func<TaskCheckpoint?, RestoreViewModel>? _restoreOf;
+    private readonly StartWithWindows? _start;
     private readonly RelayCommand _restore;
     private readonly RelayCommand _history;
     private readonly RelayCommand[] _add;
@@ -45,15 +46,17 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     /// <param name="historyOf">Makes the page "History" (SCR-HIST-01).</param>
     /// <param name="loadSettings">Opens "Load settings from a drive" (DLG-SET-01).</param>
     /// <param name="about">Opens "About BackSync" (DLG-SET-02).</param>
+    /// <param name="start">Whether BackSync starts with Windows.</param>
+    /// <param name="openStart">Opens the page of the settings of Windows with the apps that start.</param>
     public HomeViewModel(
         IEnumerable<TaskCard> cards, TimeProvider? time = null, string? notice = null, Notifier? notifier = null,
         FileQuestionSource? files = null, Action<TaskPurpose?>? addTask = null,
         Scheduler? scheduler = null, Func<TaskCard, TaskViewModel>? pageOf = null,
         Func<TaskCheckpoint?, RestoreViewModel>? restoreOf = null, Func<HistoryViewModel>? historyOf = null,
-        Action? loadSettings = null, Action? about = null)
+        Action? loadSettings = null, Action? about = null, StartWithWindows? start = null, Action? openStart = null)
     {
         _time = time ?? TimeProvider.System;
-        (_storeNotice, _files, _scheduler, _pageOf, _restoreOf) = (notice, files, scheduler, pageOf, restoreOf);
+        (_storeNotice, _files, _scheduler, _pageOf, _restoreOf, _start) = (notice, files, scheduler, pageOf, restoreOf, start);
         Notifier = notifier ?? new Notifier(_time);
         _update = new RelayCommand(() => _ = UpdateAllAsync(), () => !_isUpdating && Cards.Any(c => c.CanRun && !c.Setup.IsCheckpoint));
         _openQuestion = new RelayCommand(
@@ -62,7 +65,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
             new RelayCommand(() => addTask?.Invoke(purpose), () => CanAdd))];
         CanAdd = addTask is not null;
         _pause = new RelayCommand(() => _ = PauseOrContinueAsync(), () => _scheduler is not null && !_isPausing);
-        _settings = new RelayCommand(() => Page = new SettingsViewModel(_scheduler!, loadSettings, about), () => _scheduler is not null);
+        _settings = new RelayCommand(() => Page = new SettingsViewModel(_scheduler!, loadSettings, about, start, openStart), () => _scheduler is not null);
         _restore = new RelayCommand(() => OpenRestore(), () => _restoreOf is not null);
         _history = new RelayCommand(() => Page = historyOf!(), () => historyOf is not null);
         _back = new RelayCommand(() => Page = null, () => true);
@@ -159,6 +162,9 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     public ICommand AddCheckpointCommand => _add[3];
 
     public Notifier Notifier { get; }
+
+    /// <summary>BackSync cannot work, so its window opens also when Windows starts it.</summary>
+    public bool MustBeSeen => _storeNotice is not null;
 
     private TaskCard? LargeCard => Cards.FirstOrDefault(c => c.HasLarge);
 
@@ -308,6 +314,18 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    /// <summary>Looks whether BackSync still starts with Windows, because the user can change that there.</summary>
+    public void LookAtStart()
+    {
+        (Page as SettingsViewModel)?.LookAtStart();
+        var before = StartNotice;
+        _start?.Refresh();
+        if (StartNotice != before)
+        {
+            Show();
+        }
+    }
+
     /// <summary>Stops all runs, allows no other, and waits until unfinished copies are discarded.</summary>
     /// <returns>Whether all have ended within the time.</returns>
     public bool StopAndWait(TimeSpan limit)
@@ -398,7 +416,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         Overall = first?.Overall ?? (CanAdd ? LinkStatus.NoBackupYet : LinkStatus.Problem);
         StatusText = Cards.MinBy(c => c.Status)?.StatusText ?? (CanAdd ? Texts.EmptyTitle : Texts.StatusProblem);
 
-        string?[] notices = [_storeNotice, _isNotSaved ? Texts.NotSavedProblem.Text : null, .. Cards.SelectMany(c => c.LargeNotices), FilesNotice, .. Cards.SelectMany(c => c.LateNotices)];
+        string?[] notices = [_storeNotice, _isNotSaved ? Texts.NotSavedProblem.Text : null, StartNotice, .. Cards.SelectMany(c => c.LargeNotices), FilesNotice, .. Cards.SelectMany(c => c.LateNotices)];
         Notice = notices.Any(n => n is not null) ? string.Join("\n\n", notices.Where(n => n is not null)) : null;
         QuestionText = LargeCard is not null ? Texts.LargeOpen : _waitingFiles.Count > 0 ? Texts.FilesOpen : null;
 
@@ -408,6 +426,11 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
             command.RaiseCanExecuteChanged();
         }
     }
+
+    /// <summary>Only an entry that leads nowhere: switched off is what the user wants.</summary>
+    private string? StartNotice => _start is { State: StartState.Lost }
+        ? (_start.CanChange ? Texts.NoticeStartLost : Texts.NoticeProgramMoved).With(_start.Target!)
+        : null;
 
     private string? FilesNotice => _waitingFiles switch
     {

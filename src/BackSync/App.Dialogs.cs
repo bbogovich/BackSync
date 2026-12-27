@@ -224,9 +224,15 @@ public partial class App
         _stopDialog = null;
         if (stop)
         {
-            _scheduler?.Hold();
-            _home?.StopAndWait(StopLimit);
-            Shutdown();
+            StopNow();
         }
+    }
+
+    /// <summary>In good order: no run begins any more, and one that works discards its unfinished copy (R-RUN-001.C3).</summary>
+    private void StopNow()
+    {
+        _scheduler?.Hold();
+        _home?.StopAndWait(StopLimit);
+        Shutdown();
     }
 }

@@ -392,6 +392,7 @@ public sealed class SetupViewModelTests : IDisposable
 
     private static async Task Choose(SetupFolder folder, string path, SetupViewModel model)
     {
+        await model.Looking; // the app has one thread for this; here the look before could still be ending on another
         folder.Path = path;
         await model.Looking;
     }

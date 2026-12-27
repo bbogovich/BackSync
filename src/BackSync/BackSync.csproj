@@ -10,6 +10,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>Assets\busy.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- the texts of BackSync are in English, so the other languages of .NET stay out of what is published -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
@@ -25,5 +27,21 @@
     <ProjectReference Include="..\BackSync.Store\BackSync.Store.csproj" />
     <ProjectReference Include="..\BackSync.Windows\BackSync.Windows.csproj" />
   </ItemGroup>
+
+  <!-- What is published with .NET inside can be installed (R-RUN-004): it gets the licences of .NET, and the list of its files. -->
+  <Target Name="AddLicencesOfDotNet" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <_DotNetLicence Include="%(ResolvedRuntimePack.PackageDirectory)/LICENSE*;%(ResolvedRuntimePack.PackageDirectory)/THIRD-PARTY-NOTICES*">
+        <Pack>%(ResolvedRuntimePack.FrameworkName)</Pack>
+      </_DotNetLicence>
+      <_DotNetLicence Remove="@(_DotNetLicence)" Condition="'%(Pack)' == 'Microsoft.AspNetCore.App'" /> <!-- nothing of it is published -->
+      <ResolvedFileToPublish Include="@(_DotNetLicence)" RelativePath="licences/%(_DotNetLicence.Pack)/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+    <Error Text="The licences of .NET were not found." Condition="'@(_DotNetLicence)' == ''" />
+  </Target>
+
+  <Target Name="WriteProgramList" AfterTargets="Publish" Condition="'$(SelfContained)' == 'true'">
+    <WriteLinesToFile File="$(PublishDir)BackSync.files.txt" Lines="BackSync $(Version);@(ResolvedFileToPublish->'%(RelativePath)')" Overwrite="true" />
+  </Target>
 
 </Project>

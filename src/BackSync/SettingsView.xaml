@@ -9,6 +9,16 @@
         <TextBlock Text="{Binding Problem}" Style="{StaticResource OptionalText}" FontWeight="SemiBold"
                    AutomationProperties.LiveSetting="Assertive" Loaded="OnLiveLoaded" />
 
+        <!-- E1 -->
+        <StackPanel Tag="{Binding HasStart}" Style="{StaticResource ShownWhenTagged}">
+            <CheckBox IsChecked="{Binding StartsWithWindows}" IsEnabled="{Binding CanChangeStart}" AutomationProperties.Name="{x:Static p:Texts.StartName}"
+                      AutomationProperties.HelpText="{Binding StartAbout}" Margin="0,16,0,0" VerticalContentAlignment="Center">
+                <TextBlock Text="{x:Static p:Texts.StartName}" TextWrapping="Wrap" />
+            </CheckBox>
+            <TextBlock Text="{Binding StartAbout}" Margin="20,2,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Loaded="OnLiveLoaded" />
+            <Button Content="{Binding OpenStartText}" Command="{Binding OpenStartCommand}" Style="{StaticResource OptionalButton}" Margin="20,8,0,0" />
+        </StackPanel>
+
         <!-- E2 -->
         <b:KeepDaysView />
         <TextBlock Text="{x:Static p:Texts.SettingsKeepAbout}" Margin="0,4,0,0" TextWrapping="Wrap" />

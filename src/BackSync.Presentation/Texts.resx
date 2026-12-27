@@ -1181,4 +1181,68 @@ Size {1}</value></data>
   <data name="ReportStopped" xml:space="preserve"><value>stopped</value></data>
   <data name="ReportFailed" xml:space="preserve"><value>failed</value></data>
   <data name="ReportHeld" xml:space="preserve"><value>waits for an answer</value></data>
+  <data name="StartName" xml:space="preserve"><value>Start with Windows</value></data>
+  <data name="StartOn" xml:space="preserve"><value>BackSync starts when you sign in to Windows, with its icon beside the clock and without a window.</value></data>
+  <data name="StartOff" xml:space="preserve"><value>Nothing is backed up while BackSync does not run. Without this you have to start it yourself each time you have signed in.</value></data>
+  <data name="StartOffInWindows" xml:space="preserve"><value>This is switched off in the settings of Windows, so BackSync does not start by itself. Only you can switch it on again, there.</value></data>
+  <data name="StartOpenWindows" xml:space="preserve"><value>Open the settings of Windows</value></data>
+  <data name="StartElsewhere" xml:space="preserve"><value>Windows starts another BackSync: “{0}”.</value></data>
+  <data name="StartLost" xml:space="preserve"><value>Windows is to start “{0}”, but it is not there any more. So BackSync does not start by itself.</value></data>
+  <data name="StartNotInstalled" xml:space="preserve"><value>This BackSync was not installed, so it cannot start with Windows.</value></data>
+  <data name="StartOnlyInstalled" xml:space="preserve"><value>Only the installed BackSync can change this.</value></data>
+  <data name="NoticeStartLost.What" xml:space="preserve"><value>BackSync does not start with Windows any more, because Windows looks for it in {about}.</value></data>
+  <data name="NoticeStartLost.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="NoticeStartLost.Do" xml:space="preserve"><value>Open the settings and switch “Start with Windows” on again.</value></data>
+  <data name="NoticeProgramMoved.What" xml:space="preserve"><value>BackSync does not start with Windows any more, because it is not in {about} any more.</value></data>
+  <data name="NoticeProgramMoved.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="NoticeProgramMoved.Do" xml:space="preserve"><value>Install BackSync again. Your tasks and settings are kept.</value></data>
+  <data name="ProgramInstallTitle" xml:space="preserve"><value>Install BackSync</value></data>
+  <data name="ProgramInstallWhere" xml:space="preserve"><value>BackSync {0} is installed for you alone, in “{1}”. This needs no administrator.</value></data>
+  <data name="ProgramInstallStart" xml:space="preserve"><value>From now on it starts when you sign in to Windows, with its icon beside the clock. You can switch that off in its settings.</value></data>
+  <data name="ProgramInstall" xml:space="preserve"><value>Install</value></data>
+  <data name="ProgramUpdateTitle" xml:space="preserve"><value>Update BackSync</value></data>
+  <data name="ProgramUpdateKeeps" xml:space="preserve"><value>BackSync {0} is replaced by {1}. Your tasks, settings and history stay.</value></data>
+  <data name="ProgramUpdateStops" xml:space="preserve"><value>If BackSync is working, it stops first. This can take up to a minute. What it has not copied by then is copied afterwards; if it is putting files back, start that again.</value></data>
+  <data name="ProgramUpdateFails" xml:space="preserve"><value>If something goes wrong, the version you have goes on working.</value></data>
+  <data name="ProgramUpdate" xml:space="preserve"><value>Update</value></data>
+  <data name="ProgramAgainTitle" xml:space="preserve"><value>BackSync {0} is installed already</value></data>
+  <data name="ProgramAgainAbout" xml:space="preserve"><value>You can install the same version again, for example if files of it are missing. Your tasks, settings and history stay.</value></data>
+  <data name="ProgramAgainHere" xml:space="preserve"><value>To update it, start the new version from its own folder in the same way.</value></data>
+  <data name="ProgramAgain" xml:space="preserve"><value>Install again</value></data>
+  <data name="ProgramNewerTitle" xml:space="preserve"><value>A newer BackSync is installed</value></data>
+  <data name="ProgramNewerAbout" xml:space="preserve"><value>BackSync {0} is installed. This is {1}, which could not read the data of the newer one, so nothing is changed.</value></data>
+  <data name="ProgramIncompleteTitle" xml:space="preserve"><value>This BackSync cannot be installed</value></data>
+  <data name="ProgramIncompleteAbout" xml:space="preserve"><value>Its folder does not hold all files of BackSync. Copy or make the whole folder again, then start the installation from there.</value></data>
+  <data name="ProgramCopying" xml:space="preserve"><value>Copying BackSync. This can take a minute.</value></data>
+  <data name="ProgramStopping" xml:space="preserve"><value>Waiting until BackSync has stopped, then putting the new version in its place.</value></data>
+  <data name="ProgramCancelled" xml:space="preserve"><value>Nothing was changed.</value></data>
+  <data name="ProgramDoneTitle" xml:space="preserve"><value>BackSync {0} is installed</value></data>
+  <data name="ProgramDoneStarts" xml:space="preserve"><value>It starts when you sign in to Windows. You find it beside the clock and in the Start menu.</value></data>
+  <data name="ProgramDoneStartsNot" xml:space="preserve"><value>It does not start with Windows, as before. Nothing is backed up until you start it from the Start menu.</value></data>
+  <data name="ProgramDoneNotOpened" xml:space="preserve"><value>BackSync could not be started now. Start it from the Start menu.</value></data>
+  <data name="ProgramBusyProblem.What" xml:space="preserve"><value>Nothing was changed, because {about} has not stopped yet.</value></data>
+  <data name="ProgramBusyProblem.About" xml:space="preserve"><value>the BackSync that is running</value></data>
+  <data name="ProgramBusyProblem.Do" xml:space="preserve"><value>Wait until its icon beside the clock is gone, or right-click the icon and choose “Stop BackSync”. Then try again.</value></data>
+  <data name="ProgramFailedProblem.What" xml:space="preserve"><value>{about} could not be installed. Everything is as it was before.</value></data>
+  <data name="ProgramFailedProblem.About" xml:space="preserve"><value>BackSync {0}</value></data>
+  <data name="ProgramFailedProblem.Do" xml:space="preserve"><value>Check that the disk is not full and that no other program uses the folder “{1}”, then try again.</value></data>
+  <data name="RemoveTitle" xml:space="preserve"><value>Remove BackSync?</value></data>
+  <data name="RemoveNoBackups" xml:space="preserve"><value>No backup runs any more after this. New and changed files are not copied until you install BackSync again.</value></data>
+  <data name="RemoveKeeps" xml:space="preserve"><value>Your files, the backups, the checkpoints and the files that were set aside stay where they are. So do the small files by which BackSync knows its backup folders.</value></data>
+  <data name="RemoveStops" xml:space="preserve"><value>If BackSync is working, it stops first. This can take up to a minute.</value></data>
+  <data name="RemoveData" xml:space="preserve"><value>Also delete the settings and history of BackSync</value></data>
+  <data name="RemoveDataAbout" xml:space="preserve"><value>Otherwise they stay in “{0}”, and BackSync goes on with the same tasks when you install it again. If they are deleted, you have to set the tasks up again.</value></data>
+  <data name="RemoveNow" xml:space="preserve"><value>Remove</value></data>
+  <data name="RemoveWorking" xml:space="preserve"><value>Removing BackSync, once it has stopped.</value></data>
+  <data name="RemovedTitle" xml:space="preserve"><value>BackSync is removed</value></data>
+  <data name="RemovedNoBackups" xml:space="preserve"><value>No backup runs any more. Your files, backups and checkpoints are where they were.</value></data>
+  <data name="RemovedDataKept" xml:space="preserve"><value>The settings and history are still in “{0}”.</value></data>
+  <data name="RemovedDataDeleted" xml:space="preserve"><value>The settings and history are deleted.</value></data>
+  <data name="RemovedFolder" xml:space="preserve"><value>The folder “{0}” disappears a few seconds after you close this window. If it is still there later, you can delete it.</value></data>
+  <data name="RemoveDataProblem.What" xml:space="preserve"><value>{about} could not all be deleted. They are in “{0}”.</value></data>
+  <data name="RemoveDataProblem.About" xml:space="preserve"><value>The settings and history</value></data>
+  <data name="RemoveDataProblem.Do" xml:space="preserve"><value>Delete that folder yourself if you do not want to keep them.</value></data>
+  <data name="RemoveFailedProblem.What" xml:space="preserve"><value>{about} could not be removed.</value></data>
+  <data name="RemoveFailedProblem.About" xml:space="preserve"><value>BackSync</value></data>
+  <data name="RemoveFailedProblem.Do" xml:space="preserve"><value>Try again. If that does not help, restart the computer and remove it then.</value></data>
 </root>

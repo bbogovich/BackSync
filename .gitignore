@@ -36,6 +36,8 @@ Thumbs.db
 # windows-dotnet-app: build outputs and tool state
 bin/
 obj/
+# what "dotnet publish" makes to be installed
+artifacts/
 .vs/
 *.user
 TestResults/

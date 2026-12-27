@@ -19,7 +19,7 @@ Microsoft.Windows.SDK.NET.dll and WinRT.Runtime.dll (from Microsoft.Windows.SDK.
    © Microsoft Corporation. All rights reserved.
    Microsoft Windows SDK licence terms: https://aka.ms/WinSDKLicenseURL
 
-BackSync also uses these parts of the computer, which are installed on their own.
+BackSync brings this along when it is installed. The notices of .NET for its own parts are in the folder "licences" beside the program.
 
 .NET 10 with Windows Presentation Foundation and Windows Forms
    Copyright (c) .NET Foundation and Contributors
