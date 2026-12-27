@@ -1,7 +1,7 @@
 # Not built yet, and checks still open
 
-The app is a walking skeleton. The definition, design and specification describe the target; this page says where the
-code is behind them.
+Most of the app is built, but it has never been run on Windows. The definition, design and specification describe the
+target; this page says where the code is behind them, and what still has to be checked. The README on `main` has the short version.
 
 ## Temporary
 
