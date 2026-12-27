@@ -6,7 +6,7 @@ namespace BackSync.Presentation;
 /// <summary>A checkpoint in the list on the page of its task (SCR-TASK-01.E6).</summary>
 public sealed record CheckpointRow
 {
-    internal CheckpointRow(TaskCheckpoint checkpoint, DateTime taken, Action<CheckpointRow> open, Action<CheckpointRow> delete)
+    internal CheckpointRow(TaskCheckpoint checkpoint, DateTime taken, Action<CheckpointRow> open, Action<CheckpointRow> restore, Action<CheckpointRow> delete)
     {
         Checkpoint = checkpoint;
         Taken = Texts.Format(Texts.TaskOn, taken);
@@ -18,6 +18,7 @@ public sealed record CheckpointRow
             var count => Texts.Format(Texts.TaskCheckpointWithoutMany, files, count),
         };
         OpenCommand = new RelayCommand(() => open(this), () => true);
+        RestoreCommand = new RelayCommand(() => restore(this), () => true);
         DeleteCommand = new RelayCommand(() => delete(this), () => true);
     }
 
@@ -34,9 +35,13 @@ public sealed record CheckpointRow
 
     public ICommand OpenCommand { get; }
 
+    public ICommand RestoreCommand { get; }
+
     public ICommand DeleteCommand { get; }
 
     public string OpenName => Texts.Format(Texts.TaskCheckpointOpenName, Taken);
+
+    public string RestoreName => Texts.Format(Texts.RestoreFrom, Taken);
 
     public string DeleteName => Texts.Format(Texts.TaskCheckpointDeleteName, Taken);
 
@@ -48,6 +53,7 @@ public sealed record CheckpointRow
 public sealed partial class TaskViewModel
 {
     private readonly Action<string>? _openFolder;
+    private readonly Action<TaskCheckpoint>? _restore;
     private readonly RelayCommand _deleteYes;
     private readonly RelayCommand _deleteNo;
     private CheckpointRow? _toDelete;
@@ -105,7 +111,7 @@ public sealed partial class TaskViewModel
 
         // Rows that stay are the same ones, because one can have the keyboard focus.
         Checkpoints = [.. found.Select(c => Checkpoints.FirstOrDefault(r => r.Checkpoint == c)
-            ?? new CheckpointRow(c, Card.Local(c.Checkpoint.TakenUtc), Open, AskToDelete))];
+            ?? new CheckpointRow(c, Card.Local(c.Checkpoint.TakenUtc), Open, r => _restore?.Invoke(r.Checkpoint), AskToDelete))];
         _isRead = true;
         Show();
     }
@@ -156,13 +162,10 @@ public sealed partial class TaskViewModel
     /// <summary>The list can only be another one after a run, or when a place has come or gone.</summary>
     private void ReadCheckpointsWhenChanged()
     {
-        if (HasCheckpointList && !IsRunning && PlacesNow() is var now && now != _shownPlaces)
+        if (HasCheckpointList && !IsRunning && Card.PlacesSeen is var now && now != _shownPlaces)
         {
             _shownPlaces = now;
             Reading = ReadCheckpointsAsync();
         }
     }
-
-    private string PlacesNow() => string.Join('|', Card.Backups.Select(b =>
-        $"{b.Id} {b.Facts?.LastRun?.EndedUtc:O} {string.Join(',', b.Facts?.Away.Select(a => a.Folder) ?? [])}"));
 }

@@ -94,7 +94,7 @@ public partial class App
             files: new(
                 () => [.. _store!.GetQuestions().Where(q => q.Answer is null).Select(q => q.Asked.Path)],
                 waiting.Look, waiting.Answer, (question, side) => OpenCopy(() => waiting.CopyTo(copies, question, side))),
-            scheduler: scheduler, pageOf: PageOf);
+            scheduler: scheduler, pageOf: PageOf, restoreOf: RestoreOf);
 
         TaskCard CardOf(StoredTask stored)
         {
@@ -111,7 +111,32 @@ public partial class App
         }
 
         TaskViewModel PageOf(TaskCard card) =>
-            new(card, tasks.Values.First(t => t.Card == card).Stored, setup, Removed, drive => Ask(new DriveDialog(drive)), OpenFolder);
+            new(card, tasks.Values.First(t => t.Card == card).Stored, setup, Removed, drive => Ask(new DriveDialog(drive)), OpenFolder,
+                checkpoint => _home!.OpenRestore(checkpoint));
+
+        // An old version opens as a copy, so that nothing is written in the checkpoint (R-RST-001.C5).
+        RestoreViewModel RestoreOf(TaskCheckpoint? chosen) => new(
+            [.. tasks.Values.Where(t => t.Stored.Task.Purpose == TaskPurpose.Checkpoint).OrderBy(t => t.Card.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(t => new CheckpointSource(
+                    t.Card, t.Stored.OriginalFolder, t.Stored.Checkpoints, t.Stored.PlacesAway,
+                    (checkpoint, listed, read, stop) => Compare(t.Stored, checkpoint, listed, read, stop),
+                    (checkpoint, path, stop) => OpenCopy(() => t.Stored.CopyOldVersion(checkpoint, path, copies, stop))))],
+            _home!.AddCheckpointCommand, chosen);
+
+        CheckpointComparison Compare(
+            StoredTask stored, TaskCheckpoint checkpoint, Action<CheckpointComparison>? listed, Action<int, FileSinceCheckpoint>? read,
+            CancellationToken stop)
+        {
+            try
+            {
+                return stored.Compare(checkpoint, listed, read, stop);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                _log.Write("Comparing a checkpoint failed.", e);
+                throw;
+            }
+        }
 
         void Removed(TaskCard card)
         {

@@ -65,17 +65,7 @@ public sealed class Notifier : IDisposable
 
     public void Dispose() => _next.Dispose();
 
-    private void OnNext()
-    {
-        if (_context is null)
-        {
-            ShowNext();
-        }
-        else
-        {
-            _context.Post(_ => ShowNext(), null);
-        }
-    }
+    private void OnNext() => _context.Do(ShowNext);
 
     private void ShowNext()
     {

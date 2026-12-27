@@ -6,15 +6,27 @@ namespace BackSync.Presentation;
 public sealed class Choice<T> : INotifyPropertyChanged
 {
     private readonly Choices<T> _all;
+    private string _text;
 
     /// <param name="about">What it means, read together with its text.</param>
-    internal Choice(Choices<T> all, T value, string text, string? about) => (_all, Value, Text, About) = (all, value, text, about);
+    internal Choice(Choices<T> all, T value, string text, string? about) => (_all, Value, _text, About) = (all, value, text, about);
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public T Value { get; }
 
-    public string Text { get; }
+    public string Text
+    {
+        get => _text;
+        internal set
+        {
+            if (_text != value)
+            {
+                _text = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Text)));
+            }
+        }
+    }
 
     public string? About { get; }
 

@@ -61,12 +61,6 @@
         <Style x:Key="OptionalForm" TargetType="ContentControl" BasedOn="{StaticResource GoneWithoutContent}">
             <Setter Property="Focusable" Value="False" />
         </Style>
-
-        <!-- a table whose rows are read as one sentence -->
-        <Style x:Key="Row" TargetType="ListViewItem">
-            <Setter Property="AutomationProperties.Name" Value="{Binding Announcement}" />
-            <Setter Property="VerticalContentAlignment" Value="Top" />
-        </Style>
     </UserControl.Resources>
 
     <StackPanel>
@@ -115,7 +109,7 @@
         <TextBlock Text="{Binding Original.Folder}" Margin="0,4,0,0" TextWrapping="Wrap" />
         <TextBlock Text="{Binding Original.State}" TextWrapping="Wrap" />
         <TextBlock Text="{Binding SideColumn}" Style="{StaticResource Heading}" />
-        <ListView ItemsSource="{Binding Sides}" ItemContainerStyle="{StaticResource Row}" Margin="0,8,0,0" PreviewMouseWheel="OnTableWheel"
+        <ListView ItemsSource="{Binding Sides}" ItemContainerStyle="{StaticResource Row}" Margin="0,8,0,0" b:Tables.PassesWheelOn="True"
                   AutomationProperties.Name="{Binding SideColumn}">
             <ListView.View>
                 <GridView AllowsColumnReorder="False">
@@ -126,27 +120,9 @@
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>
-                    <GridViewColumn Header="{x:Static p:Texts.TaskStateColumn}" Width="150">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding State}" TextWrapping="Wrap" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                    <GridViewColumn Header="{x:Static p:Texts.TaskUpdatedColumn}" Width="190">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Updated}" TextWrapping="Wrap" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                    <GridViewColumn Header="{x:Static p:Texts.TaskRemindColumn}" Width="120">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding RemindAfter}" TextWrapping="Wrap" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
+                    <b:TextColumn Header="{x:Static p:Texts.TaskStateColumn}" Width="150" Text="{Binding State}" />
+                    <b:TextColumn Header="{x:Static p:Texts.TaskUpdatedColumn}" Width="190" Text="{Binding Updated}" />
+                    <b:TextColumn Header="{x:Static p:Texts.TaskRemindColumn}" Width="120" Text="{Binding RemindAfter}" />
                 </GridView>
             </ListView.View>
         </ListView>
@@ -166,41 +142,19 @@
                 </WrapPanel>
             </StackPanel>
             <ListView ItemsSource="{Binding Checkpoints}" ItemContainerStyle="{StaticResource Row}" Margin="0,8,0,0" MaxHeight="400"
-                      PreviewMouseWheel="OnTableWheel" AutomationProperties.Name="{x:Static p:Texts.TaskCheckpointsTitle}">
+                      b:Tables.PassesWheelOn="True" AutomationProperties.Name="{x:Static p:Texts.TaskCheckpointsTitle}">
                 <ListView.View>
                     <GridView AllowsColumnReorder="False">
-                        <GridViewColumn Header="{x:Static p:Texts.TaskCheckpointDate}" Width="150">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Taken}" TextWrapping="Wrap" />
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
-                        <GridViewColumn Header="{x:Static p:Texts.TaskCheckpointFiles}" Width="140">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Files}" TextWrapping="Wrap" />
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
-                        <GridViewColumn Header="{x:Static p:Texts.TaskCheckpointSize}" Width="90">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Size}" TextWrapping="Wrap" />
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
-                        <GridViewColumn Header="{x:Static p:Texts.TaskCheckpointFolderColumn}" Width="180">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Folder}" TextWrapping="Wrap" />
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
+                        <b:TextColumn Header="{x:Static p:Texts.TaskCheckpointDate}" Width="150" Text="{Binding Taken}" />
+                        <b:TextColumn Header="{x:Static p:Texts.TaskCheckpointFiles}" Width="140" Text="{Binding Files}" />
+                        <b:TextColumn Header="{x:Static p:Texts.TaskCheckpointSize}" Width="90" Text="{Binding Size}" />
+                        <b:TextColumn Header="{x:Static p:Texts.TaskCheckpointFolderColumn}" Width="180" Text="{Binding Folder}" />
                         <GridViewColumn Width="190">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate>
                                     <WrapPanel>
+                                        <Button Content="{x:Static p:Texts.Restore}" Command="{Binding RestoreCommand}" Padding="12,4" Margin="0,0,8,4"
+                                                AutomationProperties.Name="{Binding RestoreName}" />
                                         <Button Content="{x:Static p:Texts.TaskCheckpointOpen}" Command="{Binding OpenCommand}" Padding="12,4" Margin="0,0,8,0"
                                                 AutomationProperties.Name="{Binding OpenName}" />
                                         <Button Content="{x:Static p:Texts.TaskCheckpointDelete}" Command="{Binding DeleteCommand}" Padding="12,4"
@@ -218,30 +172,12 @@
         <StackPanel Tag="{Binding HasSkipped}" Style="{StaticResource ShownWhenTagged}">
             <TextBlock Text="{x:Static p:Texts.TaskSkippedTitle}" Style="{StaticResource Heading}" />
             <ListView ItemsSource="{Binding Skipped}" ItemContainerStyle="{StaticResource Row}" Margin="0,8,0,0" MaxHeight="300"
-                      PreviewMouseWheel="OnTableWheel" AutomationProperties.Name="{x:Static p:Texts.TaskSkippedTitle}">
+                      b:Tables.PassesWheelOn="True" AutomationProperties.Name="{x:Static p:Texts.TaskSkippedTitle}">
                 <ListView.View>
                     <GridView AllowsColumnReorder="False">
-                        <GridViewColumn Header="{x:Static p:Texts.TaskSkippedFileColumn}" Width="220">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Path}" TextWrapping="Wrap" />
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
-                        <GridViewColumn Header="{x:Static p:Texts.TaskSkippedWhyColumn}" Width="240">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Why}" TextWrapping="Wrap" />
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
-                        <GridViewColumn Header="{x:Static p:Texts.TaskSkippedDoColumn}" Width="260">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding WhatToDo}" TextWrapping="Wrap" />
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
+                        <b:TextColumn Header="{x:Static p:Texts.TaskSkippedFileColumn}" Width="220" Text="{Binding Path}" />
+                        <b:TextColumn Header="{x:Static p:Texts.TaskSkippedWhyColumn}" Width="240" Text="{Binding Why}" />
+                        <b:TextColumn Header="{x:Static p:Texts.TaskSkippedDoColumn}" Width="260" Text="{Binding WhatToDo}" />
                     </GridView>
                 </ListView.View>
             </ListView>

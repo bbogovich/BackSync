@@ -52,6 +52,9 @@ public sealed class CheckpointStore : ICheckpoints
                 [.. lines.Where(l => l.Skipped is not null).Select(l => new SkippedPath(l.Path, l.Skipped!.Value))])
             : null;
 
+    public string? FolderWith(string root, Checkpoint checkpoint, string path) =>
+        FileOf(root, checkpoint) is { } file && Locate(FolderOf(file), path, []) is { } full && File.Exists(full) ? FolderOf(file) : null;
+
     public ICheckpointDraft Begin(string root, Guid taskId, string taskName, DateTimeOffset taken, IReadOnlyList<string> files)
     {
         if (!Directory.Exists(root))

@@ -687,4 +687,56 @@ Size {1}</value></data>
   <data name="MessageCheckpointPowerMany.What" xml:space="preserve"><value>No checkpoint has been started, because {0} files are large, {about} among them, and the battery is low.</value></data>
   <data name="MessageCheckpointPowerMany.About" xml:space="preserve"><value>“{1}”</value></data>
   <data name="MessageCheckpointPowerMany.Do" xml:space="preserve"><value>Nothing needs to be done: BackSync saves one by itself when the computer is plugged in. To save it now, click Save one now.</value></data>
+  <data name="Restore" xml:space="preserve"><value>Get files back</value></data>
+  <data name="RestoreAbout" xml:space="preserve"><value>See which files were deleted or changed since a checkpoint, and open their old versions.</value></data>
+  <data name="RestoreFolder" xml:space="preserve"><value>Folder</value></data>
+  <data name="RestoreAsItWas" xml:space="preserve"><value>As it was on</value></data>
+  <data name="RestoreShow" xml:space="preserve"><value>Which files to show</value></data>
+  <data name="RestoreSearch" xml:space="preserve"><value>Search by name</value></data>
+  <data name="RestoreFile" xml:space="preserve"><value>File</value></data>
+  <data name="RestoreWhat" xml:space="preserve"><value>What happened</value></data>
+  <data name="RestoreThen" xml:space="preserve"><value>Then</value></data>
+  <data name="RestoreNow" xml:space="preserve"><value>Now</value></data>
+  <data name="RestoreFiles" xml:space="preserve"><value>Files of the checkpoint</value></data>
+  <data name="RestoreOpen" xml:space="preserve"><value>Open the old version</value></data>
+  <data name="RestoreOpenAbout" xml:space="preserve"><value>It opens as a copy that you can only read. The checkpoint stays as it is.</value></data>
+  <data name="RestoreAgain" xml:space="preserve"><value>Compare again</value></data>
+  <data name="RestoreFrom" xml:space="preserve"><value>Get files back from {0}</value></data>
+  <data name="RestoreDeleted" xml:space="preserve"><value>Deleted</value></data>
+  <data name="RestoreChanged" xml:space="preserve"><value>Changed</value></data>
+  <data name="RestoreAll" xml:space="preserve"><value>All files</value></data>
+  <data name="RestoreUnchanged" xml:space="preserve"><value>Unchanged</value></data>
+  <data name="RestoreToBeRead" xml:space="preserve"><value>Still being compared</value></data>
+  <data name="RestoreUnknown" xml:space="preserve"><value>Not known. {0}</value></data>
+  <data name="RestoreNotLooked" xml:space="preserve"><value>The folder could not be looked at.</value></data>
+  <data name="RestoreUnreadable" xml:space="preserve"><value>BackSync cannot open it or the folder it is in.</value></data>
+  <data name="RestoreNothing" xml:space="preserve"><value>—</value></data>
+  <data name="RestoreNotKnown" xml:space="preserve"><value>Not known</value></data>
+  <data name="RestoreVersion" xml:space="preserve"><value>{0:d MMM yyyy, HH:mm} · {1}</value></data>
+  <data name="RestoreRow" xml:space="preserve"><value>{0}, {1}. Then: {2}. Now: {3}</value></data>
+  <data name="RestoreComparing" xml:space="preserve"><value>Comparing with the folder as it is now…</value></data>
+  <data name="RestoreReading" xml:space="preserve"><value>{0} still to read, to see whether the contents changed…</value></data>
+  <data name="RestoreFound" xml:space="preserve"><value>Deleted: {0:N0}. Changed: {1:N0}. Compared with {2:d MMMM yyyy}.</value></data>
+  <data name="RestoreNoChange" xml:space="preserve"><value>Everything is as it was on {0:d MMMM yyyy}.</value></data>
+  <data name="RestoreNothingFound" xml:space="preserve"><value>BackSync found no file that was deleted or changed since {0:d MMMM yyyy}, but it could not compare everything.</value></data>
+  <data name="RestoreUnknownOne" xml:space="preserve"><value>1 file could not be compared, so it may be deleted, changed or as it was. “All files” tells why.</value></data>
+  <data name="RestoreUnknownMany" xml:space="preserve"><value>{0:N0} files could not be compared, so they may be deleted, changed or as they were. “All files” tells why.</value></data>
+  <data name="RestoreMissingOne" xml:space="preserve"><value>1 item is not in this checkpoint, because it could not be copied when it was saved.</value></data>
+  <data name="RestoreMissingMany" xml:space="preserve"><value>{0:N0} items are not in this checkpoint, because they could not be copied when it was saved.</value></data>
+  <data name="RestoreAway" xml:space="preserve"><value>Not shown, because it is not connected: checkpoints on {0}.</value></data>
+  <data name="RestoreNoMatch" xml:space="preserve"><value>No name here contains “{0}”.</value></data>
+  <data name="RestoreNoDeleted" xml:space="preserve"><value>No deleted file was found.</value></data>
+  <data name="RestoreNoChanged" xml:space="preserve"><value>No changed file was found.</value></data>
+  <data name="RestoreOriginalAway.What" xml:space="preserve"><value>BackSync cannot reach {about}, so it does not know what was deleted or changed.</value></data>
+  <data name="RestoreOriginalAway.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="RestoreOriginalAway.Do" xml:space="preserve"><value>Connect it, then click Compare again. You can open the old versions meanwhile.</value></data>
+  <data name="RestoreStopped.What" xml:space="preserve"><value>Comparing with {about} was stopped, because its drive is to be unplugged.</value></data>
+  <data name="RestoreStopped.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="RestoreStopped.Do" xml:space="preserve"><value>Connect the drive again, then click Compare again.</value></data>
+  <data name="RestoreCheckpointAway.What" xml:space="preserve"><value>The checkpoint of {about} cannot be read, because “{1}” is away.</value></data>
+  <data name="RestoreCheckpointAway.About" xml:space="preserve"><value>{0}</value></data>
+  <data name="RestoreCheckpointAway.Do" xml:space="preserve"><value>Connect it, then click Compare again.</value></data>
+  <data name="RestoreListUnreadable.What" xml:space="preserve"><value>The checkpoint of {about} cannot be compared, because its list of files is missing or damaged.</value></data>
+  <data name="RestoreListUnreadable.About" xml:space="preserve"><value>{0}</value></data>
+  <data name="RestoreListUnreadable.Do" xml:space="preserve"><value>Choose another checkpoint. The files of this one can still be opened from the page of the task.</value></data>
 </root>

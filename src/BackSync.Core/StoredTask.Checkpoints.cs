@@ -35,6 +35,10 @@ public sealed partial class StoredTask
         return [.. found.OrderByDescending(c => c.Checkpoint.TakenUtc)];
     }
 
+    /// <summary>The destinations that are away, so that <see cref="Checkpoints"/> cannot tell what is on them.</summary>
+    public IReadOnlyList<string> PlacesAway() =>
+        [.. Task.Links.Where(l => _places.Look(l.DestinationId).Path is null).Select(NameOf)];
+
     /// <summary>
     /// Deletes a checkpoint, after the user has agreed to it. It waits for a run on the same drive. Null when the drive
     /// is away or let go; then nothing was changed.

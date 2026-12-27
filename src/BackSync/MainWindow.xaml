@@ -12,6 +12,9 @@
         <DataTemplate DataType="{x:Type p:TaskViewModel}">
             <b:TaskView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type p:RestoreViewModel}">
+            <b:RestoreView />
+        </DataTemplate>
         <!-- SCR-SET-01, so far only E4 -->
         <DataTemplate DataType="{x:Type p:SettingsViewModel}">
             <StackPanel>
@@ -180,6 +183,8 @@
             <WrapPanel>
                 <!-- E5 -->
                 <Button Content="{x:Static p:Texts.AddTask}" Command="{Binding AddTaskCommand}" Padding="16,6" Margin="0,16,8,0" />
+                <!-- the way to SCR-REST-01 (I1) -->
+                <Button Content="{x:Static p:Texts.Restore}" Command="{Binding RestoreCommand}" Padding="16,6" Margin="0,16,8,0" />
                 <!-- the way to SCR-PLACE-01 (I1) -->
                 <Button x:Name="PlacesButton" Content="{x:Static p:Texts.PlacesTitle}" Click="OnPlaces"
                         Margin="0,16,8,0" Padding="16,6" />

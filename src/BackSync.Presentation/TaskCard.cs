@@ -447,17 +447,7 @@ public sealed class TaskCard : INotifyPropertyChanged, IDisposable
         }
     }
 
-    private void Post(Action action)
-    {
-        if (_context is null)
-        {
-            action();
-        }
-        else
-        {
-            _context.Post(_ => action(), null);
-        }
-    }
+    private void Post(Action action) => _context.Do(action);
 
     /// <param name="before">Done first, on the thread of the run.</param>
     internal Task RunAsync(Action? before) =>
@@ -656,6 +646,10 @@ public sealed class TaskCard : INotifyPropertyChanged, IDisposable
             line.RaiseCanExecuteChanged();
         }
     }
+
+    /// <summary>Another text after each run, and when a place has come or gone.</summary>
+    internal string PlacesSeen => string.Join('|', Backups.Select(b =>
+        $"{b.Id} {b.Facts?.LastRun?.EndedUtc:O} {string.Join(',', b.Facts?.Away.Select(a => a.Folder) ?? [])}"));
 
     internal DateTime Local(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(utc, _time.LocalTimeZone);
 

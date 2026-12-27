@@ -37,11 +37,12 @@ public sealed partial class TaskViewModel : INotifyPropertyChanged, IDisposable
     /// <param name="removed">Told when the task is gone, so that its card goes too.</param>
     /// <param name="askDrive">Lets the user name a drive (DLG-PLACE-01); false when they did not.</param>
     /// <param name="openFolder">Opens a folder in File Explorer.</param>
+    /// <param name="restore">Shows "Get files back" with a checkpoint chosen (SCR-REST-01.I1).</param>
     public TaskViewModel(
         TaskCard card, StoredTask stored, TaskSetup setup, Action<TaskCard> removed, Func<DriveDialogViewModel, bool>? askDrive = null,
-        Action<string>? openFolder = null)
+        Action<string>? openFolder = null, Action<TaskCheckpoint>? restore = null)
     {
-        _openFolder = openFolder;
+        (_openFolder, _restore) = (openFolder, restore);
         (Card, _stored, _setup, _removed, _askDrive) = (card, stored, setup, removed, askDrive ?? (_ => false));
         _task = stored.Task;
         _run = new RelayCommand(RunOrStop, () => (IsRunning ? Card.StopCommand : Card.UpdateCommand).CanExecute(null));
@@ -57,7 +58,7 @@ public sealed partial class TaskViewModel : INotifyPropertyChanged, IDisposable
         Card.PropertyChanged += OnCardChanged;
         Card.StopCommand.CanExecuteChanged += OnRunChanged;
         Card.UpdateCommand.CanExecuteChanged += OnRunChanged;
-        _shownPlaces = PlacesNow();
+        _shownPlaces = Card.PlacesSeen;
         Reading = ReadCheckpointsAsync();
     }
 

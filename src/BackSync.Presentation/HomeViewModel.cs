@@ -21,6 +21,8 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     private readonly RelayCommand _back;
     private readonly Scheduler? _scheduler;
     private readonly Func<TaskCard, TaskViewModel>? _pageOf;
+    private readonly Func<TaskCheckpoint?, RestoreViewModel>? _restoreOf;
+    private readonly RelayCommand _restore;
     private readonly RelayCommand[] _add;
     private IReadOnlyList<string> _waitingFiles = [];
     private bool _isUpdating;
@@ -38,13 +40,15 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     /// </param>
     /// <param name="scheduler">Starts what runs by itself; without it nothing can be paused or set.</param>
     /// <param name="pageOf">Makes the page of a task (SCR-TASK-01).</param>
+    /// <param name="restoreOf">Makes the page "Get files back" (SCR-REST-01), beginning with a checkpoint if one was chosen.</param>
     public HomeViewModel(
         IEnumerable<TaskCard> cards, TimeProvider? time = null, string? notice = null, Notifier? notifier = null,
         FileQuestionSource? files = null, Action<TaskPurpose?>? addTask = null,
-        Scheduler? scheduler = null, Func<TaskCard, TaskViewModel>? pageOf = null)
+        Scheduler? scheduler = null, Func<TaskCard, TaskViewModel>? pageOf = null,
+        Func<TaskCheckpoint?, RestoreViewModel>? restoreOf = null)
     {
         _time = time ?? TimeProvider.System;
-        (_storeNotice, _files, _scheduler, _pageOf) = (notice, files, scheduler, pageOf);
+        (_storeNotice, _files, _scheduler, _pageOf, _restoreOf) = (notice, files, scheduler, pageOf, restoreOf);
         Notifier = notifier ?? new Notifier(_time);
         _update = new RelayCommand(() => _ = UpdateAllAsync(), () => !_isUpdating && Cards.Any(c => c.CanRun && !c.Setup.IsCheckpoint));
         _openQuestion = new RelayCommand(
@@ -54,6 +58,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         CanAdd = addTask is not null;
         _pause = new RelayCommand(() => _ = PauseOrContinueAsync(), () => _scheduler is not null && !_isPausing);
         _settings = new RelayCommand(() => Page = new SettingsViewModel(_scheduler!), () => _scheduler is not null);
+        _restore = new RelayCommand(() => OpenRestore(), () => _restoreOf is not null);
         _back = new RelayCommand(() => Page = null, () => true);
         IsPaused = _scheduler?.IsPaused == true;
         _scheduler?.PausedLong += OnPausedLong;
@@ -115,7 +120,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 
     public ICommand PauseCommand => _pause;
 
-    /// <summary>What is shown in place of Home: a <see cref="TaskViewModel"/>, a <see cref="SettingsViewModel"/>, or null.</summary>
+    /// <summary>What is shown in place of Home: a <see cref="TaskViewModel"/>, a <see cref="SettingsViewModel"/>, a <see cref="RestoreViewModel"/>, or null.</summary>
     public object? Page
     {
         get;
@@ -128,6 +133,9 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     }
 
     public ICommand SettingsCommand => _settings;
+
+    /// <summary>"Get files back" (SCR-REST-01.I1).</summary>
+    public ICommand RestoreCommand => _restore;
 
     /// <summary>Returns to Home.</summary>
     public ICommand BackCommand => _back;
@@ -159,7 +167,14 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         Take(card);
         Show();
         card.Start();
+        if (Page is RestoreViewModel && card.Setup.IsCheckpoint)
+        {
+            OpenRestore(); // its folder can be chosen there now
+        }
     }
+
+    /// <summary>Shows "Get files back", with this checkpoint chosen if there is one.</summary>
+    public void OpenRestore(TaskCheckpoint? chosen = null) => Page = _restoreOf?.Invoke(chosen);
 
     /// <summary>Shows the page of the task (SCR-TASK-01.I1).</summary>
     public void Open(TaskCard card) => Page = _pageOf?.Invoke(card);
@@ -364,17 +379,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
-    private void Post(Action action)
-    {
-        if (_context is null)
-        {
-            action();
-        }
-        else
-        {
-            _context.Post(_ => action(), null);
-        }
-    }
+    private void Post(Action action) => _context.Do(action);
 
     private void Show()
     {
@@ -388,7 +393,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         QuestionText = LargeCard is not null ? Texts.LargeOpen : _waitingFiles.Count > 0 ? Texts.FilesOpen : null;
 
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // every property
-        foreach (var command in _add.Append(_update).Append(_openQuestion).Append(_pause).Append(_settings))
+        foreach (var command in _add.Append(_update).Append(_openQuestion).Append(_pause).Append(_settings).Append(_restore))
         {
             command.RaiseCanExecuteChanged();
         }

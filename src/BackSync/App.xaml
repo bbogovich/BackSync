@@ -88,6 +88,11 @@
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
         </Style>
+        <!-- a table whose rows are read as one sentence -->
+        <Style x:Key="Row" TargetType="ListViewItem">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Announcement}" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+        </Style>
         <!-- shown only while the bool that is its Tag is true -->
         <Style x:Key="ShownWhenTagged" TargetType="StackPanel">
             <Setter Property="Visibility" Value="Collapsed" />

@@ -8,6 +8,7 @@ public sealed partial class TaskViewModelTests
 {
     private MemoryCheckpoints? _saved;
     private readonly List<string> _openedFolders = [];
+    private readonly List<TaskCheckpoint> _restored = [];
 
     private MemoryCheckpoints Saved => _saved ??= new(_folders);
 
@@ -32,6 +33,23 @@ public sealed partial class TaskViewModelTests
         Assert.All(page.Checkpoints, c => Assert.Contains(c.Size, c.Announcement, StringComparison.Ordinal));
         page.Checkpoints[1].OpenCommand.Execute(null);
         Assert.StartsWith(Copy, Assert.Single(_openedFolders), StringComparison.Ordinal);
+    }
+
+    /// <summary>SCR-REST-01.I1: "Get files back" beside a checkpoint begins with that one.</summary>
+    [Fact]
+    public async Task ACheckpointLeadsToItsFiles()
+    {
+        var (page, _, stored) = Open(purpose: TaskPurpose.Checkpoint);
+        Saved.Add(Copy, stored.Task.Id, TaskCardTests.Now.UtcDateTime);
+        await page.ReadCheckpointsAsync();
+
+        page.Checkpoints[0].RestoreCommand.Execute(null);
+
+        Assert.Equal([page.Checkpoints[0].Checkpoint], _restored);
+        Assert.Contains(page.Checkpoints[0].Taken, page.Checkpoints[0].RestoreName, StringComparison.Ordinal);
+        Assert.Empty(stored.PlacesAway());
+        _folders.Remove(Copy);
+        Assert.Equal([page.Checkpoints[0].Folder], stored.PlacesAway());
     }
 
     /// <summary>C7: a checkpoint that lacks files says so in the list as well.</summary>
@@ -161,6 +179,8 @@ public sealed partial class TaskViewModelTests
             [.. _all.Where(c => c.Root == root && c.Checkpoint.TaskId == taskId).Select(c => c.Checkpoint)];
 
         public CheckpointContents? Read(string root, Checkpoint checkpoint) => null;
+
+        public string? FolderWith(string root, Checkpoint checkpoint, string path) => null;
 
         public ICheckpointDraft Begin(string root, Guid taskId, string taskName, DateTimeOffset taken, IReadOnlyList<string> files)
         {

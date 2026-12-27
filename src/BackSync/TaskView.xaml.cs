@@ -1,7 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
 using System.Windows.Threading;
 using BackSync.Presentation;
 
@@ -45,33 +43,5 @@ public partial class TaskView : UserControl
         {
             Dispatcher.BeginInvoke(DispatcherPriority.Input, () => ((UIElement)sender).Focus());
         }
-    }
-
-    /// <summary>A table that has nothing to scroll would keep the wheel for itself, and the page would stand still.</summary>
-    private void OnTableWheel(object sender, MouseWheelEventArgs e)
-    {
-        var table = (FrameworkElement)sender;
-        if (FindScroller(table) is { ScrollableHeight: > 0 })
-        {
-            return;
-        }
-
-        e.Handled = true;
-        (table.Parent as UIElement)?.RaiseEvent(
-            new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent, Source = table });
-    }
-
-    private static ScrollViewer? FindScroller(DependencyObject parent)
-    {
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
-        {
-            var child = VisualTreeHelper.GetChild(parent, i);
-            if ((child as ScrollViewer ?? FindScroller(child)) is { } found)
-            {
-                return found;
-            }
-        }
-
-        return null;
     }
 }

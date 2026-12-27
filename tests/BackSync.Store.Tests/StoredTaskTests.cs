@@ -598,17 +598,15 @@ public sealed partial class StoredTaskTests : TempFolder
 
     private sealed class Removal : IDriveRemoval
     {
-        public event Action<string>? Announced
-        {
-            add { }
-            remove { }
-        }
+        public event Action<string>? Announced;
 
         public event Action<string>? Cancelled
         {
             add { }
             remove { }
         }
+
+        public void Announce(string root) => Announced?.Invoke(root);
 
         public Func<bool> OnEject { get; set; } = () => true;
 

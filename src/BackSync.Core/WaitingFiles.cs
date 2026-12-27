@@ -61,13 +61,40 @@ public sealed class WaitingFiles(IStore store, PlaceRegistry places, IScanner sc
     }
 
     /// <summary>The same for a file of a folder, before there is a question about it.</summary>
-    public static string CopyTo(string folder, string root, string path)
+    /// <param name="cancellationToken">Gives up a large file, so that its drive can be let go. Nothing of the copy stays.</param>
+    public static string CopyTo(string folder, string root, string path, CancellationToken cancellationToken = default)
     {
         var target = Path.Combine(folder, Guid.NewGuid().ToString("N"), Paths.NameOf(path));
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        File.Copy(Paths.Full(root, path), target);
+        Copy(Paths.Full(root, path), target, cancellationToken);
         File.SetAttributes(target, FileAttributes.ReadOnly); // so that nobody works on in the copy
         return target;
+    }
+
+    private static void Copy(string from, string target, CancellationToken cancellationToken)
+    {
+        if (!cancellationToken.CanBeCanceled)
+        {
+            File.Copy(from, target);
+            return;
+        }
+
+        try
+        {
+            using (var source = File.OpenRead(from))
+            using (var copy = File.Create(target))
+            {
+                source.CopyToAsync(copy, cancellationToken).GetAwaiter().GetResult();
+            }
+
+            File.SetLastWriteTimeUtc(target, File.GetLastWriteTimeUtc(from));
+        }
+        catch
+        {
+            File.Delete(target);
+            Directory.Delete(Path.GetDirectoryName(target)!);
+            throw;
+        }
     }
 
     /// <summary>Deletes the copies made there earlier. One that is still open stays until the next time.</summary>

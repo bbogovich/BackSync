@@ -35,6 +35,12 @@ public interface ICheckpoints
     /// <summary>What the checkpoint holds; null when its list cannot be read.</summary>
     CheckpointContents? Read(string root, Checkpoint checkpoint);
 
+    /// <summary>
+    /// The full path of the checkpoint's folder when it holds this file. Null when it does not, and when the path leads
+    /// out of the folder: the list is on a drive that others can write to.
+    /// </summary>
+    string? FolderWith(string root, Checkpoint checkpoint, string path);
+
     /// <summary>Makes the folder for a new checkpoint, and notes that it is not finished and what it is going to hold.</summary>
     ICheckpointDraft Begin(string root, Guid taskId, string taskName, DateTimeOffset taken, IReadOnlyList<string> files);
 
