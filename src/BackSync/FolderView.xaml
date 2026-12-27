@@ -30,29 +30,11 @@
                        Loaded="OnLiveLoaded" />
         </DockPanel>
         <WrapPanel>
-            <Button Content="{x:Static p:Texts.SetupNameDrive}" Command="{Binding NameDriveCommand}" Padding="16,6" Margin="0,8,8,0">
-                <Button.Style>
-                    <Style TargetType="Button">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding NeedsName}" Value="False">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Button.Style>
-            </Button>
+            <Button Content="{x:Static p:Texts.SetupNameDrive}" Command="{Binding NameDriveCommand}" Padding="16,6" Margin="0,8,8,0"
+                    Visibility="{Binding NeedsName, Converter={StaticResource WhenTrue}}" />
             <Button Content="{x:Static p:Texts.SetupRemoveDrive}" Command="{Binding RemoveCommand}" Padding="16,6" Margin="0,8,0,0"
-                    AutomationProperties.HelpText="{Binding Path}">
-                <Button.Style>
-                    <Style TargetType="Button">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding CanRemove}" Value="False">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Button.Style>
-            </Button>
+                    AutomationProperties.HelpText="{Binding Path}"
+                    Visibility="{Binding CanRemove, Converter={StaticResource WhenTrue}}" />
         </WrapPanel>
     </StackPanel>
 </UserControl>

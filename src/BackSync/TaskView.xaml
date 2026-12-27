@@ -96,17 +96,8 @@
             <Button Content="{Binding PauseText}" Command="{Binding PauseCommand}" Padding="16,6" Margin="0,16,8,0" />
             <Button Content="{x:Static p:Texts.TaskChange}" Command="{Binding ChangeCommand}" Padding="16,6" Margin="0,16,8,0" />
             <Button Content="{x:Static p:Texts.TaskRename}" Command="{Binding RenameCommand}" Padding="16,6" Margin="0,16,8,0" />
-            <Button Content="{x:Static p:Texts.TaskAddDrive}" Command="{Binding AddDriveCommand}" Padding="16,6" Margin="0,16,8,0">
-                <Button.Style>
-                    <Style TargetType="Button">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding CanAddDrive}" Value="False">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Button.Style>
-            </Button>
+            <Button Content="{x:Static p:Texts.TaskAddDrive}" Command="{Binding AddDriveCommand}" Padding="16,6" Margin="0,16,8,0"
+                    Visibility="{Binding CanAddDrive, Converter={StaticResource WhenTrue}}" />
             <Button Content="{x:Static p:Texts.TaskRemove}" Command="{Binding RemoveCommand}" Padding="16,6" Margin="0,16,0,0" />
         </WrapPanel>
         <TextBlock Text="{Binding Problem}" Style="{StaticResource OptionalText}" FontWeight="SemiBold"

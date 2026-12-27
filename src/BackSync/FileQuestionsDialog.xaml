@@ -76,18 +76,8 @@
             <!-- E5, E6: no button is the default; Esc and closing decide nothing -->
             <WrapPanel HorizontalAlignment="Right" Margin="0,20,0,0">
                 <Button Content="{x:Static p:Texts.FileLater}" IsCancel="True" Padding="16,6" Margin="0,4,0,0" />
-                <Button Content="{x:Static p:Texts.FileKeepBoth}" Click="OnKeepBoth" Padding="16,6" Margin="8,4,0,0">
-                    <Button.Style>
-                        <Style TargetType="Button">
-                            <Setter Property="IsEnabled" Value="{Binding IsReady}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding CanKeepBoth}" Value="False">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
+                <Button Content="{x:Static p:Texts.FileKeepBoth}" Click="OnKeepBoth" Padding="16,6" Margin="8,4,0,0"
+                        IsEnabled="{Binding IsReady}" Visibility="{Binding CanKeepBoth, Converter={StaticResource WhenTrue}}" />
             </WrapPanel>
         </StackPanel>
     </ScrollViewer>

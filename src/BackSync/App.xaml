@@ -5,6 +5,7 @@
              xmlns:s="clr-namespace:System;assembly=System.Runtime"
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
+        <BooleanToVisibilityConverter x:Key="WhenTrue" />
         <!-- at the normal text size of Windows; App multiplies them by the one that is set -->
         <s:Double x:Key="TextSize">14</s:Double>
         <s:Double x:Key="DialogTitleSize">20</s:Double>

@@ -40,28 +40,10 @@
                     <ContentControl Content="{Binding First}" ContentTemplate="{StaticResource Folder}" Focusable="False" />
                     <ItemsControl ItemsSource="{Binding Destinations}" ItemTemplate="{StaticResource Folder}" Focusable="False" />
                     <WrapPanel>
-                        <Button Content="{x:Static p:Texts.SetupAddDrive}" Command="{Binding AddDriveCommand}" Padding="16,6" Margin="0,16,8,0">
-                            <Button.Style>
-                                <Style TargetType="Button">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding CanAddDrives}" Value="False">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                        </Button>
-                        <Button Content="{x:Static p:Texts.SetupCheckAgain}" Command="{Binding CheckAgainCommand}" Padding="16,6" Margin="0,16,0,0">
-                            <Button.Style>
-                                <Style TargetType="Button">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding HasErrors}" Value="False">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                        </Button>
+                        <Button Content="{x:Static p:Texts.SetupAddDrive}" Command="{Binding AddDriveCommand}" Padding="16,6" Margin="0,16,8,0"
+                                Visibility="{Binding CanAddDrives, Converter={StaticResource WhenTrue}}" />
+                        <Button Content="{x:Static p:Texts.SetupCheckAgain}" Command="{Binding CheckAgainCommand}" Padding="16,6" Margin="0,16,0,0"
+                                Visibility="{Binding HasErrors, Converter={StaticResource WhenTrue}}" />
                     </WrapPanel>
                     <Label Content="{x:Static p:Texts.SetupName}" Target="{Binding ElementName=TaskName}" Padding="0" Margin="0,16,0,0"
                            FontWeight="SemiBold" />
