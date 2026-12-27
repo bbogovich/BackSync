@@ -32,6 +32,8 @@ code is behind them.
 - R-RUN-002 runs links by itself. Its limits:
   - **A deletion that is spread over many hours is not asked about.** Only what runs remove within an hour is added up (R-SAF-002), so
     just under the limit can go every hour. Each file is still set aside for the days to keep.
+  - **What is to be tried again because a file was in use is not stored.** When BackSync is closed before that, also while it waits
+    for a place that is away, a task on request copies the file only when the user runs it again. An automatic task finds it at the next start.
 - [The page of a task](architecture/app.md#the-page-of-a-task-scr-task-01) lacks these parts:
   - A single destination cannot be taken out of a task, and no design item asks for it.
   - A new destination is not run by itself when the task runs on request: it waits for "Update now".
@@ -510,6 +512,10 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-RUN-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.T
 237. All of this with a user name that has a space, an accent, `&` or `%`: the paths of the entry, the link and the script are right.
 238. BackSync started as administrator, then an update by an ordinary start: note what happens. It should say that BackSync does not end.
 239. Both dialogs at 150%, in a contrast theme and with the largest text size; keyboard only; Narrator reads the title, the progress and the result.
+
+**A file in use while the place is away (R-RUN-002.C10)**
+
+240. A task on request leaves out a document that is open in Word. The document is closed and the drive unplugged within a minute; two minutes later the drive is connected again. The document is copied within 10 seconds after the drive is noticed, once, and nothing runs when the drive is unplugged and connected again. The same with a NAS that is switched off and on.
 
 The points that need a chosen folder, a drive or a two-way sync can now be tried with a task made in the setup. What Windows
 itself answers in point 67 still needs a small test program.

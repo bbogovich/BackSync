@@ -40,8 +40,19 @@ The [check of a drive](checking.md#giving-way-c7-c13) only reads, and so does [t
 
 A link that is told twice before it has run runs once. A due link whose places are not there is dropped, and `ChangeFinder` is
 told that it did not start. A checkpoint is found again when its drive is back, because a place that comes back leads to a new look.
-The rest of a run for files that were in use, in a task that runs on request, is still lost: the finder does not know the
-task, and `Pick` keeps nothing for the next look (#45). One whose start came to nothing otherwise, such as a card that is busy, is tried again after 10
+
+The rest of a run for files that were in use (`TryAgain`), in a task that runs on request, is kept instead, because the finder
+does not know the task and nobody would ask again:
+
+- While a place is away it sets no timer. `OnPlaceChanged` leads to the look that finds the place there; the link then waits
+  the 2 seconds anew, so a drive that comes and goes starts nothing until it stays, and one run at most.
+- While a place is there but its drive is being let go, it is looked at again every 10 seconds, because no event tells that the
+  drive stays after all. Once the drive was let go it counts as away.
+- When the run itself finds the place away before anybody noticed, `StoredTask.Run` asks for it again.
+- A run that the user starts takes its place, also one that comes to nothing because the place is away.
+- It is only in memory: after BackSync was closed, the files wait for the next run that the user starts.
+
+A link whose start came to nothing otherwise, such as a card that is busy, is tried again after 10
 seconds and holds up no other (C11).
 
 The other work of a task takes a turn too: "Put them back" and removing the task. "Update everything now" and stopping the

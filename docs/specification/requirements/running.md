@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Running"
-spec_version: 0.4.34
+spec_version: 0.4.35
 status: draft
 updated: 2026-12-27
 page_id: REQ.RUN
@@ -118,12 +118,14 @@ An older version never replaces a newer one, because it could not read the newer
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.35 | 2026-12-27 | as built (#45): a test case for the rest of a run on request while a place is away |
 | 0.4.34 | 2026-12-27 | New R-RUN-004: Installing, updating and removing; as built (#31): BackSync installs, updates and removes itself for one user, and starts with Windows |
 | 0.4.32 | 2026-12-27 | as built (#29): what the preview asks first, what it cannot know, when it gives way; not offered for checkpoints |
 | 0.4.27 | 2026-12-27 | as built (#24): checkpoints repeat every week, month or three months; pace after a failure, low battery, reminder |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.23 | 2026-12-26 | as built (#22): runs start by themselves, the pause, the page of a task and the switch for the battery |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.34 | 2026-12-27 | New R-RUN-004: Installing, updating and removing; as built (#31): BackSync installs, updates and removes itself for one user, and starts with Windows |
 | 0.4.32 | 2026-12-27 | as built (#29): what the preview asks first, what it cannot know, when it gives way; not offered for checkpoints |
 | 0.4.27 | 2026-12-27 | as built (#24): checkpoints repeat every week, month or three months; pace after a failure, low battery, reminder |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |

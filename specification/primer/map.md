@@ -52,7 +52,7 @@ R-PLC-004 | requirements | active | 0.4.22 r2 | REQ.PLC | Unplugging safely
 R-RST-001 | requirements | active | 0.4.28 r1 | REQ.RST | Showing what changed since a checkpoint
 R-RST-002 | requirements | active | 0.4.29 r1 | REQ.RST | Putting files back
 R-RUN-001 | requirements | active | 0.4.34 r4 | REQ.RUN | In the background
-R-RUN-002 | requirements | active | 0.4.23 r1 | REQ.RUN | What runs and when
+R-RUN-002 | requirements | active | 0.4.35 r2 | REQ.RUN | What runs and when
 R-RUN-003 | requirements | active | 0.4.32 r1 | REQ.RUN | Show me first
 R-RUN-004 | requirements | active | 0.4.34 r0 | REQ.RUN | Installing, updating and removing
 R-SAF-001 | requirements | active | 0.4.25 r2 | REQ.SAF | Two versions of a file
