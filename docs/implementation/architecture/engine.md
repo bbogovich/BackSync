@@ -17,6 +17,10 @@ flowchart LR
   K --> A[(.backsync/removed)]
 ```
 
+`SyncEngine` is one partial class. `SyncEngine.cs` holds the types of a result, the backup run and what both kinds of
+run use; `SyncEngine.TwoWay.cs` holds `RunSync` and what only two folders need; `SyncEngine.LargeChanges.cs` looks
+again at a large change and answers it; `SyncEngine.Setup.cs` measures and compares at setup.
+
 | Symbol | What it does |
 |---|---|
 | `FolderLister` | lists one folder: names, sizes, times, attributes, and which items are links. It opens no file. `WindowsFolderLister` in `src/BackSync.Windows` adds the question to Windows whether a reparse point is a link |
