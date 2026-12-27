@@ -94,11 +94,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Text="{x:Static p:Texts.SetupKeep}" Style="{StaticResource Heading}" />
-                <ComboBox ItemsSource="{Binding KeepDays.Items}" SelectedItem="{Binding KeepDays.Chosen}" DisplayMemberPath="Text"
-                          MinWidth="200" Margin="0,8,0,0" HorizontalAlignment="Left" AutomationProperties.Name="{x:Static p:Texts.SetupKeep}" />
-                <TextBlock Text="{Binding KeepWarning}" Style="{StaticResource OptionalText}" FontWeight="SemiBold"
-                           AutomationProperties.LiveSetting="Polite" Loaded="OnLiveLoaded" />
+                <b:KeepDaysView />
             </StackPanel>
         </DataTemplate>
 
