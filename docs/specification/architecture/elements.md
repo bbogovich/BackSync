@@ -1,6 +1,6 @@
 ---
 title: "Architecture elements"
-spec_version: 0.4.24
+spec_version: 0.4.31
 status: draft
 updated: 2026-12-27
 page_id: ARCH.1
@@ -29,7 +29,10 @@ flowchart LR
   A_CORE_1 -->|"every change to a file"| A_COPY_1
   A_CORE_1 -->|"baselines, questions and results"| A_STORE_1
   A_CORE_1 -->|"whether both places are present"| A_PLACE_1
-  A_HLT_1 -->|"run results"| A_STORE_1
+  A_HLT_1 -->|"run results, and how far each check is"| A_STORE_1
+  A_HLT_1 -->|"a turn for a check and for copying…"| A_RUN_1
+  A_HLT_1 -->|"reading, comparing, setting aside and…"| A_COPY_1
+  A_HLT_1 -->|"the list of a checkpoint"| A_CHK_1
   A_PLACE_1 -->|"connected partitions, device notices…"| A_WIN_1
   A_PLACE_1 -->|"known places and drives"| A_STORE_1
   A_PLACE_1 -->|"writing the marker, and trying whether…"| A_COPY_1
@@ -157,7 +160,10 @@ Status is worked out each time, so that it cannot stay green by accident.
 |---|---|
 | P1 | provides: the status of each task and drive, and the overall status |
 | P2 | provides: history entries, their search and the drive check |
-| U1 | uses A-STORE-1 — run results |
+| U1 | uses A-STORE-1 — run results, and how far each check is |
+| U2 | uses A-RUN-1 — a turn for a check and for copying again, and when to give way |
+| U3 | uses A-COPY-1 — reading, comparing, setting aside and copying a file |
+| U4 | uses A-CHK-1 — the list of a checkpoint |
 | K1 | A status MUST be computed from stored results and the clock, never set directly |
 
 ---
@@ -214,6 +220,7 @@ WPF, with view models that can be tested without a window.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.31 | 2026-12-27 | as built (#28): checking a drive, what counts as damaged, copying again, giving way, the reminder |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.11 | 2026-12-26 | as built (#11): how arrivals and departures are noticed, the states of a place, and the window Drives and places |
 | 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |
@@ -221,6 +228,7 @@ WPF, with view models that can be tested without a window.
 | 0.4.2 | 2026-12-26 | The Windows layer also provides the single running instance (#2) |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.11 | 2026-12-26 | as built (#11): how arrivals and departures are noticed, the states of a place, and the window Drives and places |
 | 0.4.10 | 2026-12-26 | as built (#10): how a drive is recognised, set up, replaced and asked about |
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |

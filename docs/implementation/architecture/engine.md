@@ -72,7 +72,7 @@ Long paths (C6) work without a setting in Windows: .NET, and `WindowsFolderListe
 2. The bytes go to `<name>.backsync-part`, and are counted and fingerprinted as they are read and as they are handed to
    the drive. The original is closed as soon as it is read (C5); then the copy is flushed through to the drive.
 3. Length and SHA-256 are compared (C2). This shows an error of the program or a file cut short. It does not show a drive
-   that stores something else than it was given: nothing is read back before R-HLT-003.
+   that stores something else than it was given: that is what a [check of the drive](checking.md) is for.
 4. The copy gets the original's time, and the time the drive then reports goes into the baseline with the fingerprint (C3).
 5. The earlier version is set aside, and the copy gets the real name (C1). If that fails, the earlier version is put back.
 

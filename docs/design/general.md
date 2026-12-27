@@ -93,7 +93,7 @@ An app that talks all day is an app that gets switched off.
 
 | | Statement |
 |---|---|
-| C1 | BackSync MUST notify only when: a question is waiting, a backup is late or has a problem, a drive has been brought up to date after being away, a drive can be unplugged, or everything has been paused for 24 hours. |
+| C1 | BackSync MUST notify only when: a question is waiting, a backup is late or has a problem, a drive has been brought up to date after being away, a drive can be unplugged, everything has been paused for 24 hours, or a drive has not been checked for 6 months. |
 | C2 | The same question or late backup MUST NOT be notified more than once a day. |
 | C3 | Several questions that arise within one run MUST be combined into one notification. |
 | C4 | Clicking a notification MUST open the question or place it is about. |

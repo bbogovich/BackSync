@@ -4,22 +4,26 @@ import "backsync/shell"
 
 Shell(page: "Drives") {
   HStack { Text("Drives and places").font(.title2).bold(); Spacer(); Button("Add a drive", icon: "plus").id("E5") }.frame(width: 742)
+  Text("A check reads every file of the backups and checkpoints. Folders that are kept the same are not checked.").foregroundStyle(.secondary).frame(width: 742, alignment: .leading)
   Panel {
     HStack(spacing: 10) { Image(systemName: "local.disk"); Text("Home drive").font(.headline); Spacer(); Status(kind: "ok", text: "Connected · up to date today, 18:31") }
     Text("Partition \"BACKUP_A\" · serial number 5A2C-91F4 · 1.4 TB free of 2 TB").foregroundStyle(.secondary)
     Text("Used by: Family photos, Documents, Family photos monthly")
     HStack(spacing: 8) { Button("Unplug").id("E3"); Button("Check this drive").id("E4"); Text("Last checked 2 October").foregroundStyle(.secondary) }
+    Text("41,102 files read, all fine.")
   }
   .id("E1")
   Panel {
     HStack(spacing: 10) { Image(systemName: "local.disk"); Text("Off-site drive").font(.headline); Spacer(); Status(kind: "warn", text: "Away since 3 November · late") }
     Text("Partition \"BACKUP_B\" · serial number 18D0-77AE · kept somewhere else").foregroundStyle(.secondary)
     Text("Used by: Family photos, Documents")
+    Text("Last checked 2 May").foregroundStyle(.secondary)
   }
   Panel {
     HStack(spacing: 10) { Image(systemName: "windows.network"); Text("NAS").font(.headline); Spacer(); Status(kind: "ok", text: "Connected") }
     Text("\\\\nas\\family").foregroundStyle(.secondary)
     Text("Used by: Documents, Family photos")
+    HStack(spacing: 8) { Button("Check this place"); Text("Never checked").foregroundStyle(.secondary) }
   }
   .id("E2")
 }

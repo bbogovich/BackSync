@@ -29,4 +29,6 @@ Area codes used in item IDs (R-SYN-001, A-CORE-1, M-DRV-1).
 | QUE | question | Question (entity) |
 | HIS | history-entry | History entry (entity) |
 | RIT | run-item | File of an entry (entity) |
+| DCK | drive-check | Drive check (entity) |
+| DMG | damaged-copy | Damaged copy (entity) |
 | SET | settings | Settings (entity) |

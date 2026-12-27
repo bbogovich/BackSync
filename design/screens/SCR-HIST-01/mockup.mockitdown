@@ -16,5 +16,13 @@ Shell(page: "History") {
   Table(columns: ["Files of the chosen entry"], rows: [["“Lake\\IMG_2041.jpg” was copied to “Home drive”"], ["“Lake\\blurred.jpg” was removed from “Home drive”"]]).frame(width: 742).id("E5")
   Button("Save as a file…")
   Text("Writes the entries that are listed here as plain text, for someone who helps you. The text contains names of files and folders.").frame(width: 742, alignment: .leading)
-  InfoBar("Home drive was checked on 2 October", message: "41,102 files read, all fine.", severity: .success, isClosable: false).frame(width: 742).id("E4")
+  VStack(alignment: .leading, spacing: 8) {
+    Text("Home drive was checked on 2 October 2026").bold()
+    Text("41,102 files checked. 2 are damaged or missing.")
+    Table(columns: ["File", "Where", "What is wrong"], rows: [["Lake\\IMG_2041.jpg", "Backup “Family photos”", "Its contents are not what was copied."], ["Letters\\Tax.docx", "Checkpoint of 1 September 2026, 20:15, “Letters”", "It is missing."]]).frame(width: 742)
+    Text("Files of a checkpoint are not copied again: the originals may have changed since it was taken.").foregroundStyle(.secondary)
+    Button("Copy them again")
+    Text("Only files whose original is still the same as at the backup are copied. A damaged file is set aside first.").foregroundStyle(.secondary)
+  }
+  .id("E4")
 }

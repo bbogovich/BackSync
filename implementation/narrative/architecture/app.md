@@ -11,12 +11,13 @@ Realizes A-UI-1 in `src/BackSync` and `src/BackSync.Presentation`, and the singl
 | `TrayIcon` | the icon, its tooltip and its menu (SCR-HOME-02), with the `NotifyIcon` of Windows Forms (ADR-1), which adds itself again when Windows restarts the taskbar (C7); it also shows what `Notifier` hands it, and passes a click back. The menu is filled when it opens, with one entry "Unplug …" for each connected drive, and has "Pause everything" or "Continue" |
 | `StopDialog` | asks before the app ends (DLG-HOME-01) |
 | `DriveDialog`, `DriveDialogViewModel` | "What is this drive?" (DLG-PLACE-01), in its three states |
-| `PlacesWindow`, `PlacesViewModel` | "Drives and places" (SCR-PLACE-01), opened with a button on Home; Esc closes it. "Unplug" is described in [Unplugging](unplugging.md) |
+| `PlacesWindow`, `PlacesViewModel` | "Drives and places" (SCR-PLACE-01), opened with a button on Home; Esc closes it. "Unplug" is described in [Unplugging](unplugging.md), "Check this drive" in [Checking a drive](checking.md) |
 | `HomeViewModel` | the cards of all tasks, the most serious status of them for the icon, the attention bar, the questions about files, and "Update now" of the menu, which runs one task after the other |
 | `TaskCard` | one task on Home: its status, which is the most serious one of its destinations, the hourly look, what there is to [notify](#notifications-r-ui-002c3-c4), the progress, its "Update now", and the tries again for files in use |
 | `TaskView`, `TaskViewModel` | [the page of a task](#the-page-of-a-task-scr-task-01) (SCR-TASK-01). `TaskChangeViewModel` is its form for changes, `TaskDriveViewModel` the one for another drive, `SkippedFile` a row of the list |
 | `RestoreView`, `RestoreViewModel` | ["Get files back"](checkpoints.md#what-changed-since-r-rst-001) (SCR-REST-01), with [putting back](restore.md), opened from Home or from a checkpoint on the page of a task |
 | `HistoryView`, `HistoryViewModel`, `HistoryTexts` | ["History"](history.md) (SCR-HIST-01), opened from Home |
+| `DriveChecksViewModel`, `DriveCheckViewModel` | the [check of a drive](checking.md), on its card in "Drives and places" and in "History" |
 | `Tables`, `TextColumn` | hands the wheel on to the page when a table inside it has nothing to scroll; a column with a text that wraps |
 | `UiThread` | does something on the thread of the window, or at once in a test |
 | `SettingsViewModel` | settings (SCR-SET-01), so far the switch for the battery (E4), which [the scheduler](running.md#the-battery-r-run-001c6) stores |
@@ -58,7 +59,7 @@ The log and the console program `tools/BackSync.Drives` are not part of the cata
 
 ## Notifications (R-UI-002.C3, C4)
 
-`Notification.Kind` has the kinds of UXR-GEN-004 and the reminder of a long pause (SCR-HOME-01.E6), so nothing else can be told.
+`Notification.Kind` has the kinds of UXR-GEN-004, with the reminder to check a drive, and the reminder of a long pause (SCR-HOME-01.E6), so nothing else can be told.
 
 | Kind | Told when | A click opens |
 |---|---|---|
@@ -67,6 +68,7 @@ The log and the console program `tools/BackSync.Drives` are not part of the cata
 | `CaughtUp` | a backup that was away is up to date again | Home |
 | `CanBeUnplugged` | Windows has released a drive | "Drives and places" |
 | `Paused` | everything has been paused for 24 hours, once for each pause | Home |
+| `NotChecked` | a drive or NAS was not [checked](checking.md#the-reminder-c6) for 6 months, once until it was checked | "Drives and places" |
 
 - **One after the other.** Windows does not tell which notification was clicked. `Notifier` therefore shows the next one
   10 seconds after the one before, and a click belongs to the one shown last.

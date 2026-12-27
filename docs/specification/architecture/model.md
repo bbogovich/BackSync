@@ -1,6 +1,6 @@
 ---
 title: "Data model"
-spec_version: 0.4.30
+spec_version: 0.4.31
 status: draft
 updated: 2026-12-27
 page_id: ARCH.2
@@ -22,6 +22,27 @@ erDiagram
     list files
     list skipped
     guid taskId
+  }
+  Drivecheck {
+    guid targetId PK
+    datetime started
+    string part
+    string path
+    integer files
+    integer bytes
+    integer unjudged
+    integer totalFiles
+    integer totalBytes
+    optional last
+    datetime reminded
+  }
+  Damagedcopy {
+    string part PK
+    string path PK
+    string taskName
+    datetime taken
+    string folder
+    enum reason
   }
   Drive {
     guid driveId PK
@@ -121,6 +142,7 @@ erDiagram
     string__ exclude
     boolean paused
   }
+  Drivecheck ||--o{ Damagedcopy : "damaged"
   Historyentry ||--o{ Fileofanentry : "files"
   Historyentry ||--|o Link : "link"
   Link ||--|| Place : "destination"
@@ -309,16 +331,16 @@ It is apart from the run (M-RUN-1), from which the status follows and which outl
 | | Statement |
 |---|---|
 | F1 | entryId: integer · key — a later entry has a higher one |
-| F2 | kind: enum — run, putBack, restore, undo, fileAnswer, agreed, matchAnswer, driveAnswer, driveLeft, driveBack, placeLeft or placeBack |
+| F2 | kind: enum — run, putBack, restore, undo, fileAnswer, agreed, matchAnswer, driveAnswer, driveLeft, driveBack, placeLeft, placeBack, check or repair |
 | F3 | started: datetime |
 | F4 | ended: datetime · optional — empty while it is going on |
 | F5 | names: string — of the task, and of the folders or drives, as they were then |
 | F6 | result: enum · optional — as M-RUN-1.F4 |
-| F7 | copied: integer |
+| F7 | copied: integer — of a check, the files that were compared |
 | F8 | replaced: integer |
 | F9 | removed: integer |
-| F10 | skipped: integer |
-| F11 | asked: integer |
+| F10 | skipped: integer — of a check, the damaged files; of a repair, those that were left |
+| F11 | asked: integer — of a check, the files that could not be compared |
 | F12 | missing: integer — the bytes that were missing when there was no room |
 | F13 | answer: string · optional — with the file it was given for |
 | F14 | awaySince: datetime · optional — of a drive or computer that is back |
@@ -382,11 +404,56 @@ Stored beside the checkpoint's folder of files as `<yyyy-MM-dd HHmm>.jsonl`: the
 | F10 | taskId: guid — the task that saved it; only its own checkpoints are listed, and removed when unfinished |
 | I1 | The list MUST be stored with the checkpoint on the drive, and MUST be sufficient to restore without the local store |
 
+---
+
+#### M-DCK-1 — Drive check
+
+How far the check of one drive or network place is, and what the last complete one found.
+
+**Level.** entity · **Realizes.** F-HLT-2
+
+| | Statement |
+|---|---|
+| F1 | targetId: guid · key — of the drive or the network place |
+| F2 | started: datetime · optional — of a check that is not complete; empty when there is none |
+| F3 | part: string — the backup or checkpoint that it is at; empty at the start |
+| F4 | path: string — the last file that was read |
+| F5 | files: integer — that were compared so far |
+| F6 | bytes: integer — that were read so far |
+| F7 | unjudged: integer — the files that could not be compared |
+| F8 | totalFiles: integer |
+| F9 | totalBytes: integer |
+| F10 | last: optional — start, end, files, bytes, damaged and unjudged of the last complete check |
+| F11 | reminded: datetime · optional — when the user was reminded |
+| R1 | damaged: → M-DMG-1 (0..*) |
+| I1 | What was found MUST be written together with the position after it |
+| I2 | A check that is complete MUST replace F10 and empty F2, F3 and F4 |
+| I3 | A new check MUST delete what the one before had found, and MUST keep F10 until it is complete |
+
+---
+
+#### M-DMG-1 — Damaged copy
+
+A copy on a drive that a check found missing or damaged, as long as nothing was done about it.
+
+**Level.** entity · **Realizes.** F-HLT-2
+
+| | Statement |
+|---|---|
+| F1 | part: string · key — the backup (M-LNK-1) or the checkpoint (M-CHK-1) |
+| F2 | path: string · key — empty when the whole folder is concerned |
+| F3 | taskName: string — as it was then |
+| F4 | taken: datetime · optional — of the checkpoint; empty for a backup |
+| F5 | folder: string — of the checkpoint, below the place on the drive |
+| F6 | reason: enum — missing, unreadable, different, differsFromOriginal, folderMissing or listUnreadable |
+| I1 | It MUST be deleted when the file was copied again or is found to be right, and MUST NOT be shown when its backup or checkpoint is gone |
+
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
-| 0.4.30 | 2026-12-27 | as built (#27): the history, its entries, the names it keeps and what is never deleted; New M-HIS-1: History entry |
+| 0.4.31 | 2026-12-27 | New M-DCK-1: Drive check; as built (#28): checking a drive, what counts as damaged, copying again, giving way, the reminder; New M-DMG-1: Damaged copy |
+| 0.4.30 | 2026-12-27 | as built (#27): the history, its entries, the names it keeps and what is never deleted |
 | 0.4.29 | 2026-12-27 | as built (#26): damaged files are put nowhere, live backups are checked against the drive, ticks, undo, another computer's drive, and marks for the tasks |
 | 0.4.26 | 2026-12-27 | as built (#23): checkpoints are saved on request, listed and deleted by the user; unfinished ones are removed |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
@@ -398,6 +465,7 @@ Stored beside the checkpoint's folder of files as `<yyyy-MM-dd HHmm>.jsonl`: the
 | 0.4.4 | 2026-12-26 | as built (#4): copied and damaged markers, places without a marker, who writes the marker, and the away state of Home |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.30 | 2026-12-27 | as built (#27): the history, its entries, the names it keeps and what is never deleted |
 | 0.4.29 | 2026-12-27 | as built (#26): damaged files are put nowhere, live backups are checked against the drive, ticks, undo, another computer's drive, and marks for the tasks |
 | 0.4.26 | 2026-12-27 | as built (#23): checkpoints are saved on request, listed and deleted by the user; unfinished ones are removed |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |

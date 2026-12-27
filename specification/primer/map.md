@@ -5,7 +5,7 @@ id | kind | status | version r# | page | title
 A-CHK-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Checkpoints and restore
 A-COPY-1 | architecture | active | 0.3.0 r1 | ARCH.1 | File mover
 A-CORE-1 | architecture | active | 0.4.24 r1 | ARCH.1 | Sync engine
-A-HLT-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Status and history
+A-HLT-1 | architecture | active | 0.4.31 r1 | ARCH.1 | Status and history
 A-PLACE-1 | architecture | active | 0.4.11 r3 | ARCH.1 | Place registry
 A-RUN-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Scheduler
 A-SCAN-1 | architecture | active | 0.2.0 r0 | ARCH.1 | Scanner and watcher
@@ -21,9 +21,11 @@ ADR-6 | decisions | active | 0.4.3 r1 | ARCH.3 | SQLite for the local store
 ADR-7 | decisions | active | 0.2.0 r0 | ARCH.3 | A per-user app, not a Windows service
 ADR-8 | decisions | active | 0.2.0 r0 | ARCH.3 | Hold large changes
 M-CHK-1 | model | active | 0.4.26 r2 | ARCH.2 | Checkpoint
+M-DCK-1 | model | active | 0.4.31 r0 | ARCH.2 | Drive check
+M-DMG-1 | model | active | 0.4.31 r0 | ARCH.2 | Damaged copy
 M-DRV-1 | model | active | 0.4.10 r1 | ARCH.2 | Drive
 M-FIL-1 | model | active | 0.4.29 r1 | ARCH.2 | Baseline entry
-M-HIS-1 | model | active | 0.4.30 r0 | ARCH.2 | History entry
+M-HIS-1 | model | active | 0.4.31 r1 | ARCH.2 | History entry
 M-LNK-1 | model | active | 0.4.18 r2 | ARCH.2 | Link
 M-PLC-1 | model | active | 0.4.4 r1 | ARCH.2 | Place
 M-QUE-1 | model | active | 0.4.20 r3 | ARCH.2 | Question
@@ -41,7 +43,7 @@ R-CPY-003 | requirements | active | 0.4.14 r2 | REQ.CPY | Names, sizes and forma
 R-DAT-001 | requirements | active | 0.2.0 r0 | REQ.DAT | What is stored, and where
 R-HLT-001 | requirements | active | 0.4.27 r4 | REQ.HLT | Status and lateness
 R-HLT-002 | requirements | active | 0.4.30 r1 | REQ.HLT | History
-R-HLT-003 | requirements | active | 0.3.0 r1 | REQ.HLT | Checking a drive
+R-HLT-003 | requirements | active | 0.4.31 r2 | REQ.HLT | Checking a drive
 R-PLC-001 | requirements | active | 0.4.4 r1 | REQ.PLC | Places and their markers
 R-PLC-002 | requirements | active | 0.4.24 r3 | REQ.PLC | Recognising a drive
 R-PLC-003 | requirements | active | 0.4.11 r1 | REQ.PLC | Noticing arrivals and departures

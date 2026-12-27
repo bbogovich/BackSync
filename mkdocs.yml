@@ -123,6 +123,7 @@ nav:
           - Checkpoints: implementation/architecture/checkpoints.md
           - Putting files back: implementation/architecture/restore.md
           - History: implementation/architecture/history.md
+          - Checking a drive: implementation/architecture/checking.md
           - Finding changes: implementation/architecture/changes.md
           - Running by itself: implementation/architecture/running.md
           - Store: implementation/architecture/store.md

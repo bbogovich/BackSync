@@ -30,10 +30,10 @@ FL-SETUP-02 | flows | active | 0.3.19 r0 | - | Setting up a backup
 FL-SETUP-03 | flows | active | 0.3.19 r0 | - | Saving a checkpoint
 FL-TASK-01 | flows | active | 0.3.19 r0 | - | Running a task by hand
 FL-TASK-02 | flows | active | 0.3.19 r0 | - | Changing or removing a task
-SCR-HIST-01 | screens | active | 0.3.25 r1 | - | History
+SCR-HIST-01 | screens | active | 0.3.26 r2 | - | History
 SCR-HOME-01 | screens | active | 0.3.25 r18 | - | Home
-SCR-HOME-02 | screens | active | 0.3.21 r6 | - | The icon beside the clock
-SCR-PLACE-01 | screens | active | 0.3.14 r3 | - | Drives and places
+SCR-HOME-02 | screens | active | 0.3.26 r7 | - | The icon beside the clock
+SCR-PLACE-01 | screens | active | 0.3.26 r4 | - | Drives and places
 SCR-REST-01 | screens | active | 0.3.24 r2 | - | Get files back
 SCR-SET-01 | screens | active | 0.3.19 r2 | - | Settings
 SCR-TASK-01 | screens | active | 0.3.23 r5 | - | A task
@@ -58,5 +58,5 @@ UXD-1 | decisions | active | 0.1.0 r0 | - | Three purposes instead of nine kinds
 UXR-GEN-001 | requirements | active | 0.1.0 r0 | - | Obvious words
 UXR-GEN-002 | requirements | active | 0.1.0 r0 | - | Never by colour alone
 UXR-GEN-003 | requirements | active | 0.1.0 r0 | - | Every problem comes with a next step
-UXR-GEN-004 | requirements | active | 0.3.18 r1 | - | Few notifications
+UXR-GEN-004 | requirements | active | 0.3.26 r2 | - | Few notifications
 UXR-GEN-005 | requirements | active | 0.1.0 r0 | - | Say what will happen before it happens

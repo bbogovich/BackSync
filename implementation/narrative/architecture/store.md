@@ -14,7 +14,7 @@ flowchart LR
 
 | Symbol | What it does |
 |---|---|
-| `IStore` | places, drives, tasks with their links, baselines, questions about files, runs and settings (M-PLC-1, M-DRV-1, M-TSK-1, M-LNK-1, M-FIL-1, M-QUE-1, M-RUN-1, M-SET-1); `IHistoryStore` is the [history](history.md). When a method returns, what it wrote is on the disk |
+| `IStore` | places, drives, tasks with their links, baselines, questions about files, runs and settings (M-PLC-1, M-DRV-1, M-TSK-1, M-LNK-1, M-FIL-1, M-QUE-1, M-RUN-1, M-SET-1); `IHistoryStore` is the [history](history.md), `ICheckStore` the [checks](checking.md). When a method returns, what it wrote is on the disk |
 | `SqliteStore.Open` | opens or makes the database and says what it found; it never throws for a bad file or a full disk |
 | `Layout.Steps` | the versions of the layout, one script for each step |
 | `LogFile` | what was going on at each problem, and of the error its kind, its numbers, and the classes and methods it came through. It leaves out the text of the error, because that can name files, folders and people (R-UI-002.C7). At 1 MB the file becomes `backsync.log.old`, replacing the one before |
@@ -64,6 +64,7 @@ never changed; the next version is a new step at the end of the list.
 | 8 | what holds for all tasks (`setting`, always one row; M-SET-1): since when everything is paused, whether the user was reminded of it, and whether large copies wait while the battery is low, which an older database starts with |
 | 9 | nothing; the index of the runs is made again, so that the last run of a link is the one added last, whatever the clock said (R-CHK-002.C5) |
 | 10 | the [history](history.md): entries, their files, what was left, and which drives are away (`history`, `history_item`, `history_left`, `history_away`; M-HIS-1, M-RIT-1). It starts empty; runs of older versions are not carried over, because their files are not known |
+| 11 | how far the [check of each drive](checking.md) is and what it found (`drive_check`, `drive_damage`; M-DCK-1, M-DMG-1). Both start empty |
 
 ## Decisions in the code
 

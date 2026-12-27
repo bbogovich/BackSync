@@ -63,7 +63,15 @@ Shell(page: "History") {
   Table(columns: ["Files of the chosen entry"], rows: [["“Lake\\IMG_2041.jpg” was copied to “Home drive”"], ["“Lake\\blurred.jpg” was removed from “Home drive”"]]).frame(width: 742).id("E5")
   Button("Save as a file…")
   Text("Writes the entries that are listed here as plain text, for someone who helps you. The text contains names of files and folders.").frame(width: 742, alignment: .leading)
-  InfoBar("Home drive was checked on 2 October", message: "41,102 files read, all fine.", severity: .success, isClosable: false).frame(width: 742).id("E4")
+  VStack(alignment: .leading, spacing: 8) {
+    Text("Home drive was checked on 2 October 2026").bold()
+    Text("41,102 files checked. 2 are damaged or missing.")
+    Table(columns: ["File", "Where", "What is wrong"], rows: [["Lake\\IMG_2041.jpg", "Backup “Family photos”", "Its contents are not what was copied."], ["Letters\\Tax.docx", "Checkpoint of 1 September 2026, 20:15, “Letters”", "It is missing."]]).frame(width: 742)
+    Text("Files of a checkpoint are not copied again: the originals may have changed since it was taken.").foregroundStyle(.secondary)
+    Button("Copy them again")
+    Text("Only files whose original is still the same as at the backup are copied. A damaged file is set aside first.").foregroundStyle(.secondary)
+  }
+  .id("E4")
 }
 ```
 
@@ -84,7 +92,7 @@ Shell(page: "History") {
 | Search | — | "Search for a file" finds files by any part of their name or path, without regard to case, and runs by the name of their task, folder or drive; each file found is a row with what happened to it, so that the list reads as its story |
 | Filter | — | "Only problems": what was skipped, stopped, failed or had to wait; and one task or all, also tasks that were removed, by their last name |
 | Entries | what happened in the last 90 days | a table with "When", "Task" and "What happened", one sentence each, the newest first; a dash when no task is concerned; choosing a row lists its files (E5) |
-| Check result | the last check of a drive | "41,870 files read, all fine", or the list of damaged files with "Copy them again"; not built yet (R-HLT-003) |
+| Check result | the latest check, and that of every other drive with damaged files | "41,870 files read, all fine", with how many could not be compared; or how many are damaged or missing and a table with "File", "Where" and "What is wrong", with "Copy them again" when a file of a backup is among them; files of a checkpoint are only named, and a sentence says why; afterwards how many were copied, and a table of those that were left, each with the reason; a check that is not complete says so and lists what it found so far |
 | Files of the chosen entry | the row chosen in E3 | the sentence of the entry, and under it one sentence for each file, with the reason for one that was skipped; for a checkpoint only the files that were left out, and a sentence says that the checkpoint holds the others |
 
 **Entry and exit.**

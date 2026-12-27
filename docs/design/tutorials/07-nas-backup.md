@@ -56,4 +56,4 @@ VStack {
 |---|---|
 | "No backup yet" | The first run has not finished. Leave the laptop on, at home, with the drive connected. |
 | Some files are listed as not copied because of their name | A Mac allows names that Windows does not. Rename them on the Mac. |
-| You want proof | **Drives and places** has **Check this drive**. It reads every file and compares it with what was copied. |
+| You want proof | **Drives and places** has **Check this place** on the card of the NAS. It reads every file and compares it with what was copied. |

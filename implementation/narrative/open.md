@@ -63,8 +63,12 @@ code is behind them.
   - The answer to the first match is not stored. When BackSync is stopped before the first run has used it, the next run asks again.
   - The comparison shows how many files there are, not how far it has come.
   - A folder that holds only left-out files, such as `Thumbs.db`, stays when it is deleted on the other side.
-- Reading a copy back from the drive to check it (R-HLT-003). What is compared now is what was read and what was handed to
-  the drive.
+- R-HLT-003 [checks a drive](architecture/checking.md), with these limits:
+  - Windows can answer from its memory for files that were copied or read shortly before. Reading past its cache is not built.
+  - A check that was stopped, by the user, an unplugged drive or the end of BackSync, goes on only when the user clicks "Go on".
+  - After a file was given up once for a run, it is read to its end, and a run can wait for one large file.
+  - Two-way syncs are not checked, nor checkpoints of a task that was removed.
+  - "What is wrong" is known until the next check begins; the history has it for 90 days.
 - R-DAT-001: C4, C5 and C6 (the copy of the settings on drives, and loading it) are not built.
   TC-2 is therefore not tested.
 - The store can keep the state of the last run (the baseline), and the two-way sync plans from it, but
@@ -78,7 +82,7 @@ code is behind them.
   - A locked drive whose USB case reports no hardware serial number shows "Away", not "Locked".
   - A memory card put into a reader whose letter is always there is noticed by the notice of Windows only.
   - A refusal of the NAS through a mapped letter without an address shows as "Away", without the reason.
-- SCR-PLACE-01: "Check this drive" (E4), "Add a drive" (E5), "Forget this drive…" (I2), and when a drive was
+- SCR-PLACE-01: "Add a drive" (E5), "Forget this drive…" (I2), and when a drive was
   last up to date. The help page about an older NAS (S4) does
   not exist, so the card has no link.
 - R-PLC-004 is written and tested with a made-up Windows. Its limits:
@@ -423,6 +427,21 @@ R-PLC-002.TC-M1, R-PLC-004.TC-M1, R-UI-001.TC-M1 and R-UI-002.TC-M1 have not bee
 177. Times and dates are those of the Windows clock, also after the time zone was changed.
 178. The page is readable at 150% and with the largest text size; the keyboard reaches the search, the choices, both lists and the button; Narrator reads each row as one sentence and tells the result of a search.
 179. With the clock set 91 days ahead, on a test computer, the entries are gone after an hour, and Home still says when each task was last up to date.
+
+**What is really on a drive (R-HLT-003, SCR-PLACE-01.E4, SCR-HIST-01.E4)**
+
+180. "Check this drive" on an external drive with a backup and two checkpoints counts files and bytes and ends with "all fine"; the date is on the card, also after unplugging. The NAS has "Check this place".
+181. One byte of a backed-up file is changed with a tool that keeps the date, and the computer is restarted: the check names the file. The same in a checkpoint names it with the date of the checkpoint.
+182. The same without a restart, directly after a copy: note whether Windows answers from its memory.
+183. A file edited on the drive, one open in Word, one that is stored online only, and one changed in the original are not named as damaged.
+184. "Copy them again" repairs the file of the backup; the damaged one is under "Recently removed". With an original that was edited since, it says why it copied nothing.
+185. "Stop" acts at once, also in a file of many gigabytes; after a restart of the computer "Go on" continues at the number shown.
+186. The drive is pulled out, and the NAS switched off, during a check: the card says so, no file is named, and "Go on" works after connecting it again.
+187. A drive with bad sectors (or a test device that reports them): the file is named as not readable, and the check goes on. Note how long Windows takes for each error.
+188. "Update now", a restore and "Unplug" during a check of large files: each begins after 10 seconds at most, the card says "Waiting", and the check goes on after the run.
+189. On battery the computer goes to sleep during a check, and the check continues or says why it ended; on mains power it stays awake.
+190. With the clock set 7 months ahead, on a test computer, one notification comes for each drive, also for one that is away, and not again after an hour or a restart. A click opens "Drives and places".
+191. Card and history are readable at 150% and with the largest text size; the keyboard reaches both buttons and all lists, the focus stays on the button when it becomes "Stop", and Narrator tells the progress and the result.
 
 The points that need a chosen folder, a drive or a two-way sync can now be tried with a task made in the setup. What Windows
 itself answers in point 67 still needs a small test program.
