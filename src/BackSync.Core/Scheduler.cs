@@ -162,10 +162,7 @@ public sealed partial class Scheduler : IDisposable
     /// </summary>
     internal RunRequest Ask(IReadOnlyList<string> read, IReadOnlyList<string> written)
     {
-        var shared = read.Concat(written).Select(f => _places.Spot(f).Spot).OfType<FolderSpot>()
-            .Select(s => s.Kind == PlaceKind.Network ? NetworkPath.HostOf(s.Location) : s.DriveId?.ToString())
-            .OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var use = new LinkUse(Guid.NewGuid(), Guid.NewGuid(), default, shared, read, written);
+        var use = new LinkUse(Guid.NewGuid(), Guid.NewGuid(), default, SharedBy([.. read, .. written]), read, written);
         return Ask([new Asked(use.Task, use.Link) { Use = use }]);
     }
 
@@ -186,13 +183,15 @@ public sealed partial class Scheduler : IDisposable
     /// for, but its turn is told to give way when something else waits for it.
     /// </summary>
     /// <param name="shared">What it has in common with the runs that it must not go on with.</param>
-    internal RunRequest AskToRead(string shared, string folder)
+    internal RunRequest AskToRead(string shared, string folder) =>
+        AskToRead(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { shared }, [folder]);
+
+    /// <summary>The same for folders that are looked at before a run (R-RUN-003).</summary>
+    internal RunRequest AskToRead(IReadOnlyList<string> folders) => AskToRead(SharedBy(folders), folders);
+
+    private RunRequest AskToRead(HashSet<string> shared, IReadOnlyList<string> folders)
     {
-        var use = new LinkUse(
-            Guid.NewGuid(), Guid.NewGuid(), default, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { shared }, [folder], [])
-        {
-            GivesWay = true,
-        };
+        var use = new LinkUse(Guid.NewGuid(), Guid.NewGuid(), default, shared, folders, []) { GivesWay = true };
         return Ask([new Asked(use.Task, use.Link) { Use = use }]);
     }
 
@@ -537,6 +536,12 @@ public sealed partial class Scheduler : IDisposable
     }
 
     private string[] FolderOf(Guid place) => _places.Last(place)?.Path is { } folder ? [folder] : [];
+
+    /// <summary>The drives and network computers on which the folders are.</summary>
+    private HashSet<string> SharedBy(IEnumerable<string> folders) =>
+        folders.Select(f => _places.Spot(f).Spot).OfType<FolderSpot>()
+            .Select(s => s.Kind == PlaceKind.Network ? NetworkPath.HostOf(s.Location) : s.DriveId?.ToString())
+            .OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The drive or network computer that a place shares with others; null for the computer's own disks.</summary>
     private static string? SharedOf(Place place) =>

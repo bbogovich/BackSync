@@ -127,30 +127,17 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
                 return new RunResult(RunOutcome.Failed, 0, 0, []);
             }
 
-            var compared = first is null ? [] : CompareContents(originalRoot, backupRoot, original, backup, first.Agreed?.Compared, null, stopping.Token);
-            StopIfGone(originalRoot, backupRoot);
-            var equal = compared.Where(c => c.Hash is not null).ToDictionary(c => c.Original.Path, c => c.Hash);
-            var baseline = store.GetBaseline(linkId);
-            var plan = BackupPlanner.Plan(original, backup, equal.Keys.ToHashSet(), LargestOn(backupRoot), baseline);
-            if (first is not null)
+            var look = Look(originalRoot, backupRoot, original, backup, store, linkId, first, null, stopping.Token);
+            var plan = look.Plan;
+            large = look.Large;
+            if (look.Changes?.IsCoveredBy(first?.Agreed) == false)
             {
-                var changes = new HeldChanges(
-                    [.. plan.Actions.Where(a => a.Kind == ActionKind.Replace).Select(a => a.Backup!)],
-                    [.. plan.Actions.Where(a => a.Kind == ActionKind.RemoveFile).Select(a => a.Backup!)],
-                    compared);
-                if (!changes.IsCoveredBy(first.Agreed))
-                {
-                    return new RunResult(RunOutcome.Held, 0, 0, []) { Held = changes };
-                }
+                return new RunResult(RunOutcome.Held, 0, 0, []) { Held = look.Changes };
             }
-            else
+
+            if (large?.MayGoAhead(agreed) == false)
             {
-                large = new LargeChangeCheck(store, linkId, _time);
-                large.Look(baseline, plan.Skipped, PlannedChanges.Of(plan, original, baseline));
-                if (!large.MayGoAhead(agreed))
-                {
-                    return new RunResult(RunOutcome.Held, 0, 0, []) { Large = large.Large };
-                }
+                return new RunResult(RunOutcome.Held, 0, 0, []) { Large = large.Large };
             }
 
             foreach (var leftover in backup.Leftovers)
@@ -158,8 +145,7 @@ public sealed partial class SyncEngine(IScanner scanner, IFileMover mover, IDriv
                 mover.DeleteLeftover(backupRoot, leftover);
             }
 
-            var copies = plan.Actions.Where(a => a.Kind is ActionKind.Copy or ActionKind.Replace);
-            if (room.RoomOn(backupRoot)?.MissingFor(RoomFor(copies.Select(a => (a.Size, a.OldSize)), rule)) is > 0 and var missing)
+            if (room.RoomOn(backupRoot)?.MissingFor(RoomFor(plan, rule)) is > 0 and var missing)
             {
                 return new RunResult(RunOutcome.Failed, 0, 0, []) { MissingBytes = missing };
             }

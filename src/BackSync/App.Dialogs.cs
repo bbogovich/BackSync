@@ -144,6 +144,22 @@ public partial class App
         return dialog.ShowDialog() == true;
     }
 
+    /// <summary>Shows what a run would do; nothing is changed unless it is then started (DLG-TASK-01).</summary>
+    private void ShowPreview(PreviewViewModel preview)
+    {
+        var runs = Ask(new PreviewDialog(preview));
+        preview.Dispose();
+        foreach (var error in preview.Errors)
+        {
+            _log.Write("Looking at what a run would do has failed.", error);
+        }
+
+        if (runs)
+        {
+            preview.Run();
+        }
+    }
+
     /// <summary>Asks about a large change. Whatever closes the dialog, only its two answers change anything (R-SAF-002.C4).</summary>
     private void AskAboutChange(LargeChangeViewModel change)
     {

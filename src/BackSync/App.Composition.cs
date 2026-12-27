@@ -128,7 +128,7 @@ public partial class App
 
         TaskViewModel PageOf(TaskCard card) =>
             new(card, tasks.Values.First(t => t.Card == card).Stored, setup, Removed, drive => Ask(new DriveDialog(drive)), OpenFolder,
-                checkpoint => _home!.OpenRestore(checkpoint));
+                checkpoint => _home!.OpenRestore(checkpoint), ShowPreview);
 
         // An old version opens as a copy, so that nothing is written in the checkpoint (R-RST-001.C5).
         RestoreViewModel RestoreOf(TaskCheckpoint? chosen) => new(

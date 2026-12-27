@@ -10,6 +10,12 @@
         <s:Double x:Key="TextSize">14</s:Double>
         <s:Double x:Key="DialogTitleSize">20</s:Double>
         <s:Double x:Key="TitleSize">24</s:Double>
+        <!-- a dialog, which is as high as its content and never higher than the screen -->
+        <Style x:Key="Dialog" TargetType="Window">
+            <Setter Property="MaxHeight" Value="{x:Static SystemParameters.FullPrimaryScreenHeight}" />
+            <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
+            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+        </Style>
         <!-- what is not there while it has no content -->
         <Style x:Key="GoneWithoutContent" TargetType="ContentControl">
             <Style.Triggers>

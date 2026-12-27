@@ -22,6 +22,7 @@ public sealed partial class TaskViewModel : INotifyPropertyChanged, IDisposable
     private readonly Action<TaskCard> _removed;
     private readonly Func<DriveDialogViewModel, bool> _askDrive;
     private readonly RelayCommand _run;
+    private readonly RelayCommand _showFirst;
     private readonly RelayCommand _pause;
     private readonly RelayCommand _change;
     private readonly RelayCommand _rename;
@@ -29,6 +30,7 @@ public sealed partial class TaskViewModel : INotifyPropertyChanged, IDisposable
     private readonly RelayCommand _remove;
     private readonly RelayCommand _removeYes;
     private readonly RelayCommand _removeNo;
+    private readonly Action<PreviewViewModel>? _preview;
     private IReadOnlyList<TaskSide> _sides = [];
     private IReadOnlyList<SkippedFile> _skipped = [];
     private SyncTask _task;
@@ -38,14 +40,16 @@ public sealed partial class TaskViewModel : INotifyPropertyChanged, IDisposable
     /// <param name="askDrive">Lets the user name a drive (DLG-PLACE-01); false when they did not.</param>
     /// <param name="openFolder">Opens a folder in File Explorer.</param>
     /// <param name="restore">Shows "Get files back" with a checkpoint chosen (SCR-REST-01.I1).</param>
+    /// <param name="preview">Shows what a run would do (DLG-TASK-01).</param>
     public TaskViewModel(
         TaskCard card, StoredTask stored, TaskSetup setup, Action<TaskCard> removed, Func<DriveDialogViewModel, bool>? askDrive = null,
-        Action<string>? openFolder = null, Action<TaskCheckpoint>? restore = null)
+        Action<string>? openFolder = null, Action<TaskCheckpoint>? restore = null, Action<PreviewViewModel>? preview = null)
     {
-        (_openFolder, _restore) = (openFolder, restore);
+        (_openFolder, _restore, _preview) = (openFolder, restore, preview);
         (Card, _stored, _setup, _removed, _askDrive) = (card, stored, setup, removed, askDrive ?? (_ => false));
         _task = stored.Task;
         _run = new RelayCommand(RunOrStop, () => (IsRunning ? Card.StopCommand : Card.UpdateCommand).CanExecute(null));
+        _showFirst = new RelayCommand(() => _preview?.Invoke(new PreviewViewModel(Card, _stored.Preview)), () => HasPreview);
         _pause = new RelayCommand(() => _ = PauseOrContinueAsync(), () => !_isBusy);
         _change = new RelayCommand(() => OpenChange(isRename: false), () => !_isBusy);
         _rename = new RelayCommand(() => OpenChange(isRename: true), () => !_isBusy);
@@ -88,6 +92,11 @@ public sealed partial class TaskViewModel : INotifyPropertyChanged, IDisposable
     public string RunText => IsRunning ? Texts.TaskStop : Card.UpdateText;
 
     public ICommand RunCommand => _run;
+
+    /// <summary>Whether there is "Show me first" (E4): a checkpoint copies everything that is new, and changes nothing.</summary>
+    public bool HasPreview => _preview is not null && !Card.Setup.IsCheckpoint;
+
+    public ICommand PreviewCommand => _showFirst;
 
     public bool IsPaused => _task.Paused;
 
@@ -300,7 +309,7 @@ public sealed partial class TaskViewModel : INotifyPropertyChanged, IDisposable
     private void Show()
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // every property
-        foreach (var command in new[] { _run, _pause, _change, _rename, _addDrive, _remove, _removeYes, _removeNo, _deleteYes, _deleteNo })
+        foreach (var command in new[] { _run, _showFirst, _pause, _change, _rename, _addDrive, _remove, _removeYes, _removeNo, _deleteYes, _deleteNo })
         {
             command.RaiseCanExecuteChanged();
         }

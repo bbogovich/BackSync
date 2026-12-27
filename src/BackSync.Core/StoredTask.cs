@@ -333,20 +333,18 @@ public sealed partial class StoredTask
         try
         {
             _finder?.Begun(link.Id);
-            var rule = new SetAsideRule(task.Id, task.Name, started, task.KeepDays);
+            var rule = RuleOf(task, started);
             var agreed = _agreedLarge.GetValueOrDefault(link.Id);
             result = task.Purpose switch
             {
                 TaskPurpose.Same => _engine.RunSync(
-                    original, backup, _store, link.Id, rule,
-                    new SyncMatch(link.Matched, _places.NameOf(link.DestinationId), _answers.GetValueOrDefault(link.Id), SetMatched),
-                    agreed, heartbeat, stop.Token, job.NoNewFile, turn.PutsOff, notes),
+                    original, backup, _store, link.Id, rule, MatchOf(link, SetMatched), agreed,
+                    heartbeat, stop.Token, job.NoNewFile, turn.PutsOff, notes),
                 TaskPurpose.Checkpoint => _engine.RunCheckpoint(
                     original, backup, _checkpoints, task.Id, task.Name, heartbeat, turn.PutsOff, stop.Token, job.NoNewFile),
                 _ => _engine.RunBackup(
-                    original, backup, _store, link.Id, rule,
-                    link.Matched ? null : new FirstMatch(_agreed.GetValueOrDefault(link.Id), () => SetMatched(true)),
-                    agreed, heartbeat, stop.Token, job.NoNewFile, turn.PutsOff, notes),
+                    original, backup, _store, link.Id, rule, FirstOf(link, SetMatched), agreed,
+                    heartbeat, stop.Token, job.NoNewFile, turn.PutsOff, notes),
             };
             result = Remember(link.Id, result);
             if (result.Outcome == RunOutcome.NotStarted)

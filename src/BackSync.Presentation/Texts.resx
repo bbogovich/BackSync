@@ -1016,4 +1016,62 @@ Size {1}</value></data>
   <data name="CheckCopyFailed.What" xml:space="preserve"><value>Copying again to {about} ended with an error.</value></data>
   <data name="CheckCopyFailed.About" xml:space="preserve"><value>“{0}”</value></data>
   <data name="CheckCopyFailed.Do" xml:space="preserve"><value>Each file there is either the old one or the right one. Try again.</value></data>
+  <data name="PreviewOpen" xml:space="preserve"><value>Show me first</value></data>
+  <data name="PreviewTitle" xml:space="preserve"><value>{0}: what would happen</value></data>
+  <data name="PreviewHeading" xml:space="preserve"><value>Nothing has been changed yet</value></data>
+  <data name="PreviewComparing" xml:space="preserve"><value>Comparing the folders…</value></data>
+  <data name="PreviewWaiting" xml:space="preserve"><value>Waiting. Something else is using a folder, and the comparison goes on after that.</value></data>
+  <data name="PreviewReading" xml:space="preserve"><value>Reading files to compare them: {0:N0} of {1:N0}</value></data>
+  <data name="PreviewStop" xml:space="preserve"><value>Stop</value></data>
+  <data name="PreviewStopped" xml:space="preserve"><value>You stopped it, so not everything is known. Nothing was changed.</value></data>
+  <data name="PreviewAgree" xml:space="preserve"><value>Both sides already agree</value></data>
+  <data name="PreviewNothing" xml:space="preserve"><value>Nothing would be changed.</value></data>
+  <data name="PreviewMayDiffer" xml:space="preserve"><value>“Do this now” looks at the folders again and goes by what is there then. Files that are in use then are left out.</value></data>
+  <data name="PreviewKept" xml:space="preserve"><value>Replaced and removed files can be brought back for {0} days.</value></data>
+  <data name="PreviewWhat" xml:space="preserve"><value>What</value></data>
+  <data name="PreviewFile" xml:space="preserve"><value>File</value></data>
+  <data name="PreviewWhere" xml:space="preserve"><value>Where or why</value></data>
+  <data name="PreviewShow" xml:space="preserve"><value>Show</value></data>
+  <data name="PreviewList" xml:space="preserve"><value>What would happen</value></data>
+  <data name="PreviewAll" xml:space="preserve"><value>Everything</value></data>
+  <data name="PreviewCopy" xml:space="preserve"><value>Copy</value></data>
+  <data name="PreviewReplace" xml:space="preserve"><value>Replace</value></data>
+  <data name="PreviewRemove" xml:space="preserve"><value>Remove</value></data>
+  <data name="PreviewAsk" xml:space="preserve"><value>Ask about</value></data>
+  <data name="PreviewCompare" xml:space="preserve"><value>Compare</value></data>
+  <data name="PreviewSkip" xml:space="preserve"><value>Leave as it is</value></data>
+  <data name="PreviewOther" xml:space="preserve"><value>Folders and dates</value></data>
+  <data name="PreviewMakeFolder" xml:space="preserve"><value>Make the folder</value></data>
+  <data name="PreviewRemoveFolder" xml:space="preserve"><value>Remove the folder</value></data>
+  <data name="PreviewSetDate" xml:space="preserve"><value>Correct the date of</value></data>
+  <data name="PreviewTo" xml:space="preserve"><value>to “{0}”</value></data>
+  <data name="PreviewIn" xml:space="preserve"><value>in “{0}”</value></data>
+  <data name="PreviewFrom" xml:space="preserve"><value>from “{0}”</value></data>
+  <data name="PreviewInBoth" xml:space="preserve"><value>in both folders</value></data>
+  <data name="PreviewCountOne" xml:space="preserve"><value>1 file will be {1}</value></data>
+  <data name="PreviewCountMany" xml:space="preserve"><value>{0:N0} files will be {1}</value></data>
+  <data name="PreviewCopied" xml:space="preserve"><value>copied</value></data>
+  <data name="PreviewReplaced" xml:space="preserve"><value>replaced</value></data>
+  <data name="PreviewRemoved" xml:space="preserve"><value>removed</value></data>
+  <data name="PreviewAsked" xml:space="preserve"><value>asked about</value></data>
+  <data name="PreviewCompared" xml:space="preserve"><value>compared</value></data>
+  <data name="PreviewSkipped" xml:space="preserve"><value>left as they are</value></data>
+  <data name="PreviewOthers" xml:space="preserve"><value>folders and dates: {0:N0}</value></data>
+  <data name="PreviewAsksFirst" xml:space="preserve"><value>The folder “{0}” already holds files. To replace: {1:N0}, to remove: {2:N0}.</value></data>
+  <data name="PreviewAsksMatch" xml:space="preserve"><value>Both folders already hold files. The same: {0:N0}, only in “{1}”: {2:N0}, only in “{3}”: {4:N0}, different: {5:N0}.</value></data>
+  <data name="PreviewAsks" xml:space="preserve"><value>BackSync asks you first, and changes nothing in the backup before you have answered.</value></data>
+  <data name="PreviewAsksBoth" xml:space="preserve"><value>BackSync asks you first, and changes nothing before you have answered.</value></data>
+  <data name="PreviewComparedAbout" xml:space="preserve"><value>The files to compare are new in both folders and have the same size. Only the update reads them; if they are not equal, it asks you.</value></data>
+  <data name="PreviewRoomNeeded" xml:space="preserve"><value>The copies need at most {1} of room in “{0}”.</value></data>
+  <data name="PreviewRun" xml:space="preserve"><value>Do this now</value></data>
+  <data name="PreviewClose" xml:space="preserve"><value>Close</value></data>
+  <data name="PreviewAway.What" xml:space="preserve"><value>It is not known what would happen, because {about} cannot be reached.</value></data>
+  <data name="PreviewAway.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="PreviewAway.Do" xml:space="preserve"><value>Connect it or put it back, then look again.</value></data>
+  <data name="PreviewNoRoom.What" xml:space="preserve"><value>Nothing would be copied, because the drive with {about} has too little room: {1} more is needed.</value></data>
+  <data name="PreviewNoRoom.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="PreviewNoRoom.Do" xml:space="preserve"><value>Free some space there first.</value></data>
+  <data name="PreviewFailed.What" xml:space="preserve"><value>BackSync could not find out what would happen for {about}.</value></data>
+  <data name="PreviewFailed.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="PreviewFailed.Do" xml:space="preserve"><value>Close this and try again.</value></data>
 </root>

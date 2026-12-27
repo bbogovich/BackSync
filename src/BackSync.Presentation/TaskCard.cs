@@ -580,7 +580,7 @@ public sealed class TaskCard : INotifyPropertyChanged, IDisposable
     private void ClearProgress() => (_progress, _firstProgress, _timeLeft) = (null, null, null);
 
     /// <summary>How much is done, from 0 to 1. The bytes say more than the files, when there are any to copy.</summary>
-    private static double PartOf(RunProgress progress) => progress.TotalBytes > 0
+    internal static double PartOf(RunProgress progress) => progress.TotalBytes > 0
         ? (double)progress.DoneBytes / progress.TotalBytes : (double)progress.Done / progress.Total;
 
     /// <summary>The time left at the speed so far; null while too little is done to tell.</summary>
@@ -652,23 +652,4 @@ public sealed class TaskCard : INotifyPropertyChanged, IDisposable
         $"{b.Id} {b.Facts?.LastRun?.EndedUtc:O} {string.Join(',', b.Facts?.Away.Select(a => a.Folder) ?? [])}"));
 
     internal DateTime Local(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(utc, _time.LocalTimeZone);
-
-    /// <summary>Reports at once: when a whole percent more is done, and every second (R-RUN-002.C7).</summary>
-    private sealed class SteadyProgress(Action<RunProgress> show, TimeProvider time) : IProgress<RunProgress>
-    {
-        private static readonly TimeSpan Longest = TimeSpan.FromSeconds(1);
-
-        private int _percent = -1;
-        private long _last;
-
-        public void Report(RunProgress value)
-        {
-            var percent = value.Total == 0 ? 0 : (int)(100 * PartOf(value));
-            if (percent != _percent || time.GetElapsedTime(_last) >= Longest)
-            {
-                (_percent, _last) = (percent, time.GetTimestamp());
-                show(value);
-            }
-        }
-    }
 }

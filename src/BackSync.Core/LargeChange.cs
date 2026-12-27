@@ -150,6 +150,10 @@ internal sealed class LargeChangeCheck(IStore store, Guid linkId, TimeProvider t
         Large = large;
     }
 
+    /// <summary>Whether the user has agreed to each of the large changes, if there are any.</summary>
+    public bool IsAgreed(IReadOnlyList<LargeChange>? agreed) =>
+        Large.All(l => agreed?.Any(a => a.Arose == l.Arose && l.IsCoveredBy(a)) == true);
+
     /// <summary>
     /// Whether nothing has to wait for the user; what has to is remembered, also over a restart. After an answer the
     /// count of the last hour starts again.
@@ -161,7 +165,7 @@ internal sealed class LargeChangeCheck(IStore store, Guid linkId, TimeProvider t
             store.SetWaiting(linkId, Waiting);
         }
 
-        if (!Large.All(l => agreed?.Any(a => a.Arose == l.Arose && l.IsCoveredBy(a)) == true))
+        if (!IsAgreed(agreed))
         {
             return false;
         }

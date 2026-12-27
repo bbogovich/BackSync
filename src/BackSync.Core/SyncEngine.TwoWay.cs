@@ -38,38 +38,27 @@ public sealed partial class SyncEngine
             }
 
             var baseline = store.GetBaseline(linkId);
-            MatchRules? first = null;
-            List<ComparedFile> compared = [];
-            if (!match.IsDone || !baseline.Contains(Completed))
+            var isFirst = NeedsMatch(match, baseline);
+            if (isFirst && match.IsDone)
             {
-                if (match.IsDone)
-                {
-                    match.SetDone(false); // the baseline was lost, or the places are others now (R-SYN-002.C9)
-                }
-
-                compared = CompareContents(rootA, rootB, a, b, match.Answer?.Shown.Compared, progress, stopping.Token);
-                first = new MatchRules(compared, match.NameOfB, match.Answer);
-                rule = rule.ForFirstMatch();
+                match.SetDone(false); // the baseline was lost, or the places are others now (R-SYN-002.C9)
             }
 
-            StopIfGone(rootA, rootB);
-            var plan = SyncPlanner.Plan(a, b, first is null ? baseline : [], LargestOn(rootA), LargestOn(rootB), first, asked);
-            if (first is null)
+            var look = Look(rootA, rootB, a, b, store, linkId, rule, match, isFirst, baseline, asked, progress, stopping.Token);
+            var plan = look.Plan;
+            (rule, large) = (look.Rule, look.Large);
+            if (large?.MayGoAhead(agreed) == false)
             {
-                large = new LargeChangeCheck(store, linkId, _time);
-                large.Look(baseline, plan.Skipped, PlannedChanges.Of(plan, Side.A, a), PlannedChanges.Of(plan, Side.B, b));
-                if (!large.MayGoAhead(agreed))
-                {
-                    return new RunResult(RunOutcome.Held, 0, 0, []) { Large = large.Large };
-                }
+                return new RunResult(RunOutcome.Held, 0, 0, []) { Large = large.Large };
             }
-            else
-            {
-                if (match.Answer is null && HoldsFiles(a) && HoldsFiles(b))
-                {
-                    return new RunResult(RunOutcome.Held, 0, 0, []) { Comparison = Comparison(plan, compared) };
-                }
 
+            if (look.Comparison is not null)
+            {
+                return new RunResult(RunOutcome.Held, 0, 0, []) { Comparison = look.Comparison };
+            }
+
+            if (isFirst)
+            {
                 // What a match that was cut off has saved must not lead to a removal later.
                 store.RemoveFromBaseline(linkId, baseline.Select(e => e.Path));
             }
@@ -90,8 +79,7 @@ public sealed partial class SyncEngine
 
             foreach (var side in new[] { Side.A, Side.B })
             {
-                var needs = RoomFor(plan.Steps.SelectMany(s => CopiesTo(side, s)), rule);
-                if (room.RoomOn(RootOf(side))?.MissingFor(needs) is > 0 and var missing)
+                if (room.RoomOn(RootOf(side))?.MissingFor(RoomFor(plan, side, rule)) is > 0 and var missing)
                 {
                     return new RunResult(RunOutcome.Failed, 0, 0, []) { MissingBytes = missing };
                 }
@@ -149,7 +137,7 @@ public sealed partial class SyncEngine
             }
 
             // What was left as it is does not matter: it is not in the baseline, so it is never taken for deleted.
-            if (first is not null)
+            if (isFirst)
             {
                 store.SaveBaseline(linkId, [Completed]);
                 match.SetDone(true);

@@ -3,11 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:p="clr-namespace:BackSync.Presentation;assembly=BackSync.Presentation"
         Title="{x:Static p:Texts.AppName}" Width="720" SizeToContent="Height" ResizeMode="NoResize"
-        WindowStartupLocation="CenterScreen" FontSize="{DynamicResource TextSize}"
-        MaxHeight="{x:Static SystemParameters.FullPrimaryScreenHeight}"
-        FocusManager.FocusedElement="{Binding ElementName=Leave}"
-        Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
-        Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}">
+        WindowStartupLocation="CenterScreen" FontSize="{DynamicResource TextSize}" Style="{StaticResource Dialog}"
+        FocusManager.FocusedElement="{Binding ElementName=Leave}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="24">
             <TextBlock Text="{Binding Title}" FontSize="{DynamicResource DialogTitleSize}" FontWeight="SemiBold" TextWrapping="Wrap"

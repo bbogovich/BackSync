@@ -436,7 +436,7 @@ public sealed partial class TaskViewModelTests : IDisposable
                     _asked.Add(dialog);
                     (dialog.Name, dialog.OffSite) = ("Home drive", true);
                     return _namesDrive;
-                }, _openedFolders.Add, _restored.Add));
+                }, _openedFolders.Add, _restored.Add, _previews.Add));
             _home.Open(card);
             return ((TaskViewModel)_home.Page!, card, stored);
         });
