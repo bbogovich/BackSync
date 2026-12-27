@@ -33,6 +33,19 @@ public sealed class MatchViewModelTests
         Assert.Equal(new MatchAnswer(MatchChoice.Both, comparison), Assert.Single(answers));
     }
 
+    /// <summary>E3, R-CPY-002.C10: what is replaced is kept for 30 days at least, and the text says so.</summary>
+    [Theory]
+    [InlineData(0, 30)]
+    [InlineData(7, 30)]
+    [InlineData(30, 30)]
+    [InlineData(90, 90)]
+    public void ItSaysForHowLongVersionsAreKept(int keepDays, int days)
+    {
+        var match = new MatchViewModel(new([], [File("a.txt")], [], [], [], []), "this computer", "NAS", keepDays);
+
+        Assert.Equal($"Nothing is deleted. Versions that are not kept can be brought back for {days} days.", match.Kept);
+    }
+
     [Fact]
     public void WithoutDifferencesThereIsNothingToChoose()
     {

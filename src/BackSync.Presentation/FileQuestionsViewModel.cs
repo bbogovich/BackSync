@@ -86,8 +86,8 @@ public sealed class FileQuestionsViewModel : INotifyPropertyChanged
         var others => Texts.Format(Texts.FileForAllMany, others),
     };
 
-    /// <summary>For how long the version that is not kept can be brought back.</summary>
-    public string KeptText => TaskTexts.Kept(Current.KeepDays, Texts.FileKept, Texts.FileNotKept);
+    /// <summary>For how long the version that is not kept can be brought back: 30 days at least (R-SAF-001.C4).</summary>
+    public string KeptText => Texts.Format(Texts.FileKept, SetAsideRule.AtLeastThirty(Current.KeepDays));
 
     /// <summary>Whether the next answer is for the others too.</summary>
     public bool ForAll { get; set; }

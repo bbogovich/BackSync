@@ -152,6 +152,89 @@ public sealed class SetAsideTests : IDisposable
         Assert.Empty(_mover.SetAside.List(_backup));
     }
 
+    /// <summary>TC-2 (C3), R-SAF-001.C4: what an answer or "Put them back" set aside keeps the days stored with it.</summary>
+    [Theory]
+    [InlineData(7, 7, 30)]
+    [InlineData(0, 7, 30)]
+    [InlineData(7, 0, 30)]
+    [InlineData(90, 90, 90)]
+    [InlineData(90, 7, 90)]
+    public void WhatIsKeptThirtyDaysAtLeastDoesNotFollowTheTask(int keeps, int keepsNow, int days)
+    {
+        Write(_original, "a", "a2");
+        Write(_backup, "a", "a1");
+        Write(_backup, "b", "b");
+        var rule = (_rule with { KeepDays = keeps }).AtLeastThirtyDays();
+        _mover.CopyFile(_original, _backup, "a", rule, default);
+        _mover.RemoveFile(_backup, "b", rule);
+
+        _mover.SetAside.Expire(_backup, Noon.AddDays(days), _ => keepsNow);
+        Assert.Equal(
+            [("a", SetAsideReason.Replaced), ("b", SetAsideReason.Removed)],
+            _mover.SetAside.List(_backup).Select(f => (f.Path, f.Reason)));
+
+        _mover.SetAside.Expire(_backup, Noon.AddDays(days + 1), _ => keepsNow);
+        Assert.Empty(_mover.SetAside.List(_backup));
+    }
+
+    /// <summary>
+    /// C3: a line of an earlier version does not say whether its days count. It may be of an answer, so the file stays
+    /// for the longer of its own days and the task's.
+    /// </summary>
+    [Theory]
+    [InlineData(7, 30)]
+    [InlineData(0, 30)]
+    [InlineData(90, 90)]
+    public void AFileOfAnEarlierVersionIsNotDeletedEarly(int keepsNow, int days)
+    {
+        Write(_backup, "a", "a");
+        _mover.RemoveFile(_backup, "a", _rule);
+        ChangeLine(line => line.Remove("HasOwnDays"));
+
+        _mover.SetAside.Expire(_backup, Noon.AddDays(days), _ => keepsNow);
+        Assert.Single(_mover.SetAside.List(_backup));
+
+        _mover.SetAside.Expire(_backup, Noon.AddDays(days + 1), _ => keepsNow);
+        Assert.Empty(_mover.SetAside.List(_backup));
+    }
+
+    /// <summary>C3: a line without its days, its time or a reason that is known never makes a file go early.</summary>
+    [Theory]
+    [InlineData("KeepDays", null)]
+    [InlineData("KeepDays", 0)]
+    [InlineData("KeepDays", -1)]
+    [InlineData("TimeUtc", null)]
+    [InlineData("Reason", "SomethingNew")]
+    [InlineData("HasOwnDays", "perhaps")]
+    public void ALineWithAValueMissingOrUnknownDeletesNothingEarly(string name, object? value)
+    {
+        Write(_backup, "a", "a");
+        _mover.RemoveFile(_backup, "a", _rule.AtLeastThirtyDays());
+        ChangeLine(line =>
+        {
+            line.Remove(name);
+            if (value is not null)
+            {
+                line[name] = System.Text.Json.JsonSerializer.SerializeToNode(value);
+            }
+        });
+
+        foreach (var keepsNow in (int?[])[7, 0, null])
+        {
+            _mover.SetAside.Expire(_backup, Noon.AddDays(30), _ => keepsNow);
+        }
+
+        Assert.Single(Directory.GetFiles(Path.Combine(_backup, ".backsync", "removed"), "a", SearchOption.AllDirectories));
+    }
+
+    private void ChangeLine(Action<System.Text.Json.Nodes.JsonObject> change)
+    {
+        var list = Assert.Single(Directory.GetFiles(Path.Combine(_backup, ".backsync", "removed"), "*.jsonl"));
+        var line = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(list))!.AsObject();
+        change(line);
+        File.WriteAllText(list, line.ToJsonString() + "\n");
+    }
+
     /// <summary>Two files of one path and one time, as when a run and the user act in the same second, are both kept.</summary>
     [Fact]
     public void AFileNeverTakesThePlaceOfOneSetAsideBefore()

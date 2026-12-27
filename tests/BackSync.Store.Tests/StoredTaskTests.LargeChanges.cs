@@ -198,15 +198,20 @@ public sealed partial class StoredTaskTests
         Assert.False(Assert.Single(backup.Facts(look: false)).IsLargeHeld);
     }
 
-    /// <summary>C7 for replaced files: the present versions are set aside in the original, and deleted there when it is time.</summary>
-    [Fact]
-    public void PutBackSetsThePresentVersionsAsideAndTheyExpire()
+    /// <summary>C7 for replaced files: the present versions are set aside in the original, and deleted there when it is
+    /// time: after 30 days at least, whatever the task keeps (R-SAF-001.C4, R-CPY-002.C3).</summary>
+    [Theory]
+    [InlineData(7, 30)]
+    [InlineData(0, 30)]
+    [InlineData(90, 90)]
+    public void PutBackSetsThePresentVersionsAsideAndTheyExpire(int keeps, int days)
     {
         var time = new Clock();
         var mover = new FileMover();
         using var store = Open();
         var target = Path.Combine(Folder, "backup");
         var backup = Create(store, Original, target, time, mover);
+        store.SaveTask(store.GetTasks()[0] with { KeepDays = keeps });
         for (var i = 0; i < 25; i++)
         {
             Write($"{i:00}.txt", "good");
@@ -225,7 +230,10 @@ public sealed partial class StoredTaskTests
 
         Assert.All(Contents(Original), c => Assert.EndsWith(": good", c, StringComparison.Ordinal));
         Assert.Equal(25, mover.SetAside.List(Original).Count);
-        time.Now += TimeSpan.FromDays(400);
+        time.Now += TimeSpan.FromDays(days);
+        backup.DeleteExpired();
+        Assert.Equal(25, mover.SetAside.List(Original).Count);
+        time.Now += TimeSpan.FromDays(1);
         backup.DeleteExpired();
         Assert.Empty(mover.SetAside.List(Original));
         Assert.Equal(25, Contents(Original).Count);

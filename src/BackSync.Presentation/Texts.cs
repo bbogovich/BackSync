@@ -228,7 +228,6 @@ public static class Texts
     public static string LargeEarlierNotKept => Get();
     public static string LargeNotKept => Get();
     public static string TheBackup => Get();
-    public static string FileNotKept => Get();
     public static string NotifyHeldTitleSame => Get();
     public static string NotifyMatch => Get();
     public static string NotifyProblemTitleSame => Get();
@@ -263,7 +262,6 @@ public static class Texts
     public static string MatchOneByOne => Get();
     public static string MatchHint => Get();
     public static string MatchKept => Get();
-    public static string MatchNotKept => Get();
     public static string MatchFile => Get();
     public static string MatchOpenHint => Get();
     public static string MatchConfirm => Get();

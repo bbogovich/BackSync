@@ -137,6 +137,43 @@ public sealed partial class StoredTaskTests
         Assert.Equal((0, 0), (mover.SetAside.List(Original).Count, mover.SetAside.List(Backup).Count));
     }
 
+    /// <summary>R-SAF-001.TC-2 (C4): the version that an answer sets aside stays 30 days at least, whatever the task keeps.</summary>
+    [Theory]
+    [InlineData(FileAnswer.First, 7, 30)]
+    [InlineData(FileAnswer.Second, 7, 30)]
+    [InlineData(FileAnswer.Delete, 7, 30)]
+    [InlineData(FileAnswer.First, 0, 30)]
+    [InlineData(FileAnswer.First, 90, 90)]
+    public void WhatAnAnswerSetsAsideStaysThirtyDaysAtLeast(FileAnswer answer, int keeps, int days)
+    {
+        using var store = Open();
+        var (time, mover) = (new Clock(), new FileMover());
+        var task = Create(store, Original, Backup, time, mover, purpose: TaskPurpose.Same);
+        store.SaveTask(store.GetTasks()[0] with { KeepDays = keeps });
+        Write("a.txt", "a", null);
+        _ = task.RunOne(null, CancellationToken.None);
+        Write("a.txt", "one", "the other");
+        if (answer == FileAnswer.Delete)
+        {
+            File.Delete(Path.Combine(Backup, "a.txt"));
+        }
+
+        _ = task.RunOne(null, CancellationToken.None);
+        Assert.True(store.AnswerQuestion(Assert.Single(store.GetQuestions()).Id, answer));
+        Assert.Equal(RunOutcome.Complete, task.RunOne(null, CancellationToken.None).Outcome);
+        Assert.Empty(store.GetQuestions());
+        var side = answer == FileAnswer.First ? Backup : Original;
+        Assert.Single(mover.SetAside.List(side));
+
+        time.Now = time.Now.AddDays(days);
+        task.DeleteExpired();
+        Assert.Single(mover.SetAside.List(side));
+
+        time.Now = time.Now.AddDays(1);
+        task.DeleteExpired();
+        Assert.Empty(mover.SetAside.List(side));
+    }
+
     private StoredTask TwoWay(IStore store) => Create(store, Original, Backup, purpose: TaskPurpose.Same);
 
     /// <summary>200 files that are the same on both sides.</summary>

@@ -67,6 +67,20 @@ public class FileQuestionsViewModelTests
         Assert.Equal((null, null, null), (model.Position, model.ForAllText, model.AwayText));
     }
 
+    /// <summary>E8, R-SAF-001.C4: what is not chosen is kept for 30 days at least, and the text says so.</summary>
+    [Theory]
+    [InlineData(0, 30)]
+    [InlineData(7, 30)]
+    [InlineData(30, 30)]
+    [InlineData(90, 90)]
+    public void ItSaysForHowLongTheOtherVersionIsKept(int keepDays, int days)
+    {
+        AddTwo("a");
+        _waiting[0] = _waiting[0] with { KeepDays = keepDays };
+
+        Assert.Equal($"What you do not keep can be brought back for {days} days.", Open().KeptText);
+    }
+
     [Theory]
     [InlineData(FileAnswer.First)]
     [InlineData(FileAnswer.Second)]

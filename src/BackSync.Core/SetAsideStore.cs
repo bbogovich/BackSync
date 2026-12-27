@@ -15,8 +15,17 @@ public sealed record SetAsideRule(Guid TaskId, string TaskName, DateTime RunUtc,
     /// <summary>The rule for the first match of a two-way sync, whose answer is about many files at once (R-SYN-002.V1).</summary>
     internal SetAsideRule ForFirstMatch() => AtLeastThirtyDays() with { WhenReplaced = SetAsideReason.Matched };
 
-    /// <summary>The rule for files that stay this long, even if the task keeps nothing.</summary>
-    internal SetAsideRule AtLeastThirtyDays() => this with { KeepDays = Math.Max(LeastDays, KeepDays) };
+    /// <summary>
+    /// Whether <see cref="KeepDays"/> stay as they are for the files set aside by this rule; otherwise the days that
+    /// their task has later replace them (R-CPY-002.C3).
+    /// </summary>
+    internal bool HasOwnDays { get; private init; }
+
+    /// <summary>For how many days a file is kept that stays 30 days at least, in a task that keeps files this long.</summary>
+    public static int AtLeastThirty(int keepDays) => Math.Max(LeastDays, keepDays);
+
+    /// <summary>The rule for files that stay this long, even if the task keeps nothing, now or later.</summary>
+    internal SetAsideRule AtLeastThirtyDays() => this with { KeepDays = AtLeastThirty(KeepDays), HasOwnDays = true };
 }
 
 /// <summary>Why a file was set aside.</summary>
@@ -36,7 +45,14 @@ public enum SetAsideReason
 /// <param name="Folder">The folder of its run, below <c>.backsync/removed</c>.</param>
 /// <param name="Path">Its path in the place, before and after it is brought back.</param>
 public sealed record SetAsideFile(
-    string Folder, string Path, DateTime TimeUtc, Guid TaskId, string TaskName, SetAsideReason Reason, int KeepDays, long Size);
+    string Folder, string Path, DateTime TimeUtc, Guid TaskId, string TaskName, SetAsideReason Reason, int KeepDays, long Size)
+{
+    /// <summary>
+    /// Whether <see cref="KeepDays"/> count for it whatever its task keeps now. Null when its line does not say so,
+    /// because an earlier version wrote it.
+    /// </summary>
+    internal bool? HasOwnDays { get; init; }
+}
 
 /// <summary>
 /// The files a place no longer shows but still has (R-CPY-002): <c>.backsync/removed/&lt;run&gt;/&lt;path&gt;</c>, with
@@ -105,8 +121,9 @@ public sealed class SetAsideStore
     }
 
     /// <summary>
-    /// Deletes the files that are older than their task keeps them now. When the task is gone or keeps nothing now,
-    /// the days that counted when they were set aside do. A file that cannot be deleted is left for the next time.
+    /// Deletes the files that are older than their task keeps them now. When the task is gone or keeps nothing now, and
+    /// for a file with days of its own, the days that counted when it was set aside do. When it is not known whether
+    /// it has, the longer time counts. A file that cannot be deleted is left for the next time.
     /// </summary>
     /// <param name="cancellationToken">Stops it before the next file; the rest is still set aside then.</param>
     public void Expire(string root, DateTime nowUtc, Func<Guid, int?> keepDaysOfTask, CancellationToken cancellationToken = default)
@@ -115,9 +132,12 @@ public sealed class SetAsideStore
         {
             Delete(root, List(root).Where(file =>
             {
-                var days = file.Reason is not (SetAsideReason.BroughtBack or SetAsideReason.Matched) && keepDaysOfTask(file.TaskId) is > 0 and var now
-                    ? now
-                    : file.KeepDays;
+                var days = (file.HasOwnDays, keepDaysOfTask(file.TaskId)) switch
+                {
+                    (false, > 0 and var now) => now,
+                    (null, > 0 and var now) => Math.Max(now, file.KeepDays),
+                    _ => file.KeepDays,
+                };
                 return nowUtc - file.TimeUtc > TimeSpan.FromDays(days);
             }), cancellationToken);
 
@@ -174,7 +194,7 @@ public sealed class SetAsideStore
 
             var kept = Paths.Full(Path.Combine(removed, folder), path);
             Directory.CreateDirectory(Path.GetDirectoryName(kept)!);
-            var record = new Record(path, rule.RunUtc, rule.TaskId, rule.TaskName, reason, rule.KeepDays);
+            var record = new Record(path, rule.RunUtc, rule.TaskId, rule.TaskName, reason, rule.KeepDays, rule.HasOwnDays);
             using (var records = new FileStream(
                 Path.Combine(removed, folder + RecordsSuffix), FileMode.Append, FileAccess.Write, FileShare.Read))
             {
@@ -240,11 +260,16 @@ public sealed class SetAsideStore
                 continue; // torn by a power cut, before its file was moved
             }
 
-            if (record?.Path is { } path && Locate(root, folder, path) is { } kept)
+            // Without its time, nobody can tell when a file is due: it is left where it is.
+            if (record is { Path: { } path, TimeUtc: { } time } && Locate(root, folder, path) is { } kept)
             {
                 last[path] = new SetAsideFile(
-                    folder, path, record.TimeUtc, record.TaskId, record.TaskName ?? "", record.Reason, record.KeepDays,
-                    new FileInfo(kept).Length);
+                    folder, path, time, record.TaskId, record.TaskName ?? "", record.Reason,
+                    record.KeepDays > 0 ? record.KeepDays : SetAsideRule.AtLeastThirty(0), new FileInfo(kept).Length)
+                {
+                    HasOwnDays = record.HasOwnDays
+                        ?? (record.Reason is SetAsideReason.BroughtBack or SetAsideReason.Matched ? true : null),
+                };
             }
         }
 
@@ -315,5 +340,5 @@ public sealed class SetAsideStore
     }
 
     private sealed record Record(
-        string? Path, DateTime TimeUtc, Guid TaskId, string? TaskName, SetAsideReason Reason, int KeepDays);
+        string? Path, DateTime? TimeUtc, Guid TaskId, string? TaskName, SetAsideReason Reason, int KeepDays, bool? HasOwnDays);
 }

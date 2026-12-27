@@ -17,6 +17,7 @@ public sealed class MatchViewModel : INotifyPropertyChanged
     private readonly Action<Side, string>? _open;
 
     /// <param name="nameA">What to call the place of the first folder, inside a sentence.</param>
+    /// <param name="keepDays">For how many days the task keeps files. What the match replaces stays 30 at least (R-CPY-002.C10).</param>
     /// <param name="confirm">Carries out the answer.</param>
     /// <param name="open">Opens a version of a file.</param>
     public MatchViewModel(
@@ -39,7 +40,7 @@ public sealed class MatchViewModel : INotifyPropertyChanged
         }
 
         Differences = [.. comparison.Different.Select(d => new MatchDifference(d.Path, DateOf(d.A), DateOf(d.B)))];
-        Kept = TaskTexts.Kept(keepDays, Texts.MatchKept, Texts.MatchNotKept);
+        Kept = Texts.Format(Texts.MatchKept, SetAsideRule.AtLeastThirty(keepDays));
         Choices = new(
             () => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)), // every property
             (MatchChoice.Newer, Texts.MatchNewer, Texts.MatchHint),

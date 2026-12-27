@@ -329,7 +329,6 @@ Size {1}</value></data>
   <data name="LargeEarlierNotKept" xml:space="preserve"><value>{0} had already been removed or replaced there during the last hour. “Put them back” does not undo that.</value></data>
   <data name="LargeNotKept" xml:space="preserve"><value>If you go ahead, removed and replaced files are not kept, and cannot be brought back.</value></data>
   <data name="TheBackup" xml:space="preserve"><value>the backup</value></data>
-  <data name="FileNotKept" xml:space="preserve"><value>What you do not keep cannot be brought back.</value></data>
   <data name="NotifyHeldTitleSame" xml:space="preserve"><value>Your folders need an answer</value></data>
   <data name="NotifyMatch" xml:space="preserve"><value>“{0}” and the other folder already contain files. Open BackSync to choose what should happen to those that differ.</value></data>
   <data name="NotifyProblemTitleSame" xml:space="preserve"><value>Your folders have a problem</value></data>
@@ -364,7 +363,6 @@ Size {1}</value></data>
   <data name="MatchOneByOne" xml:space="preserve"><value>Let me decide one by one</value></data>
   <data name="MatchHint" xml:space="preserve"><value>Uses the dates shown; check a few first.</value></data>
   <data name="MatchKept" xml:space="preserve"><value>Nothing is deleted. Versions that are not kept can be brought back for {0} days.</value></data>
-  <data name="MatchNotKept" xml:space="preserve"><value>Versions that are not kept cannot be brought back.</value></data>
   <data name="MatchFile" xml:space="preserve"><value>File</value></data>
   <data name="MatchOpenHint" xml:space="preserve"><value>Click a date to open that version.</value></data>
   <data name="MatchConfirm" xml:space="preserve"><value>Go ahead</value></data>

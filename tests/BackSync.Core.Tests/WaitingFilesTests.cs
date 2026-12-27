@@ -113,8 +113,7 @@ public sealed class WaitingFilesTests : IDisposable
         Assert.Empty(Directory.EnumerateFileSystemEntries(_folder));
     }
 
-    /// <summary>DLG-SAFE-01.I2: a copy with the same name, away from the file itself.</summary>
-    /// <summary>R-CPY-002.C4: the dialog must not promise to keep what the task does not keep.</summary>
+    /// <summary>DLG-SAFE-01.E8: the sentence about the kept versions depends on the days of the task.</summary>
     [Fact]
     public void AQuestionTellsForHowLongItsTaskKeepsFiles()
     {
@@ -124,6 +123,7 @@ public sealed class WaitingFilesTests : IDisposable
         Assert.Equal(0, Assert.Single(_waiting.Look()).KeepDays);
     }
 
+    /// <summary>DLG-SAFE-01.I2: a copy with the same name, away from the file itself.</summary>
     [Fact]
     public void AVersionIsOpenedAsACopy()
     {
