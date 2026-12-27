@@ -12,21 +12,24 @@
                 <Label Content="{x:Static p:Texts.SetupName}" Target="{Binding ElementName=NewName}" Padding="0" Margin="0,8,0,0" />
                 <TextBox x:Name="NewName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Padding="4" Margin="0,4,0,0"
                          AutomationProperties.Name="{x:Static p:Texts.SetupName}" Loaded="OnNameLoaded" />
-                <ItemsControl ItemsSource="{Binding Modes.Items}" Style="{StaticResource ChoiceList}" Margin="0,8,0,0"
-                              AutomationProperties.Name="{x:Static p:Texts.ChangeTitle}" />
-                <TextBlock Text="{x:Static p:Texts.SetupRemind}" Style="{StaticResource Heading}" />
-                <ItemsControl ItemsSource="{Binding Reminders}" Focusable="False">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <DockPanel Margin="0,8,0,0">
-                                <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Days.Items}" SelectedItem="{Binding Days.Chosen}"
-                                          DisplayMemberPath="Text" MinWidth="140" Margin="8,0,0,0" AutomationProperties.Name="{Binding Text}" />
-                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                            </DockPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <b:KeepDaysView />
+                <!-- a checkpoint is saved on request, and nothing is set aside for it -->
+                <StackPanel Visibility="{Binding HasTimes, Converter={StaticResource WhenTrue}}">
+                    <ItemsControl ItemsSource="{Binding Modes.Items}" Style="{StaticResource ChoiceList}" Margin="0,8,0,0"
+                                  AutomationProperties.Name="{x:Static p:Texts.ChangeTitle}" />
+                    <TextBlock Text="{x:Static p:Texts.SetupRemind}" Style="{StaticResource Heading}" />
+                    <ItemsControl ItemsSource="{Binding Reminders}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,8,0,0">
+                                    <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Days.Items}" SelectedItem="{Binding Days.Chosen}"
+                                              DisplayMemberPath="Text" MinWidth="140" Margin="8,0,0,0" AutomationProperties.Name="{Binding Text}" />
+                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <b:KeepDaysView />
+                </StackPanel>
                 <TextBlock Text="{Binding Problem}" Style="{StaticResource OptionalText}" FontWeight="SemiBold"
                            AutomationProperties.LiveSetting="Assertive" Loaded="OnLiveLoaded" />
                 <WrapPanel>
@@ -40,7 +43,7 @@
         <DataTemplate x:Key="DriveForm">
             <StackPanel>
                 <TextBlock Text="{x:Static p:Texts.AddDriveTitle}" Style="{StaticResource Heading}" Focusable="True" Loaded="OnFocusLoaded" />
-                <TextBlock Text="{x:Static p:Texts.AddDriveAbout}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding DataContext.AddDriveAbout, RelativeSource={RelativeSource AncestorType=UserControl}}" Margin="0,4,0,0" TextWrapping="Wrap" />
                 <TextBlock Text="{x:Static p:Texts.SetupPathHint}" Margin="0,8,0,0" TextWrapping="Wrap" />
                 <b:FolderView DataContext="{Binding Folder}"
                               Offers="{Binding DataContext.Offers, RelativeSource={RelativeSource AncestorType=StackPanel}}" />
@@ -96,7 +99,7 @@
 
         <!-- S3 -->
         <StackPanel Tag="{Binding IsAskingToRemove}" Style="{StaticResource ShownWhenTagged}">
-            <TextBlock x:Name="RemoveQuestion" Text="{Binding RemoveQuestion}" Style="{StaticResource Heading}" Focusable="True"
+            <TextBlock Text="{Binding RemoveQuestion}" Style="{StaticResource Heading}" Focusable="True"
                        IsVisibleChanged="OnQuestionShown" />
             <WrapPanel>
                 <Button Content="{x:Static p:Texts.TaskRemoveYes}" Command="{Binding RemoveYesCommand}" Padding="16,6" Margin="0,8,8,0" />
@@ -149,6 +152,67 @@
         </ListView>
         <!-- what a destination says, with its answer, as on the card -->
         <ItemsControl ItemsSource="{Binding Card.Backups}" ItemTemplate="{StaticResource Message}" Focusable="False" />
+
+        <!-- E6, I2 -->
+        <StackPanel Tag="{Binding HasCheckpointList}" Style="{StaticResource ShownWhenTagged}">
+            <TextBlock Text="{x:Static p:Texts.TaskCheckpointsTitle}" Style="{StaticResource Heading}" />
+            <TextBlock Text="{Binding CheckpointsNote}" Style="{StaticResource OptionalText}" Margin="0,4,0,0"
+                       AutomationProperties.LiveSetting="Polite" Loaded="OnLiveLoaded" />
+            <StackPanel Tag="{Binding DeleteQuestion}" Style="{StaticResource GoneWithoutTag}">
+                <TextBlock Text="{Binding DeleteQuestion}" Style="{StaticResource Heading}" Focusable="True" IsVisibleChanged="OnQuestionShown" />
+                <WrapPanel>
+                    <Button Content="{x:Static p:Texts.TaskCheckpointYes}" Command="{Binding DeleteCheckpointCommand}" Padding="16,6" Margin="0,8,8,0" />
+                    <Button Content="{x:Static p:Texts.TaskCheckpointNo}" Command="{Binding KeepCheckpointCommand}" Padding="16,6" Margin="0,8,0,0" />
+                </WrapPanel>
+            </StackPanel>
+            <ListView ItemsSource="{Binding Checkpoints}" ItemContainerStyle="{StaticResource Row}" Margin="0,8,0,0" MaxHeight="400"
+                      PreviewMouseWheel="OnTableWheel" AutomationProperties.Name="{x:Static p:Texts.TaskCheckpointsTitle}">
+                <ListView.View>
+                    <GridView AllowsColumnReorder="False">
+                        <GridViewColumn Header="{x:Static p:Texts.TaskCheckpointDate}" Width="150">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Taken}" TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="{x:Static p:Texts.TaskCheckpointFiles}" Width="140">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Files}" TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="{x:Static p:Texts.TaskCheckpointSize}" Width="90">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Size}" TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="{x:Static p:Texts.TaskCheckpointFolderColumn}" Width="180">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Folder}" TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Width="190">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <WrapPanel>
+                                        <Button Content="{x:Static p:Texts.TaskCheckpointOpen}" Command="{Binding OpenCommand}" Padding="12,4" Margin="0,0,8,0"
+                                                AutomationProperties.Name="{Binding OpenName}" />
+                                        <Button Content="{x:Static p:Texts.TaskCheckpointDelete}" Command="{Binding DeleteCommand}" Padding="12,4"
+                                                AutomationProperties.Name="{Binding DeleteName}" />
+                                    </WrapPanel>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                    </GridView>
+                </ListView.View>
+            </ListView>
+        </StackPanel>
 
         <!-- E5, S2 -->
         <StackPanel Tag="{Binding HasSkipped}" Style="{StaticResource ShownWhenTagged}">

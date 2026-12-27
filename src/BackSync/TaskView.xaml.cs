@@ -41,9 +41,9 @@ public partial class TaskView : UserControl
     /// <summary>The question is not a dialog, so whoever cannot see it is taken to it.</summary>
     private void OnQuestionShown(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (RemoveQuestion.IsVisible && DataContext is TaskViewModel { IsAskingToRemove: true })
+        if (e.NewValue is true && DataContext is TaskViewModel { IsAskingToRemove: true } or TaskViewModel { DeleteQuestion: not null })
         {
-            Dispatcher.BeginInvoke(DispatcherPriority.Input, () => RemoveQuestion.Focus());
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, () => ((UIElement)sender).Focus());
         }
     }
 

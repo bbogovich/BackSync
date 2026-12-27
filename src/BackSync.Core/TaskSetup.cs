@@ -207,8 +207,10 @@ public sealed class TaskSetup(
                 links.Add(new Link(Guid.NewGuid(), place.Id, destination.RemindDays, time.GetUtcNow().UtcDateTime));
             }
 
+            // A checkpoint is a full copy each time, so it is only saved when the user asks (R-CHK-002.C1).
+            var mode = draft.Purpose == TaskPurpose.Checkpoint ? TaskMode.OnRequest : draft.Mode;
             var task = new SyncTask(
-                Guid.NewGuid(), draft.Name, draft.Purpose, draft.Mode, null, draft.KeepDays, [], false, source.Id, links);
+                Guid.NewGuid(), draft.Name, draft.Purpose, mode, null, draft.KeepDays, [], false, source.Id, links);
             store.SaveTask(task);
             isDone = true;
             return new TaskStart(task);

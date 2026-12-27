@@ -36,8 +36,9 @@ public class HomeViewModelTests
         Assert.False(home.UpdateCommand.CanExecute(null));
         home.AddSameCommand.Execute(null);
         home.AddBackupCommand.Execute(null);
+        home.AddCheckpointCommand.Execute(null);
         home.AddTaskCommand.Execute(null);
-        Assert.Equal([TaskPurpose.Same, TaskPurpose.Backup, null], opened);
+        Assert.Equal([TaskPurpose.Same, TaskPurpose.Backup, TaskPurpose.Checkpoint, null], opened);
     }
 
     /// <summary>When its data cannot be read, BackSync does not say that nothing was set up.</summary>

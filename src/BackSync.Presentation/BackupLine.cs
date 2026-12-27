@@ -129,7 +129,8 @@ public sealed class BackupLine : INotifyPropertyChanged, IDisposable
             _result = run.Result;
         }
 
-        _retries.RunEnded(run.Result);
+        // To try the files again would save another whole checkpoint.
+        _retries.RunEnded(_card.Setup.IsCheckpoint ? null : run.Result);
     }
 
     /// <summary>An error ended the run before this destination was done.</summary>
@@ -149,6 +150,7 @@ public sealed class BackupLine : INotifyPropertyChanged, IDisposable
         // While it waits for its turn there is nothing to do about the run before.
         (Large, Match) = (null, null);
         (Message, AnswerText, _agree) = !_card.HasRun || (_card.IsRunning && !HasEnded) ? default : Explain(facts);
+        Message = Message is null ? null : _card.Setup.WithButton(Message);
         LateNotice = facts is not null && !facts.IsPaused && LinkHealth.IsLate(facts, _card.Now)
             ? LateText(facts, _card.OriginalFolder, Folder) : null;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // every property
@@ -159,10 +161,15 @@ public sealed class BackupLine : INotifyPropertyChanged, IDisposable
     /// <summary>The status in words, with the time of the last complete check or, when that is no news, of the last success.</summary>
     private string TextOf(LinkStatus status, LinkFacts? facts)
     {
+        if (_card.Setup.IsCheckpoint && status is LinkStatus.UpToDate or LinkStatus.UpToDateExcept)
+        {
+            return CheckpointText(facts!);
+        }
+
         var word = status switch
         {
             LinkStatus.NeedsYou => Texts.StatusNeedsYou,
-            LinkStatus.NoBackupYet => _card.Setup.Pick(Texts.StatusNoBackupYet, Texts.StatusNoUpdateYet),
+            LinkStatus.NoBackupYet => _card.Setup.Pick(Texts.StatusNoBackupYet, Texts.StatusNoUpdateYet, Texts.StatusNoCheckpointYet),
             LinkStatus.Late => Texts.StatusLate,
             LinkStatus.UpToDateExcept => facts?.LastRun?.Skipped switch
             {
@@ -181,7 +188,27 @@ public sealed class BackupLine : INotifyPropertyChanged, IDisposable
             return Texts.Format(local.Date == _card.Local(_card.Now).Date ? Texts.StatusCheckedAt : Texts.StatusCheckedOn, word, local);
         }
 
-        return facts?.LastSuccessUtc is { } success ? Texts.Format(Texts.StatusLastSuccess, word, _card.Local(success)) : word;
+        return facts?.LastSuccessUtc is { } success
+            ? Texts.Format(_card.Setup.IsCheckpoint ? Texts.StatusCheckpointBefore : Texts.StatusLastSuccess, word, _card.Local(success)) : word;
+    }
+
+    /// <summary>When the last checkpoint was saved, and whether it lacks files. "Up to date" would promise more than it is.</summary>
+    private string CheckpointText(LinkFacts facts)
+    {
+        if ((facts.LastRun?.EndedUtc ?? facts.LastSuccessUtc) is not { } ended)
+        {
+            return Texts.StatusNoCheckpointYet;
+        }
+
+        var local = _card.Local(ended);
+        var text = Texts.Format(local.Date == _card.Local(_card.Now).Date ? Texts.StatusCheckpointToday : Texts.StatusCheckpointOn, local);
+        return facts.LastRun switch
+        {
+            not { Outcome: RunOutcome.CompleteWithSkips } => text,
+            { Skipped: null } => Texts.Format(Texts.StatusWithoutSome, text),
+            { Skipped: 1 } => Texts.Format(Texts.StatusWithoutOne, text),
+            { Skipped: var count } => Texts.Format(Texts.StatusWithoutMany, text, count),
+        };
     }
 
     /// <summary>What happened and what to do, with the answer that can be given to it.</summary>
@@ -189,7 +216,7 @@ public sealed class BackupLine : INotifyPropertyChanged, IDisposable
     {
         if (facts is null || facts.HasBroken)
         {
-            return (Texts.MessageUnexpected.With(Folder), null, null);
+            return (Either(Texts.MessageUnexpected, Texts.MessageCheckpointUnexpected).With(Folder), null, null);
         }
 
         if (facts.Away.Count > 0)
@@ -203,17 +230,19 @@ public sealed class BackupLine : INotifyPropertyChanged, IDisposable
             (null, _) => (facts.LastSuccessUtc is null ? NeverRun() : null, null, null),
             (RunOutcome.Complete, _) => default,
             (RunOutcome.CompleteWithSkips, { Skipped.Count: > 0 } result) => (Explain(result.Skipped), null, null),
-            (RunOutcome.CompleteWithSkips, _) => (Texts.MessageSkippedBefore.With(Folder), null, null),
+            (RunOutcome.CompleteWithSkips, _) => (Either(Texts.MessageSkippedBefore, Texts.MessageCheckpointBefore).With(Folder), null, null),
             (RunOutcome.Held, _) when _known!.IsLargeHeld => ExplainLarge(_known.Large),
             (RunOutcome.Held, { Held: { } held }) => ExplainHeld(held),
             (RunOutcome.Held, _) when _card.Setup.IsSame => ExplainMatch(_result?.Comparison),
             (RunOutcome.Held, _) => (Texts.MessageHeldBefore.With(Folder), null, null),
             (RunOutcome.Failed, { MissingBytes: > 0 } result) => ExplainNoRoom(result),
-            (RunOutcome.Failed, { Outcome: RunOutcome.Failed }) => (Texts.MessageFolderMissing.With(_card.OriginalFolder, Folder), null, null),
-            (RunOutcome.Failed, _) => (Texts.MessageFailedBefore.With(Folder), null, null),
-            _ => (Texts.MessageStopped.With(Folder), null, null),
+            (RunOutcome.Failed, { Outcome: RunOutcome.Failed }) => (Either(Texts.MessageFolderMissing, Texts.MessageCheckpointMissing).With(_card.OriginalFolder, Folder), null, null),
+            (RunOutcome.Failed, _) => (Either(Texts.MessageFailedBefore, Texts.MessageCheckpointFailed).With(Folder), null, null),
+            _ => (Either(Texts.MessageStopped, Texts.MessageCheckpointStopped).With(Folder), null, null),
         };
     }
+
+    private ProblemText Either(ProblemText update, ProblemText checkpoint) => _card.Setup.IsCheckpoint ? checkpoint : update;
 
     private (string? Message, string? AnswerText, Action? Agree) ExplainAway(IReadOnlyList<AwayFolder> away)
     {
@@ -277,7 +306,8 @@ public sealed class BackupLine : INotifyPropertyChanged, IDisposable
         var first = skipped[0].Path;
         if (skipped.All(s => s.Reason == SkipReason.InUse))
         {
-            var text = skipped.Count == 1 ? Texts.MessageInUseOne : Texts.MessageInUseMany;
+            var text = skipped.Count == 1
+                ? Either(Texts.MessageInUseOne, Texts.MessageCheckpointInUseOne) : Either(Texts.MessageInUseMany, Texts.MessageCheckpointInUseMany);
             text = IsTriedAgain ? text with { Do = Texts.InUseTriedAgain } : text;
             return skipped.Count == 1 ? text.With(first) : text.With(skipped.Count, first);
         }
@@ -292,8 +322,8 @@ public sealed class BackupLine : INotifyPropertyChanged, IDisposable
         if (skipped[0].Reason == SkipReason.TooLarge)
         {
             return skipped.Count == 1
-                ? Texts.MessageTooLargeOne.With(first, FullFolder)
-                : Texts.MessageTooLargeMany.With(skipped.Count, first, FullFolder);
+                ? Either(Texts.MessageTooLargeOne, Texts.MessageCheckpointTooLargeOne).With(first, FullFolder)
+                : Either(Texts.MessageTooLargeMany, Texts.MessageCheckpointTooLargeMany).With(skipped.Count, first, FullFolder);
         }
 
         if (skipped[0].Reason == SkipReason.SavesPower)
@@ -311,8 +341,8 @@ public sealed class BackupLine : INotifyPropertyChanged, IDisposable
         }
 
         return skipped.Count == 1
-            ? Texts.MessageSkippedOne.With(first)
-            : Texts.MessageSkippedMany.With(skipped.Count, first);
+            ? Either(Texts.MessageSkippedOne, Texts.MessageCheckpointSkippedOne).With(first)
+            : Either(Texts.MessageSkippedMany, Texts.MessageCheckpointSkippedMany).With(skipped.Count, first);
     }
 
     /// <summary>Whether files in use are tried again by themselves; a pause holds that back.</summary>
@@ -328,7 +358,7 @@ public sealed class BackupLine : INotifyPropertyChanged, IDisposable
 
     private (string? Message, string? AnswerText, Action? Agree) ExplainNoRoom(RunResult result)
     {
-        var message = Texts.MessageNoRoomToStart.With(FullFolder, SizeText.Of(result.MissingBytes));
+        var message = Either(Texts.MessageNoRoomToStart, Texts.MessageCheckpointNoRoom).With(FullFolder, SizeText.Of(result.MissingBytes));
         if (_card.DeleteKept is not { } delete || result.Offer.Count == 0)
         {
             return (message, null, null);
@@ -339,7 +369,7 @@ public sealed class BackupLine : INotifyPropertyChanged, IDisposable
         return (message, Texts.Format(Texts.MakeRoomButton, files), () => delete(Id, result.Offer));
     }
 
-    private string NeverRun() => _card.Setup.IsSame
+    private string NeverRun() => _card.Setup.IsCheckpoint ? Texts.MessageCheckpointNever.With(Folder) : _card.Setup.IsSame
         ? Texts.MessageNeverRunSame.With(_card.OriginalFolder, Folder) : Texts.MessageNeverRun.With(Folder);
 
     /// <summary>The folder whose drive is too small. Of two that are kept the same it can be either.</summary>

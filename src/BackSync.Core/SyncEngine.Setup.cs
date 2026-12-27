@@ -43,7 +43,11 @@ public sealed partial class SyncEngine
     {
         var rule = new SetAsideRule(Guid.Empty, "", _time.GetUtcNow().UtcDateTime, keepDays);
         var a = ScanPresent(original, cancellationToken);
-        var b = destination == existing ? ScanPresent(destination, cancellationToken) : new ScanResult(true, [], []);
+
+        // Of a checkpoint every file is copied, whatever the folder holds already (R-CHK-001.C2).
+        var b = destination == existing && purpose != TaskPurpose.Checkpoint
+            ? ScanPresent(destination, cancellationToken)
+            : new ScanResult(true, [], []);
         var files = a.Entries.Where(e => !e.IsFolder).ToList();
         long toA = 0, toB;
         IEnumerable<FileEntry> tooLarge = files.Where(f => f.Size > LargestOn(existing));

@@ -387,7 +387,6 @@ Size {1}</value></data>
   <data name="SetupHelpFollow" xml:space="preserve"><value>Should the copy follow every change?</value></data>
   <data name="SetupHelpFollowYes" xml:space="preserve"><value>Yes, every change</value></data>
   <data name="SetupHelpFollowNo" xml:space="preserve"><value>No, only when I save one</value></data>
-  <data name="SetupHelpCheckpoint" xml:space="preserve"><value>What you describe is a checkpoint: a copy that never changes. This version of BackSync cannot save one yet. “Keep a backup up to date” comes closest, because it can keep replaced and deleted files for up to 90 days.</value></data>
   <data name="SetupFromBackup" xml:space="preserve"><value>The folder to protect</value></data>
   <data name="SetupToBackup" xml:space="preserve"><value>Where the backup goes</value></data>
   <data name="SetupChoose" xml:space="preserve"><value>Choose…</value></data>
@@ -562,4 +561,95 @@ Size {1}</value></data>
   <data name="SkipTooLargeDo" xml:space="preserve"><value>Use another drive for this task.</value></data>
   <data name="OpenTask" xml:space="preserve"><value>Show details</value></data>
   <data name="AwakeReason" xml:space="preserve"><value>BackSync is updating a backup.</value></data>
+  <data name="SaveOneNow" xml:space="preserve"><value>Save one now</value></data>
+  <data name="PurposeCheckpoint" xml:space="preserve"><value>Save a checkpoint</value></data>
+  <data name="PurposeCheckpointAbout" xml:space="preserve"><value>A copy of today’s files that never changes. Use it to get old versions back later.</value></data>
+  <data name="CheckpointsLabel" xml:space="preserve"><value>Checkpoints on</value></data>
+  <data name="CardRulesCheckpoint" xml:space="preserve"><value>Each checkpoint is a full copy that is never changed. BackSync never deletes one by itself.</value></data>
+  <data name="StatusNoCheckpointYet" xml:space="preserve"><value>No checkpoint yet</value></data>
+  <data name="StatusCheckpointToday" xml:space="preserve"><value>Last checkpoint today, {0:t}</value></data>
+  <data name="StatusCheckpointOn" xml:space="preserve"><value>Last checkpoint {0:d MMMM yyyy}</value></data>
+  <data name="StatusCheckpointBefore" xml:space="preserve"><value>{0} · last checkpoint {1:g}</value></data>
+  <data name="StatusWithoutOne" xml:space="preserve"><value>{0}, without 1 item</value></data>
+  <data name="StatusWithoutMany" xml:space="preserve"><value>{0}, without {1} items</value></data>
+  <data name="StatusWithoutSome" xml:space="preserve"><value>{0}, without some items</value></data>
+  <data name="NotifyCheckpointTitle" xml:space="preserve"><value>A checkpoint has a problem</value></data>
+  <data name="SetupToCheckpoints" xml:space="preserve"><value>Where the checkpoints go</value></data>
+  <data name="SetupCheckpointAsked" xml:space="preserve"><value>Saves a checkpoint each time you click Save one now.</value></data>
+  <data name="SetupWillCheckpoint" xml:space="preserve"><value>BackSync saves a checkpoint of {0} to {1} now, and another each time you click Save one now. Each is a full copy in a folder of its own.</value></data>
+  <data name="DeletedCheckpoint" xml:space="preserve"><value>They stay in the checkpoints that have them.</value></data>
+  <data name="SetupNeverCheckpoint" xml:space="preserve"><value>BackSync will never change or delete anything in {0}, never change a checkpoint that is finished, and never delete one by itself.</value></data>
+  <data name="SetupEachCheckpoint" xml:space="preserve"><value>Each checkpoint needs the full {0}.</value></data>
+  <data name="SetupEachCheckpointPlaces" xml:space="preserve"><value>Each checkpoint needs the full {0} on each place.</value></data>
+  <data name="TaskCheckpointsTitle" xml:space="preserve"><value>Checkpoints</value></data>
+  <data name="TaskCheckpointFolderColumn" xml:space="preserve"><value>Checkpoints on</value></data>
+  <data name="TaskCheckpointDate" xml:space="preserve"><value>Saved</value></data>
+  <data name="TaskCheckpointFiles" xml:space="preserve"><value>Files</value></data>
+  <data name="TaskCheckpointSize" xml:space="preserve"><value>Size</value></data>
+  <data name="TaskCheckpointWithoutOne" xml:space="preserve"><value>{0}, 1 item left out</value></data>
+  <data name="TaskCheckpointWithoutMany" xml:space="preserve"><value>{0}, {1} items left out</value></data>
+  <data name="TaskCheckpointsNone" xml:space="preserve"><value>No finished checkpoint is on a place that is connected.</value></data>
+  <data name="TaskCheckpointsReading" xml:space="preserve"><value>Looking for the checkpoints…</value></data>
+  <data name="TaskCheckpointOpen" xml:space="preserve"><value>Open</value></data>
+  <data name="TaskCheckpointDelete" xml:space="preserve"><value>Delete…</value></data>
+  <data name="TaskCheckpointOpenName" xml:space="preserve"><value>Open the checkpoint of {0}</value></data>
+  <data name="TaskCheckpointDeleteName" xml:space="preserve"><value>Delete the checkpoint of {0}</value></data>
+  <data name="TaskCheckpointQuestion" xml:space="preserve"><value>Delete the checkpoint of {0} on “{1}”? It cannot be brought back.</value></data>
+  <data name="TaskCheckpointYes" xml:space="preserve"><value>Delete the checkpoint</value></data>
+  <data name="TaskCheckpointNo" xml:space="preserve"><value>Keep the checkpoint</value></data>
+  <data name="TaskCheckpointsRemoveQuestion" xml:space="preserve"><value>Remove “{0}”? BackSync no longer looks after this folder. The files and the checkpoints stay as they are, but BackSync no longer lists the checkpoints.</value></data>
+  <data name="TaskCheckpointsAddAbout" xml:space="preserve"><value>Each checkpoint is then saved in full on both places.</value></data>
+  <data name="TaskCheckpointSkippedBefore" xml:space="preserve"><value>The last checkpoint lacks some files. The list of this checkpoint on the drive names them.</value></data>
+  <data name="SkipChangedCheckpoint" xml:space="preserve"><value>Nothing: the next checkpoint takes it along.</value></data>
+  <data name="MessageCheckpointInUseOne.What" xml:space="preserve"><value>{about} is not in the last checkpoint, because it was open in another program.</value></data>
+  <data name="MessageCheckpointInUseOne.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageCheckpointInUseOne.Do" xml:space="preserve"><value>To have a checkpoint with it, close the program, then click Save one now.</value></data>
+  <data name="MessageCheckpointInUseMany.What" xml:space="preserve"><value>{0} files are not in the last checkpoint, among them {about}, because they were open in another program.</value></data>
+  <data name="MessageCheckpointInUseMany.About" xml:space="preserve"><value>“{1}”</value></data>
+  <data name="MessageCheckpointInUseMany.Do" xml:space="preserve"><value>To have a checkpoint with them, close the program, then click Save one now.</value></data>
+  <data name="MessageCheckpointSkippedOne.What" xml:space="preserve"><value>{about} is not in the last checkpoint. It may have been open in another program or changed meanwhile, be a link, be kept online only, or not be allowed to be read.</value></data>
+  <data name="MessageCheckpointSkippedOne.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageCheckpointSkippedOne.Do" xml:space="preserve"><value>To have a checkpoint with it, close programs that use it, or choose “Always keep on this device” for it in File Explorer, then click Save one now.</value></data>
+  <data name="MessageCheckpointSkippedMany.What" xml:space="preserve"><value>{0} items are not in the last checkpoint, among them {about}. They may have been open in another program or changed meanwhile, be links, be kept online only, or not be allowed to be read.</value></data>
+  <data name="MessageCheckpointSkippedMany.About" xml:space="preserve"><value>“{1}”</value></data>
+  <data name="MessageCheckpointSkippedMany.Do" xml:space="preserve"><value>To have a checkpoint with them, close programs that use them, or choose “Always keep on this device” for them in File Explorer, then click Save one now.</value></data>
+  <data name="MessageCheckpointTooLargeOne.What" xml:space="preserve"><value>{about} is not in the last checkpoint, because the drive with {1} cannot hold files of 4 GB or more.</value></data>
+  <data name="MessageCheckpointTooLargeOne.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageCheckpointTooLargeOne.Do" xml:space="preserve"><value>Use a drive with the format exFAT or NTFS instead.</value></data>
+  <data name="MessageCheckpointTooLargeMany.What" xml:space="preserve"><value>{0} files are not in the last checkpoint, among them {about}, because the drive with {2} cannot hold files of 4 GB or more.</value></data>
+  <data name="MessageCheckpointTooLargeMany.About" xml:space="preserve"><value>“{1}”</value></data>
+  <data name="MessageCheckpointTooLargeMany.Do" xml:space="preserve"><value>Use a drive with the format exFAT or NTFS instead.</value></data>
+  <data name="MessageCheckpointBefore.What" xml:space="preserve"><value>The last checkpoint on {about} lacks some items.</value></data>
+  <data name="MessageCheckpointBefore.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageCheckpointBefore.Do" xml:space="preserve"><value>Its list on the drive names them. To have a checkpoint with them, click Save one now.</value></data>
+  <data name="MessageCheckpointNever.What" xml:space="preserve"><value>No checkpoint has been saved to {about} yet.</value></data>
+  <data name="MessageCheckpointNever.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageCheckpointNever.Do" xml:space="preserve"><value>Click Save one now to save the first.</value></data>
+  <data name="MessageCheckpointStopped.What" xml:space="preserve"><value>The last checkpoint on {about} was cut off before it was finished, so it does not count. BackSync removes what was copied of it.</value></data>
+  <data name="MessageCheckpointStopped.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageCheckpointStopped.Do" xml:space="preserve"><value>Click Save one now to save a new one.</value></data>
+  <data name="MessageCheckpointFailed.What" xml:space="preserve"><value>The last checkpoint on {about} could not be saved. Earlier ones are as they were.</value></data>
+  <data name="MessageCheckpointFailed.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageCheckpointFailed.Do" xml:space="preserve"><value>Click Save one now to try again and to see why.</value></data>
+  <data name="MessageCheckpointUnexpected.What" xml:space="preserve"><value>The checkpoint on {about} could not be finished because of an unexpected error, so it does not count. Earlier ones are as they were.</value></data>
+  <data name="MessageCheckpointUnexpected.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageCheckpointUnexpected.Do" xml:space="preserve"><value>Click Save one now to try again.</value></data>
+  <data name="MessageCheckpointNoRoom.What" xml:space="preserve"><value>No checkpoint was saved, because the drive with {about} has too little room: {1} more is needed.</value></data>
+  <data name="MessageCheckpointNoRoom.About" xml:space="preserve"><value>{0}</value></data>
+  <data name="MessageCheckpointNoRoom.Do" xml:space="preserve"><value>Free some space there, then click Save one now.</value></data>
+  <data name="MessageCheckpointMissing.What" xml:space="preserve"><value>No checkpoint was saved, because no file could be copied from {about}.</value></data>
+  <data name="MessageCheckpointMissing.About" xml:space="preserve"><value>“{0}” to “{1}”</value></data>
+  <data name="MessageCheckpointMissing.Do" xml:space="preserve"><value>Check that “{0}” can be opened and that “{1}” can be written to, then click Save one now.</value></data>
+  <data name="NotifyCheckpoint.What" xml:space="preserve"><value>The checkpoint on {about} could not be saved.</value></data>
+  <data name="NotifyCheckpoint.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="NotifyCheckpoint.Do" xml:space="preserve"><value>Open BackSync to see why and what to do.</value></data>
+  <data name="CheckpointPartlyDeleted.What" xml:space="preserve"><value>The checkpoint of {about} could not be deleted completely, so it is no longer in the list.</value></data>
+  <data name="CheckpointPartlyDeleted.About" xml:space="preserve"><value>{0}</value></data>
+  <data name="CheckpointPartlyDeleted.Do" xml:space="preserve"><value>BackSync goes on with it by itself when the drive is connected.</value></data>
+  <data name="CheckpointOthersLeft.What" xml:space="preserve"><value>The checkpoint of {about} is deleted. Its folder also holds files that BackSync did not save, and those are still there.</value></data>
+  <data name="CheckpointOthersLeft.About" xml:space="preserve"><value>{0}</value></data>
+  <data name="CheckpointOthersLeft.Do" xml:space="preserve"><value>Look into “{1}” if you do not need them.</value></data>
+  <data name="CheckpointAway.What" xml:space="preserve"><value>The checkpoint of {about} was not deleted, because “{1}” is away.</value></data>
+  <data name="CheckpointAway.About" xml:space="preserve"><value>{0}</value></data>
+  <data name="CheckpointAway.Do" xml:space="preserve"><value>Connect it, then try again.</value></data>
 </root>

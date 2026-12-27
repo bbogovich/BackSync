@@ -28,7 +28,7 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
         (Texts.SetupHelpFollow, Texts.SetupHelpFollowYes, Texts.SetupHelpFollowNo),
     ];
 
-    private static readonly TaskPurpose[] Offered = [TaskPurpose.Same, TaskPurpose.Backup];
+    private static readonly TaskPurpose[] Offered = [TaskPurpose.Same, TaskPurpose.Backup, TaskPurpose.Checkpoint];
     internal static readonly int[] KeptDays = [7, 30, 90, 0];
     private readonly TaskSetup _setup;
     private readonly Action<SyncTask, MatchAnswer?> _started;
@@ -69,12 +69,8 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
         _answerYes = new RelayCommand(() => Answer(true), () => Question is not null);
         _answerNo = new RelayCommand(() => Answer(false), () => Question is not null);
         Purposes = new(OnPurpose, Offered.Select(p =>
-            (p, TaskTexts.PurposeOf(p), (string?)(p == TaskPurpose.Same ? Texts.PurposeSameAbout : Texts.PurposeBackupAbout))));
-        Modes = new(
-            Show,
-            (TaskMode.Automatic, Texts.SetupAutomatic, Texts.SetupAutomaticAbout),
-            (TaskMode.OnRequest, Texts.SetupOnRequest, Texts.SetupOnRequestAbout));
-        Modes.Choose(TaskMode.Automatic);
+            (p, TaskTexts.PurposeOf(p), (string?)TaskTexts.AboutOf(p))));
+        Modes = NewModes();
         KeepDays = new(Show, KeptDays.Select(d =>
             (d, TaskTexts.Kept(d, Texts.SetupDays, Texts.SetupKeepNot), (string?)null)));
         KeepDays.Choose(TaskSetup.KeepDays);
@@ -124,7 +120,7 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>Why the task could not be made although no folder is to blame, or null.</summary>
     public string? Error { get; private set; }
 
-    /// <summary>What to do; none is chosen for the user. A checkpoint is offered once BackSync can save one.</summary>
+    /// <summary>What to do; none is chosen for the user.</summary>
     public Choices<TaskPurpose> Purposes { get; }
 
     public ICommand HelpCommand => new RelayCommand(() => Ask(0), () => true);
@@ -139,9 +135,6 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
     public ICommand AnswerYesCommand => _answerYes;
 
     public ICommand AnswerNoCommand => _answerNo;
-
-    /// <summary>What to do when the answers lead to a purpose that cannot be chosen yet.</summary>
-    public string? HelpResult { get; private set; }
 
     public SetupFolder First { get; private set; }
 
@@ -183,7 +176,11 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>How two filled folders are to be matched, or null when that is not a question.</summary>
     public MatchViewModel? Match { get; private set; }
 
-    public Choices<TaskMode> Modes { get; }
+    /// <summary>When it runs. A checkpoint is saved only on request until it can be repeated (S1).</summary>
+    public Choices<TaskMode> Modes { get; private set; }
+
+    /// <summary>Whether the user is reminded, and files are kept: of a checkpoint neither (S1).</summary>
+    public bool HasReminders => !IsCheckpoint;
 
     public Choices<int> KeepDays { get; }
 
@@ -203,6 +200,10 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
     public Task OffersRead { get; }
 
     private bool IsSame => Purposes.Chosen?.Value == TaskPurpose.Same;
+
+    private bool IsCheckpoint => Purposes?.Chosen?.Value == TaskPurpose.Checkpoint;
+
+    private string DestinationLabel => IsSame ? Texts.SecondFolderLabel : IsCheckpoint ? Texts.SetupToCheckpoints : Texts.SetupToBackup;
 
     private TaskPurpose Purpose => Purposes.Chosen?.Value ?? TaskPurpose.Backup;
 
@@ -268,10 +269,16 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
 
     private void OnPurpose()
     {
-        (_question, HelpResult) = (-1, null);
+        _question = -1;
         if (First is null)
         {
             return;
+        }
+
+        // What was chosen stays, unless the other purpose does not offer it.
+        if (IsCheckpoint != (Modes.Items.Count == 1))
+        {
+            Modes = NewModes();
         }
 
         // The labels depend on the purpose; the folders that were chosen stay.
@@ -280,7 +287,7 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
         Destinations.Clear();
         foreach (var folder in chosen.Skip(1))
         {
-            Destinations.Add(NewFolder(IsSame ? Texts.SecondFolderLabel : Texts.SetupToBackup, canRemove: Destinations.Count > 0).With(folder));
+            Destinations.Add(NewFolder(DestinationLabel, canRemove: Destinations.Count > 0).With(folder));
         }
 
         _ = CheckAgainAsync();
@@ -288,7 +295,7 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
 
     private void Ask(int question)
     {
-        (_question, HelpResult) = (question, null);
+        _question = question;
         Show();
     }
 
@@ -306,8 +313,7 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
                 Ask(_question + 1);
                 break;
             default:
-                (_question, HelpResult) = (-1, Texts.SetupHelpCheckpoint);
-                Show();
+                Suggest(TaskPurpose.Checkpoint);
                 break;
         }
 
@@ -319,12 +325,24 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    private Choices<TaskMode> NewModes()
+    {
+        Choices<TaskMode> modes = IsCheckpoint
+            ? new(Show, (TaskMode.OnRequest, Texts.SetupOnRequest, Texts.SetupCheckpointAsked))
+            : new(
+                Show,
+                (TaskMode.Automatic, Texts.SetupAutomatic, Texts.SetupAutomaticAbout),
+                (TaskMode.OnRequest, Texts.SetupOnRequest, Texts.SetupOnRequestAbout));
+        modes.Choose(IsCheckpoint ? TaskMode.OnRequest : TaskMode.Automatic);
+        return modes;
+    }
+
     private SetupFolder NewFolder(string label, bool canRemove = false) =>
         new(label, OnFolder, Remove, NameDriveAsync) { CanRemove = canRemove };
 
     private void AddDrive()
     {
-        Destinations.Add(NewFolder(Texts.SetupToBackup, canRemove: true));
+        Destinations.Add(NewFolder(DestinationLabel, canRemove: true));
         Show();
     }
 
@@ -573,7 +591,8 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
         List<string> will =
         [
             Texts.Format(
-                IsSame ? isAsked ? Texts.SetupWillSameAsked : Texts.SetupWillSame
+                IsCheckpoint ? Texts.SetupWillCheckpoint
+                    : IsSame ? isAsked ? Texts.SetupWillSameAsked : Texts.SetupWillSame
                     : isAsked ? Texts.SetupWillBackupAsked : Texts.SetupWillBackup, first, others),
         ];
         if (!isAsked)
@@ -588,11 +607,12 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
 
         WillDo = string.Join(' ', will);
         Deleted = TaskTexts.DeletedOf(new CardSetup(draft.Name, Purpose, draft.KeepDays));
-        Never = IsSame ? Texts.SetupNeverSame : Texts.Format(Texts.SetupNeverBackup, first);
-        FirstRun = Destinations[0].Measure is { } measure
-            ? Texts.Format(
-                Destinations.Count > 1 ? Texts.SetupFirstEach : Texts.SetupFirst, LargeChangeViewModel.FilesOf(measure.Files), SizeText.Of(measure.Bytes))
-            : "";
+        Never = IsSame ? Texts.SetupNeverSame : Texts.Format(IsCheckpoint ? Texts.SetupNeverCheckpoint : Texts.SetupNeverBackup, first);
+        var isMany = Destinations.Count > 1;
+        FirstRun = Destinations[0].Measure is not { } measure ? ""
+            : IsCheckpoint ? Texts.Format(isMany ? Texts.SetupEachCheckpointPlaces : Texts.SetupEachCheckpoint, SizeText.Of(measure.Bytes))
+            : Texts.Format(
+                isMany ? Texts.SetupFirstEach : Texts.SetupFirst, LargeChangeViewModel.FilesOf(measure.Files), SizeText.Of(measure.Bytes));
 
         // Two folders with one name are told apart by their paths.
         string NameFor(SetupFolder folder) =>

@@ -23,8 +23,6 @@
                     <Button Content="{Binding AnswerNoText}" Command="{Binding AnswerNoCommand}" Style="{StaticResource OptionalButton}"
                             Margin="8,8,0,0" />
                 </WrapPanel>
-                <TextBlock Text="{Binding HelpResult}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite"
-                               Loaded="OnLiveLoaded" />
             </StackPanel>
         </DataTemplate>
 
@@ -82,19 +80,22 @@
             <StackPanel>
                 <ItemsControl ItemsSource="{Binding Modes.Items}" Style="{StaticResource ChoiceList}" Margin="0,8,0,0"
                               AutomationProperties.Name="{Binding Title}" />
-                <TextBlock Text="{x:Static p:Texts.SetupRemind}" Style="{StaticResource Heading}" />
-                <ItemsControl ItemsSource="{Binding Destinations}" Focusable="False">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <DockPanel Margin="0,8,0,0">
-                                <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Reminders.Items}" SelectedItem="{Binding Reminders.Chosen}"
-                                          DisplayMemberPath="Text" MinWidth="140" Margin="8,0,0,0" AutomationProperties.Name="{Binding RemindText}" />
-                                <TextBlock Text="{Binding FriendlyName}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                            </DockPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <b:KeepDaysView />
+                <!-- not for a checkpoint (S1) -->
+                <StackPanel Visibility="{Binding HasReminders, Converter={StaticResource WhenTrue}}">
+                    <TextBlock Text="{x:Static p:Texts.SetupRemind}" Style="{StaticResource Heading}" />
+                    <ItemsControl ItemsSource="{Binding Destinations}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,8,0,0">
+                                    <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Reminders.Items}" SelectedItem="{Binding Reminders.Chosen}"
+                                              DisplayMemberPath="Text" MinWidth="140" Margin="8,0,0,0" AutomationProperties.Name="{Binding RemindText}" />
+                                    <TextBlock Text="{Binding FriendlyName}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <b:KeepDaysView />
+                </StackPanel>
             </StackPanel>
         </DataTemplate>
 

@@ -120,7 +120,10 @@ public sealed class TaskCard : INotifyPropertyChanged, IDisposable
     /// <summary>What the first folder is called: neither folder of two that are kept the same is the original.</summary>
     public string FirstLabel => Setup.IsSame ? Texts.FirstFolderLabel : Texts.OriginalLabel;
 
-    public string SecondLabel => Setup.IsSame ? Texts.SecondFolderLabel : Texts.BackupLabel;
+    public string SecondLabel => Setup.Pick(Texts.BackupLabel, Texts.SecondFolderLabel, Texts.CheckpointsLabel);
+
+    /// <summary>"Update now", or "Save one now" for checkpoints (I2).</summary>
+    public string UpdateText => Setup.UpdateText;
 
     /// <summary>
     /// Told when a backup is late, at most once a day for each, and what a run ended with, if that is on the list of
@@ -562,7 +565,7 @@ public sealed class TaskCard : INotifyPropertyChanged, IDisposable
             {
                 Notifier.Tell(Notification.ForProblem(line.Id, line.Folder, Setup), line.Id);
             }
-            else if (run is not null && line.HasCaughtUp(run))
+            else if (run is not null && line.HasCaughtUp(run) && !Setup.IsCheckpoint)
             {
                 Notifier.Tell(Notification.ForCaughtUp(line.Id, line.Folder));
             }

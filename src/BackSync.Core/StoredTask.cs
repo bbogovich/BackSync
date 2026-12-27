@@ -20,7 +20,7 @@ public sealed record DestinationFacts(Guid LinkId, string Folder, LinkFacts Fact
 /// <summary>
 /// A task of the store with its runs and results. It can have several destinations, each with its own link (R-BAK-002).
 /// </summary>
-public sealed class StoredTask
+public sealed partial class StoredTask
 {
     private readonly IStore _store;
     private readonly PlaceRegistry _places;
@@ -51,10 +51,12 @@ public sealed class StoredTask
 
     /// <param name="scheduler">Shared by all tasks: it decides when each of their links may run.</param>
     /// <param name="finder">Told of every run, so that it watches the folders and knows when the next one is needed.</param>
+    /// <param name="checkpoints">Those on the drives, unless a test says otherwise.</param>
     public StoredTask(
         IStore store, PlaceRegistry places, DriveWork work, SetAsideStore setAside, SyncEngine engine, TimeProvider time,
-        Scheduler scheduler, Guid id, ChangeFinder? finder = null)
+        Scheduler scheduler, Guid id, ChangeFinder? finder = null, ICheckpoints? checkpoints = null)
     {
+        _checkpoints = checkpoints ?? new CheckpointStore();
         _store = store;
         _places = places;
         _pairs = new FolderPairs(store, places);
@@ -156,7 +158,7 @@ public sealed class StoredTask
             return new FolderRefusal(PlaceRefusal.FileTooLarge);
         }
 
-        var choice = _places.Choose(folder, TaskPurpose.Backup, PlaceSide.Destination, drive);
+        var choice = _places.Choose(folder, Task.Purpose, PlaceSide.Destination, drive);
         if (choice.Place is not { } place)
         {
             return choice.Refusal is { } reason ? new FolderRefusal(reason) : null;
@@ -333,11 +335,12 @@ public sealed class StoredTask
                     original, backup, _store, link.Id, rule,
                     new SyncMatch(link.Matched, _places.NameOf(link.DestinationId), _answers.GetValueOrDefault(link.Id), SetMatched),
                     agreed, heartbeat, stop.Token, job.NoNewFile, turn.PutsOff),
-                TaskPurpose.Backup => _engine.RunBackup(
+                TaskPurpose.Checkpoint => _engine.RunCheckpoint(
+                    original, backup, _checkpoints, task.Id, task.Name, heartbeat, stop.Token, job.NoNewFile),
+                _ => _engine.RunBackup(
                     original, backup, _store, link.Id, rule,
                     link.Matched ? null : new FirstMatch(_agreed.GetValueOrDefault(link.Id), () => SetMatched(true)),
                     agreed, heartbeat, stop.Token, job.NoNewFile, turn.PutsOff),
-                _ => throw new NotSupportedException("Checkpoints cannot be run yet."),
             };
             result = Remember(link.Id, result);
             _store.FinishRun(runId, Now, result);
@@ -360,7 +363,7 @@ public sealed class StoredTask
             };
         }
 
-        return result.MissingBytes > 0 ? result with { Offer = OldestFor(backup, result.MissingBytes) } : result;
+        return result.MissingBytes > 0 && task.Purpose != TaskPurpose.Checkpoint ? result with { Offer = OldestFor(backup, result.MissingBytes) } : result;
 
         // The drive is still there, but BackSync leaves it alone.
         AwayFolder[] Refused() => FindAway(
@@ -644,7 +647,7 @@ public sealed class StoredTask
             (isLarge, last) = (false, null); // the question was withdrawn; how it stands is up to the last success
         }
 
-        return new(link.Id, folder, new LinkFacts(link.CreatedUtc, link.RemindDays)
+        return new(link.Id, folder, new LinkFacts(link.CreatedUtc, RemindDaysOf(task, link))
         {
             LastSuccessUtc = link.LastSuccessUtc,
             LastRun = last,

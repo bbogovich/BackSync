@@ -8,7 +8,7 @@ public partial class TaskCardTests
 {
     private static TaskCard Several(
         FakeTime time, BackupFacts[] backups, OneRun[] runs, Action<Guid, HeldChanges>? agree = null, LargeChangeAnswers? large = null,
-        Action<Guid>? tryAgain = null)
+        Action<Guid>? tryAgain = null, CardSetup? setup = null)
     {
         return WithoutContext(() => new TaskCard(
             (progress, cancel, ended) =>
@@ -23,7 +23,7 @@ public partial class TaskCardTests
                 return all;
             },
             look => [.. backups.Select(b => b.Read(look))], "/original", "/backup", time,
-            id => backups.Single(b => b.Id == id).Reminded(), null, agree, large: large, tryAgain: tryAgain));
+            id => backups.Single(b => b.Id == id).Reminded(), null, agree, large: large, setup: setup, tryAgain: tryAgain));
     }
 
     private static BackupFacts Drive(FakeTime time, string folder, int daysAgo)

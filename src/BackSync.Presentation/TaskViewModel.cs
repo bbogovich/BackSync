@@ -15,7 +15,7 @@ public sealed record TaskSide(string Folder, string State, string Updated, strin
 
 /// <summary>The page of a task: how it stands, what was not copied, and everything that can be changed (SCR-TASK-01).</summary>
 /// <remarks>Make and use it on the thread of the user interface.</remarks>
-public sealed class TaskViewModel : INotifyPropertyChanged, IDisposable
+public sealed partial class TaskViewModel : INotifyPropertyChanged, IDisposable
 {
     private readonly StoredTask _stored;
     private readonly TaskSetup _setup;
@@ -36,9 +36,12 @@ public sealed class TaskViewModel : INotifyPropertyChanged, IDisposable
 
     /// <param name="removed">Told when the task is gone, so that its card goes too.</param>
     /// <param name="askDrive">Lets the user name a drive (DLG-PLACE-01); false when they did not.</param>
+    /// <param name="openFolder">Opens a folder in File Explorer.</param>
     public TaskViewModel(
-        TaskCard card, StoredTask stored, TaskSetup setup, Action<TaskCard> removed, Func<DriveDialogViewModel, bool>? askDrive = null)
+        TaskCard card, StoredTask stored, TaskSetup setup, Action<TaskCard> removed, Func<DriveDialogViewModel, bool>? askDrive = null,
+        Action<string>? openFolder = null)
     {
+        _openFolder = openFolder;
         (Card, _stored, _setup, _removed, _askDrive) = (card, stored, setup, removed, askDrive ?? (_ => false));
         _task = stored.Task;
         _run = new RelayCommand(RunOrStop, () => (IsRunning ? Card.StopCommand : Card.UpdateCommand).CanExecute(null));
@@ -49,9 +52,13 @@ public sealed class TaskViewModel : INotifyPropertyChanged, IDisposable
         _remove = new RelayCommand(() => AskToRemove(true), () => !_isBusy);
         _removeYes = new RelayCommand(() => _ = RemoveAsync(), () => !_isBusy && IsAskingToRemove);
         _removeNo = new RelayCommand(() => AskToRemove(false), () => !_isBusy && IsAskingToRemove);
+        _deleteYes = new RelayCommand(() => _ = DeleteCheckpointAsync(), () => !_isBusy && _toDelete is not null);
+        _deleteNo = new RelayCommand(() => AskToDelete(null), () => !_isBusy && _toDelete is not null);
         Card.PropertyChanged += OnCardChanged;
         Card.StopCommand.CanExecuteChanged += OnRunChanged;
         Card.UpdateCommand.CanExecuteChanged += OnRunChanged;
+        _shownPlaces = PlacesNow();
+        Reading = ReadCheckpointsAsync();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -77,7 +84,7 @@ public sealed class TaskViewModel : INotifyPropertyChanged, IDisposable
     public string? CurrentFile => Card.CurrentFile is { } file ? Texts.Format(Texts.TaskCopyingFile, file) : null;
 
     /// <summary>"Update now", or "Stop" while it runs (E3).</summary>
-    public string RunText => IsRunning ? Texts.TaskStop : Texts.UpdateNow;
+    public string RunText => IsRunning ? Texts.TaskStop : Card.UpdateText;
 
     public ICommand RunCommand => _run;
 
@@ -91,25 +98,26 @@ public sealed class TaskViewModel : INotifyPropertyChanged, IDisposable
     public TaskSide Original => new(Card.OriginalFolder, StateOf(Card.OriginalFolder), "", "");
 
     /// <summary>What the first column of the table is called: no folder of two that are kept the same is the backup.</summary>
-    public string SideColumn => Card.Setup.Pick(Texts.TaskFolderColumn, Texts.TaskOtherFolderColumn);
+    public string SideColumn => Card.Setup.Pick(Texts.TaskFolderColumn, Texts.TaskOtherFolderColumn, Texts.TaskCheckpointFolderColumn);
 
     /// <summary>The destinations (E2).</summary>
     public IReadOnlyList<TaskSide> Sides => _sides = Kept(_sides,
     [
         .. Card.Backups.Select(line => new TaskSide(
-            line.Folder, StateOf(line.Folder), UpdatedOf(line.Facts?.LastSuccessUtc),
-            line.Facts is { } facts ? Texts.Format(Texts.SetupDays, facts.RemindDays) : "")),
+            line.Folder, StateOf(line.Folder), UpdatedOf(LastOf(line.Facts)),
+            line.Facts is not { } facts ? "" : facts.RemindDays is { } days ? Texts.Format(Texts.SetupDays, days) : Texts.TaskNever)),
     ]);
 
     /// <summary>What the last run did not copy (E5), once for all destinations when the reason is the same.</summary>
     public IReadOnlyList<SkippedFile> Skipped => _skipped = Kept(_skipped,
-        [.. Card.Backups.SelectMany(line => line.Skipped.Select(s => new SkippedFile(s, line.IsTriedAgain))).Distinct()]);
+        [.. Card.Backups.SelectMany(line => line.Skipped.Select(s => new SkippedFile(s, line.IsTriedAgain, Card.Setup))).Distinct()]);
 
     public bool HasSkipped => Skipped.Count > 0;
 
     /// <summary>The names are not stored: after a restart only that there were some is known. Otherwise null.</summary>
     public string? SkippedBefore =>
-        !HasSkipped && Card.Backups.Any(b => b.Facts?.LastRun?.Outcome == RunOutcome.CompleteWithSkips) ? Texts.TaskSkippedBefore : null;
+        !HasSkipped && Card.Backups.Any(b => b.Facts?.LastRun?.Outcome == RunOutcome.CompleteWithSkips) 
+            ? Card.Setup.IsCheckpoint ? Texts.TaskCheckpointSkippedBefore : Texts.TaskSkippedBefore : null;
 
     /// <summary>The form that changes the task (E7), or null while it is closed.</summary>
     public TaskChangeViewModel? Change { get; private set; }
@@ -131,7 +139,8 @@ public sealed class TaskViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>S3: it is asked before a task is removed.</summary>
     public bool IsAskingToRemove { get; private set; }
 
-    public string RemoveQuestion => Texts.Format(Texts.TaskRemoveQuestion, Name);
+    public string RemoveQuestion => Texts.Format(
+        Card.Setup.IsCheckpoint ? Texts.TaskCheckpointsRemoveQuestion : Texts.TaskRemoveQuestion, Name);
 
     public ICommand RemoveYesCommand => _removeYes;
 
@@ -146,6 +155,7 @@ public sealed class TaskViewModel : INotifyPropertyChanged, IDisposable
         Card.StopCommand.CanExecuteChanged -= OnRunChanged;
         Card.UpdateCommand.CanExecuteChanged -= OnRunChanged;
         Adding?.Dispose();
+        _isClosed = true;
     }
 
     /// <summary>Pauses this task alone, or ends that; a pause of everything is another matter (A-RUN-1.P1).</summary>
@@ -243,7 +253,7 @@ public sealed class TaskViewModel : INotifyPropertyChanged, IDisposable
     private void CloseForms()
     {
         Adding?.Dispose();
-        (Change, Adding, IsAskingToRemove, Problem) = (null, null, false, null);
+        (Change, Adding, IsAskingToRemove, _toDelete, Problem) = (null, null, false, null, null);
         Show();
     }
 
@@ -278,14 +288,18 @@ public sealed class TaskViewModel : INotifyPropertyChanged, IDisposable
         return Texts.Format(local.Date == Card.Local(Card.Now).Date ? Texts.TaskToday : Texts.TaskOn, local);
     }
 
-    private void OnCardChanged(object? sender, PropertyChangedEventArgs e) => Show();
+    private void OnCardChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        Show();
+        ReadCheckpointsWhenChanged();
+    }
 
     private void OnRunChanged(object? sender, EventArgs e) => _run.RaiseCanExecuteChanged();
 
     private void Show()
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // every property
-        foreach (var command in new[] { _run, _pause, _change, _rename, _addDrive, _remove, _removeYes, _removeNo })
+        foreach (var command in new[] { _run, _pause, _change, _rename, _addDrive, _remove, _removeYes, _removeNo, _deleteYes, _deleteNo })
         {
             command.RaiseCanExecuteChanged();
         }

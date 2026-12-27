@@ -46,10 +46,10 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         _time = time ?? TimeProvider.System;
         (_storeNotice, _files, _scheduler, _pageOf) = (notice, files, scheduler, pageOf);
         Notifier = notifier ?? new Notifier(_time);
-        _update = new RelayCommand(() => _ = UpdateAllAsync(), () => !_isUpdating && Cards.Any(c => c.CanRun));
+        _update = new RelayCommand(() => _ = UpdateAllAsync(), () => !_isUpdating && Cards.Any(c => c.CanRun && !c.Setup.IsCheckpoint));
         _openQuestion = new RelayCommand(
             OpenMostSerious, () => LargeCard is { } large ? large.CanRun : _waitingFiles.Count > 0);
-        _add = [.. new TaskPurpose?[] { null, TaskPurpose.Same, TaskPurpose.Backup }.Select(purpose =>
+        _add = [.. new TaskPurpose?[] { null, TaskPurpose.Same, TaskPurpose.Backup, TaskPurpose.Checkpoint }.Select(purpose =>
             new RelayCommand(() => addTask?.Invoke(purpose), () => CanAdd))];
         CanAdd = addTask is not null;
         _pause = new RelayCommand(() => _ = PauseOrContinueAsync(), () => _scheduler is not null && !_isPausing);
@@ -138,6 +138,8 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
 
     public ICommand AddBackupCommand => _add[2];
 
+    public ICommand AddCheckpointCommand => _add[3];
+
     public Notifier Notifier { get; }
 
     private TaskCard? LargeCard => Cards.FirstOrDefault(c => c.HasLarge);
@@ -215,7 +217,10 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>Shows what was noticed meanwhile, without looking for the folders. Not for the thread of the user interface.</summary>
     public void ReadAgain() => ForAll(c => c.ReadAgain());
 
-    /// <summary>Runs all tasks: what is kept the same comes first, so that the backups hold its result.</summary>
+    /// <summary>
+    /// Brings all tasks up to date: what is kept the same comes first, so that the backups hold its result. No checkpoint is
+    /// saved: each would take as much room as the whole folder.
+    /// </summary>
     public async Task UpdateAllAsync()
     {
         if (_isUpdating)
@@ -227,7 +232,7 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         var hold = _scheduler?.Hold();
         try
         {
-            foreach (var card in Cards.OrderBy(c => c.Setup.Purpose).ToList())
+            foreach (var card in Cards.Where(c => !c.Setup.IsCheckpoint).OrderBy(c => c.Setup.Purpose).ToList())
             {
                 await card.UpdateNextAsync();
             }

@@ -72,7 +72,8 @@ public sealed record Notification(NotificationKind Kind, string Title, string Te
     };
 
     public static Notification ForProblem(Guid link, string folder, CardSetup setup) =>
-        Of(NotificationKind.LateOrProblem, setup.Pick(Texts.NotifyProblemTitle, Texts.NotifyProblemTitleSame), Texts.NotifyProblem.Text, folder, link);
+        Of(NotificationKind.LateOrProblem, setup.Pick(Texts.NotifyProblemTitle, Texts.NotifyProblemTitleSame, Texts.NotifyCheckpointTitle),
+            (setup.IsCheckpoint ? Texts.NotifyCheckpoint : Texts.NotifyProblem).Text, folder, link);
 
     public static Notification ForCaughtUp(Guid link, string folder) =>
         Of(NotificationKind.CaughtUp, "{0}", Texts.NotifyCaughtUp, folder, link);

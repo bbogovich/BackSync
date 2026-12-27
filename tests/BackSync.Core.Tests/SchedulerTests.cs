@@ -75,8 +75,9 @@ public sealed class SchedulerTests : IDisposable
         var checkpoint = Add(TaskPurpose.Checkpoint, Mine, @"E:\Points");
         var backup = Add(TaskPurpose.Backup, Mine, OnUsb);
         var same = Add(TaskPurpose.Same, Mine, Share);
-        _long.Add(checkpoint); // it cannot be made yet, only its place in the order counts
+        _long.Add(checkpoint); // only its place in the order counts
         Begin();
+        _scheduler.Need(checkpoint); // no changed file makes it due, its time does (R-CHK-002)
         Advance(5);
         End(checkpoint);
         SetAway();
@@ -88,6 +89,7 @@ public sealed class SchedulerTests : IDisposable
         _files[Share]["plan.txt"] = new("from the NAS", Now);
         var arrived = Elapsed;
         SetPresent();
+        _scheduler.Need(checkpoint);
         Advance(10);
 
         Assert.Equal([same, backup, checkpoint], _started.Select(s => s.Link));

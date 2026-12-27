@@ -32,6 +32,7 @@ public partial class App : Application
     private Scheduler? _scheduler;
     private WindowsPower? _power;
     private Action? _startRuns;
+    private Action? _tidy;
     private int _isFinding;
     private HomeViewModel? _home;
     private MainWindow? _window;

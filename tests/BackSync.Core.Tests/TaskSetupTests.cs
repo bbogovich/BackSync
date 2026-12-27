@@ -61,6 +61,32 @@ public sealed class TaskSetupTests : IDisposable
         Assert.Empty(_store.GetDrives());
     }
 
+    /// <summary>R-CHK-001.C3: every checkpoint needs the whole room, also in a folder that holds the same files already.</summary>
+    [Fact]
+    public void ACheckpointNeedsTheWholeRoom()
+    {
+        foreach (var file in _folders[Photos])
+        {
+            _folders[Nas][file.Key] = file.Value;
+        }
+
+        var backup = Draft(TaskPurpose.Backup, new ChosenFolder(Nas));
+        Assert.Equal(0, _setup.Measure(backup, backup.Destinations[0], default).Needed);
+        var draft = backup with { Purpose = TaskPurpose.Checkpoint };
+        var measure = _setup.Measure(draft, draft.Destinations[0], default);
+        Assert.True(measure.Bytes > 0);
+        Assert.Equal(measure.Bytes, measure.Needed);
+    }
+
+    /// <summary>R-CHK-002.C1: until checkpoints can be repeated, one is saved only when the user asks.</summary>
+    [Fact]
+    public void ACheckpointTaskRunsOnRequest()
+    {
+        _setup.Start(Draft(TaskPurpose.Checkpoint, new ChosenFolder(Nas)));
+        var task = Assert.Single(_store.GetTasks());
+        Assert.Equal((TaskPurpose.Checkpoint, TaskMode.OnRequest, null), (task.Purpose, task.Mode, task.Repeat));
+    }
+
     /// <summary>R-UI-001.TC-1 (C3): the task is as the summary said, and its folders are marked.</summary>
     [Fact]
     public void TheStartMakesTheTask()

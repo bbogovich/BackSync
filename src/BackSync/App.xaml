@@ -32,6 +32,24 @@
             <Setter Property="Margin" Value="0,8,0,0" />
             <Setter Property="HorizontalAlignment" Value="Left" />
         </Style>
+        <!-- a large button with what a task can do, and what that means as its help text (SCR-HOME-01.S1) -->
+        <Style x:Key="PurposeButton" TargetType="Button">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Content, RelativeSource={RelativeSource Self}}" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="Margin" Value="0,12,0,0" />
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <StackPanel>
+                            <TextBlock Text="{Binding}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding (AutomationProperties.HelpText), RelativeSource={RelativeSource AncestorType=Button}}"
+                                       Margin="0,4,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <!-- a text that is not always there -->
         <Style x:Key="OptionalText" TargetType="TextBlock">
             <Setter Property="Margin" Value="0,12,0,0" />

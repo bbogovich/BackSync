@@ -4,7 +4,7 @@ using BackSync.Core.Tests;
 namespace BackSync.Presentation.Tests;
 
 /// <summary>SCR-TASK-01: the page of a task, on folders and drives that exist only in memory.</summary>
-public sealed class TaskViewModelTests : IDisposable
+public sealed partial class TaskViewModelTests : IDisposable
 {
     private const string Photos = @"C:\Photos";
     private const string Copy = @"D:\Photos";
@@ -133,13 +133,17 @@ public sealed class TaskViewModelTests : IDisposable
     }
 
     /// <summary>Every reason has its own words; none is left to a default that says nothing.</summary>
-    [Fact]
-    public void EveryReasonIsExplained()
+    [Theory]
+    [InlineData(TaskPurpose.Backup)]
+    [InlineData(TaskPurpose.Checkpoint)]
+    public void EveryReasonIsExplained(TaskPurpose purpose)
     {
-        var all = Enum.GetValues<SkipReason>().Select(r => new SkippedFile(new SkippedPath("a:b.txt", r), isTriedAgain: false)).ToList();
+        var setup = new CardSetup("Photos", purpose, 30);
+        var all = Enum.GetValues<SkipReason>().Select(r => new SkippedFile(new SkippedPath("a:b.txt", r), isTriedAgain: false, setup)).ToList();
 
         Assert.All(all, f => Assert.False(string.IsNullOrWhiteSpace(f.Why) || string.IsNullOrWhiteSpace(f.WhatToDo)));
         Assert.Equal(all.Count, all.Select(f => f.Why).Distinct().Count());
+        Assert.Equal(purpose == TaskPurpose.Checkpoint, all.All(f => !f.WhatToDo.Contains("pdate", StringComparison.Ordinal)));
     }
 
     /// <summary>F-RUN-2.C2: one task is paused and goes on, and the others are not touched.</summary>
@@ -416,7 +420,8 @@ public sealed class TaskViewModelTests : IDisposable
         {
             var start = _setup.Start(new TaskDraft("Photos", purpose, new(Photos), [new(Copy)]));
             stored = new StoredTask(
-                _store, _places, _work, new FileMover().SetAside, _engine, _time, _scheduler, start.Task!.Id);
+                _store, _places, _work, new FileMover().SetAside, _engine, _time, _scheduler, start.Task!.Id,
+                checkpoints: Saved);
         }
 
         return TaskCardTests.WithoutContext(() =>
@@ -431,7 +436,7 @@ public sealed class TaskViewModelTests : IDisposable
                     _asked.Add(dialog);
                     (dialog.Name, dialog.OffSite) = ("Home drive", true);
                     return _namesDrive;
-                }));
+                }, _openedFolders.Add));
             _home.Open(card);
             return ((TaskViewModel)_home.Page!, card, stored);
         });

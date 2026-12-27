@@ -31,6 +31,7 @@ public sealed class TaskChangeViewModel : INotifyPropertyChanged
             (TaskMode.Automatic, Texts.SetupAutomatic, Texts.SetupAutomaticAbout),
             (TaskMode.OnRequest, Texts.SetupOnRequest, Texts.SetupOnRequestAbout));
         Modes.Choose(task.Mode);
+        HasTimes = task.Purpose != TaskPurpose.Checkpoint;
         KeepDays = Days(SetupViewModel.KeptDays, task.KeepDays, d => TaskTexts.Kept(d, Texts.SetupDays, Texts.SetupKeepNot));
         Reminders =
         [
@@ -53,6 +54,9 @@ public sealed class TaskChangeViewModel : INotifyPropertyChanged
             Show();
         }
     }
+
+    /// <summary>Whether there is more to change than the name: a checkpoint is saved on request, and keeps nothing aside.</summary>
+    public bool HasTimes { get; }
 
     public Choices<TaskMode> Modes { get; }
 

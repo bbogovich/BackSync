@@ -277,7 +277,8 @@ public sealed class ChangeFinder : IDisposable
     {
         var onNetwork = _store.GetPlaces().Where(p => p.Kind == PlaceKind.Network).Select(p => p.Id).ToHashSet();
         var isPaused = _store.GetSettings().IsPaused;
-        var links = _store.GetTasks().Where(t => !isPaused && t is { Mode: TaskMode.Automatic, Paused: false })
+        var links = _store.GetTasks()
+            .Where(t => !isPaused && t is { Mode: TaskMode.Automatic, Paused: false, Purpose: not TaskPurpose.Checkpoint })
             .SelectMany(t => t.Links.Select(l => new LinkState(
                 l.Id, t.SourceId, l.DestinationId, t.Purpose == TaskPurpose.Same,
                 onNetwork.Contains(t.SourceId) || onNetwork.Contains(l.DestinationId))))

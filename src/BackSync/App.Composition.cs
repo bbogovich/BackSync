@@ -79,6 +79,7 @@ public partial class App
 
         // Asked every hour, because a place may be away when a day is over; it is done once a day (R-CPY-002.C3).
         _cleaning = TimeProvider.System.CreateTimer(_ => DeleteExpired(), null, TimeSpan.FromMinutes(1), TimeSpan.FromHours(1));
+        _tidy = RemoveUnfinished;
         List<TaskCard> cards = [.. found.Select(CardOf)];
 
         // A turn comes on any thread; the card belongs to the thread of the windows.
@@ -110,7 +111,7 @@ public partial class App
         }
 
         TaskViewModel PageOf(TaskCard card) =>
-            new(card, tasks.Values.First(t => t.Card == card).Stored, setup, Removed, drive => Ask(new DriveDialog(drive)));
+            new(card, tasks.Values.First(t => t.Card == card).Stored, setup, Removed, drive => Ask(new DriveDialog(drive)), OpenFolder);
 
         void Removed(TaskCard card)
         {
@@ -149,7 +150,7 @@ public partial class App
             var card = CardOf(stored);
             _home!.Add(card);
             RefreshPlaces();
-            if (task.Mode == TaskMode.Automatic)
+            if (task is { Mode: TaskMode.Automatic } or { Purpose: TaskPurpose.Checkpoint }) // the first one is saved at once (UC-SETUP-03.S4)
             {
                 _ = card.UpdateAsync();
             }
@@ -158,6 +159,15 @@ public partial class App
         }
 
         void OpenFile(string folder, string path) => OpenCopy(() => WaitingFiles.CopyTo(copies, folder, path));
+
+        // The files of a checkpoint are read-only, so they are shown where they are (SCR-TASK-01.E6).
+        void OpenFolder(string folder) => Try("Opening the folder of a checkpoint", () =>
+        {
+            if (Directory.Exists(folder)) // never a program of that name
+            {
+                using var explorer = Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
+            }
+        });
 
         // A copy, so that the version itself cannot be changed (DLG-SAFE-01.I2).
         bool OpenCopy(Func<string?> make)
@@ -203,6 +213,17 @@ public partial class App
             foreach (var (stored, _) in tasks.Values)
             {
                 Try("Deleting old files that were set aside", stored.DeleteExpired);
+            }
+
+            RemoveUnfinished();
+        }
+
+        // What is left of checkpoints that were cut off, once their drive is there (R-CHK-001.C6).
+        void RemoveUnfinished()
+        {
+            foreach (var (stored, _) in tasks.Values)
+            {
+                Try("Deleting a checkpoint that was cut off", () => stored.RemoveUnfinished(CancellationToken.None));
             }
         }
 
@@ -294,6 +315,7 @@ public partial class App
         places.Changed += _ =>
         {
             Task.Run(() => _home?.ReadAgain());
+            Task.Run(() => _tidy?.Invoke());
             Dispatcher.BeginInvoke(RefreshPlaces);
         };
 

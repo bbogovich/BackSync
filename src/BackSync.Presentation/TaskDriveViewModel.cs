@@ -25,7 +25,7 @@ public sealed class TaskDriveViewModel : INotifyPropertyChanged, IDisposable
         (_setup, _stored, _askDrive, _added) = (setup, stored, askDrive, added);
         _add = new RelayCommand(() => _ = AddAsync(), () => Folder!.IsReady && !_isAdding);
         CancelCommand = new RelayCommand(close, () => !_isAdding);
-        Folder = new SetupFolder(Texts.SetupToBackup, () => Looking = LookAsync(), _ => { }, NameDriveAsync);
+        Folder = new SetupFolder(stored.Task.Purpose == TaskPurpose.Checkpoint ? Texts.SetupToCheckpoints : Texts.SetupToBackup, () => Looking = LookAsync(), _ => { }, NameDriveAsync);
         OffersRead = ReadOffersAsync();
     }
 

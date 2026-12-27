@@ -124,13 +124,13 @@ public sealed class SetupViewModelTests : IDisposable
         Assert.Equal((SetupStep.Purpose, TaskPurpose.Same), (model.Step, model.Purposes.Chosen!.Value));
     }
 
-    /// <summary>TC-1 (C5): the three questions reach each purpose; a checkpoint cannot be chosen before it is built.</summary>
+    /// <summary>TC-1 (C5): the three questions reach each purpose; those who want earlier dates get a checkpoint.</summary>
     [Theory]
     [InlineData(TaskPurpose.Same, true)]
     [InlineData(TaskPurpose.Backup, false, false, true)]
-    [InlineData(null, false, true)]
-    [InlineData(null, false, false, false)]
-    public void ThreeQuestionsLeadToAPurpose(TaskPurpose? purpose, params bool[] answers)
+    [InlineData(TaskPurpose.Checkpoint, false, true)]
+    [InlineData(TaskPurpose.Checkpoint, false, false, false)]
+    public void ThreeQuestionsLeadToAPurpose(TaskPurpose purpose, params bool[] answers)
     {
         using var model = Model();
         model.HelpCommand.Execute(null);
@@ -144,7 +144,46 @@ public sealed class SetupViewModelTests : IDisposable
 
         Assert.Null(model.Question);
         Assert.Equal(purpose, model.Purposes.Chosen?.Value);
-        Assert.Equal(purpose is null ? Texts.SetupHelpCheckpoint : null, model.HelpResult);
+    }
+
+    /// <summary>
+    /// R-CHK-001.TC-2 (C3), DLG-SETUP-03.S1, DLG-SETUP-05.S1: before "Start" the user is told what each checkpoint needs. There is
+    /// nobody to remind and nothing to keep.
+    /// </summary>
+    [Fact]
+    public async Task TheSetupOfACheckpointSaysWhatEachNeeds()
+    {
+        _folders[Photos]["one.jpg"] = new(new string('x', 2048), Noon);
+        using var model = await AtFolders(TaskPurpose.Checkpoint, Nas);
+        Assert.Equal((Texts.SetupFromBackup, Texts.SetupToCheckpoints), (model.First.Label, model.Destinations[0].Label));
+
+        await model.NextAsync();
+        Assert.Equal((SetupStep.Times, "Step 3 of 4 · Save a checkpoint", false), (model.Step, model.StepText, model.HasReminders));
+        Assert.Equal("Only when I ask", Assert.Single(model.Modes.Items).Text);
+
+        await model.NextAsync();
+        Assert.Empty(_started);
+        Assert.True(CanGoOn(model));
+        Assert.Contains("Save one now", model.WillDo, StringComparison.Ordinal);
+        Assert.Contains("stay in the checkpoints", model.Deleted, StringComparison.Ordinal);
+        Assert.Contains("never change a checkpoint", model.Never, StringComparison.Ordinal);
+        Assert.Contains("Each checkpoint needs the full 2 KB", model.FirstRun, StringComparison.Ordinal);
+
+        await model.NextAsync();
+        Assert.Equal((TaskPurpose.Checkpoint, TaskMode.OnRequest), (Assert.Single(_started).Task.Purpose, _started[0].Task.Mode));
+    }
+
+    /// <summary>What was chosen for a checkpoint is not left behind when the user takes another purpose.</summary>
+    [Fact]
+    public async Task AnotherPurposeHasItsOwnTimes()
+    {
+        using var model = await AtFolders(TaskPurpose.Checkpoint, Nas);
+        model.Purposes.Choose(TaskPurpose.Backup);
+
+        Assert.True(model.HasReminders);
+        Assert.Equal(TaskMode.Automatic, model.Modes.Chosen!.Value);
+        Assert.Equal(2, model.Modes.Items.Count);
+        Assert.Equal(Texts.SetupToBackup, model.Destinations[0].Label);
     }
 
     /// <summary>TC-2 (C4): Next is off, and the missing amount is shown.</summary>

@@ -6,7 +6,8 @@ namespace BackSync.Presentation;
 public sealed record SkippedFile
 {
     /// <param name="isTriedAgain">Whether files in use are tried again by themselves.</param>
-    public SkippedFile(SkippedPath skipped, bool isTriedAgain)
+    /// <param name="setup">The task: a checkpoint is saved again as a whole, and never brought up to date.</param>
+    public SkippedFile(SkippedPath skipped, bool isTriedAgain, CardSetup setup)
     {
         Path = skipped.Path;
         (Why, WhatToDo) = skipped.Reason switch
@@ -19,13 +20,14 @@ public sealed record SkippedFile
             SkipReason.InUse => (Texts.SkipInUse, isTriedAgain ? Texts.SkipInUseAgain : Texts.SkipInUseDo),
             SkipReason.NoRoom => (Texts.SkipNoRoom, Texts.SkipNoRoomDo),
             SkipReason.SameName => (Texts.SkipSameName, Texts.SkipSameNameDo),
-            SkipReason.ChangedSince => (Texts.SkipChanged, Texts.SkipChangedDo),
+            SkipReason.ChangedSince => (Texts.SkipChanged, setup.IsCheckpoint ? Texts.SkipChangedCheckpoint : Texts.SkipChangedDo),
             SkipReason.RemoveFailed => (Texts.SkipRemoveFailed, Texts.SkipRemoveFailedDo),
             SkipReason.NameNotAllowed => (Texts.Format(Texts.SkipName, BackupLine.NameFaultOf(skipped.Path)), Texts.SkipNameDo),
             SkipReason.SavesPower => (Texts.SkipPower, Texts.SkipPowerDo),
             SkipReason.TooLarge => (Texts.SkipTooLarge, Texts.SkipTooLargeDo),
             _ => throw new ArgumentOutOfRangeException(nameof(skipped)),
         };
+        WhatToDo = setup.WithButton(WhatToDo);
     }
 
     public string Path { get; }

@@ -8,6 +8,8 @@ internal class DestinationFiles
 
     public virtual void SetModified(string path, DateTime modifiedUtc) => File.SetLastWriteTimeUtc(path, modifiedUtc);
 
+    public virtual void MarkReadOnly(string path) => File.SetAttributes(path, File.GetAttributes(path) | FileAttributes.ReadOnly);
+
     public virtual void SetFolderModified(string path, DateTime modifiedUtc) => Directory.SetLastWriteTimeUtc(path, modifiedUtc);
 
     public virtual void Move(string from, string to, bool overwrite)

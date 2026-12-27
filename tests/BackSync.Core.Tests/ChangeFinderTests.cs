@@ -107,6 +107,18 @@ public sealed class ChangeFinderTests : IDisposable
         Assert.Equal([(link, TimeSpan.FromSeconds(35))], _due);
     }
 
+    /// <summary>R-CHK-002: a checkpoint is saved when the user asks, never because a file has changed: each is a full copy.</summary>
+    [Fact]
+    public void AChangeStartsNoCheckpoint()
+    {
+        Add(TaskPurpose.Checkpoint, Mine, Copy);
+        _finder.Start();
+        Write(Mine, "a.txt", "a");
+        Advance(3600);
+        Assert.Empty(_due);
+        Assert.Empty(_notices.Watched);
+    }
+
     /// <summary>C1: of a backup only the original matters, of two folders kept the same both do.</summary>
     [Fact]
     public void TheFoldersWhoseChangesMatterAreWatched()

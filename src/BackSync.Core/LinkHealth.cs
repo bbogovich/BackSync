@@ -27,8 +27,8 @@ public enum LinkStatus
 
 /// <summary>What the status of a link is worked out from, together with the clock (A-HLT-1.K1).</summary>
 /// <param name="CreatedUtc">When the link was made; it counts while there is no success.</param>
-/// <param name="RemindDays">After how many days without a success the link is late.</param>
-public sealed record LinkFacts(DateTime CreatedUtc, int RemindDays)
+/// <param name="RemindDays">After how many days without a success the link is late; null when it never is.</param>
+public sealed record LinkFacts(DateTime CreatedUtc, int? RemindDays)
 {
     public DateTime? LastSuccessUtc { get; init; }
 
@@ -104,5 +104,5 @@ public static class LinkHealth
 
     private static TimeSpan Age(LinkFacts link, DateTime nowUtc) => nowUtc - (link.LastSuccessUtc ?? link.CreatedUtc);
 
-    private static TimeSpan Reminder(LinkFacts link) => TimeSpan.FromDays(link.RemindDays);
+    private static TimeSpan? Reminder(LinkFacts link) => link.RemindDays is { } days ? TimeSpan.FromDays(days) : null;
 }
