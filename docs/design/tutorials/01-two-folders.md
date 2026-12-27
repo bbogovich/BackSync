@@ -40,7 +40,7 @@ VStack {
       Text("Projects").font(.headline)
       Text("Keep two folders the same").foregroundStyle(.secondary)
       Spacer()
-      Status(kind: "ok", text: "The same · checked just now")
+      Status(kind: "ok", text: "Up to date · checked at 14:05")
     }
     PlaceLine(icon: "this.pc", name: "Laptop · Projects", kind: "ok", state: "Here")
     PlaceLine(icon: "this.pc", name: "Data disk · Projects", kind: "ok", state: "Here")

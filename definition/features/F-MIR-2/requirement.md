@@ -11,6 +11,7 @@ requires: [F-MIR-1, F-SAF-3]
 source: [SRC-1]
 hash: 7fc48be95f63
 refs: [UC-1]
+pins: [definition@0.4.3]
 ---
 
 G1: Folders that have been copied by hand for years can be brought together without losing a version.

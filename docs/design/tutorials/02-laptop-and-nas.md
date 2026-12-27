@@ -29,7 +29,7 @@ Your documents are on the laptop and on the NAS, and over the years the two have
 
 ## How you know it worked
 
-Home shows **The same**, and both places as connected.
+Home shows **Up to date**, and both places as connected.
 
 ```mockitdown pack="fluent" device="fit" chrome="none" title="Documents on Home"
 import WinUI
@@ -42,7 +42,7 @@ VStack {
       Text("Documents").font(.headline)
       Text("Keep two folders the same").foregroundStyle(.secondary)
       Spacer()
-      Status(kind: "ok", text: "The same · checked 4 minutes ago")
+      Status(kind: "ok", text: "Up to date · checked at 14:01")
     }
     PlaceLine(icon: "this.pc", name: "Laptop · Documents", kind: "ok", state: "Here")
     PlaceLine(icon: "windows.network", name: "NAS · Documents", kind: "ok", state: "Connected")

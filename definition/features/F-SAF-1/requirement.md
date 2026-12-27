@@ -11,6 +11,7 @@ requires: [F-MIR-1, F-SAF-3]
 source: [SRC-1]
 hash: a33d486b3b7b
 refs: [UC-1]
+pins: [definition@0.4.3]
 ---
 
 G1: BackSync never chooses between two edits of the same file.

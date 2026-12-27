@@ -1,6 +1,6 @@
 ---
 title: "Features: Safety"
-def_version: 0.4.2
+def_version: 0.4.3
 status: draft
 updated: 2026-12-27
 page_id: FEAT.SAF
@@ -94,13 +94,15 @@ page_id: FEAT.SAF
 | AC1 | A file removed from a backup yesterday can be put back today (UC-1). |
 | AC2 | Files set aside longer than the chosen time are deleted without questions, within a day while their place is connected (UC-1). |
 | AC3 | The time can be 7, 30 or 90 days per task, or setting aside switched off, with a plain warning (UC-1). |
-| AC4 | What is replaced or removed by a first match, by an answer to a question, by putting files back or by bringing a file back is kept for at least 30 days, whatever the task's setting (UC-1). |
+| AC4 | What is replaced or removed by the first match of two folders kept the same, by an answer about a file, by putting files back or by bringing a file back is kept for at least 30 days, whatever the task's setting; the first run of a backup and a large change you go ahead with follow the task's setting (UC-1). |
 | N1 | Not in the request; added by the analysis. The backup folder itself still equals the original exactly; set-aside files are kept apart from it. |
 
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.3 | 2026-12-27 | audit (#35): the 30-day minimum does not cover a backup's first run or an agreed large change |
 | 0.4.2 | 2026-12-27 | audit (#35): acceptance criteria made measurable and in line with what is built; missing requires added |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.2 | 2026-12-27 | audit (#35): acceptance criteria made measurable and in line with what is built; missing requires added |
 | 0.2.0 | 2026-12-25 | Page created |

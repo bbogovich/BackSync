@@ -18,5 +18,5 @@ F-RUN-2 | requirements | active | 0.4.2 r1 | FEAT.RUN | Run a task when I say so
 F-RUN-3 | requirements | active | 0.4.2 r1 | FEAT.RUN | Catch up after being away
 F-SAF-1 | requirements | active | 0.4.2 r1 | FEAT.SAF | Ask when both versions changed
 F-SAF-2 | requirements | active | 0.4.2 r1 | FEAT.SAF | Stop before a suspiciously large change
-F-SAF-3 | requirements | active | 0.4.2 r1 | FEAT.SAF | Bring back recently replaced or removed files
+F-SAF-3 | requirements | active | 0.4.3 r2 | FEAT.SAF | Bring back recently replaced or removed files
 F-SET-1 | requirements | active | 0.4.2 r1 | FEAT.SET | Set up in plain language
