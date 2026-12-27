@@ -139,9 +139,6 @@ public sealed partial class TaskViewModel
         Show();
     }
 
-    private static DateTime? LastOf(LinkFacts? facts) =>
-        facts?.LastRun is { Outcome: RunOutcome.CompleteWithSkips } last && facts.RemindDays is null ? last.EndedUtc : facts?.LastSuccessUtc;
-
     private void Open(CheckpointRow row) => _openFolder?.Invoke(row.Checkpoint.Path);
 
     private void AskToDelete(CheckpointRow? row)

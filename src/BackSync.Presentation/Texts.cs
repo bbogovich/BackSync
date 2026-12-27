@@ -483,6 +483,33 @@ public static class Texts
     public static ProblemText CheckpointPartlyDeleted => Problem();
     public static ProblemText CheckpointOthersLeft => Problem();
     public static ProblemText CheckpointAway => Problem();
+    public static string SetupEveryWeek => Get();
+    public static string SetupEveryWeekAbout => Get();
+    public static string SetupEveryMonth => Get();
+    public static string SetupEveryMonthAbout => Get();
+    public static string SetupEveryQuarter => Get();
+    public static string SetupEveryQuarterAbout => Get();
+    public static string SetupWillCheckpointWeek => Get();
+    public static string SetupWillCheckpointMonth => Get();
+    public static string SetupWillCheckpointQuarter => Get();
+    public static string SetupWillCheckpointAway => Get();
+    public static string CheckpointNextStopped => Get();
+    public static string CheckpointNextFailed => Get();
+    public static string CheckpointNextUnexpected => Get();
+    public static string CheckpointNextNoRoom => Get();
+    public static string CheckpointNextMissing => Get();
+    public static string CheckpointNextNever => Get();
+    public static string CheckpointNextAwayOne => Get();
+    public static string CheckpointNextAwayBoth => Get();
+    public static string LateNextCheckpointOriginal => Get();
+    public static string LateNextCheckpointPlace => Get();
+    public static string LateNextCheckpointBoth => Get();
+    public static string LateNextCheckpointRunning => Get();
+    public static string ReminderTitleCheckpoint => Get();
+    public static ProblemText LateCheckpoint => Problem();
+    public static ProblemText LateNeverCheckpoint => Problem();
+    public static ProblemText MessageCheckpointPowerOne => Problem();
+    public static ProblemText MessageCheckpointPowerMany => Problem();
 
     /// <summary>Fills in a text, in the way of the user's country.</summary>
     internal static string Format(string text, params object?[] values) =>

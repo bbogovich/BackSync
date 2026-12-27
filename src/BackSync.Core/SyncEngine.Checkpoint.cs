@@ -7,6 +7,10 @@ public sealed partial class SyncEngine
     private const int HandleDiskFull = 0x27, DiskFull = 0x70;
 
     /// <summary>Copies every file of the original into a new dated folder of the place. No earlier checkpoint is touched.</summary>
+    /// <param name="putsOff">
+    /// Whether a file of this size waits for mains power. With one such file nothing is saved, and the result, which is
+    /// <see cref="RunOutcome.NotStarted"/>, names them (R-CHK-002.C6).
+    /// </param>
     /// <param name="noNewFile">Ends the run as well, but the current file is finished first (R-PLC-004.C1).</param>
     /// <remarks>
     /// Files that are in use or change meanwhile are skipped, and the list of the checkpoint names them (C7). A run that
@@ -15,7 +19,8 @@ public sealed partial class SyncEngine
     /// </remarks>
     public RunResult RunCheckpoint(
         string originalRoot, string placeRoot, ICheckpoints checkpoints, Guid taskId, string taskName,
-        IProgress<RunProgress>? progress, CancellationToken cancellationToken, CancellationToken noNewFile = default)
+        IProgress<RunProgress>? progress, Func<long, bool>? putsOff, CancellationToken cancellationToken,
+        CancellationToken noNewFile = default)
     {
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, noNewFile);
         List<CheckpointFile> files = [];
@@ -38,6 +43,14 @@ public sealed partial class SyncEngine
             if (room.RoomOn(placeRoot)?.MissingFor(left) is > 0 and var missing)
             {
                 return new RunResult(RunOutcome.Failed, 0, 0, []) { MissingBytes = missing };
+            }
+
+            // It would lack them for good, so all of it waits for mains power. Once begun it is finished.
+            List<SkippedPath> large = [.. copies.Where(a => putsOff?.Invoke(a.Size) == true)
+                .Select(a => new SkippedPath(a.Path, SkipReason.SavesPower))];
+            if (large.Count > 0)
+            {
+                return new RunResult(RunOutcome.NotStarted, 0, 0, large);
             }
 
             skipped.AddRange(plan.Skipped);

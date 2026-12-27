@@ -171,11 +171,11 @@ public sealed partial class TaskViewModelTests : IDisposable
         var (page, card, stored) = Open();
         page.ChangeCommand.Execute(null);
         var form = page.Change!;
-        Assert.Equal(("Photos", TaskMode.Automatic, 30, 7),
+        Assert.Equal(("Photos", new TaskTime(TaskMode.Automatic), 30, 7),
             (form.Name, form.Modes.Chosen!.Value, form.KeepDays.Chosen!.Value, Assert.Single(form.Reminders).Days.Chosen!.Value));
 
         form.Name = " Holidays ";
-        form.Modes.Choose(TaskMode.OnRequest);
+        form.Modes.Choose(new(TaskMode.OnRequest));
         form.KeepDays.Choose(90);
         form.Reminders[0].Days.Choose(14);
         Assert.Equal(("Photos", TaskMode.Automatic), (stored.Task.Name, stored.Task.Mode));

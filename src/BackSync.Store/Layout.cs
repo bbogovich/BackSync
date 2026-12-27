@@ -167,5 +167,9 @@ internal static class Layout
         ) STRICT;
         INSERT INTO setting (id) VALUES (1);
         """,
+
+        // The last run of a link is the row added last, whatever the clock said (R-CHK-002.C5). The index holds the
+        // order of the rows by itself.
+        "DROP INDEX run_link; CREATE INDEX run_link ON run (link_id);",
     ];
 }

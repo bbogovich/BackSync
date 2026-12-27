@@ -50,6 +50,7 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
     private CancellationTokenSource? _compare;
     private string? _name;
     private int _question = -1;
+    private bool _isForCheckpoints; // what the times in Modes are for
     private bool _isStarting;
 
     /// <param name="started">Told of the task that was made, and how its folders are to be matched if that was asked.</param>
@@ -70,7 +71,7 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
         _answerNo = new RelayCommand(() => Answer(false), () => Question is not null);
         Purposes = new(OnPurpose, Offered.Select(p =>
             (p, TaskTexts.PurposeOf(p), (string?)TaskTexts.AboutOf(p))));
-        Modes = NewModes();
+        Modes = TaskTimes.For(TaskPurpose.Backup, Show);
         KeepDays = new(Show, KeptDays.Select(d =>
             (d, TaskTexts.Kept(d, Texts.SetupDays, Texts.SetupKeepNot), (string?)null)));
         KeepDays.Choose(TaskSetup.KeepDays);
@@ -176,8 +177,8 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>How two filled folders are to be matched, or null when that is not a question.</summary>
     public MatchViewModel? Match { get; private set; }
 
-    /// <summary>When it runs. A checkpoint is saved only on request until it can be repeated (S1).</summary>
-    public Choices<TaskMode> Modes { get; private set; }
+    /// <summary>When it runs; for checkpoints also how often one is saved (S1).</summary>
+    public Choices<TaskTime> Modes { get; private set; }
 
     /// <summary>Whether the user is reminded, and files are kept: of a checkpoint neither (S1).</summary>
     public bool HasReminders => !IsCheckpoint;
@@ -221,7 +222,8 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
 
     private TaskDraft Draft => new(Name.Trim(), Purpose, First.Chosen, [.. Destinations.Select(d => d.Chosen)])
     {
-        Mode = Modes.Chosen!.Value,
+        Mode = Modes.Chosen!.Value.Mode,
+        Repeat = Modes.Chosen.Value.Repeat,
         KeepDays = KeepDays.Chosen!.Value,
     };
 
@@ -276,9 +278,9 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
         }
 
         // What was chosen stays, unless the other purpose does not offer it.
-        if (IsCheckpoint != (Modes.Items.Count == 1))
+        if (IsCheckpoint != _isForCheckpoints)
         {
-            Modes = NewModes();
+            (Modes, _isForCheckpoints) = (TaskTimes.For(Purpose, Show), IsCheckpoint);
         }
 
         // The labels depend on the purpose; the folders that were chosen stay.
@@ -323,18 +325,6 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
             Purposes.Choose(purpose);
             Show();
         }
-    }
-
-    private Choices<TaskMode> NewModes()
-    {
-        Choices<TaskMode> modes = IsCheckpoint
-            ? new(Show, (TaskMode.OnRequest, Texts.SetupOnRequest, Texts.SetupCheckpointAsked))
-            : new(
-                Show,
-                (TaskMode.Automatic, Texts.SetupAutomatic, Texts.SetupAutomaticAbout),
-                (TaskMode.OnRequest, Texts.SetupOnRequest, Texts.SetupOnRequestAbout));
-        modes.Choose(IsCheckpoint ? TaskMode.OnRequest : TaskMode.Automatic);
-        return modes;
     }
 
     private SetupFolder NewFolder(string label, bool canRemove = false) =>
@@ -585,19 +575,19 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
 
     private void Summarize()
     {
-        var (draft, isAsked) = (Draft, Modes.Chosen!.Value == TaskMode.OnRequest);
+        var (draft, isAsked) = (Draft, Modes.Chosen!.Value.Mode == TaskMode.OnRequest);
         var first = NameFor(First);
         var others = Destinations.Select(NameFor).Aggregate((all, one) => Texts.Format(Texts.SetupAnd, all, one));
         List<string> will =
         [
             Texts.Format(
-                IsCheckpoint ? Texts.SetupWillCheckpoint
+                IsCheckpoint ? WillCheckpoint(draft.Repeat)
                     : IsSame ? isAsked ? Texts.SetupWillSameAsked : Texts.SetupWillSame
                     : isAsked ? Texts.SetupWillBackupAsked : Texts.SetupWillBackup, first, others),
         ];
         if (!isAsked)
         {
-            will.Add(Texts.SetupWillAway);
+            will.Add(IsCheckpoint ? Texts.SetupWillCheckpointAway : Texts.SetupWillAway);
         }
 
         if (Match is { HasDifferences: true, Choices.Chosen: { } matched })
@@ -618,6 +608,14 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
         string NameFor(SetupFolder folder) =>
             All.Count(f => f.FriendlyName == folder.FriendlyName) > 1 ? $"“{folder.Path}”" : folder.FriendlyName;
     }
+
+    private static string WillCheckpoint(RepeatEvery? repeat) => repeat switch
+    {
+        null => Texts.SetupWillCheckpoint,
+        RepeatEvery.Week => Texts.SetupWillCheckpointWeek,
+        RepeatEvery.Month => Texts.SetupWillCheckpointMonth,
+        _ => Texts.SetupWillCheckpointQuarter,
+    };
 
     private async Task StartAsync()
     {

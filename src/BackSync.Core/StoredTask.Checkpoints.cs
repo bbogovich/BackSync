@@ -101,9 +101,17 @@ public sealed partial class StoredTask
         }
     }
 
-    /// <summary>Nobody is reminded of a checkpoint that is saved only on request (DLG-SETUP-03.S1).</summary>
+    /// <summary>
+    /// Nobody is reminded of a checkpoint that is saved only on request (DLG-SETUP-03.S1). For others the time follows
+    /// from how often they are saved.
+    /// </summary>
     private static int? RemindDaysOf(SyncTask task, Link link) =>
-        task is { Purpose: TaskPurpose.Checkpoint, Repeat: null } ? null : link.RemindDays;
+        task.Purpose != TaskPurpose.Checkpoint ? link.RemindDays
+            : task.Repeat is { } repeat ? CheckpointSchedule.RemindDays(repeat) : null;
+
+    /// <summary>A checkpoint that lacks files is a finished one as well, and no later run adds them (R-CHK-001.C7).</summary>
+    private DateTime? LastSuccessOf(SyncTask task, Link link) =>
+        task.Purpose == TaskPurpose.Checkpoint ? _store.GetLastFinishedRun(link.Id)?.EndedUtc : link.LastSuccessUtc;
 
     private string? RootOf(Guid linkId) =>
         Task.Links.FirstOrDefault(l => l.Id == linkId) is { } link ? _places.Look(link.DestinationId).Path : null;

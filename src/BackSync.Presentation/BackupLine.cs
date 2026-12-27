@@ -13,6 +13,7 @@ public sealed class BackupLine : INotifyPropertyChanged, IDisposable
     private DestinationFacts? _known;
     private RunResult? _result;
     private bool _hasBroken;
+    private IReadOnlyList<SkippedPath> _waitForPower = [];
     private bool _wasAway;
     private Action? _agree;
     private bool _hasPutBack;
@@ -62,6 +63,9 @@ public sealed class BackupLine : INotifyPropertyChanged, IDisposable
     /// <summary>Whether the run that is going on is done with this destination.</summary>
     internal bool HasEnded { get; set; }
 
+    /// <summary>Whether the run before the one that is going on, or that has just ended, had failed.</summary>
+    internal bool HadFailed { get; private set; }
+
     /// <summary>What the attention bar says while the backup is late, otherwise null.</summary>
     internal string? LateNotice { get; private set; }
 
@@ -93,6 +97,7 @@ public sealed class BackupLine : INotifyPropertyChanged, IDisposable
     /// <summary>A run starts.</summary>
     internal void Begin(bool isRetry)
     {
+        HadFailed = _hasBroken || _known?.Facts.LastRun?.Outcome == RunOutcome.Failed;
         (HasEnded, _hasPutBack) = (false, false);
         if (!isRetry)
         {
@@ -128,6 +133,9 @@ public sealed class BackupLine : INotifyPropertyChanged, IDisposable
         {
             _result = run.Result;
         }
+
+        // A checkpoint is put off as a whole, so nothing of it is stored (R-CHK-002.C6).
+        _waitForPower = run.Result is { Outcome: RunOutcome.NotStarted, Skipped: [{ Reason: SkipReason.SavesPower }, ..] skipped } ? skipped : [];
 
         // To try the files again would save another whole checkpoint.
         _retries.RunEnded(_card.Setup.IsCheckpoint ? null : run.Result);
@@ -216,12 +224,19 @@ public sealed class BackupLine : INotifyPropertyChanged, IDisposable
     {
         if (facts is null || facts.HasBroken)
         {
-            return (Either(Texts.MessageUnexpected, Texts.MessageCheckpointUnexpected).With(Folder), null, null);
+            return (Either(Texts.MessageUnexpected, Texts.MessageCheckpointUnexpected, Texts.CheckpointNextUnexpected).With(Folder), null, null);
         }
 
         if (facts.Away.Count > 0)
         {
             return ExplainAway(facts.Away);
+        }
+
+        if (_waitForPower.Count > 0 && IsRepeated)
+        {
+            return (_waitForPower.Count == 1
+                ? Texts.MessageCheckpointPowerOne.With(_waitForPower[0].Path)
+                : Texts.MessageCheckpointPowerMany.With(_waitForPower.Count, _waitForPower[0].Path), null, null);
         }
 
         // The result of this session says more than what is stored of it.
@@ -236,21 +251,26 @@ public sealed class BackupLine : INotifyPropertyChanged, IDisposable
             (RunOutcome.Held, _) when _card.Setup.IsSame => ExplainMatch(_result?.Comparison),
             (RunOutcome.Held, _) => (Texts.MessageHeldBefore.With(Folder), null, null),
             (RunOutcome.Failed, { MissingBytes: > 0 } result) => ExplainNoRoom(result),
-            (RunOutcome.Failed, { Outcome: RunOutcome.Failed }) => (Either(Texts.MessageFolderMissing, Texts.MessageCheckpointMissing).With(_card.OriginalFolder, Folder), null, null),
-            (RunOutcome.Failed, _) => (Either(Texts.MessageFailedBefore, Texts.MessageCheckpointFailed).With(Folder), null, null),
-            _ => (Either(Texts.MessageStopped, Texts.MessageCheckpointStopped).With(Folder), null, null),
+            (RunOutcome.Failed, { Outcome: RunOutcome.Failed }) => (Either(Texts.MessageFolderMissing, Texts.MessageCheckpointMissing, Texts.CheckpointNextMissing).With(_card.OriginalFolder, Folder), null, null),
+            (RunOutcome.Failed, _) => (Either(Texts.MessageFailedBefore, Texts.MessageCheckpointFailed, Texts.CheckpointNextFailed).With(Folder), null, null),
+            _ => (Either(Texts.MessageStopped, Texts.MessageCheckpointStopped, Texts.CheckpointNextStopped).With(Folder), null, null),
         };
     }
 
-    private ProblemText Either(ProblemText update, ProblemText checkpoint) => _card.Setup.IsCheckpoint ? checkpoint : update;
+    /// <summary>Whether checkpoints are saved by themselves; a pause holds that back.</summary>
+    private bool IsRepeated => _card.Setup.Repeat is not null && _known?.Facts.IsPaused != true;
+
+    /// <param name="next">What to do about a checkpoint that is tried again by itself.</param>
+    private ProblemText Either(ProblemText update, ProblemText checkpoint, string? next = null) =>
+        !_card.Setup.IsCheckpoint ? update : next is not null && IsRepeated ? checkpoint with { Do = next } : checkpoint;
 
     private (string? Message, string? AnswerText, Action? Agree) ExplainAway(IReadOnlyList<AwayFolder> away)
     {
         if (away.All(a => a.State == PlaceState.Away))
         {
             return (away.Count > 1
-                ? Texts.MessageAwayBoth.With(away[0].Folder, away[1].Folder)
-                : Texts.MessageAwayOne.With(away[0].Folder), null, null);
+                ? Either(Texts.MessageAwayBoth, Texts.MessageAwayBoth, Texts.CheckpointNextAwayBoth).With(away[0].Folder, away[1].Folder)
+                : Either(Texts.MessageAwayOne, Texts.MessageAwayOne, Texts.CheckpointNextAwayOne).With(away[0].Folder), null, null);
         }
 
         var message = string.Join("\n\n", away.Select(a =>
@@ -271,15 +291,17 @@ public sealed class BackupLine : INotifyPropertyChanged, IDisposable
     private string LateText(LinkFacts facts, string original, string backup)
     {
         var days = LinkHealth.DaysWithoutSuccess(facts, _card.Now);
-        var next = facts.IsRunning ? Texts.LateNextStepRunning
+        var setup = _card.Setup;
+        var next = facts.IsRunning ? setup.Pick(Texts.LateNextStepRunning, Texts.LateNextStepRunning, Texts.LateNextCheckpointRunning)
             : facts.Away.Any(a => a.State is not (PlaceState.Away or PlaceState.Released)) ? null // the message of the task says more
-            : facts.Away.Count > 1 ? Texts.LateNextStepBoth
-            : facts.Away.Count > 0 && _card.Setup.IsSame ? Texts.LateNextStepOne
-            : facts.Away.Any(a => a.Folder == _card.OriginalFolder) ? Texts.LateNextStepOriginal
-            : facts.Away.Count > 0 ? Texts.LateNextStepBackup
+            : facts.Away.Count > 1 ? setup.Pick(Texts.LateNextStepBoth, Texts.LateNextStepBoth, Texts.LateNextCheckpointBoth)
+            : facts.Away.Count > 0 && setup.IsSame ? Texts.LateNextStepOne
+            : facts.Away.Any(a => a.Folder == _card.OriginalFolder) ? setup.Pick(Texts.LateNextStepOriginal, Texts.LateNextStepOriginal, Texts.LateNextCheckpointOriginal)
+            : facts.Away.Count > 0 ? setup.Pick(Texts.LateNextStepBackup, Texts.LateNextStepBackup, Texts.LateNextCheckpointPlace)
             : null;
         var text = facts.LastSuccessUtc is null
-            ? _card.Setup.Pick(Texts.LateNever, Texts.LateNeverSame) : _card.Setup.Pick(Texts.LateBackup, Texts.LateSame);
+            ? setup.Pick(Texts.LateNever, Texts.LateNeverSame, Texts.LateNeverCheckpoint)
+            : setup.Pick(Texts.LateBackup, Texts.LateSame, Texts.LateCheckpoint);
         return (next is null ? text : text with { Do = next }).With(
             original, backup, days == 1 ? Texts.DaysOne : Texts.Format(Texts.DaysMany, days));
     }
@@ -358,7 +380,7 @@ public sealed class BackupLine : INotifyPropertyChanged, IDisposable
 
     private (string? Message, string? AnswerText, Action? Agree) ExplainNoRoom(RunResult result)
     {
-        var message = Either(Texts.MessageNoRoomToStart, Texts.MessageCheckpointNoRoom).With(FullFolder, SizeText.Of(result.MissingBytes));
+        var message = Either(Texts.MessageNoRoomToStart, Texts.MessageCheckpointNoRoom, Texts.CheckpointNextNoRoom).With(FullFolder, SizeText.Of(result.MissingBytes));
         if (_card.DeleteKept is not { } delete || result.Offer.Count == 0)
         {
             return (message, null, null);
@@ -369,7 +391,8 @@ public sealed class BackupLine : INotifyPropertyChanged, IDisposable
         return (message, Texts.Format(Texts.MakeRoomButton, files), () => delete(Id, result.Offer));
     }
 
-    private string NeverRun() => _card.Setup.IsCheckpoint ? Texts.MessageCheckpointNever.With(Folder) : _card.Setup.IsSame
+    private string NeverRun() => _card.Setup.IsCheckpoint
+        ? Either(Texts.MessageCheckpointNever, Texts.MessageCheckpointNever, Texts.CheckpointNextNever).With(Folder) : _card.Setup.IsSame
         ? Texts.MessageNeverRunSame.With(_card.OriginalFolder, Folder) : Texts.MessageNeverRun.With(Folder);
 
     /// <summary>The folder whose drive is too small. Of two that are kept the same it can be either.</summary>

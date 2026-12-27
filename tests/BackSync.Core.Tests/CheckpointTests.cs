@@ -397,6 +397,40 @@ public sealed class CheckpointTests : IDisposable
         Assert.Equal(["a.txt"], Fingerprints(Assert.Single(List())).Keys);
     }
 
+    /// <summary>R-CHK-002.C6: it is saved later as a whole, and never without its large files.</summary>
+    [Fact]
+    public void WhileTheBatteryIsLowACheckpointWithALargeFileIsNotBegun()
+    {
+        Write("small.txt", "a");
+        Write("large.bin", "0123456789");
+
+        var result = Save(putsOff: size => size > 5);
+
+        Assert.Equal((RunOutcome.NotStarted, 0), Outcome(result));
+        Assert.Equal(new SkippedPath("large.bin", SkipReason.SavesPower), Assert.Single(result.Skipped));
+        Assert.False(Directory.Exists(Path.Combine(_place, "BackSync Checkpoints")));
+
+        Assert.Equal((RunOutcome.Complete, 2), Outcome(Save(putsOff: size => size > 10)));
+    }
+
+    /// <summary>R-CHK-002.C6: one that has begun is finished, whatever the battery does.</summary>
+    [Fact]
+    public void ACheckpointThatHasBegunIsFinishedOnALowBattery()
+    {
+        Write("a.bin", "0123456789");
+        Write("b.bin", "0123456789");
+        var isLow = false;
+        var progress = new Reporting(_ => isLow = true);
+
+        Assert.Equal((RunOutcome.Complete, 2), Outcome(Save(progress: progress, putsOff: _ => isLow)));
+        Assert.True(isLow);
+    }
+
+    private sealed class Reporting(Action<RunProgress> to) : IProgress<RunProgress>
+    {
+        public void Report(RunProgress value) => to(value);
+    }
+
     private static (RunOutcome Outcome, int Copied) Outcome(RunResult result) => (result.Outcome, result.Copied);
 
     private IReadOnlyList<Checkpoint> List() => _checkpoints.List(_place, _task);
@@ -410,9 +444,9 @@ public sealed class CheckpointTests : IDisposable
 
     private RunResult Save(
         IFileMover? mover = null, IProgress<RunProgress>? progress = null, string name = "Photos",
-        CancellationToken cancellationToken = default, CancellationToken noNewFile = default) =>
+        Func<long, bool>? putsOff = null, CancellationToken cancellationToken = default, CancellationToken noNewFile = default) =>
         new SyncEngine(new FolderScanner(), mover ?? new FileMover(), new FakeRoom(() => _room), _time)
-            .RunCheckpoint(_original, _place, _checkpoints, _task, name, progress, cancellationToken, noNewFile);
+            .RunCheckpoint(_original, _place, _checkpoints, _task, name, progress, putsOff, cancellationToken, noNewFile);
 
     private void WriteHundred()
     {

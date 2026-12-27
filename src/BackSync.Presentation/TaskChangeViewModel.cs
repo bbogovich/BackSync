@@ -26,12 +26,9 @@ public sealed class TaskChangeViewModel : INotifyPropertyChanged
         _save = new RelayCommand(() => _ = SaveAsync(), () => !_isSaving && Name.Trim().Length > 0);
         CancelCommand = new RelayCommand(close, () => true);
         Name = task.Name;
-        Modes = new(
-            null,
-            (TaskMode.Automatic, Texts.SetupAutomatic, Texts.SetupAutomaticAbout),
-            (TaskMode.OnRequest, Texts.SetupOnRequest, Texts.SetupOnRequestAbout));
-        Modes.Choose(task.Mode);
-        HasTimes = task.Purpose != TaskPurpose.Checkpoint;
+        Modes = TaskTimes.For(task.Purpose, null);
+        Modes.Choose(TaskTimes.Of(task));
+        HasReminders = task.Purpose != TaskPurpose.Checkpoint;
         KeepDays = Days(SetupViewModel.KeptDays, task.KeepDays, d => TaskTexts.Kept(d, Texts.SetupDays, Texts.SetupKeepNot));
         Reminders =
         [
@@ -55,10 +52,10 @@ public sealed class TaskChangeViewModel : INotifyPropertyChanged
         }
     }
 
-    /// <summary>Whether there is more to change than the name: a checkpoint is saved on request, and keeps nothing aside.</summary>
-    public bool HasTimes { get; }
+    /// <summary>Whether the user is reminded after a number of days, and files are kept: of a checkpoint neither is chosen.</summary>
+    public bool HasReminders { get; }
 
-    public Choices<TaskMode> Modes { get; }
+    public Choices<TaskTime> Modes { get; }
 
     public IReadOnlyList<ReminderChoice> Reminders { get; }
 
@@ -91,12 +88,13 @@ public sealed class TaskChangeViewModel : INotifyPropertyChanged
         Show();
         try
         {
-            var (name, mode, keep, days) = (
+            var (name, time, keep, days) = (
                 Name.Trim(), Modes.Chosen!.Value, KeepDays.Chosen!.Value, Reminders.ToDictionary(r => r.Link, r => r.Days.Chosen!.Value));
             await _change(task => task with
             {
                 Name = name,
-                Mode = mode,
+                Mode = time.Mode,
+                Repeat = time.Repeat,
                 KeepDays = keep,
                 Links = [.. task.Links.Select(l => l with { RemindDays = days.GetValueOrDefault(l.Id, l.RemindDays) })],
             });

@@ -70,7 +70,7 @@ public sealed partial class TaskViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>What it does, and when (E1).</summary>
     public string About => Texts.Format(
-        Texts.TaskAbout, Card.Purpose, _task.Mode == TaskMode.Automatic ? Texts.SetupAutomatic : Texts.SetupOnRequest);
+        Texts.TaskAbout, Card.Purpose, TaskTimes.NameOf(_task));
 
     public string StatusText => Card.StatusText;
 
@@ -104,7 +104,7 @@ public sealed partial class TaskViewModel : INotifyPropertyChanged, IDisposable
     public IReadOnlyList<TaskSide> Sides => _sides = Kept(_sides,
     [
         .. Card.Backups.Select(line => new TaskSide(
-            line.Folder, StateOf(line.Folder), UpdatedOf(LastOf(line.Facts)),
+            line.Folder, StateOf(line.Folder), UpdatedOf(line.Facts?.LastSuccessUtc),
             line.Facts is not { } facts ? "" : facts.RemindDays is { } days ? Texts.Format(Texts.SetupDays, days) : Texts.TaskNever)),
     ]);
 

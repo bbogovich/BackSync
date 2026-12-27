@@ -82,11 +82,17 @@ public interface IStore : IDisposable
     /// <summary>Records the result, and the times of the link: the last run, and the last success if it was one.</summary>
     void FinishRun(Guid runId, DateTime endedUtc, RunResult result);
 
+    /// <summary>Forgets a run that did nothing after all, so that the one before it is the last again.</summary>
+    void RemoveRun(Guid runId);
+
     /// <summary>Remembers that the user was told now that the link is late.</summary>
     void SetReminded(Guid linkId, DateTime remindedUtc);
 
-    /// <summary>The run of the link that started last.</summary>
+    /// <summary>The run of the link that was started last, also when the clock was set back since the one before.</summary>
     StoredRun? GetLastRun(Guid linkId);
+
+    /// <summary>The last run of the link that reached its end, with or without files that it had to skip.</summary>
+    StoredRun? GetLastFinishedRun(Guid linkId);
 }
 
 /// <summary>What was found when the store was opened.</summary>

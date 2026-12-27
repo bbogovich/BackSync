@@ -106,18 +106,33 @@ public sealed partial class TaskViewModelTests
         Assert.Contains("is away", page.Problem, StringComparison.Ordinal);
     }
 
-    /// <summary>E7: a checkpoint has no reminder, no kept files and no other time.</summary>
+    /// <summary>E7, R-CHK-002: when checkpoints are saved can be changed; there is no reminder to set and nothing to keep.</summary>
     [Fact]
-    public async Task OnlyTheNameOfACheckpointTaskCanBeChanged()
+    public async Task ACheckpointTaskIsRepeatedAndNoLonger()
     {
-        var (page, _, stored) = Open(purpose: TaskPurpose.Checkpoint);
+        var (page, card, stored) = Open(purpose: TaskPurpose.Checkpoint);
+        Assert.Equal("Save a checkpoint · Only when I ask", page.About);
+        Assert.Contains("Save one now", card.Backups[0].Message, StringComparison.Ordinal);
         page.ChangeCommand.Execute(null);
-        Assert.False(page.Change!.HasTimes);
+        Assert.False(page.Change!.HasReminders);
+        Assert.Equal(["Only when I ask", "Every week", "Every month", "Every 3 months"], page.Change.Modes.Items.Select(m => m.Text));
+        Assert.Equal(new TaskTime(TaskMode.OnRequest), page.Change.Modes.Chosen!.Value);
 
         page.Change.Name = "Pictures";
+        page.Change.Modes.Choose(new(TaskMode.Automatic, RepeatEvery.Quarter));
         await page.Change.SaveAsync();
 
-        Assert.Equal(("Pictures", TaskMode.OnRequest), (stored.Task.Name, stored.Task.Mode));
+        Assert.Equal(("Pictures", TaskMode.Automatic, (RepeatEvery?)RepeatEvery.Quarter), (stored.Task.Name, stored.Task.Mode, stored.Task.Repeat));
+        Assert.Equal("Save a checkpoint · Every 3 months", page.About);
+        Assert.Contains("by itself", card.Backups[0].Message, StringComparison.Ordinal);
+
+        page.ChangeCommand.Execute(null);
+        Assert.Equal(new TaskTime(TaskMode.Automatic, RepeatEvery.Quarter), page.Change!.Modes.Chosen!.Value);
+        page.Change.Modes.Choose(new(TaskMode.OnRequest));
+        await page.Change.SaveAsync();
+
+        Assert.Equal((TaskMode.OnRequest, (RepeatEvery?)null), (stored.Task.Mode, stored.Task.Repeat));
+        Assert.Equal("Save a checkpoint · Only when I ask", page.About);
     }
 
     [Fact]
@@ -126,7 +141,8 @@ public sealed partial class TaskViewModelTests
         var (page, _, _) = Open();
         Assert.False(page.HasCheckpointList);
         page.ChangeCommand.Execute(null);
-        Assert.True(page.Change!.HasTimes);
+        Assert.True(page.Change!.HasReminders);
+        Assert.Equal(["Automatically", "Only when I ask"], page.Change.Modes.Items.Select(m => m.Text));
     }
 
     /// <summary>Checkpoints that are only listed; CheckpointTests has the real ones.</summary>

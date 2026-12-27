@@ -44,6 +44,13 @@ internal sealed record LinkUse(
     public bool Excludes(LinkUse other) =>
         Task == other.Task || Shared.Overlaps(other.Shared) || Written.Any(other.Uses) || other.Written.Any(Uses);
 
+    /// <summary>
+    /// Whether it is a checkpoint that other tasks bring up to date first (R-CHK-002.C4). They need not wait for it in
+    /// turn: it can take hours.
+    /// </summary>
+    public bool Follows(LinkUse other) =>
+        Purpose == TaskPurpose.Checkpoint && other.Purpose != TaskPurpose.Checkpoint && Read.Any(other.Uses);
+
     private bool Uses(string folder) =>
         Read.Concat(Written).Any(f => Partition.Below(f, folder) is not null || Partition.Below(folder, f) is not null);
 }
@@ -53,7 +60,7 @@ internal sealed record LinkUse(
 /// backups before checkpoints (R-RUN-002). It only gives leave; the run itself decides nothing about other runs.
 /// </summary>
 /// <remarks>It may be called from any thread.</remarks>
-public sealed class Scheduler : IDisposable
+public sealed partial class Scheduler : IDisposable
 {
     /// <summary>A copy that is larger waits while the battery is low (R-RUN-001.C6).</summary>
     public const long LargeCopy = 100L * 1024 * 1024;
@@ -356,6 +363,7 @@ public sealed class Scheduler : IDisposable
         }
 
         var isPaused = IsPaused;
+        FindCheckpoints(tasks, isPaused);
         List<(Due Due, LinkUse Use)> waiting = [];
         foreach (var (link, due) in _due.ToList())
         {
@@ -371,7 +379,7 @@ public sealed class Scheduler : IDisposable
             }
             else if (!IsReady(task, link))
             {
-                // The finder asks again once the places are there.
+                // The finder asks again once the places are there, and a checkpoint is found again.
                 _due.Remove(link);
                 _finder?.Ended(link, new RunResult(RunOutcome.NotStarted, 0, 0, []));
             }
@@ -389,10 +397,15 @@ public sealed class Scheduler : IDisposable
             }
 
             // One that settles keeps its place too, or a backup would start before the "same" that belongs before it.
-            if (IsFree(use) && due.At <= Now)
+            if (IsFree(use) && !before.Any(use.Follows) && due.At <= Now)
             {
                 _due.Remove(use.Link);
                 _putOff.Remove(use.Link);
+                if (use.Purpose == TaskPurpose.Checkpoint)
+                {
+                    _tried[use.Link] = Now;
+                }
+
                 started.Add(Give(use, isAutomatic: true, due.IsRetry));
             }
         }
@@ -457,6 +470,8 @@ public sealed class Scheduler : IDisposable
             {
                 _arrived.UnionWith(links);
             }
+
+            Look(); // a checkpoint may have waited for it
         }
     }
 
@@ -524,6 +539,11 @@ public sealed class Scheduler : IDisposable
         if (_store.GetSettings() is { IsPauseReminded: false, PausedSinceUtc: { } since } && since + LongPause > Now.UtcDateTime)
         {
             next.Add(new DateTimeOffset(since + LongPause, TimeSpan.Zero));
+        }
+
+        if (_lookForCheckpoints is { } look && look > Now)
+        {
+            next.Add(look);
         }
 
         _timer.Change(next.Count > 0 ? next.Min() - Now : Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);

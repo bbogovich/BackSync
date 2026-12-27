@@ -78,13 +78,29 @@ public sealed class TaskSetupTests : IDisposable
         Assert.Equal(measure.Bytes, measure.Needed);
     }
 
-    /// <summary>R-CHK-002.C1: until checkpoints can be repeated, one is saved only when the user asks.</summary>
+    /// <summary>R-CHK-002.C1: unless the user chooses a time, one is saved only when the user asks.</summary>
     [Fact]
     public void ACheckpointTaskRunsOnRequest()
     {
         _setup.Start(Draft(TaskPurpose.Checkpoint, new ChosenFolder(Nas)));
         var task = Assert.Single(_store.GetTasks());
         Assert.Equal((TaskPurpose.Checkpoint, TaskMode.OnRequest, null), (task.Purpose, task.Mode, task.Repeat));
+    }
+
+    /// <summary>R-CHK-002.C2. A time to repeat means nothing for the other tasks, which look for changes.</summary>
+    [Fact]
+    public void ACheckpointTaskThatRepeatsRunsByItself()
+    {
+        _setup.Start(Draft(TaskPurpose.Checkpoint, new ChosenFolder(Nas)) with { Repeat = RepeatEvery.Month });
+        var task = Assert.Single(_store.GetTasks());
+        Assert.Equal((TaskMode.Automatic, RepeatEvery.Month), (task.Mode, task.Repeat));
+    }
+
+    [Fact]
+    public void ABackupHasNoTimeToRepeat()
+    {
+        _setup.Start(Draft(TaskPurpose.Backup, new ChosenFolder(Nas)) with { Repeat = RepeatEvery.Month });
+        Assert.Null(Assert.Single(_store.GetTasks()).Repeat);
     }
 
     /// <summary>R-UI-001.TC-1 (C3): the task is as the summary said, and its folders are marked.</summary>

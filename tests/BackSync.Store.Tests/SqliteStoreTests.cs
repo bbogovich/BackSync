@@ -123,6 +123,35 @@ public sealed class SqliteStoreTests : TempFolder
             store.GetLastRun(link));
     }
 
+    /// <summary>R-CHK-002.C2, C5: the order of the runs counts and not their times, because the clock can be set back.</summary>
+    [Fact]
+    public void TheLastFinishedRunIsFoundBehindLaterOnes()
+    {
+        using var store = Open();
+        var link = Samples.AddTask(store).Links[0].Id;
+        Assert.Null(store.GetLastFinishedRun(link));
+        Save(Samples.Noon.AddYears(5), RunOutcome.Complete);
+        var finished = Save(Samples.Noon, RunOutcome.CompleteWithSkips);
+        Save(Samples.Noon.AddDays(1), RunOutcome.Failed);
+        var stopped = Save(Samples.Noon.AddDays(-1), RunOutcome.Stopped);
+
+        Assert.Equal((finished, Samples.Noon), (store.GetLastFinishedRun(link)!.Id, store.GetLastFinishedRun(link)!.StartedUtc));
+        Assert.Equal(stopped, store.GetLastRun(link)!.Id);
+
+        var nothing = Guid.NewGuid();
+        store.StartRun(nothing, link, Samples.Noon);
+        store.RemoveRun(nothing);
+        Assert.Equal(stopped, store.GetLastRun(link)!.Id);
+
+        Guid Save(DateTime at, RunOutcome outcome)
+        {
+            var id = Guid.NewGuid();
+            store.StartRun(id, link, at);
+            store.FinishRun(id, at.AddMinutes(1), new RunResult(outcome, 0, 0, []));
+            return id;
+        }
+    }
+
     /// <summary>R-SAF-002.C3: what the last hour removed and what waits is known after a restart, for each link by itself.</summary>
     [Fact]
     public void RecentAndWaitingChangesOutliveARestart()

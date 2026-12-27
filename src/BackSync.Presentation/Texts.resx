@@ -652,4 +652,39 @@ Size {1}</value></data>
   <data name="CheckpointAway.What" xml:space="preserve"><value>The checkpoint of {about} was not deleted, because “{1}” is away.</value></data>
   <data name="CheckpointAway.About" xml:space="preserve"><value>{0}</value></data>
   <data name="CheckpointAway.Do" xml:space="preserve"><value>Connect it, then try again.</value></data>
+  <data name="SetupEveryWeek" xml:space="preserve"><value>Every week</value></data>
+  <data name="SetupEveryWeekAbout" xml:space="preserve"><value>Saves a checkpoint by itself when a week has passed since the last one.</value></data>
+  <data name="SetupEveryMonth" xml:space="preserve"><value>Every month</value></data>
+  <data name="SetupEveryMonthAbout" xml:space="preserve"><value>Saves a checkpoint by itself when a month has passed since the last one.</value></data>
+  <data name="SetupEveryQuarter" xml:space="preserve"><value>Every 3 months</value></data>
+  <data name="SetupEveryQuarterAbout" xml:space="preserve"><value>Saves a checkpoint by itself when three months have passed since the last one.</value></data>
+  <data name="SetupWillCheckpointWeek" xml:space="preserve"><value>BackSync saves a checkpoint of {0} to {1} now, and another when a week has passed since the last one. Each is a full copy in a folder of its own.</value></data>
+  <data name="SetupWillCheckpointMonth" xml:space="preserve"><value>BackSync saves a checkpoint of {0} to {1} now, and another when a month has passed since the last one. Each is a full copy in a folder of its own.</value></data>
+  <data name="SetupWillCheckpointQuarter" xml:space="preserve"><value>BackSync saves a checkpoint of {0} to {1} now, and another when three months have passed since the last one. Each is a full copy in a folder of its own.</value></data>
+  <data name="SetupWillCheckpointAway" xml:space="preserve"><value>If a place is away when a checkpoint is due, it is saved when the place is connected again.</value></data>
+  <data name="CheckpointNextStopped" xml:space="preserve"><value>BackSync saves a new one by itself, an hour later at the earliest. To save it sooner, click Save one now.</value></data>
+  <data name="CheckpointNextFailed" xml:space="preserve"><value>BackSync tries again by itself once a day. To try now and to see why, click Save one now.</value></data>
+  <data name="CheckpointNextUnexpected" xml:space="preserve"><value>BackSync tries again by itself. To try now, click Save one now.</value></data>
+  <data name="CheckpointNextNoRoom" xml:space="preserve"><value>Free some space there. BackSync tries again by itself once a day; to try sooner, click Save one now.</value></data>
+  <data name="CheckpointNextMissing" xml:space="preserve"><value>Check that “{0}” can be opened and that “{1}” can be written to. BackSync tries again by itself once a day; to try sooner, click Save one now.</value></data>
+  <data name="CheckpointNextNever" xml:space="preserve"><value>BackSync saves the first by itself while both folders are connected. To save it now, click Save one now.</value></data>
+  <data name="CheckpointNextAwayOne" xml:space="preserve"><value>Connect it or put it back: when a checkpoint is due, BackSync then saves it by itself.</value></data>
+  <data name="CheckpointNextAwayBoth" xml:space="preserve"><value>Connect them or put them back: when a checkpoint is due, BackSync then saves it by itself.</value></data>
+  <data name="LateNextCheckpointOriginal" xml:space="preserve"><value>The original folder is away: connect it or put it back, and BackSync saves one by itself.</value></data>
+  <data name="LateNextCheckpointPlace" xml:space="preserve"><value>The folder for the checkpoints is away: connect it or put it back, and BackSync saves one by itself.</value></data>
+  <data name="LateNextCheckpointBoth" xml:space="preserve"><value>Both folders are away: connect them or put them back, and BackSync saves one by itself.</value></data>
+  <data name="LateNextCheckpointRunning" xml:space="preserve"><value>One is being saved now. If that does not end, stop BackSync and start it again.</value></data>
+  <data name="ReminderTitleCheckpoint" xml:space="preserve"><value>Your checkpoint is late</value></data>
+  <data name="LateCheckpoint.What" xml:space="preserve"><value>The last checkpoint of {about} on “{1}” was saved {2} ago.</value></data>
+  <data name="LateCheckpoint.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="LateCheckpoint.Do" xml:space="preserve"><value>Click Save one now in BackSync.</value></data>
+  <data name="LateNeverCheckpoint.What" xml:space="preserve"><value>No checkpoint of {about} has been saved to “{1}”, for {2} now.</value></data>
+  <data name="LateNeverCheckpoint.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="LateNeverCheckpoint.Do" xml:space="preserve"><value>Click Save one now in BackSync.</value></data>
+  <data name="MessageCheckpointPowerOne.What" xml:space="preserve"><value>No checkpoint has been started, because {about} is large and the battery is low.</value></data>
+  <data name="MessageCheckpointPowerOne.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageCheckpointPowerOne.Do" xml:space="preserve"><value>Nothing needs to be done: BackSync saves one by itself when the computer is plugged in. To save it now, click Save one now.</value></data>
+  <data name="MessageCheckpointPowerMany.What" xml:space="preserve"><value>No checkpoint has been started, because {0} files are large, {about} among them, and the battery is low.</value></data>
+  <data name="MessageCheckpointPowerMany.About" xml:space="preserve"><value>“{1}”</value></data>
+  <data name="MessageCheckpointPowerMany.Do" xml:space="preserve"><value>Nothing needs to be done: BackSync saves one by itself when the computer is plugged in. To save it now, click Save one now.</value></data>
 </root>

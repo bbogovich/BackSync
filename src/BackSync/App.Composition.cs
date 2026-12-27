@@ -105,7 +105,7 @@ public partial class App
                 makeRoom: (link, files) => Try("Deleting files that were set aside to make room", () => stored.MakeRoom(link, files)),
                 agree: stored.Agree, signIn: SignIn, notifier: notifier,
                 large: new(stored.Agree, (link, change, cancel) => PutBack(stored, link, change, cancel)), match: stored.Answer,
-                setup: new(task.Name, task.Purpose, task.KeepDays), openVersion: OpenFile, tryAgain: scheduler.TryAgain);
+                setup: new(task.Name, task.Purpose, task.KeepDays, task.Repeat), openVersion: OpenFile, tryAgain: scheduler.TryAgain);
             tasks[task.Id] = (stored, card);
             return card;
         }

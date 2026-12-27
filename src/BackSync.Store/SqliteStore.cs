@@ -353,16 +353,23 @@ public sealed class SqliteStore : IStore
     public void SetReminded(Guid linkId, DateTime remindedUtc) =>
         Write(run => run("UPDATE link SET reminded = $2 WHERE id = $1", [linkId, remindedUtc]));
 
-    public StoredRun? GetLastRun(Guid linkId) =>
+    public StoredRun? GetLastRun(Guid linkId) => LastRun(linkId, "");
+
+    public StoredRun? GetLastFinishedRun(Guid linkId) => LastRun(linkId, "AND outcome IN ('Complete', 'CompleteWithSkips')");
+
+    /// <summary>The order of the rows counts and not the times: the clock can be set back.</summary>
+    private StoredRun? LastRun(Guid linkId, string which) =>
         Read(
-            """
+            $"""
             SELECT id, started, ended, outcome, copied, replaced, skipped FROM run
-            WHERE link_id = $1 ORDER BY started DESC, rowid DESC LIMIT 1
+            WHERE link_id = $1 {which} ORDER BY rowid DESC LIMIT 1
             """,
             r => new StoredRun(
                 r.GetGuid(0), linkId, Time(r, 1)!.Value, Time(r, 2), Name<RunOutcome>(r, 3), r.GetInt32(4), r.GetInt32(5),
                 r.IsDBNull(6) ? null : r.GetInt32(6)),
             linkId).SingleOrDefault();
+
+    public void RemoveRun(Guid runId) => Write(run => run("DELETE FROM run WHERE id = $1", [runId]));
 
     /// <summary>How the database keeps its commits, as SQLite reports it.</summary>
     internal (string Journal, long Synchronous) Durability() =>

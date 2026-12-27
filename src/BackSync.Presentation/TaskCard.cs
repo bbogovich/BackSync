@@ -252,7 +252,7 @@ public sealed class TaskCard : INotifyPropertyChanged, IDisposable
     /// <summary>Shows what was changed in the task.</summary>
     internal void Take(SyncTask task)
     {
-        Setup = new CardSetup(task.Name, task.Purpose, task.KeepDays);
+        Setup = new CardSetup(task.Name, task.Purpose, task.KeepDays, task.Repeat);
         Show();
     }
 
@@ -425,7 +425,7 @@ public sealed class TaskCard : INotifyPropertyChanged, IDisposable
                 Show();
                 foreach (var line in Backups.Where(b => late.Contains(b.Id)))
                 {
-                    Notifier.Tell(new Notification(NotificationKind.LateOrProblem, Setup.Pick(Texts.ReminderTitle, Texts.ReminderTitleSame), line.ReminderText(), line.Id));
+                    Notifier.Tell(new Notification(NotificationKind.LateOrProblem, Setup.Pick(Texts.ReminderTitle, Texts.ReminderTitleSame, Texts.ReminderTitleCheckpoint), line.ReminderText(), line.Id));
                 }
 
                 after?.Invoke();
@@ -563,7 +563,11 @@ public sealed class TaskCard : INotifyPropertyChanged, IDisposable
             var run = ended.FirstOrDefault(r => r.LinkId == line.Id);
             if (run is null ? runs is null && !line.HasEnded : run.Result is null or { Outcome: RunOutcome.Failed })
             {
-                Notifier.Tell(Notification.ForProblem(line.Id, line.Folder, Setup), line.Id);
+                // One that is repeated fails each day until somebody helps: that is told once, and the card keeps saying it.
+                if (!(_isAutomatic && Setup.Repeat is not null && line.HadFailed))
+                {
+                    Notifier.Tell(Notification.ForProblem(line.Id, line.Folder, Setup), line.Id);
+                }
             }
             else if (run is not null && line.HasCaughtUp(run) && !Setup.IsCheckpoint)
             {

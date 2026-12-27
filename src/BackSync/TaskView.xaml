@@ -12,10 +12,10 @@
                 <Label Content="{x:Static p:Texts.SetupName}" Target="{Binding ElementName=NewName}" Padding="0" Margin="0,8,0,0" />
                 <TextBox x:Name="NewName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Padding="4" Margin="0,4,0,0"
                          AutomationProperties.Name="{x:Static p:Texts.SetupName}" Loaded="OnNameLoaded" />
-                <!-- a checkpoint is saved on request, and nothing is set aside for it -->
-                <StackPanel Visibility="{Binding HasTimes, Converter={StaticResource WhenTrue}}">
-                    <ItemsControl ItemsSource="{Binding Modes.Items}" Style="{StaticResource ChoiceList}" Margin="0,8,0,0"
-                                  AutomationProperties.Name="{x:Static p:Texts.ChangeTitle}" />
+                <ItemsControl ItemsSource="{Binding Modes.Items}" Style="{StaticResource ChoiceList}" Margin="0,8,0,0"
+                              AutomationProperties.Name="{x:Static p:Texts.ChangeTitle}" />
+                <!-- nobody chooses the reminder of a checkpoint, and nothing is set aside for it -->
+                <StackPanel Visibility="{Binding HasReminders, Converter={StaticResource WhenTrue}}">
                     <TextBlock Text="{x:Static p:Texts.SetupRemind}" Style="{StaticResource Heading}" />
                     <ItemsControl ItemsSource="{Binding Reminders}" Focusable="False">
                         <ItemsControl.ItemTemplate>

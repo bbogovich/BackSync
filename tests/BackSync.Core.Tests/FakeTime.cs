@@ -7,7 +7,9 @@ internal sealed class FakeTime(DateTimeOffset start) : TimeProvider
     private int _made;
     private DateTimeOffset _now = start;
 
-    public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    public TimeZoneInfo Zone { get; set; } = TimeZoneInfo.Utc;
+
+    public override TimeZoneInfo LocalTimeZone => Zone;
 
     public override DateTimeOffset GetUtcNow() => _now;
 
@@ -48,6 +50,17 @@ internal sealed class FakeTime(DateTimeOffset start) : TimeProvider
         }
     }
 
+    /// <summary>The clock is set to another time. What is left of the timers stays as it is.</summary>
+    public void Set(DateTimeOffset now)
+    {
+        lock (_timers)
+        {
+            _timers.ForEach(t => t.Move(now - _now));
+        }
+
+        _now = now;
+    }
+
     public void Advance(TimeSpan by)
     {
         var end = _now + by;
@@ -86,6 +99,8 @@ internal sealed class FakeTime(DateTimeOffset start) : TimeProvider
             _period = period;
             return true;
         }
+
+        public void Move(TimeSpan by) => Due += by;
 
         public void Dispose() => Due = null;
 

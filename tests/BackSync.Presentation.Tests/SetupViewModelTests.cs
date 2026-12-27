@@ -67,7 +67,7 @@ public sealed class SetupViewModelTests : IDisposable
         await model.NextAsync();
         Assert.Equal((SetupStep.Times, "Step 3 of 4 · Keep a backup up to date"), (model.Step, model.StepText));
         Assert.Equal([7, 45], model.Destinations.Select(d => d.Reminders.Chosen!.Value));
-        Assert.Equal((TaskMode.Automatic, 30), (model.Modes.Chosen!.Value, model.KeepDays.Chosen!.Value));
+        Assert.Equal((new TaskTime(TaskMode.Automatic), 30), (model.Modes.Chosen!.Value, model.KeepDays.Chosen!.Value));
 
         await model.NextAsync();
         Assert.Equal((SetupStep.Summary, "Step 4 of 4 · Keep a backup up to date", "Start"), (model.Step, model.StepText, model.NextText));
@@ -159,7 +159,8 @@ public sealed class SetupViewModelTests : IDisposable
 
         await model.NextAsync();
         Assert.Equal((SetupStep.Times, "Step 3 of 4 · Save a checkpoint", false), (model.Step, model.StepText, model.HasReminders));
-        Assert.Equal("Only when I ask", Assert.Single(model.Modes.Items).Text);
+        Assert.Equal(["Only when I ask", "Every week", "Every month", "Every 3 months"], model.Modes.Items.Select(m => m.Text));
+        Assert.Equal(new TaskTime(TaskMode.OnRequest), model.Modes.Chosen!.Value); // nothing fills a drive unless it was chosen
 
         await model.NextAsync();
         Assert.Empty(_started);
@@ -171,6 +172,29 @@ public sealed class SetupViewModelTests : IDisposable
 
         await model.NextAsync();
         Assert.Equal((TaskPurpose.Checkpoint, TaskMode.OnRequest), (Assert.Single(_started).Task.Purpose, _started[0].Task.Mode));
+        Assert.Null(_started[0].Task.Repeat);
+    }
+
+    /// <summary>R-CHK-002.C2, DLG-SETUP-03.S1, DLG-SETUP-05.S1: the summary says how often a full copy is saved.</summary>
+    [Theory]
+    [InlineData(RepeatEvery.Week, "a week")]
+    [InlineData(RepeatEvery.Month, "a month")]
+    [InlineData(RepeatEvery.Quarter, "three months")]
+    public async Task ACheckpointCanBeRepeated(RepeatEvery repeat, string said)
+    {
+        using var model = await AtFolders(TaskPurpose.Checkpoint, Nas);
+        await model.NextAsync();
+        model.Modes.Choose(new(TaskMode.Automatic, repeat));
+
+        await model.NextAsync();
+        Assert.Contains($"when {said} ", model.WillDo, StringComparison.Ordinal);
+        Assert.Contains("full copy", model.WillDo, StringComparison.Ordinal);
+        Assert.Contains("is connected again", model.WillDo, StringComparison.Ordinal);
+        Assert.DoesNotContain("up to date", model.WillDo, StringComparison.Ordinal);
+        Assert.Contains("stay in the checkpoints", model.Deleted, StringComparison.Ordinal);
+
+        await model.NextAsync();
+        Assert.Equal((TaskMode.Automatic, (RepeatEvery?)repeat), (Assert.Single(_started).Task.Mode, _started[0].Task.Repeat));
     }
 
     /// <summary>What was chosen for a checkpoint is not left behind when the user takes another purpose.</summary>
@@ -178,10 +202,11 @@ public sealed class SetupViewModelTests : IDisposable
     public async Task AnotherPurposeHasItsOwnTimes()
     {
         using var model = await AtFolders(TaskPurpose.Checkpoint, Nas);
+        model.Modes.Choose(new(TaskMode.Automatic, RepeatEvery.Week));
         model.Purposes.Choose(TaskPurpose.Backup);
 
         Assert.True(model.HasReminders);
-        Assert.Equal(TaskMode.Automatic, model.Modes.Chosen!.Value);
+        Assert.Equal(new TaskTime(TaskMode.Automatic), model.Modes.Chosen!.Value);
         Assert.Equal(2, model.Modes.Items.Count);
         Assert.Equal(Texts.SetupToBackup, model.Destinations[0].Label);
     }
@@ -330,7 +355,7 @@ public sealed class SetupViewModelTests : IDisposable
         Assert.Null(model.KeepWarning);
 
         model.KeepDays.Choose(0);
-        model.Modes.Choose(TaskMode.OnRequest);
+        model.Modes.Choose(new(TaskMode.OnRequest));
         Assert.Equal(Texts.SetupKeepWarning, model.KeepWarning);
         await model.NextAsync();
 

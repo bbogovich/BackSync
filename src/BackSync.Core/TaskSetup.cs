@@ -14,6 +14,9 @@ public sealed record TaskDraft(string Name, TaskPurpose Purpose, ChosenFolder Or
 {
     public TaskMode Mode { get; init; } = TaskMode.Automatic;
 
+    /// <summary>How often a checkpoint is saved by itself; null when only the user asks for one.</summary>
+    public RepeatEvery? Repeat { get; init; }
+
     /// <summary>For how long removed and replaced files are kept; 0 when they are not.</summary>
     public int KeepDays { get; init; } = TaskSetup.KeepDays;
 }
@@ -207,10 +210,12 @@ public sealed class TaskSetup(
                 links.Add(new Link(Guid.NewGuid(), place.Id, destination.RemindDays, time.GetUtcNow().UtcDateTime));
             }
 
-            // A checkpoint is a full copy each time, so it is only saved when the user asks (R-CHK-002.C1).
-            var mode = draft.Purpose == TaskPurpose.Checkpoint ? TaskMode.OnRequest : draft.Mode;
+            // A checkpoint is a full copy each time: it is saved when the user asks, or at the times chosen (R-CHK-002).
+            var repeat = draft.Purpose == TaskPurpose.Checkpoint ? draft.Repeat : null;
+            var mode = draft.Purpose != TaskPurpose.Checkpoint ? draft.Mode
+                : repeat is null ? TaskMode.OnRequest : TaskMode.Automatic;
             var task = new SyncTask(
-                Guid.NewGuid(), draft.Name, draft.Purpose, mode, null, draft.KeepDays, [], false, source.Id, links);
+                Guid.NewGuid(), draft.Name, draft.Purpose, mode, repeat, draft.KeepDays, [], false, source.Id, links);
             store.SaveTask(task);
             isDone = true;
             return new TaskStart(task);

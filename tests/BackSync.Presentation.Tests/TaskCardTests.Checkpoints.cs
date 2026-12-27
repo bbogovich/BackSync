@@ -102,4 +102,107 @@ public partial class TaskCardTests
 
         Assert.Equal(0, saved);
     }
+
+    private static readonly CardSetup Monthly = Checkpoints with { Repeat = RepeatEvery.Month };
+
+    private static (TaskCard Card, BackupFacts Drive, FakeTime Time) MonthlyCard(int days = 3)
+    {
+        var time = new FakeTime(Now);
+        var drive = Drive(time, "Home", days);
+        drive.Facts = drive.Facts with { RemindDays = CheckpointSchedule.RemindDays(RepeatEvery.Month) };
+        return (Several(time, [drive], [(_, _) => Clean], setup: Monthly), drive, time);
+    }
+
+    /// <summary>R-CHK-002.C5, SCR-HOME-01.S9: what is tried again by itself says so, and how to have it sooner.</summary>
+    [Theory]
+    [InlineData(RunOutcome.Stopped, 0, "an hour")]
+    [InlineData(RunOutcome.Failed, 0, "once a day")]
+    [InlineData(RunOutcome.Failed, 5000, "once a day")]
+    public async Task ARepeatedCheckpointSaysThatItIsTriedAgain(RunOutcome outcome, long missing, string when)
+    {
+        var (card, drive, _) = MonthlyCard();
+        using var model = card;
+
+        await RunDue(model, drive, (_, _) => new RunResult(outcome, 4, 0, []) { MissingBytes = missing });
+
+        var message = model.Backups[0].Message!;
+        Assert.Contains("by itself", message, StringComparison.Ordinal);
+        Assert.Contains(when, message, StringComparison.Ordinal);
+        Assert.Contains("Save one now", message, StringComparison.Ordinal);
+        Assert.Equal(LinkStatus.Problem, model.Status);
+
+        // A pause holds it back, so nothing is promised.
+        drive.Facts = drive.Facts with { IsPaused = true };
+        model.ReadAgain();
+        Assert.DoesNotContain("by itself", model.Backups[0].Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>It fails each day until somebody helps: the user is told when it starts to fail, and the card keeps saying it.</summary>
+    [Fact]
+    public async Task ACheckpointThatKeepsFailingIsToldOnce()
+    {
+        var (card, drive, time) = MonthlyCard();
+        using var model = card;
+        List<Notification> told = [];
+        model.Notifier.Due += (_, e) => told.Add(e);
+        RunResult Full(IProgress<RunProgress> progress, CancellationToken cancel) => new(RunOutcome.Failed, 0, 0, []) { MissingBytes = 5000 };
+
+        for (var i = 0; i < 4; i++)
+        {
+            await RunDue(model, drive, Full);
+            time.Advance(TimeSpan.FromDays(1));
+        }
+
+        Assert.Equal("A checkpoint has a problem", Assert.Single(told).Title);
+
+        await RunDue(model, drive, (_, _) => Clean);
+        time.Advance(TimeSpan.FromDays(31));
+        await RunDue(model, drive, Full);
+        Assert.Equal(2, told.Count);
+    }
+
+    /// <summary>R-RUN-001.C6: nothing was saved, and nobody has to do anything.</summary>
+    [Fact]
+    public async Task ACheckpointThatWaitsForPowerSaysSo()
+    {
+        var (card, drive, _) = MonthlyCard();
+        using var model = card;
+
+        await RunDue(model, drive, (_, _) => new(RunOutcome.NotStarted, 0, 0, [new("Film.mov", SkipReason.SavesPower)]));
+
+        Assert.Contains("“Film.mov”", model.Backups[0].Message, StringComparison.Ordinal);
+        Assert.Contains("battery", model.Backups[0].Message, StringComparison.Ordinal);
+        Assert.Contains("plugged in", model.Backups[0].Message, StringComparison.Ordinal);
+        Assert.StartsWith("Last checkpoint ", model.StatusText, StringComparison.Ordinal);
+
+        await RunDue(model, drive, (_, _) => Clean);
+        Assert.Null(model.Backups[0].Message);
+    }
+
+    /// <summary>R-HLT-001.C2, C6: late a week after it was due, in the words of a checkpoint.</summary>
+    [Fact]
+    public void ACheckpointThatIsLateIsReminded()
+    {
+        var (card, drive, time) = MonthlyCard(days: 38);
+        using var model = card;
+        using var home = WithoutContext(() => new HomeViewModel([card], time));
+        List<Notification> told = [];
+        model.Notifier.Due += (_, e) => told.Add(e);
+        model.Start();
+        Assert.Null(home.Notice);
+
+        time.Advance(TimeSpan.FromHours(1));
+
+        Assert.Equal(LinkStatus.Late, model.Status);
+        Assert.Equal("Your checkpoint is late", Assert.Single(told).Title);
+        Assert.Contains("38 days ago", told[0].Text, StringComparison.Ordinal);
+        Assert.Contains("Save one now", told[0].Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("back", told[0].Text, StringComparison.Ordinal); // neither backup nor backed up
+
+        drive.Facts = drive.Facts with { Away = [new("Home", PlaceState.Away)] };
+        model.ReadAgain();
+        Assert.Contains("BackSync saves one by itself", home.Notice, StringComparison.Ordinal);
+        Assert.Contains("by itself", model.Backups[0].Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Update now", model.Backups[0].Message, StringComparison.Ordinal);
+    }
 }

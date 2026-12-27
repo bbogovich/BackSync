@@ -4,7 +4,8 @@ namespace BackSync.Presentation;
 
 /// <summary>What the texts about a task depend on.</summary>
 /// <param name="KeepDays">For how long removed and replaced files are kept; 0 when they are not.</param>
-public sealed record CardSetup(string Name, TaskPurpose Purpose, int KeepDays)
+/// <param name="Repeat">After how much time the next checkpoint is saved by itself; null when only on request.</param>
+public sealed record CardSetup(string Name, TaskPurpose Purpose, int KeepDays, RepeatEvery? Repeat = null)
 {
     /// <summary>Whether neither folder is the original: then nothing may be called the backup.</summary>
     public bool IsSame => Purpose == TaskPurpose.Same;

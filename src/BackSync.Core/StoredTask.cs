@@ -193,6 +193,7 @@ public sealed partial class StoredTask
             {
                 Name = changed.Name,
                 Mode = changed.Mode,
+                Repeat = changed.Repeat,
                 Paused = changed.Paused,
                 KeepDays = changed.KeepDays,
                 Links = [.. now.Links.Select(l => l with
@@ -203,6 +204,7 @@ public sealed partial class StoredTask
         }
 
         _finder?.Read();
+        _scheduler.Look(); // a checkpoint may be due now
     }
 
     /// <summary>
@@ -336,14 +338,21 @@ public sealed partial class StoredTask
                     new SyncMatch(link.Matched, _places.NameOf(link.DestinationId), _answers.GetValueOrDefault(link.Id), SetMatched),
                     agreed, heartbeat, stop.Token, job.NoNewFile, turn.PutsOff),
                 TaskPurpose.Checkpoint => _engine.RunCheckpoint(
-                    original, backup, _checkpoints, task.Id, task.Name, heartbeat, stop.Token, job.NoNewFile),
+                    original, backup, _checkpoints, task.Id, task.Name, heartbeat, turn.PutsOff, stop.Token, job.NoNewFile),
                 _ => _engine.RunBackup(
                     original, backup, _store, link.Id, rule,
                     link.Matched ? null : new FirstMatch(_agreed.GetValueOrDefault(link.Id), () => SetMatched(true)),
                     agreed, heartbeat, stop.Token, job.NoNewFile, turn.PutsOff),
             };
             result = Remember(link.Id, result);
-            _store.FinishRun(runId, Now, result);
+            if (result.Outcome == RunOutcome.NotStarted)
+            {
+                _store.RemoveRun(runId); // it waits for mains power, and what the last one did still counts
+            }
+            else
+            {
+                _store.FinishRun(runId, Now, result);
+            }
         }
         finally
         {
@@ -649,7 +658,7 @@ public sealed partial class StoredTask
 
         return new(link.Id, folder, new LinkFacts(link.CreatedUtc, RemindDaysOf(task, link))
         {
-            LastSuccessUtc = link.LastSuccessUtc,
+            LastSuccessUtc = LastSuccessOf(task, link),
             LastRun = last,
             LastRemindedUtc = _remindedUtc.TryGetValue(link.Id, out var reminded) ? reminded : link.LastRemindedUtc,
             IsRunning = isRunning,

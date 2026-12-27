@@ -123,4 +123,77 @@ public sealed partial class StoredTaskTests
 
         Assert.Equal([Backup, second], task.Checkpoints().Select(c => c.Folder).Order());
     }
+
+    /// <summary>R-HLT-001.C3: one that lacks a file counts, and the reminder leaves a week to connect the drive.</summary>
+    [Theory]
+    [InlineData(RepeatEvery.Week, 14)]
+    [InlineData(RepeatEvery.Month, 38)]
+    [InlineData(RepeatEvery.Quarter, 99)]
+    public void ARepeatedCheckpointIsLateAWeekAfterItWasDue(RepeatEvery repeat, int days)
+    {
+        using var store = Open();
+        var time = new Clock();
+        var task = Create(store, Original, Backup, time, purpose: TaskPurpose.Checkpoint);
+        task.Change(t => t with { Mode = TaskMode.Automatic, Repeat = repeat });
+        Assert.Equal((TaskMode.Automatic, repeat), (task.Task.Mode, task.Task.Repeat));
+        Assert.Equal(days, task.FactsOne(look: false).RemindDays);
+
+        time.Now += TimeSpan.FromDays(50);
+        var run = Guid.NewGuid();
+        store.StartRun(run, task.Task.Links[0].Id, time.Now.UtcDateTime);
+        store.FinishRun(run, time.Now.UtcDateTime, new RunResult(RunOutcome.CompleteWithSkips, 1, 0, [new("a", SkipReason.InUse)]));
+
+        time.Now += TimeSpan.FromDays(days);
+        var facts = task.FactsOne(look: false);
+        Assert.Equal(LinkStatus.UpToDateExcept, LinkHealth.StatusOf(facts, time.Now.UtcDateTime));
+        time.Now += TimeSpan.FromHours(1);
+        Assert.Equal(LinkStatus.Late, LinkHealth.StatusOf(facts, time.Now.UtcDateTime));
+        Assert.True(LinkHealth.ShouldRemind(facts, time.Now.UtcDateTime));
+
+        task.Change(t => t with { Mode = TaskMode.OnRequest, Repeat = null });
+        Assert.Equal(LinkStatus.UpToDateExcept, LinkHealth.StatusOf(task.FactsOne(look: false), time.Now.UtcDateTime));
+    }
+
+    /// <summary>R-CHK-002.C2, C6 from end to end: a new time counts at once, and one that waits for power leaves no trace.</summary>
+    [Fact]
+    public void ARepeatedCheckpointIsSavedByItselfAndWaitsForPower()
+    {
+        using var store = Open();
+        _ = Create(store, Original, Backup, purpose: TaskPurpose.Checkpoint);
+        var (time, mover, power) = (new Clock(), new FileMover(), new FakePower { Now = new PowerNow(false, 10) });
+        var drives = new DriveRegistry(store, new Partitions(), new PlaceFolders(), mover, time);
+        var places = new PlaceRegistry(store, new PlaceFolders(), mover, new NoLetters(), drives, time);
+        var work = new DriveWork(drives, new Removal(), time);
+        using var scheduler = new Scheduler(store, places, work, power, time);
+        var task = new StoredTask(
+            store, places, work, mover.SetAside, new SyncEngine(new FolderScanner(), mover, new Room(() => null), time), time,
+            scheduler, store.GetTasks()[0].Id);
+        var link = task.Task.Links[0];
+        using (var large = File.Create(Path.Combine(Original, "film.mov")))
+        {
+            large.SetLength(Scheduler.LargeCopy + 1);
+        }
+
+        places.Look(task.Task.SourceId);
+        places.Look(link.DestinationId);
+        List<RunResult> results = [];
+        scheduler.Start(turn =>
+        {
+            results.Add(task.Run(null, CancellationToken.None, turn: turn).Single().Result!);
+            return Task.FromResult(true);
+        });
+        Assert.Empty(results);
+
+        task.Change(t => t with { Mode = TaskMode.Automatic, Repeat = RepeatEvery.Month });
+        time.Now += TimeSpan.FromSeconds(3);
+        scheduler.Look();
+        Assert.Equal((RunOutcome.NotStarted, SkipReason.SavesPower), (Assert.Single(results).Outcome, results[0].Skipped[0].Reason));
+        Assert.Null(store.GetLastRun(link.Id));
+        Assert.Empty(task.Checkpoints());
+
+        power.Now = new PowerNow(true);
+        Assert.Equal((2, RunOutcome.Complete), (results.Count, results[^1].Outcome));
+        Assert.Single(task.Checkpoints());
+        Assert.NotNull(task.FactsOne(look: false).LastSuccessUtc);
+    }
 }

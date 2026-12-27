@@ -144,6 +144,11 @@ internal sealed class MemoryStore : IStore
 
     public StoredRun? GetLastRun(Guid linkId) => Runs.LastOrDefault(r => r.LinkId == linkId);
 
+    public StoredRun? GetLastFinishedRun(Guid linkId) =>
+        Runs.LastOrDefault(r => r.LinkId == linkId && r.Outcome is RunOutcome.Complete or RunOutcome.CompleteWithSkips);
+
+    public void RemoveRun(Guid runId) => Runs.RemoveAll(r => r.Id == runId);
+
     public void Dispose()
     {
     }
