@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.4.25 | 2026-12-27 | `REQ.CPY`, `REQ.SAF` | as built: what an answer or Put them back sets aside keeps its own days, 30 at least, and the texts say so (#43) |
 | 0.4.24 | 2026-12-27 | `ARCH.1`, `ARCH.2`, `REQ.CPY`, `REQ.PLC`, `REQ.RUN`, `REQ.SAF` | specification audit (#35): documents as built, two-way battery test case, suspects settled |
 | 0.4.23 | 2026-12-26 | `ARCH.2`, `REQ.RUN` | as built (#22): runs start by themselves, the pause, the page of a task and the switch for the battery |
 | 0.4.22 | 2026-12-26 | `REQ.PLC`, `REQ.SCN` | as built (#21): finding changes by notices and by regular scans |

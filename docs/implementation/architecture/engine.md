@@ -114,19 +114,20 @@ flowchart LR
 ```text
 .backsync/removed/
   2026-12-26 14-05-09Z/photos/a.jpg     the file, moved there
-  2026-12-26 14-05-09Z.jsonl            one line for each file: path, time, task, reason, days
+  2026-12-26 14-05-09Z.jsonl            one line for each file: path, time, task, reason, days, own days or not
 ```
 
 - The line is written through to the drive before the file is moved, and never changed. A line without a file is ignored,
   and so is a torn one.
 - The drive may be written to by others, so a path from a line is used only if it stays in its folder, passes no link and
   is not one of BackSync's own files (C8).
-- Expiry uses the task's days as they are now, and the days in the line when the task is gone or keeps nothing now (C9). A
-  file that made way for one brought back stays at least 30 days.
-- What a first match replaced also stays at least 30 days, with the reason `Matched` in its line (C10).
-- **Known defect (#43):** what an answer about a file or "Put them back" sets aside is stored with 30 days at least, but with
-  the reason `Replaced` or `Removed`. So `Expire` uses the task's days: in a task that keeps 7 days it is deleted after 7.
-  Only in a task that keeps nothing do the 30 days count.
+- Expiry uses the task's days as they are now, and the days in the line when the task is gone or keeps nothing now (C9).
+- **Files with days of their own** stay 30 days at least, whatever the task keeps now: what an answer about a file, "Put
+  them back", a first match (reason `Matched`) or bringing a file back set aside. `SetAsideRule.AtLeastThirtyDays` makes the
+  rule for them, and `HasOwnDays` in the line says so (C3).
+- Lines of earlier versions have no `HasOwnDays`. Unless the reason tells, the longer of the line's days and the task's counts,
+  so an ordinary file from before may stay longer than its task says, but none goes early. A line without days counts as 30;
+  one without a time is ignored, and its file stays in the folder.
 - A read-only file is moved or deleted like any other.
 - When the drive is full, `StoredTask` offers the oldest files that together make up for the missing room, or none when
   all of them would not. Only the button on Home deletes them (C5).
@@ -273,8 +274,8 @@ for each link and path. Its id stands for these versions, so new versions get a 
 | was skipped on a side | nothing; it is never taken for deleted |
 
 **Answers.** "First" and "second" set the other version aside and copy the chosen one. "Both" renames the second one as a
-first match does. "Delete" sets the one that is left aside. What an answer sets aside is kept for 30 days in a task
-that keeps nothing, but only for the task's own days in one that keeps fewer than 30 ([known defect #43](#setting-aside-r-cpy-002)).
+first match does. "Delete" sets the one that is left aside. What an answer sets aside is kept for
+[30 days at least](#setting-aside-r-cpy-002).
 It is not counted as a [large change](#large-changes-r-saf-002). During a first match answers wait.
 
 **A file on one side and a folder on the other** cannot both stay. The state of the folder is the size of all in it and the
@@ -371,7 +372,7 @@ one of these is true and the run would remove or replace at least one file there
 - **The hourly look** (`SyncEngine.LookAtBackup`) scans and plans but changes no file. It is done only for a destination
   that is held, and what it finds is dropped when a run has started meanwhile.
 - **Put them back** copies through `FileMover`, so each file is checked before it gets its name, and a present version is
-  set aside in the original, for how long as an answer about a file ([known defect #43](#setting-aside-r-cpy-002)). A file that is already back is passed over; one that changed on either
+  set aside in the original, for [30 days at least](#setting-aside-r-cpy-002). A file that is already back is passed over; one that changed on either
   side since the question is left and reported. The baseline follows each file. When it is stopped, or a file fails, the
   next run is held for what is missing (C13).
 - **Files of the last hour that are already gone** from the backup are not put back. They are in its set-aside files (C12).

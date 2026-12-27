@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Copying safely"
-spec_version: 0.4.24
+spec_version: 0.4.25
 status: draft
 updated: 2026-12-27
 page_id: REQ.CPY
@@ -41,7 +41,9 @@ A power cut between setting the earlier version aside and the rename leaves the 
 
 **Requirement.** The set-aside files lie in the hidden folder of the place itself. Moving there takes no time and no extra room, because it is the same drive. The real folder still equals the other side exactly.
 
-The records lie on the same drive as the files, so they are still there when BackSync is installed anew. A line without a file means nothing: it is written first, and a power cut may come between the two. Others can write to the drive too, therefore C8. When the user changes keepDays, the new number counts for files already set aside; switching it to 0 does not delete them early (C9).
+The records lie on the same drive as the files, so they are still there when BackSync is installed anew. A line without a file means nothing: it is written first, and a power cut may come between the two. Others can write to the drive too, therefore C8. When the user changes keepDays, the new number counts for files already set aside, except those that C3 names; switching it to 0 does not delete them early (C9).
+
+**What a line does not say.** A line that an earlier version wrote does not say whether its keepDays stay as they are. Such a file may come from an answer, so it is kept for the longer of the stored and the present keepDays; the lines of a first match and of bringing a file back are known by their reason. A line without keepDays counts as 30 days. A file whose line has no time, or cannot be read, is not deleted.
 
 The offer of C5 names how many files and how much, and says that it cannot be undone. It is not made when even all of them would not suffice.
 
@@ -51,13 +53,11 @@ The offer of C5 names how many files and how much, and says that it cannot be un
 
 **What keeps to the task's days.** The confirmed first run of a backup (R-BAK-001.C7) and a large change that the user goes ahead with (R-SAF-002.C6) are runs like any other: what they replace or remove is kept for keepDays, and not at all with 0. The text shown before each says so.
 
-**Not yet as required (bug #43).** In a task that keeps files for 7 days, what an answer to a file question or "Put them back" sets aside is deleted after 7 days, not 30. The first-match and file-question dialogs name the task's days, or say that nothing can be brought back, although 30 days are kept.
-
 | | Statement |
 |---|---|
 | C1 | A-COPY-1 MUST move each file it is about to replace or remove to `.backsync/removed/<date and time of the run>/<path>` of the same place, before it does so; the date and time are in UTC, written `yyyy-MM-dd HH-mm-ssZ`, with `-2`, `-3` and so on after them when the path is taken there. |
-| C2 | A-COPY-1 MUST store with each set-aside file the time, the task, the reason and the keepDays that applied, as one line of JSON in `<date and time of the run>.jsonl` beside the folder, before it moves the file. |
-| C3 | A-COPY-1 MUST delete set-aside files older than the task's keepDays once a day while the place is present; for a file that a first match replaced (C10) or that bringing a file back set aside (C6), the keepDays stored with it count. |
+| C2 | A-COPY-1 MUST store with each set-aside file the time, the task, the reason, the keepDays that applied and whether they stay as they are (C3), as one line of JSON in `<date and time of the run>.jsonl` beside the folder, before it moves the file. |
+| C3 | A-COPY-1 MUST delete set-aside files older than the task's keepDays once a day while the place is present; for a file that an answer to a file question (R-SAF-001.C4), "Put them back" (R-SAF-002.C7), a first match (C10) or bringing a file back (C6) set aside, the keepDays stored with it, at least 30, count instead. |
 | C4 | With keepDays 0, A-COPY-1 MUST remove and replace directly, except where C6, C10, R-SAF-001.C4 or "Put them back" (R-SAF-002.C7) keeps the file for 30 days, and A-UI-1 MUST warn when this is chosen. |
 | C5 | When a drive lacks room, A-COPY-1 MUST NOT delete set-aside files before their time, and MUST offer this to the user when the oldest of them would make up for the missing room. |
 | C6 | Bringing a file back MUST put it at its old path and set aside a present file of that name for at least 30 days, also with keepDays 0. |
@@ -104,12 +104,14 @@ A change of only upper or lower case is not carried over (R-BAK-001.C6), and nei
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.25 | 2026-12-27 | as built (#43): what an answer or 'Put them back' sets aside keeps its own days, 30 at least, and the texts say so |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.17 | 2026-12-26 | as built (#17): what the answer covers, when a first match asks and when it is completed, files against folders, and 30 days for what it replaces |
 | 0.4.14 | 2026-12-26 | as built (#14): what is already at the destination keeps its name, skipped paths are never taken for deleted, and names and sizes have their own sentence |
 | 0.4.6 | 2026-12-26 | as built (#6): retry times, room for a run, the names and records of set-aside files, putting an earlier version back, and the states of Home for skipped files and too little room |
 | 0.3.0 | 2026-12-25 | SRC-2 answers: mapped NAS shares, USB off-site drive, exFAT, full-copy checkpoints (#32) |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.17 | 2026-12-26 | as built (#17): what the answer covers, when a first match asks and when it is completed, files against folders, and 30 days for what it replaces |
 | 0.4.14 | 2026-12-26 | as built (#14): what is already at the destination keeps its name, skipped paths are never taken for deleted, and names and sizes have their own sentence |
 | 0.4.6 | 2026-12-26 | as built (#6): retry times, room for a run, the names and records of set-aside files, putting an earlier version back, and the states of Home for skipped files and too little room |

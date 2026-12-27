@@ -173,8 +173,8 @@ task that an earlier version made, in `%USERPROFILE%\BackSync`, is one like any 
 `MatchViewModel` shows the `MatchComparison` of the engine. No choice is made for the user. The dates are buttons that open the
 version, so they can be reached with the keyboard.
 
-**Known defect (#43):** the text names the task's own days, although what the match replaces is kept for at least 30; with
-"Do not keep them" it says that the versions cannot be brought back, although they are kept for 30 days.
+The text names the task's days, but 30 at least (`SetAsideRule.AtLeastThirty`), because what the match replaces is kept that long
+even with "Do not keep them".
 
 The answer is kept in memory for the first run. When it was not used up, for example because BackSync was restarted, the next
 run asks again: the status is "Needs you", and "Choose…" on Home opens the same view in `MatchDialog`.
@@ -262,8 +262,8 @@ change first. The dialog works with [`WaitingFiles`](engine.md#files-in-question
 - **"Open"** copies the version to `Opened` in BackSync's data folder, read-only, and starts the program for it. The copies are
   deleted when BackSync starts; one that is still open stays until the next time.
 - **An answer is only remembered**, and a run of the task it belongs to starts, which carries it out.
-- **Known defect (#43):** in a task that keeps 7 days the version that was not chosen is deleted after 7, not 30, and the text
-  says 7; with "Do not keep them" the text says it cannot be brought back, although it is kept for 30 days.
+- **For how long** the version that was not chosen can be brought back is said under the versions: the task's days, but 30 at
+  least, as in the first match.
 
 ## Too little room (SCR-HOME-01.S9)
 

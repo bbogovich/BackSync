@@ -1,6 +1,6 @@
 ---
 title: "Requirements: Conflicts and guards"
-spec_version: 0.4.24
+spec_version: 0.4.25
 status: draft
 updated: 2026-12-27
 page_id: REQ.SAF
@@ -113,12 +113,14 @@ the real store that a refused destination stays as it was. Real drives, a real N
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.25 | 2026-12-27 | as built (#43): what an answer or 'Put them back' sets aside keeps its own days, 30 at least, and the texts say so |
 | 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.20 | 2026-12-26 | as built (#19): questions about files are stored, shown and answered, and an answer counts only for the versions shown |
 | 0.4.19 | 2026-12-26 | as built (#18): test cases for waiting files, answers for each drive, and an incomplete put back |
 | 0.4.18 | 2026-12-26 | as built (#18): unusually large changes are held, answered for each drive, and can be put back |
 | 0.4.15 | 2026-12-26 | as built (#15): order of tasks, circles of any kind, and a refused folder stays as it was |
 | 0.2.0 | 2026-12-25 | Page created |
+| 0.4.24 | 2026-12-27 | audit (#35): brought in line with the code as built; missing two-way battery test case added; gaps of bug #43 recorded |
 | 0.4.20 | 2026-12-26 | as built (#19): questions about files are stored, shown and answered, and an answer counts only for the versions shown |
 | 0.4.19 | 2026-12-26 | as built (#18): test cases for waiting files, answers for each drive, and an incomplete put back |
 | 0.4.18 | 2026-12-26 | as built (#18): unusually large changes are held, answered for each drive, and can be put back |

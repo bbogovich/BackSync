@@ -471,7 +471,7 @@ Wizard(step: "Step 3 of 4 · Keep two folders the same", title: "Both folders al
 |---|---|---|
 | Result | the comparison | four lines: already the same, only on the first, only on the second, different; each line opens its list of files; a fifth line counts files that are left as they are because they cannot be read now |
 | What to do with files that differ | — | "Keep the newer one", "Keep the one on …" once for each folder, named with its place, "Keep both", "Let me decide one by one"; none is chosen to start with, and Next is off until one is |
-| Promise | the task's kept files | "Nothing is deleted. Versions that are not kept can be brought back for 30 days." during the setup, where DLG-SETUP-03 comes later; in a window of its own (I1) it names the task's number of days, or says that they cannot be brought back when the task keeps nothing |
+| Promise | the task's kept files | "Nothing is deleted. Versions that are not kept can be brought back for 30 days." during the setup, where DLG-SETUP-03 comes later; in a window of its own (I1) it names the task's number of days, but 30 at least, also when the task keeps nothing |
 | Files that differ | the comparison | name and both dates; each date is a button that opens that version |
 
 **Entry and exit.**

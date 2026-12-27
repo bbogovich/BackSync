@@ -14,9 +14,6 @@ code is behind them.
 
 ## Known defects
 
-- **#43:** in a task that keeps files for fewer than 30 days, what an answer about a file or "Put them back" sets aside is
-  deleted after the task's days, not after 30. The texts of the first match and of a file question name the wrong time
-  ([Engine](architecture/engine.md#setting-aside-r-cpy-002)).
 - **A sector-by-sector copy of a drive** that is connected without the original is taken for the original (R-PLC-002.C2,
   [Drives](architecture/drives.md#what-a-connected-partition-is)).
 - **#44:** that a two-way sync puts large copies off on a low battery has no test.

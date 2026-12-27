@@ -32,7 +32,7 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-BAK-001 | Planning a live backup | 0.4.18 | 0.4.18 | 2026-12-26 | #18 |
 | R-BAK-002 | Several destinations | 0.4.18 | 0.4.18 | 2026-12-26 | #18 |
 | R-CPY-001 | Copying a file safely | 0.4.6 | 0.4.6 | 2026-12-26 | #6 |
-| R-CPY-002 | Setting files aside | 0.4.24 | 0.4.24 | 2026-12-27 | #35 |
+| R-CPY-002 | Setting files aside | 0.4.25 | 0.4.25 | 2026-12-27 | #43 |
 | R-CPY-003 | Names, sizes and formats | 0.4.14 | 0.4.14 | 2026-12-26 | #20 |
 | R-HLT-001 | Status and lateness | 0.4.9 | 0.4.9 | 2026-12-26 | #9 |
 | R-PLC-001 | Places and their markers | 0.4.4 | 0.4.4 | 2026-12-26 | #4 |
@@ -40,7 +40,7 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-PLC-003 | Noticing arrivals and departures | 0.4.11 | 0.4.11 | 2026-12-26 | #11 |
 | R-PLC-004 | Unplugging safely | 0.4.22 | 0.4.22 | 2026-12-26 | #21 |
 | R-RUN-002 | What runs and when | 0.4.23 | 0.4.23 | 2026-12-26 | #22 |
-| R-SAF-001 | Two versions of a file | 0.4.20 | 0.4.20 | 2026-12-26 | #19 |
+| R-SAF-001 | Two versions of a file | 0.4.25 | 0.4.25 | 2026-12-27 | #43 |
 | R-SAF-002 | Holding a large change | 0.4.24 | 0.4.24 | 2026-12-27 | #35 |
 | R-SAF-003 | Folder pairs that cannot work | 0.4.15 | 0.4.15 | 2026-12-26 | #20 |
 | R-SCN-001 | Listing a folder | 0.4.5 | 0.4.5 | 2026-12-26 | #5 |
