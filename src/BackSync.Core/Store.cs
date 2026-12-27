@@ -37,6 +37,14 @@ public interface IStore : IDisposable
     /// </summary>
     void SaveTask(SyncTask task);
 
+    /// <summary>Forgets the task, with its links and all that is known about them. Nothing on a drive is changed.</summary>
+    void RemoveTask(Guid taskId);
+
+    AppSettings GetSettings();
+
+    /// <summary>Changes the settings in one step, so that two changes at once are both kept.</summary>
+    void ChangeSettings(Func<AppSettings, AppSettings> change);
+
     IReadOnlyList<BaselineEntry> GetBaseline(Guid linkId);
 
     /// <summary>Adds or changes entries: all of them, or none when it fails.</summary>

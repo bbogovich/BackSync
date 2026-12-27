@@ -16,9 +16,16 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     private readonly Lock _reading = new();
     private readonly RelayCommand _update;
     private readonly RelayCommand _openQuestion;
+    private readonly RelayCommand _pause;
+    private readonly RelayCommand _settings;
+    private readonly RelayCommand _back;
+    private readonly Scheduler? _scheduler;
+    private readonly Func<TaskCard, TaskViewModel>? _pageOf;
     private readonly RelayCommand[] _add;
     private IReadOnlyList<string> _waitingFiles = [];
     private bool _isUpdating;
+    private bool _isPausing;
+    private bool _isNotSaved;
 
     // The cards for other threads: it is never changed, only replaced.
     private volatile TaskCard[] _all = [];
@@ -29,12 +36,15 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     /// Opens the setup, for a purpose if one was chosen already. Null when BackSync cannot work: then no task is not
     /// the same as nothing being set up.
     /// </param>
+    /// <param name="scheduler">Starts what runs by itself; without it nothing can be paused or set.</param>
+    /// <param name="pageOf">Makes the page of a task (SCR-TASK-01).</param>
     public HomeViewModel(
         IEnumerable<TaskCard> cards, TimeProvider? time = null, string? notice = null, Notifier? notifier = null,
-        FileQuestionSource? files = null, Action<TaskPurpose?>? addTask = null)
+        FileQuestionSource? files = null, Action<TaskPurpose?>? addTask = null,
+        Scheduler? scheduler = null, Func<TaskCard, TaskViewModel>? pageOf = null)
     {
         _time = time ?? TimeProvider.System;
-        (_storeNotice, _files) = (notice, files);
+        (_storeNotice, _files, _scheduler, _pageOf) = (notice, files, scheduler, pageOf);
         Notifier = notifier ?? new Notifier(_time);
         _update = new RelayCommand(() => _ = UpdateAllAsync(), () => !_isUpdating && Cards.Any(c => c.CanRun));
         _openQuestion = new RelayCommand(
@@ -42,6 +52,11 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         _add = [.. new TaskPurpose?[] { null, TaskPurpose.Same, TaskPurpose.Backup }.Select(purpose =>
             new RelayCommand(() => addTask?.Invoke(purpose), () => CanAdd))];
         CanAdd = addTask is not null;
+        _pause = new RelayCommand(() => _ = PauseOrContinueAsync(), () => _scheduler is not null && !_isPausing);
+        _settings = new RelayCommand(() => Page = new SettingsViewModel(_scheduler!), () => _scheduler is not null);
+        _back = new RelayCommand(() => Page = null, () => true);
+        IsPaused = _scheduler?.IsPaused == true;
+        _scheduler?.PausedLong += OnPausedLong;
         _waitingFiles = TryReadFiles();
         foreach (var card in cards)
         {
@@ -89,6 +104,34 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
     /// <summary>Runs all tasks, one after the other.</summary>
     public ICommand UpdateCommand => _update;
 
+    /// <summary>Whether everything is paused (S5). A single task that is paused shows that on its card.</summary>
+    public bool IsPaused { get; private set; }
+
+    /// <summary>What the bar says while everything is paused, otherwise null.</summary>
+    public string? PausedText => IsPaused ? Texts.PausedAll : null;
+
+    /// <summary>"Pause everything", or "Continue" while it is paused (E6).</summary>
+    public string PauseText => IsPaused ? Texts.PauseContinue : Texts.PauseAll;
+
+    public ICommand PauseCommand => _pause;
+
+    /// <summary>What is shown in place of Home: a <see cref="TaskViewModel"/>, a <see cref="SettingsViewModel"/>, or null.</summary>
+    public object? Page
+    {
+        get;
+        private set
+        {
+            (field as IDisposable)?.Dispose();
+            field = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Page)));
+        }
+    }
+
+    public ICommand SettingsCommand => _settings;
+
+    /// <summary>Returns to Home.</summary>
+    public ICommand BackCommand => _back;
+
     public ICommand AddTaskCommand => _add[0];
 
     public ICommand AddSameCommand => _add[1];
@@ -116,6 +159,53 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         card.Start();
     }
 
+    /// <summary>Shows the page of the task (SCR-TASK-01.I1).</summary>
+    public void Open(TaskCard card) => Page = _pageOf?.Invoke(card);
+
+    /// <summary>Shows a task no longer, because it is being removed. Its run has to have ended.</summary>
+    public void Remove(TaskCard card)
+    {
+        Cards.Remove(card);
+        _all = [.. Cards];
+        card.Stop(); // it may still be waiting for its turn in "Update everything"
+        card.Dispose();
+        if (Page is TaskViewModel page && page.Card == card)
+        {
+            Page = null;
+        }
+
+        Show();
+        _ = Task.Run(ReadFiles); // its questions are gone
+    }
+
+    /// <summary>Pauses everything, or ends that pause (E6).</summary>
+    public async Task PauseOrContinueAsync()
+    {
+        if (_scheduler is not { } scheduler || _isPausing)
+        {
+            return;
+        }
+
+        var isPaused = !IsPaused;
+        _isPausing = true;
+        Show();
+        try
+        {
+            await Task.Run(isPaused ? scheduler.Pause : scheduler.Continue);
+            (IsPaused, _isNotSaved) = (isPaused, false);
+            await Task.Run(ReadAgain);
+        }
+        catch (Exception)
+        {
+            _isNotSaved = true;
+        }
+        finally
+        {
+            _isPausing = false;
+            Show();
+        }
+    }
+
     /// <summary>Works the status of each task out now and every hour (R-HLT-001.C5, C6).</summary>
     public void Start() => ForAll(c => c.Start());
 
@@ -134,17 +224,19 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         }
 
         _isUpdating = true;
+        var hold = _scheduler?.Hold();
         try
         {
             foreach (var card in Cards.OrderBy(c => c.Setup.Purpose).ToList())
             {
-                await card.UpdateAsync();
+                await card.UpdateNextAsync();
             }
         }
         finally
         {
             _isUpdating = false;
             Show();
+            await Task.Run(() => hold?.Dispose());
         }
     }
 
@@ -196,7 +288,11 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
             card.StopAndWait(TimeSpan.FromMilliseconds(Math.Max(0, end - Environment.TickCount64))) && all);
     }
 
-    public void Dispose() => ForAll(c => c.Dispose());
+    public void Dispose()
+    {
+        _scheduler?.PausedLong -= OnPausedLong;
+        ForAll(c => c.Dispose());
+    }
 
     private void ForAll(Action<TaskCard> action)
     {
@@ -205,6 +301,8 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
             action(card);
         }
     }
+
+    private void OnPausedLong() => Post(() => Notifier.Tell(Notification.ForPaused()));
 
     private void Take(TaskCard card)
     {
@@ -280,12 +378,12 @@ public sealed class HomeViewModel : INotifyPropertyChanged, IDisposable
         Overall = first?.Overall ?? (CanAdd ? LinkStatus.NoBackupYet : LinkStatus.Problem);
         StatusText = Cards.MinBy(c => c.Status)?.StatusText ?? (CanAdd ? Texts.EmptyTitle : Texts.StatusProblem);
 
-        string?[] notices = [_storeNotice, .. Cards.SelectMany(c => c.LargeNotices), FilesNotice, .. Cards.SelectMany(c => c.LateNotices)];
+        string?[] notices = [_storeNotice, _isNotSaved ? Texts.NotSavedProblem.Text : null, .. Cards.SelectMany(c => c.LargeNotices), FilesNotice, .. Cards.SelectMany(c => c.LateNotices)];
         Notice = notices.Any(n => n is not null) ? string.Join("\n\n", notices.Where(n => n is not null)) : null;
         QuestionText = LargeCard is not null ? Texts.LargeOpen : _waitingFiles.Count > 0 ? Texts.FilesOpen : null;
 
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // every property
-        foreach (var command in _add.Append(_update).Append(_openQuestion))
+        foreach (var command in _add.Append(_update).Append(_openQuestion).Append(_pause).Append(_settings))
         {
             command.RaiseCanExecuteChanged();
         }

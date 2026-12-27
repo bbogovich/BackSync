@@ -165,7 +165,7 @@ internal sealed class MemoryPlaces : IScanner, IFileMover, IPlaceFolders
         }
     }
 
-    public CopiedFile CopyFile(string fromRoot, string toRoot, string path, SetAsideRule? replace, CancellationToken cancellationToken, string? target = null)
+    public CopiedFile CopyFile(string fromRoot, string toRoot, string path, SetAsideRule? replace, CancellationToken cancellationToken, string? target = null, Action<long>? copied = null)
     {
         target ??= path;
         BeforeCopy?.Invoke(path);

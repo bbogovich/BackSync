@@ -146,6 +146,24 @@ public sealed class SqliteStore : IStore
         }
     }
 
+    public void RemoveTask(Guid taskId) => Write(run => run("DELETE FROM task WHERE id = $1", [taskId]));
+
+    public AppSettings GetSettings() =>
+        Read(
+            "SELECT paused_since, pause_reminded, easy_on_battery FROM setting",
+            r => new AppSettings(Time(r, 0), r.GetBoolean(1), r.GetBoolean(2)))[0];
+
+    public void ChangeSettings(Func<AppSettings, AppSettings> change)
+    {
+        lock (_lock)
+        {
+            var now = change(GetSettings());
+            Write(run => run(
+                "UPDATE setting SET paused_since = $1, pause_reminded = $2, easy_on_battery = $3",
+                [now.PausedSinceUtc, now.IsPauseReminded, now.IsEasyOnBattery]));
+        }
+    }
+
     public void SaveTask(SyncTask task)
     {
         lock (_lock)

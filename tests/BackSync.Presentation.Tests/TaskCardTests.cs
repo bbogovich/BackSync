@@ -436,9 +436,11 @@ public partial class TaskCardTests
         var time = new FakeTime(new(2026, 12, 26, 14, 14, 0, TimeSpan.Zero));
         var runs = 0;
         using var ran = new SemaphoreSlim(0);
-        using var model = Model(
-            (_, _) => ++runs < 3 ? new(RunOutcome.CompleteWithSkips, 0, 0, [new("Budget.xlsx", SkipReason.InUse)]) : Clean,
-            time: time);
+        var backup = new BackupFacts(time);
+        OneRun run = (_, _) => ++runs < 3 ? new(RunOutcome.CompleteWithSkips, 0, 0, [new("Budget.xlsx", SkipReason.InUse)]) : Clean;
+        TaskCard? shown = null;
+        using var model = Several(time, [backup], [run], tryAgain: _ => RunDue(shown!, backup, run, isRetry: true));
+        shown = model;
         model.PropertyChanged += (_, _) =>
         {
             if (!model.IsRunning)

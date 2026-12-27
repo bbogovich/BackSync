@@ -66,6 +66,21 @@ public sealed class LayoutTests : TempFolder
         Assert.Empty(store.GetLeftAlone());
     }
 
+    /// <summary>Tasks from before BackSync ran by itself go on running only when the user asks, and nothing is paused.</summary>
+    [Fact]
+    public void AnOlderTaskIsNotSwitchedToAutomatic()
+    {
+        using (var older = SqliteStore.Open(Folder, TimeProvider.System, [.. Layout.Steps.Take(7)]).Store!)
+        {
+            Samples.AddTask(older);
+        }
+
+        using var store = SqliteStore.Open(Folder, TimeProvider.System).Store!;
+
+        Assert.Equal(TaskMode.OnRequest, Assert.Single(store.GetTasks()).Mode);
+        Assert.Equal(new AppSettings(), store.GetSettings());
+    }
+
     /// <summary>R-CPY-003.C4: a name that was stored in the way of a Mac is found under both forms, and only once.</summary>
     [Fact]
     public void NamesOfAnOlderVersionGetOneForm()

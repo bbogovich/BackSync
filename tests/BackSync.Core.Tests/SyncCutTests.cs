@@ -366,8 +366,8 @@ public sealed class SyncCutTests : IDisposable
             _mover.CreateFolder(root, path);
         }
 
-        public CopiedFile CopyFile(string fromRoot, string toRoot, string path, SetAsideRule? replace, CancellationToken cancellationToken, string? target = null) =>
-            _mover.CopyFile(fromRoot, toRoot, path, replace, cancellationToken, target);
+        public CopiedFile CopyFile(string fromRoot, string toRoot, string path, SetAsideRule? replace, CancellationToken cancellationToken, string? target = null, Action<long>? copied = null) =>
+            _mover.CopyFile(fromRoot, toRoot, path, replace, cancellationToken, target, copied);
 
         public void RemoveFile(string root, string path, SetAsideRule rule) => _mover.RemoveFile(root, path, rule);
 

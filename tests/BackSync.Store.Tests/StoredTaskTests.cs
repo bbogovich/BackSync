@@ -1,4 +1,5 @@
 using BackSync.Core;
+using BackSync.Core.Tests;
 
 namespace BackSync.Store.Tests;
 
@@ -376,9 +377,11 @@ public sealed partial class StoredTaskTests : TempFolder
         var drives = new DriveRegistry(store, new Partitions(), new PlaceFolders(), mover, time);
         var places = new PlaceRegistry(store, new PlaceFolders(), mover, new NoLetters(), drives, time);
         _ = Create(store, Original, Backup);
+        var work = new DriveWork(drives, new Removal(), time);
+        using var scheduler = new Scheduler(store, places, work, new FakePower(), time);
         var backup = new StoredTask(
-            store, places, new DriveWork(drives, new Removal(), time), mover.SetAside,
-            new SyncEngine(new FolderScanner(), mover, new Room(() => null)), time, new SemaphoreSlim(1), store.GetTasks()[0].Id);
+            store, places, work, mover.SetAside, new SyncEngine(new FolderScanner(), mover, new Room(() => null)), time, scheduler,
+            store.GetTasks()[0].Id);
         File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
         var place = store.GetTasks()[0].Links[0].DestinationId;
 
@@ -589,7 +592,8 @@ public sealed partial class StoredTaskTests : TempFolder
         }
 
         var id = store.GetTasks()[0].Id;
-        return (new(store, places, work, mover.SetAside, engine, time, new SemaphoreSlim(1), id, finder?.Invoke(places, work, engine)), work, drives);
+        var scheduler = new Scheduler(store, places, work, new FakePower(), time);
+        return (new(store, places, work, mover.SetAside, engine, time, scheduler, id, finder?.Invoke(places, work, engine)), work, drives);
     }
 
     private sealed class Removal : IDriveRemoval

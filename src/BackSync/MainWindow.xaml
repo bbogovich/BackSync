@@ -2,40 +2,46 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:p="clr-namespace:BackSync.Presentation;assembly=BackSync.Presentation"
-        xmlns:c="clr-namespace:BackSync.Core;assembly=BackSync.Core"
+        xmlns:b="clr-namespace:BackSync"
         Title="{x:Static p:Texts.AppName}" Width="820" Height="460" MinWidth="480" MinHeight="320"
         WindowStartupLocation="CenterScreen" FontSize="{DynamicResource TextSize}"
         Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
         Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}">
     <Window.Resources>
-        <!-- for what has a Status -->
-        <Style x:Key="StatusIcon" TargetType="Image">
-            <Setter Property="Source" Value="Assets/attention.png" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.UpToDate}">
-                    <Setter Property="Source" Value="Assets/ok.png" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.Working}">
-                    <Setter Property="Source" Value="Assets/busy.png" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.NeedsYou}">
-                    <Setter Property="Source" Value="Assets/question.png" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.Away}">
-                    <Setter Property="Source" Value="Assets/away.png" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.Paused}">
-                    <Setter Property="Source" Value="Assets/paused.png" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Status}" Value="{x:Static c:LinkStatus.Problem}">
-                    <Setter Property="Source" Value="Assets/problem.png" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
+        <!-- what is shown in place of Home (APP-1.W3) -->
+        <DataTemplate DataType="{x:Type p:TaskViewModel}">
+            <b:TaskView />
+        </DataTemplate>
+        <!-- SCR-SET-01, so far only E4 -->
+        <DataTemplate DataType="{x:Type p:SettingsViewModel}">
+            <StackPanel>
+                <TextBlock Text="{x:Static p:Texts.SettingsTitle}" Focusable="True" Loaded="OnTitleLoaded" FontSize="{DynamicResource TitleSize}"
+                           FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level1" />
+                <CheckBox IsChecked="{Binding IsEasyOnBattery}" AutomationProperties.Name="{x:Static p:Texts.BatteryName}"
+                          AutomationProperties.HelpText="{x:Static p:Texts.BatteryAbout}" Margin="0,16,0,0" VerticalContentAlignment="Center">
+                    <TextBlock Text="{x:Static p:Texts.BatteryName}" TextWrapping="Wrap" />
+                </CheckBox>
+                <TextBlock Text="{x:Static p:Texts.BatteryAbout}" Margin="20,2,0,0" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Problem}" Style="{StaticResource OptionalText}" FontWeight="SemiBold"
+                           AutomationProperties.LiveSetting="Assertive" Loaded="OnLiveLoaded" />
+            </StackPanel>
+        </DataTemplate>
     </Window.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-        <StackPanel Margin="24">
-            <TextBlock Text="{Binding Title}" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" TextWrapping="Wrap"
+    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <Grid Margin="24">
+        <!-- Home, while no other page is shown -->
+        <StackPanel>
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Page}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
+            <TextBlock x:Name="HomeTitle" Text="{Binding Title}" Focusable="True" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold" TextWrapping="Wrap"
                        AutomationProperties.HeadingLevel="Level1" />
 
             <!-- the attention bar (SCR-HOME-01.E1) -->
@@ -55,6 +61,27 @@
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" />
                         <Button Content="{Binding QuestionText}" Command="{Binding OpenQuestionCommand}" Style="{StaticResource OptionalButton}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- while everything is paused (S5); grey, because nothing is wrong -->
+            <Border Margin="0,16,0,0" Padding="12" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding PausedText}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <DockPanel>
+                    <Image Width="24" Height="24" Margin="0,0,8,0" VerticalAlignment="Top" Source="Assets/paused.png" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding PausedText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Loaded="OnLiveLoaded"
+                                   Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}" />
+                        <Button Content="{Binding PauseText}" Command="{Binding PauseCommand}" Style="{StaticResource OptionalButton}" />
                     </StackPanel>
                 </DockPanel>
             </Border>
@@ -91,7 +118,8 @@
             <ItemsControl ItemsSource="{Binding Cards}" Focusable="False">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <GroupBox Margin="0,16,0,0" Padding="12" AutomationProperties.Name="{Binding Announcement}">
+                        <GroupBox Margin="0,16,0,0" Padding="12" AutomationProperties.Name="{Binding Announcement}"
+                                  Background="Transparent" MouseLeftButtonUp="OnOpen">
                             <GroupBox.Header>
                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
                             </GroupBox.Header>
@@ -106,19 +134,8 @@
                                                AutomationProperties.LiveSetting="Polite" />
                                 </DockPanel>
 
-                                <ProgressBar Margin="0,8,0,0" Height="6" Value="{Binding ProgressPercent, Mode=OneWay}"
-                                             AutomationProperties.Name="{x:Static p:Texts.ProgressName}">
-                                    <ProgressBar.Style>
-                                        <Style TargetType="ProgressBar">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsRunning}" Value="True">
-                                                    <Setter Property="Visibility" Value="Visible" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </ProgressBar.Style>
-                                </ProgressBar>
+                                <ProgressBar Value="{Binding ProgressPercent, Mode=OneWay}" Style="{StaticResource RunProgress}"
+                                             AutomationProperties.Name="{x:Static p:Texts.ProgressName}" />
 
                                 <!-- while a status that is more serious than the run stays (ST-1.V1) -->
                                 <TextBlock Text="{Binding ProgressText}" Margin="0,4,0,0" TextWrapping="Wrap">
@@ -163,21 +180,7 @@
                                                     <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                                 </DockPanel>
 
-                                                <TextBlock Text="{Binding Message}" Margin="0,4,0,0" TextWrapping="Wrap">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding Message}" Value="{x:Null}">
-                                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-
-                                                <!-- shown with the message that asks (R-CPY-002.C5, R-BAK-001.C7); never the default button -->
-                                                <Button Content="{Binding AnswerText}" Command="{Binding AnswerCommand}"
-                                                        AutomationProperties.HelpText="{Binding Folder}" Style="{StaticResource OptionalButton}" />
+                                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Message}" Focusable="False" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
@@ -185,8 +188,13 @@
 
                                 <TextBlock Text="{Binding Rules}" Margin="0,12,0,0" TextWrapping="Wrap" />
 
-                                <Button Content="{x:Static p:Texts.UpdateNow}" Command="{Binding UpdateCommand}"
-                                        AutomationProperties.HelpText="{Binding Name}" Margin="0,16,0,0" Padding="16,6" HorizontalAlignment="Left" />
+                                <WrapPanel>
+                                    <Button Content="{x:Static p:Texts.UpdateNow}" Command="{Binding UpdateCommand}"
+                                            AutomationProperties.HelpText="{Binding Name}" Margin="0,16,8,0" Padding="16,6" />
+                                    <!-- the way to SCR-TASK-01 (I1); a click elsewhere on the card does the same -->
+                                    <Button Content="{x:Static p:Texts.OpenTask}" Click="OnOpen"
+                                            AutomationProperties.HelpText="{Binding Name}" Margin="0,16,0,0" Padding="16,6" />
+                                </WrapPanel>
                             </StackPanel>
                         </GroupBox>
                     </DataTemplate>
@@ -198,8 +206,28 @@
                 <Button Content="{x:Static p:Texts.AddTask}" Command="{Binding AddTaskCommand}" Padding="16,6" Margin="0,16,8,0" />
                 <!-- the way to SCR-PLACE-01 (I1) -->
                 <Button x:Name="PlacesButton" Content="{x:Static p:Texts.PlacesTitle}" Click="OnPlaces"
-                        Margin="0,16,0,0" Padding="16,6" />
+                        Margin="0,16,8,0" Padding="16,6" />
+                <!-- E6 -->
+                <Button Content="{Binding PauseText}" Command="{Binding PauseCommand}" Margin="0,16,8,0" Padding="16,6" />
+                <!-- the way to SCR-SET-01 (I1) -->
+                <Button Content="{x:Static p:Texts.SettingsTitle}" Command="{Binding SettingsCommand}" Margin="0,16,0,0" Padding="16,6" />
             </WrapPanel>
         </StackPanel>
+
+        <!-- a page in place of Home, with the way back at its top -->
+        <StackPanel>
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Page}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
+            <Button Content="{x:Static p:Texts.Back}" Command="{Binding BackCommand}" Padding="16,6" Margin="0,0,0,16" HorizontalAlignment="Left" />
+            <ContentControl Content="{Binding Page}" Focusable="False" />
+        </StackPanel>
+        </Grid>
     </ScrollViewer>
 </Window>

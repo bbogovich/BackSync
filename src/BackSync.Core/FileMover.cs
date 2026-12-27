@@ -12,9 +12,10 @@ public interface IFileMover
     /// <summary>Copies one file from a place, which is only read, to another.</summary>
     /// <param name="replace">How the file that is there is set aside; null when there must be none.</param>
     /// <param name="target">The path in the other place, when it is spelled differently there; null for the same one.</param>
+    /// <param name="copied">Told now and then how much of the file has been copied.</param>
     /// <exception cref="FileInUseException">Another program has one of the two files open.</exception>
     CopiedFile CopyFile(string fromRoot, string toRoot, string path, SetAsideRule? replace, CancellationToken cancellationToken,
-        string? target = null);
+        string? target = null, Action<long>? copied = null);
 
     /// <summary>Takes a file out of the place: it is set aside, or deleted when the rule keeps nothing.</summary>
     void RemoveFile(string root, string path, SetAsideRule rule);
@@ -81,7 +82,7 @@ public sealed class FileMover : IFileMover
     /// <inheritdoc/>
     public CopiedFile CopyFile(
         string fromRoot, string toRoot, string path, SetAsideRule? replace, CancellationToken cancellationToken,
-        string? target = null)
+        string? target = null, Action<long>? copied = null)
     {
         target ??= path;
         var part = Paths.Full(toRoot, target) + PartSuffix;
@@ -91,7 +92,7 @@ public sealed class FileMover : IFileMover
             using var source = OpenToRead(fromRoot, path);
             try
             {
-                var (size, modified, hash) = WritePart(source, part, cancellationToken);
+                var (size, modified, hash) = WritePart(source, part, copied, cancellationToken);
                 _files.SetModified(part, modified);
                 var reported = File.GetLastWriteTimeUtc(part);
                 GiveName(part, toRoot, target, replace);
@@ -259,7 +260,7 @@ public sealed class FileMover : IFileMover
     /// read, so that a slow drive keeps nobody from saving it (R-CPY-001.C5).
     /// </summary>
     private (long Size, DateTime ModifiedUtc, string Hash) WritePart(
-        FileStream source, string part, CancellationToken cancellationToken)
+        FileStream source, string part, Action<long>? copied, CancellationToken cancellationToken)
     {
         using var read = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         using var written = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -276,6 +277,7 @@ public sealed class FileMover : IFileMover
                 copy.Write(buffer, 0, count);
                 written.AppendData(buffer, 0, count);
                 size += count;
+                copied?.Invoke(size);
             }
 
             // Read from the open file: it belongs to the contents just copied, whatever the scan saw.

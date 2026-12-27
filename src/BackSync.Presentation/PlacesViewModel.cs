@@ -178,7 +178,7 @@ public sealed class PlaceCardViewModel
     /// <summary>The card as one sentence, for screen readers.</summary>
     public string Announcement => $"{Name}, {StateText}";
 
-    private static string AwayText(DateTime? sinceUtc, TimeProvider time)
+    internal static string AwayText(DateTime? sinceUtc, TimeProvider time)
     {
         if (sinceUtc is not { } utc)
         {

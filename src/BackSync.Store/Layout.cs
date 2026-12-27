@@ -156,5 +156,16 @@ internal static class Layout
             PRIMARY KEY (link_id, path_key)
         ) STRICT, WITHOUT ROWID;
         """,
+
+        // What holds for all tasks together (R-RUN-002.C6, R-RUN-001.C6): always one row.
+        """
+        CREATE TABLE setting (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            paused_since INTEGER,
+            pause_reminded INTEGER NOT NULL DEFAULT 0,
+            easy_on_battery INTEGER NOT NULL DEFAULT 1
+        ) STRICT;
+        INSERT INTO setting (id) VALUES (1);
+        """,
     ];
 }

@@ -1,0 +1,205 @@
+<UserControl x:Class="BackSync.TaskView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:p="clr-namespace:BackSync.Presentation;assembly=BackSync.Presentation"
+             xmlns:b="clr-namespace:BackSync"
+             Focusable="False">
+    <UserControl.Resources>
+        <!-- E7: name, when it runs, reminders and kept files -->
+        <DataTemplate x:Key="ChangeForm">
+            <StackPanel>
+                <TextBlock Text="{x:Static p:Texts.ChangeTitle}" Style="{StaticResource Heading}" />
+                <Label Content="{x:Static p:Texts.SetupName}" Target="{Binding ElementName=NewName}" Padding="0" Margin="0,8,0,0" />
+                <TextBox x:Name="NewName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Padding="4" Margin="0,4,0,0"
+                         AutomationProperties.Name="{x:Static p:Texts.SetupName}" Loaded="OnNameLoaded" />
+                <ItemsControl ItemsSource="{Binding Modes.Items}" Style="{StaticResource ChoiceList}" Margin="0,8,0,0"
+                              AutomationProperties.Name="{x:Static p:Texts.ChangeTitle}" />
+                <TextBlock Text="{x:Static p:Texts.SetupRemind}" Style="{StaticResource Heading}" />
+                <ItemsControl ItemsSource="{Binding Reminders}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,8,0,0">
+                                <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Days.Items}" SelectedItem="{Binding Days.Chosen}"
+                                          DisplayMemberPath="Text" MinWidth="140" Margin="8,0,0,0" AutomationProperties.Name="{Binding Text}" />
+                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{x:Static p:Texts.SetupKeep}" Style="{StaticResource Heading}" />
+                <ComboBox ItemsSource="{Binding KeepDays.Items}" SelectedItem="{Binding KeepDays.Chosen}" DisplayMemberPath="Text"
+                          MinWidth="200" Margin="0,8,0,0" HorizontalAlignment="Left" AutomationProperties.Name="{x:Static p:Texts.SetupKeep}" />
+                <TextBlock Text="{Binding KeepWarning}" Style="{StaticResource OptionalText}" FontWeight="SemiBold"
+                           AutomationProperties.LiveSetting="Polite" Loaded="OnLiveLoaded" />
+                <TextBlock Text="{Binding Problem}" Style="{StaticResource OptionalText}" FontWeight="SemiBold"
+                           AutomationProperties.LiveSetting="Assertive" Loaded="OnLiveLoaded" />
+                <WrapPanel>
+                    <Button Content="{x:Static p:Texts.ChangeSave}" Command="{Binding SaveCommand}" Padding="16,6" Margin="0,16,8,0" />
+                    <Button Content="{x:Static p:Texts.SetupCancel}" Command="{Binding CancelCommand}" Padding="16,6" Margin="0,16,0,0" />
+                </WrapPanel>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- E7: "Add another drive" -->
+        <DataTemplate x:Key="DriveForm">
+            <StackPanel>
+                <TextBlock Text="{x:Static p:Texts.AddDriveTitle}" Style="{StaticResource Heading}" Focusable="True" Loaded="OnFocusLoaded" />
+                <TextBlock Text="{x:Static p:Texts.AddDriveAbout}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static p:Texts.SetupPathHint}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                <b:FolderView DataContext="{Binding Folder}"
+                              Offers="{Binding DataContext.Offers, RelativeSource={RelativeSource AncestorType=StackPanel}}" />
+                <TextBlock Text="{Binding BusyText}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite"
+                           Loaded="OnLiveLoaded" />
+                <TextBlock Text="{Binding Problem}" Style="{StaticResource OptionalText}" FontWeight="SemiBold"
+                           AutomationProperties.LiveSetting="Assertive" Loaded="OnLiveLoaded" />
+                <WrapPanel>
+                    <Button Content="{x:Static p:Texts.AddDriveAdd}" Command="{Binding AddCommand}" Padding="16,6" Margin="0,16,8,0" />
+                    <Button Content="{x:Static p:Texts.SetupCancel}" Command="{Binding CancelCommand}" Padding="16,6" Margin="0,16,0,0" />
+                </WrapPanel>
+            </StackPanel>
+        </DataTemplate>
+
+        <Style x:Key="OptionalForm" TargetType="ContentControl">
+            <Setter Property="Focusable" Value="False" />
+            <Style.Triggers>
+                <Trigger Property="Content" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- a table whose rows are read as one sentence -->
+        <Style x:Key="Row" TargetType="ListViewItem">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Announcement}" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <!-- E1 -->
+        <TextBlock Text="{Binding Name}" Focusable="True" Loaded="OnFocusLoaded" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold"
+                   TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level1" />
+        <TextBlock Text="{Binding About}" Margin="0,4,0,0" TextWrapping="Wrap" />
+        <DockPanel Margin="0,8,0,0">
+            <Image Width="24" Height="24" Margin="0,0,8,0" VerticalAlignment="Top" Style="{StaticResource StatusIcon}" />
+            <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"
+                       Loaded="OnStatusLoaded" />
+        </DockPanel>
+        <!-- S1 -->
+        <ProgressBar Value="{Binding ProgressPercent, Mode=OneWay}" Style="{StaticResource RunProgress}"
+                     AutomationProperties.Name="{Binding StatusText}" />
+        <TextBlock Text="{Binding CurrentFile}" Style="{StaticResource OptionalText}" Margin="0,4,0,0" />
+
+        <!-- E3, E7 -->
+        <WrapPanel>
+            <Button Content="{Binding RunText}" Command="{Binding RunCommand}" Padding="16,6" Margin="0,16,8,0" />
+            <Button Content="{Binding PauseText}" Command="{Binding PauseCommand}" Padding="16,6" Margin="0,16,8,0" />
+            <Button Content="{x:Static p:Texts.TaskChange}" Command="{Binding ChangeCommand}" Padding="16,6" Margin="0,16,8,0" />
+            <Button Content="{x:Static p:Texts.TaskRename}" Command="{Binding RenameCommand}" Padding="16,6" Margin="0,16,8,0" />
+            <Button Content="{x:Static p:Texts.TaskAddDrive}" Command="{Binding AddDriveCommand}" Padding="16,6" Margin="0,16,8,0">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CanAddDrive}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+            <Button Content="{x:Static p:Texts.TaskRemove}" Command="{Binding RemoveCommand}" Padding="16,6" Margin="0,16,0,0" />
+        </WrapPanel>
+        <TextBlock Text="{Binding Problem}" Style="{StaticResource OptionalText}" FontWeight="SemiBold"
+                   AutomationProperties.LiveSetting="Assertive" Loaded="OnLiveLoaded" />
+
+        <!-- S3 -->
+        <StackPanel Tag="{Binding IsAskingToRemove}" Style="{StaticResource ShownWhenTagged}">
+            <TextBlock x:Name="RemoveQuestion" Text="{Binding RemoveQuestion}" Style="{StaticResource Heading}" Focusable="True"
+                       IsVisibleChanged="OnQuestionShown" />
+            <WrapPanel>
+                <Button Content="{x:Static p:Texts.TaskRemoveYes}" Command="{Binding RemoveYesCommand}" Padding="16,6" Margin="0,8,8,0" />
+                <Button Content="{x:Static p:Texts.TaskRemoveNo}" Command="{Binding KeepCommand}" Padding="16,6" Margin="0,8,0,0" />
+            </WrapPanel>
+        </StackPanel>
+
+        <ContentControl Content="{Binding Change}" ContentTemplate="{StaticResource ChangeForm}" Style="{StaticResource OptionalForm}" />
+        <ContentControl Content="{Binding Adding}" ContentTemplate="{StaticResource DriveForm}" Style="{StaticResource OptionalForm}" />
+
+        <!-- E2 -->
+        <TextBlock Text="{x:Static p:Texts.TaskOriginalColumn}" Style="{StaticResource Heading}" />
+        <TextBlock Text="{Binding Original.Folder}" Margin="0,4,0,0" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Original.State}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding SideColumn}" Style="{StaticResource Heading}" />
+        <ListView ItemsSource="{Binding Sides}" ItemContainerStyle="{StaticResource Row}" Margin="0,8,0,0" PreviewMouseWheel="OnTableWheel"
+                  AutomationProperties.Name="{Binding SideColumn}">
+            <ListView.View>
+                <GridView AllowsColumnReorder="False">
+                    <GridViewColumn x:Name="FolderColumn" Width="260">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Folder}" TextWrapping="Wrap" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Header="{x:Static p:Texts.TaskStateColumn}" Width="150">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding State}" TextWrapping="Wrap" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Header="{x:Static p:Texts.TaskUpdatedColumn}" Width="190">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Updated}" TextWrapping="Wrap" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Header="{x:Static p:Texts.TaskRemindColumn}" Width="120">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding RemindAfter}" TextWrapping="Wrap" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                </GridView>
+            </ListView.View>
+        </ListView>
+        <!-- what a destination says, with its answer, as on the card -->
+        <ItemsControl ItemsSource="{Binding Card.Backups}" ItemTemplate="{StaticResource Message}" Focusable="False" />
+
+        <!-- E5, S2 -->
+        <StackPanel Tag="{Binding HasSkipped}" Style="{StaticResource ShownWhenTagged}">
+            <TextBlock Text="{x:Static p:Texts.TaskSkippedTitle}" Style="{StaticResource Heading}" />
+            <ListView ItemsSource="{Binding Skipped}" ItemContainerStyle="{StaticResource Row}" Margin="0,8,0,0" MaxHeight="300"
+                      PreviewMouseWheel="OnTableWheel" AutomationProperties.Name="{x:Static p:Texts.TaskSkippedTitle}">
+                <ListView.View>
+                    <GridView AllowsColumnReorder="False">
+                        <GridViewColumn Header="{x:Static p:Texts.TaskSkippedFileColumn}" Width="220">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Path}" TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="{x:Static p:Texts.TaskSkippedWhyColumn}" Width="240">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Why}" TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="{x:Static p:Texts.TaskSkippedDoColumn}" Width="260">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding WhatToDo}" TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                    </GridView>
+                </ListView.View>
+            </ListView>
+        </StackPanel>
+        <TextBlock Text="{Binding SkippedBefore}" Style="{StaticResource OptionalText}" />
+    </StackPanel>
+</UserControl>

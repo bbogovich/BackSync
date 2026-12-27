@@ -7,7 +7,7 @@ namespace BackSync.Presentation;
 /// <summary>A folder of a task that is being set up, with what was found out about it (DLG-SETUP-02).</summary>
 public sealed class SetupFolder : INotifyPropertyChanged
 {
-    private static readonly int[] RemindDays = [7, 14, 30, 45, 90];
+    internal static readonly int[] RemindDays = [7, 14, 30, 45, 90];
     private readonly Action _changed;
     private readonly RelayCommand _nameDrive;
     private string _path = "";

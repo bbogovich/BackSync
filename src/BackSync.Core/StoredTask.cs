@@ -30,7 +30,7 @@ public sealed class StoredTask
     private readonly Lock _expiring = new();
     private readonly SyncEngine _engine;
     private readonly TimeProvider _time;
-    private readonly SemaphoreSlim _turn;
+    private readonly Scheduler _scheduler;
     private readonly ChangeFinder? _finder;
     private readonly Lock _recording = new();
 
@@ -49,13 +49,11 @@ public sealed class StoredTask
     private Guid? _runningLink;
     private StoredRun? _runBefore;
 
-    /// <param name="turn">
-    /// Shared by all tasks, which run one after the other: two of them can have a folder in common.
-    /// </param>
+    /// <param name="scheduler">Shared by all tasks: it decides when each of their links may run.</param>
     /// <param name="finder">Told of every run, so that it watches the folders and knows when the next one is needed.</param>
     public StoredTask(
         IStore store, PlaceRegistry places, DriveWork work, SetAsideStore setAside, SyncEngine engine, TimeProvider time,
-        SemaphoreSlim turn, Guid id, ChangeFinder? finder = null)
+        Scheduler scheduler, Guid id, ChangeFinder? finder = null)
     {
         _store = store;
         _places = places;
@@ -64,7 +62,7 @@ public sealed class StoredTask
         _setAside = setAside;
         _engine = engine;
         _time = time;
-        _turn = turn;
+        _scheduler = scheduler;
         _finder = finder;
         Id = id;
         OriginalFolder = places.Describe(store.GetPlaces().First(p => p.Id == Task.SourceId));
@@ -138,7 +136,8 @@ public sealed class StoredTask
     /// Adds a destination, which gets everything with its first run. The others stay as they are (R-BAK-002.C4).
     /// Returns why the folder cannot be one, or null.
     /// </summary>
-    public FolderRefusal? AddDestination(string folder)
+    /// <param name="drive">What the user said about its drive, when that was not known.</param>
+    public FolderRefusal? AddDestination(string folder, NewDrive? drive = null)
     {
         using var job = _work.Begin(folder);
         if (job is null)
@@ -157,7 +156,7 @@ public sealed class StoredTask
             return new FolderRefusal(PlaceRefusal.FileTooLarge);
         }
 
-        var choice = _places.Choose(folder, TaskPurpose.Backup, PlaceSide.Destination);
+        var choice = _places.Choose(folder, TaskPurpose.Backup, PlaceSide.Destination, drive);
         if (choice.Place is not { } place)
         {
             return choice.Refusal is { } reason ? new FolderRefusal(reason) : null;
@@ -172,8 +171,54 @@ public sealed class StoredTask
             }
 
             _store.SaveTask(task with { Links = [.. task.Links, NewLink(place)] });
-            return null;
         }
+
+        _finder?.Read();
+        return null;
+    }
+
+    /// <summary>
+    /// Changes the name, when it runs, whether it is paused, for how long files are kept or a reminder time. The folders
+    /// and what is known about them stay as they are.
+    /// </summary>
+    public void Change(Func<SyncTask, SyncTask> change)
+    {
+        lock (_changing)
+        {
+            var now = Task;
+            var changed = change(now);
+            _store.SaveTask(now with
+            {
+                Name = changed.Name,
+                Mode = changed.Mode,
+                Paused = changed.Paused,
+                KeepDays = changed.KeepDays,
+                Links = [.. now.Links.Select(l => l with
+                {
+                    RemindDays = changed.Links.FirstOrDefault(c => c.Id == l.Id)?.RemindDays ?? l.RemindDays,
+                })],
+            });
+        }
+
+        _finder?.Read();
+    }
+
+    /// <summary>
+    /// Forgets the task once no run of it is in progress. The files on both sides stay as they are, with the markers of
+    /// the folders and what is set aside (SCR-TASK-01.S3).
+    /// </summary>
+    public void Remove(CancellationToken cancellationToken)
+    {
+        // A link that no task has waits for the runs of this task only, not for those of others with the same folders.
+        var link = Guid.NewGuid();
+        using var request = _scheduler.Ask(Id, [link]);
+        using var turn = request.Take(link, cancellationToken);
+        lock (_changing)
+        {
+            _store.RemoveTask(Id);
+        }
+
+        _finder?.Read();
     }
 
     /// <summary>
@@ -181,13 +226,19 @@ public sealed class StoredTask
     /// does not hold up the others (R-BAK-002.C2). Only what the user stops is not started for the rest.
     /// </summary>
     /// <param name="ended">Told of each destination when it is done.</param>
+    /// <param name="turn">
+    /// Leave to run one link that is due by itself: only that one is run. Without it the user asked, and all are.
+    /// </param>
     public IReadOnlyList<DestinationRun> Run(
-        IProgress<RunProgress>? progress, CancellationToken cancellationToken, Action<DestinationRun>? ended = null)
+        IProgress<RunProgress>? progress, CancellationToken cancellationToken, Action<DestinationRun>? ended = null,
+        Turn? turn = null)
     {
         var runs = new List<DestinationRun>();
         MarkFolders();
         PlaceFound? original = null;
-        foreach (var id in Task.Links.Select(l => l.Id))
+        IReadOnlyList<Guid> links = turn is null ? [.. Task.Links.Select(l => l.Id)] : [turn.LinkId];
+        using var request = turn is null ? _scheduler.Ask(Id, links) : null;
+        foreach (var id in links)
         {
             // Read again, because a drive may have been replaced: its link then starts without history.
             var task = Task;
@@ -198,18 +249,17 @@ public sealed class StoredTask
 
             var folder = NameOf(link);
             DestinationRun run;
-            var hasTurn = false;
+            var now = turn;
             try
             {
-                _turn.Wait(cancellationToken);
-                hasTurn = true;
+                now ??= request!.Take(id, cancellationToken);
                 DeleteExpired(link.DestinationId);
 
                 // It can go away between two runs. One that is away is not looked for again, which can take long.
                 original = original is { Path: null } ? original : _places.Look(task.SourceId);
-                run = new DestinationRun(id, folder, RunTo(task, link, folder, original, progress, cancellationToken));
+                run = new DestinationRun(id, folder, RunTo(task, link, folder, original, now, progress, cancellationToken));
             }
-            catch (OperationCanceledException) when (!hasTurn)
+            catch (OperationCanceledException) when (now is null)
             {
                 run = new DestinationRun(id, folder, new RunResult(RunOutcome.Stopped, 0, 0, []));
             }
@@ -219,10 +269,7 @@ public sealed class StoredTask
             }
             finally
             {
-                if (hasTurn)
-                {
-                    _turn.Release();
-                }
+                now?.Dispose();
             }
 
             End(run);
@@ -247,7 +294,7 @@ public sealed class StoredTask
     /// (R-PLC-001.V1), nor on a drive that Windows lets go or has let go (R-PLC-004.C5).
     /// </summary>
     private RunResult RunTo(
-        SyncTask task, Link link, string folder, PlaceFound foundOriginal, IProgress<RunProgress>? progress,
+        SyncTask task, Link link, string folder, PlaceFound foundOriginal, Turn turn, IProgress<RunProgress>? progress,
         CancellationToken cancellationToken)
     {
         var foundBackup = _places.Look(link.DestinationId);
@@ -272,6 +319,7 @@ public sealed class StoredTask
         }
 
         RunResult result;
+        using var heartbeat = progress is null ? null : new Heartbeat(progress, _time);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, job.Now);
         _places.Changed += StopWhenAway;
         try
@@ -284,11 +332,11 @@ public sealed class StoredTask
                 TaskPurpose.Same => _engine.RunSync(
                     original, backup, _store, link.Id, rule,
                     new SyncMatch(link.Matched, _places.NameOf(link.DestinationId), _answers.GetValueOrDefault(link.Id), SetMatched),
-                    agreed, progress, stop.Token, job.NoNewFile),
+                    agreed, heartbeat, stop.Token, job.NoNewFile, turn.PutsOff),
                 TaskPurpose.Backup => _engine.RunBackup(
                     original, backup, _store, link.Id, rule,
                     link.Matched ? null : new FirstMatch(_agreed.GetValueOrDefault(link.Id), () => SetMatched(true)),
-                    agreed, progress, stop.Token, job.NoNewFile),
+                    agreed, heartbeat, stop.Token, job.NoNewFile, turn.PutsOff),
                 _ => throw new NotSupportedException("Checkpoints cannot be run yet."),
             };
             result = Remember(link.Id, result);
@@ -396,24 +444,22 @@ public sealed class StoredTask
         }
 
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, job.Now);
+        using var request = _scheduler.Ask(Id, [linkId]);
+        Turn turn;
         try
         {
-            _turn.Wait(stop.Token);
+            turn = request.Take(linkId, stop.Token);
         }
         catch (OperationCanceledException)
         {
             return new RunResult(RunOutcome.Stopped, 0, 0, []);
         }
 
-        try
+        using (turn)
         {
             return _engine.PutBack(
                 original, backup, _store, linkId, new SetAsideRule(task.Id, task.Name, Now, task.KeepDays), change, stop.Token,
                 job.NoNewFile);
-        }
-        finally
-        {
-            _turn.Release();
         }
     }
 
@@ -604,7 +650,7 @@ public sealed class StoredTask
             LastRun = last,
             LastRemindedUtc = _remindedUtc.TryGetValue(link.Id, out var reminded) ? reminded : link.LastRemindedUtc,
             IsRunning = isRunning,
-            IsPaused = task.Paused,
+            IsPaused = task.Paused || _scheduler.IsPaused,
             Away = away,
             OpenQuestions = _store.GetQuestions().Count(q => q.LinkId == link.Id && q.Answer is null),
         })

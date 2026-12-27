@@ -80,7 +80,7 @@ public sealed class ChangeFinder : IDisposable
         Read();
     }
 
-    /// <summary>To be called when a task was made, changed or paused. A link that is new to it gets a full scan (C3).</summary>
+    /// <summary>To be called when a task was made, changed, removed or paused, or all were. A link that is new to it gets a full scan (C3).</summary>
     public void Read() => Tell(ReadTasks);
 
     /// <summary>To be called when the computer wakes up: whatever was noticed before, everything is scanned (C3).</summary>
@@ -276,7 +276,8 @@ public sealed class ChangeFinder : IDisposable
     private void ReadTasks()
     {
         var onNetwork = _store.GetPlaces().Where(p => p.Kind == PlaceKind.Network).Select(p => p.Id).ToHashSet();
-        var links = _store.GetTasks().Where(t => t is { Mode: TaskMode.Automatic, Paused: false })
+        var isPaused = _store.GetSettings().IsPaused;
+        var links = _store.GetTasks().Where(t => !isPaused && t is { Mode: TaskMode.Automatic, Paused: false })
             .SelectMany(t => t.Links.Select(l => new LinkState(
                 l.Id, t.SourceId, l.DestinationId, t.Purpose == TaskPurpose.Same,
                 onNetwork.Contains(t.SourceId) || onNetwork.Contains(l.DestinationId))))

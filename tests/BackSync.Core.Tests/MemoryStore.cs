@@ -6,7 +6,7 @@ internal sealed class MemoryStore : IStore
     private readonly Dictionary<Guid, Place> _places = [];
     private readonly Dictionary<Guid, SortedDictionary<string, BaselineEntry>> _baselines = [];
 
-    /// <summary>Called before each change to a baseline, for tests that end a run there.</summary>
+    /// <summary>Called before each change to a baseline, a task or the settings, for tests that end a run there.</summary>
     public Action? BeforeWrite { get; set; }
 
     public IReadOnlyList<Place> GetPlaces() => [.. _places.Values];
@@ -34,8 +34,25 @@ internal sealed class MemoryStore : IStore
 
     public void SaveTask(SyncTask task)
     {
+        BeforeWrite?.Invoke();
         _tasks.RemoveAll(t => t.Id == task.Id);
         _tasks.Add(task);
+    }
+
+    public void RemoveTask(Guid taskId)
+    {
+        BeforeWrite?.Invoke();
+        _tasks.RemoveAll(t => t.Id == taskId);
+    }
+
+    private AppSettings _settings = new();
+
+    public AppSettings GetSettings() => _settings;
+
+    public void ChangeSettings(Func<AppSettings, AppSettings> change)
+    {
+        BeforeWrite?.Invoke();
+        _settings = change(_settings);
     }
 
     public IReadOnlyList<BaselineEntry> GetBaseline(Guid linkId) => [.. Of(linkId).Values];
@@ -101,13 +118,31 @@ internal sealed class MemoryStore : IStore
         return at >= 0;
     }
 
-    public void StartRun(Guid runId, Guid linkId, DateTime startedUtc) => throw new NotSupportedException();
+    /// <summary>All runs, in the order in which they began.</summary>
+    public List<StoredRun> Runs { get; } = [];
 
-    public void FinishRun(Guid runId, DateTime endedUtc, RunResult result) => throw new NotSupportedException();
+    public void StartRun(Guid runId, Guid linkId, DateTime startedUtc) =>
+        Runs.Add(new StoredRun(runId, linkId, startedUtc, null, RunOutcome.Stopped, 0, 0));
+
+    public void FinishRun(Guid runId, DateTime endedUtc, RunResult result)
+    {
+        var at = Runs.FindIndex(r => r.Id == runId);
+        Runs[at] = Runs[at] with
+        {
+            EndedUtc = endedUtc, Outcome = result.Outcome, Copied = result.Copied, Replaced = result.Replaced, Skipped = result.Skipped.Count,
+        };
+        if (result.Outcome == RunOutcome.Complete && _tasks.FindIndex(t => t.Links.Any(l => l.Id == Runs[at].LinkId)) is >= 0 and var of)
+        {
+            _tasks[of] = _tasks[of] with
+            {
+                Links = [.. _tasks[of].Links.Select(l => l.Id == Runs[at].LinkId ? l with { LastSuccessUtc = endedUtc } : l)],
+            };
+        }
+    }
 
     public void SetReminded(Guid linkId, DateTime remindedUtc) => throw new NotSupportedException();
 
-    public StoredRun? GetLastRun(Guid linkId) => throw new NotSupportedException();
+    public StoredRun? GetLastRun(Guid linkId) => Runs.LastOrDefault(r => r.LinkId == linkId);
 
     public void Dispose()
     {

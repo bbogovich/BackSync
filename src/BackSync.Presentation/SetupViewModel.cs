@@ -29,7 +29,7 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
     ];
 
     private static readonly TaskPurpose[] Offered = [TaskPurpose.Same, TaskPurpose.Backup];
-    private static readonly int[] KeptDays = [7, 30, 90, 0];
+    internal static readonly int[] KeptDays = [7, 30, 90, 0];
     private readonly TaskSetup _setup;
     private readonly Action<SyncTask, MatchAnswer?> _started;
     private readonly Func<DriveDialogViewModel, bool> _askDrive;
@@ -72,7 +72,7 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
             (p, TaskTexts.PurposeOf(p), (string?)(p == TaskPurpose.Same ? Texts.PurposeSameAbout : Texts.PurposeBackupAbout))));
         Modes = new(
             Show,
-            (TaskMode.Automatic, Texts.SetupAutomatic, $"{Texts.SetupAutomaticAbout} {Texts.SetupNotAutomaticYet}"),
+            (TaskMode.Automatic, Texts.SetupAutomatic, Texts.SetupAutomaticAbout),
             (TaskMode.OnRequest, Texts.SetupOnRequest, Texts.SetupOnRequestAbout));
         Modes.Choose(TaskMode.Automatic);
         KeepDays = new(Show, KeptDays.Select(d =>
@@ -453,7 +453,7 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
         List<SetupFinding> found = [];
         if (hasFirst)
         {
-            found.Add(Find(draft.Original, () => _setup.CheckOriginal(draft.Original.Path)));
+            found.Add(Find(draft.Original, FolderFinder.Guard(() => _setup.CheckOriginal(draft.Original.Path))));
             draft = draft with { Original = found[0].Folder };
         }
 
@@ -461,42 +461,27 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
         for (var i = 0; i < draft.Destinations.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var chosen = draft.Destinations[i];
-            var refusal = isFirstReady ? Guard(chosen, () => _setup.Check(draft, chosen)) : null;
-            if (refusal is { Reason: PlaceRefusal.WholeDrive, Suggestion: { } instead })
-            {
-                chosen = chosen with { Path = instead, IsNew = true };
-                draft = draft with { Destinations = [.. draft.Destinations.Select((d, at) => at == i ? chosen : d)] };
-                refusal = Guard(chosen, () => _setup.Check(draft, chosen));
-            }
-
+            var (chosen, refusal) = isFirstReady
+                ? FolderFinder.Check(draft.Destinations[i], folder => _setup.Check(With(folder, i), folder)) : (draft.Destinations[i], null);
+            draft = With(chosen, i);
             if (refusal is { Side: PlaceSide.Source })
             {
-                found[0] = found[0] with { Error = TextOf(refusal, draft.Original.Path) };
+                found[0] = found[0] with { Error = FolderFinder.TextOf(refusal, draft.Original.Path) };
                 refusal = null;
             }
 
-            var finding = Find(chosen, () => refusal);
-            draft = draft with { Destinations = [.. draft.Destinations.Select((d, at) => at == i ? finding.Folder : d)] };
+            var finding = Find(chosen, refusal);
+            draft = With(finding.Folder, i);
             found.Add(isFirstReady && finding.Error is null ? Measured(finding, draft, i) : finding);
         }
 
         return found;
 
-        SetupFinding Find(ChosenFolder folder, Func<FolderRefusal?> check)
-        {
-            if (Guard(folder, check) is { } refused)
-            {
-                return new(folder, Error: TextOf(refused, folder.Path));
-            }
+        TaskDraft With(ChosenFolder folder, int at) =>
+            draft with { Destinations = [.. draft.Destinations.Select((d, i) => i == at ? folder : d)] };
 
-            var partition = _setup.NewDriveOf(folder.Path);
-            var drive = named.LastOrDefault(n => n.Partition == partition).Drive;
-            folder = folder with { Drive = partition is null ? null : drive };
-            return partition is not null && drive is null
-                ? new(folder, Unnamed: partition, Error: Texts.SetupDriveProblem.With(folder.Path))
-                : new(folder, _setup.NameOf(folder), drive?.OffSite ?? _setup.IsOffSite(folder.Path));
-        }
+        SetupFinding Find(ChosenFolder folder, FolderRefusal? refusal) =>
+            FolderFinder.Find(_setup, folder, refusal, partition => named.LastOrDefault(n => n.Partition == partition).Drive);
 
         SetupFinding Measured(SetupFinding finding, TaskDraft all, int at)
         {
@@ -512,7 +497,7 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
                     };
                 }
 
-                var error = measure.TooLarge is { } file ? Texts.SetupTooLargeProblem.With(name, file.Path, SizeText.Of(file.Size))
+                var error = measure.TooLarge is { } file ? FolderFinder.TooLarge(name, file)
                     : measure.Missing > 0 ? Texts.SetupRoomProblem.With(
                         name, SizeText.Of(measure.Free ?? 0, isAvailable: true), SizeText.Of(measure.Needed), SizeText.Of(measure.Missing))
                     : null;
@@ -523,33 +508,7 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
                 return finding with { Error = Texts.RefusedCannotOpenProblem.With(finding.Folder.Path) };
             }
         }
-
-        // What cannot even be looked at cannot be used.
-        static FolderRefusal? Guard(ChosenFolder folder, Func<FolderRefusal?> check)
-        {
-            try
-            {
-                return check();
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
-            {
-                return new FolderRefusal(PlaceRefusal.CannotOpen);
-            }
-        }
     }
-
-    private static string TextOf(FolderRefusal refusal, string folder) => (refusal.Reason switch
-    {
-        PlaceRefusal.CannotWrite => Texts.RefusedCannotWriteProblem,
-        PlaceRefusal.KnownElsewhere => Texts.RefusedKnownElsewhereProblem,
-        PlaceRefusal.DriveUnsure => Texts.RefusedDriveUnsureProblem,
-        PlaceRefusal.AlreadyUsed => Texts.RefusedAlreadyUsedProblem,
-        PlaceRefusal.Overlaps => Texts.RefusedOverlapsProblem,
-        PlaceRefusal.UsedByTask => Texts.RefusedUsedByTaskProblem,
-        PlaceRefusal.Circle => Texts.RefusedCircleProblem,
-        PlaceRefusal.WholeDrive => Texts.RefusedWholeDriveProblem,
-        _ => Texts.RefusedCannotOpenProblem,
-    }).With(folder, refusal.Task ?? "");
 
     /// <summary>They are files of the task, so they are told once.</summary>
     private void WarnOfOnlineOnly()
@@ -627,11 +586,6 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
             will.Add(Texts.Format(Texts.SetupWillMatch, matched.Text));
         }
 
-        if (!isAsked)
-        {
-            will.Add(Texts.SetupNotAutomaticYet);
-        }
-
         WillDo = string.Join(' ', will);
         Deleted = TaskTexts.DeletedOf(new CardSetup(draft.Name, Purpose, draft.KeepDays));
         Never = IsSame ? Texts.SetupNeverSame : Texts.Format(Texts.SetupNeverBackup, first);
@@ -661,7 +615,7 @@ public sealed class SetupViewModel : INotifyPropertyChanged, IDisposable
             }
 
             var folder = Destinations.FirstOrDefault(d => d.Path == start.Folder) ?? First;
-            folder.Refuse(TextOf(start.Refusal!, folder.Path));
+            folder.Refuse(FolderFinder.TextOf(start.Refusal!, folder.Path));
             Go(SetupStep.Folders);
         }
         catch (Exception)

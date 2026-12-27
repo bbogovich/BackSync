@@ -43,12 +43,13 @@ public sealed class FolderPairs(IStore store, PlaceRegistry places)
     }
 
     /// <summary>Judges one more destination for a stored task; null when it can work.</summary>
-    public FolderRefusal? Check(SyncTask task, string destination)
+    /// <param name="isNew">The destination need not be there yet: BackSync is going to make it.</param>
+    public FolderRefusal? Check(SyncTask task, string destination, bool isNew = false)
     {
         var known = KnownFolders();
         return Check(
             task.Name, task.Purpose, known[task.SourceId], [.. task.Links.Select(l => known[l.DestinationId])], destination,
-            [.. store.GetTasks().Where(t => t.Id != task.Id)]);
+            [.. store.GetTasks().Where(t => t.Id != task.Id)], isNew);
     }
 
     private FolderRefusal? Check(

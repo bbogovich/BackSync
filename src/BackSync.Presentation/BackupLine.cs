@@ -5,10 +5,11 @@ using BackSync.Core;
 namespace BackSync.Presentation;
 
 /// <summary>One destination of the task on Home, with its own status, message and answer (SCR-HOME-01.E2, R-BAK-002.C1).</summary>
-public sealed class BackupLine : INotifyPropertyChanged
+public sealed class BackupLine : INotifyPropertyChanged, IDisposable
 {
     private readonly TaskCard _card;
     private readonly RelayCommand _answer;
+    private readonly InUseRetries _retries;
     private DestinationFacts? _known;
     private RunResult? _result;
     private bool _hasBroken;
@@ -21,6 +22,7 @@ public sealed class BackupLine : INotifyPropertyChanged
         _card = card;
         Id = id;
         Folder = folder;
+        _retries = new InUseRetries(card.Time, () => card.TryAgain?.Invoke(id));
         _answer = new RelayCommand(() => _ = AnswerAsync(), () => AnswerText is not null && _card.CanRun);
     }
 
@@ -54,6 +56,9 @@ public sealed class BackupLine : INotifyPropertyChanged
     /// <summary>What is shown is worked out from; null when it cannot be read.</summary>
     internal LinkFacts? Facts { get; private set; }
 
+    /// <summary>What the last run left as it was, as far as this session knows (SCR-TASK-01.E5).</summary>
+    internal IReadOnlyList<SkippedPath> Skipped => _known?.Facts.LastRun is null ? [] : _result?.Skipped ?? [];
+
     /// <summary>Whether the run that is going on is done with this destination.</summary>
     internal bool HasEnded { get; set; }
 
@@ -83,8 +88,17 @@ public sealed class BackupLine : INotifyPropertyChanged
         return _card.OpenQuestion(Id) || _card.OpenMatch(Id) ? Task.CompletedTask : _card.RunAsync(_agree);
     }
 
+    public void Dispose() => _retries.Dispose();
+
     /// <summary>A run starts.</summary>
-    internal void Begin() => (HasEnded, _hasPutBack) = (false, false);
+    internal void Begin(bool isRetry)
+    {
+        (HasEnded, _hasPutBack) = (false, false);
+        if (!isRetry)
+        {
+            _retries.RunRequested();
+        }
+    }
 
     /// <summary>The run that starts puts files back first; what is left then could not be put back.</summary>
     internal void PutsBack() => _hasPutBack = true;
@@ -114,10 +128,16 @@ public sealed class BackupLine : INotifyPropertyChanged
         {
             _result = run.Result;
         }
+
+        _retries.RunEnded(run.Result);
     }
 
     /// <summary>An error ended the run before this destination was done.</summary>
-    internal void Break() => (_hasBroken, _result) = (true, null);
+    internal void Break()
+    {
+        (_hasBroken, _result) = (true, null);
+        _retries.RunEnded(null);
+    }
 
     internal void Show(bool isRunning)
     {
@@ -247,7 +267,8 @@ public sealed class BackupLine : INotifyPropertyChanged
     private string Explain(IReadOnlyList<SkippedPath> skipped)
     {
         // What has to be changed in the original is told for itself (R-CPY-003.C1, C5); it never settles by waiting.
-        SkipReason[] own = [SkipReason.TooLarge, SkipReason.NameNotAllowed];
+        // What waits for power needs nobody.
+        SkipReason[] own = [SkipReason.TooLarge, SkipReason.NameNotAllowed, SkipReason.SavesPower];
         return string.Join("\n\n", skipped.GroupBy(s => Array.IndexOf(own, s.Reason)).Select(g => ExplainAlike([.. g])));
     }
 
@@ -257,7 +278,7 @@ public sealed class BackupLine : INotifyPropertyChanged
         if (skipped.All(s => s.Reason == SkipReason.InUse))
         {
             var text = skipped.Count == 1 ? Texts.MessageInUseOne : Texts.MessageInUseMany;
-            text = _card.IsRetrying ? text with { Do = Texts.InUseTriedAgain } : text;
+            text = IsTriedAgain ? text with { Do = Texts.InUseTriedAgain } : text;
             return skipped.Count == 1 ? text.With(first) : text.With(skipped.Count, first);
         }
 
@@ -275,6 +296,13 @@ public sealed class BackupLine : INotifyPropertyChanged
                 : Texts.MessageTooLargeMany.With(skipped.Count, first, FullFolder);
         }
 
+        if (skipped[0].Reason == SkipReason.SavesPower)
+        {
+            return skipped.Count == 1
+                ? Texts.MessageSavesPowerOne.With(first)
+                : Texts.MessageSavesPowerMany.With(skipped.Count, first);
+        }
+
         if (skipped[0].Reason == SkipReason.NameNotAllowed)
         {
             return skipped.Count == 1
@@ -287,7 +315,10 @@ public sealed class BackupLine : INotifyPropertyChanged
             : Texts.MessageSkippedMany.With(skipped.Count, first);
     }
 
-    private static string NameFaultOf(string path) => WindowsNames.Find(path) switch
+    /// <summary>Whether files in use are tried again by themselves; a pause holds that back.</summary>
+    internal bool IsTriedAgain => _retries.IsWaiting && _card.TryAgain is not null && Facts?.IsPaused != true;
+
+    internal static string NameFaultOf(string path) => WindowsNames.Find(path) switch
     {
         { Fault: NameFault.Character } problem => Texts.Format(Texts.NameFaultCharacter, problem.Detail),
         { Fault: NameFault.Reserved } problem => Texts.Format(Texts.NameFaultReserved, problem.Detail),

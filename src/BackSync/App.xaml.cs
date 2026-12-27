@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
@@ -30,6 +31,10 @@ public partial class App : Application
     private DriveRegistry? _drives;
     private ITimer? _cleaning;
     private ChangeFinder? _finder;
+    private Scheduler? _scheduler;
+    private WindowsPower? _power;
+    private Action? _startRuns;
+    private int _isFinding;
     private HomeViewModel? _home;
     private MainWindow? _window;
     private TrayIcon? _icon;
@@ -83,6 +88,7 @@ public partial class App : Application
 
         // Last, so that the icon is there to tell that the backup is late. Timers stand still while the computer sleeps.
         _home.Start();
+        _startRuns?.Invoke();
         _watcher?.Start();
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
 #if DEBUG
@@ -95,6 +101,7 @@ public partial class App : Application
 
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
+        _scheduler?.Hold(); // nothing begins by itself while the runs are stopped
         _home?.StopAndWait(SessionEndLimit);
         base.OnSessionEnding(e);
     }
@@ -102,11 +109,13 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         SystemEvents.PowerModeChanged -= OnPowerModeChanged; // it would keep the app in memory
+        _scheduler?.Dispose(); // first, so that no run begins any more
         _finder?.Dispose();
         _watcher?.Dispose();
         _messages?.Dispose();
         _notices?.Dispose();
         _home?.Dispose();
+        _power?.Dispose();
         _notifier?.Dispose();
         _icon?.Dispose();
         _cleaning?.Dispose();
@@ -218,6 +227,10 @@ public partial class App : Application
             {
                 _home!.OpenQuestion(link);
             }
+            else
+            {
+                _home!.BackCommand.Execute(null); // it is about Home, not about the page that was left open
+            }
         }
     }
 
@@ -236,7 +249,9 @@ public partial class App : Application
         _store = opening.Store;
         TaskSetup? setup = null;
         Func<Guid, StoredTask>? open = null;
-        List<StoredTask> tasks = [];
+        Scheduler? scheduler = null;
+        List<StoredTask> found = [];
+        ConcurrentDictionary<Guid, (StoredTask Stored, TaskCard Card)> tasks = []; // runs are asked for on other threads
         WaitingFiles? waiting = null;
         if (_store is not null)
         {
@@ -255,17 +270,18 @@ public partial class App : Application
                 var engine = new SyncEngine(scanner, mover, room, TimeProvider.System);
                 setup = new TaskSetup(_store, places, _drives, work, mover, engine, TimeProvider.System);
 
-                // It is not started yet: nobody would answer when it asks for a run (R-RUN-002), and until then it opens nothing.
                 var changes = new FolderNotices();
                 changes.Lost += e => _log.Write("Notices about changes in a folder were lost.", e);
                 var finder = _finder = new ChangeFinder(_store, places, work, scanner, changes, TimeProvider.System);
                 finder.Failed += e => _log.Write("Looking for changes failed.", e);
                 engine.Scanned += finder.Scanned;
 
-                // One turn for all, because two tasks can have a folder in common.
-                var turn = new SemaphoreSlim(1);
-                open = id => new StoredTask(_store, places, work, mover.SetAside, engine, TimeProvider.System, turn, id, finder);
-                tasks.AddRange(_store.GetTasks().Select(t => open(t.Id)));
+                var power = _power = new WindowsPower(Texts.AwakeReason);
+                power.Reported += text => _log.Write(text);
+                scheduler = _scheduler = new Scheduler(_store, places, work, power, TimeProvider.System, finder);
+                scheduler.Failed += e => _log.Write("Starting a run failed.", e);
+                open = id => new StoredTask(_store, places, work, mover.SetAside, engine, TimeProvider.System, scheduler, id, finder);
+                found.AddRange(_store.GetTasks().Select(t => open(t.Id)));
                 Watch(places, partitions, probe, removal);
                 _places = new PlacesViewModel(
                     new PlaceList(_store, _drives, places, room).Read, SignInAndLook, TimeProvider.System, notifier,
@@ -284,7 +300,7 @@ public partial class App : Application
         }
 
         var notice = HomeViewModel.NoticeFor(opening);
-        if (opening.State == StoreState.Unavailable || setup is null || open is null || waiting is null)
+        if (opening.State == StoreState.Unavailable || setup is null || open is null || waiting is null || scheduler is null)
         {
             return new HomeViewModel([], notice: notice, notifier: notifier);
         }
@@ -294,22 +310,48 @@ public partial class App : Application
 
         // Asked every hour, because a place may be away when a day is over; it is done once a day (R-CPY-002.C3).
         _cleaning = TimeProvider.System.CreateTimer(_ => DeleteExpired(), null, TimeSpan.FromMinutes(1), TimeSpan.FromHours(1));
+        List<TaskCard> cards = [.. found.Select(CardOf)];
+
+        // A turn comes on any thread; the card belongs to the thread of the windows.
+        _startRuns = () => scheduler.Start(turn => Dispatcher.InvokeAsync(() =>
+            tasks.TryGetValue(turn.TaskId, out var task)
+                ? task.Card.RunDueAsync(
+                    turn.LinkId, turn.HasArrived, turn.IsRetry,
+                    (progress, cancel, ended) => Run(task.Stored, turn, progress, cancel, ended))
+                : Task.FromResult(true)).Task.Unwrap());
         return new HomeViewModel(
-            tasks.Select(CardOf), notice: notice, notifier: notifier, addTask: SetUp,
+            cards, notice: notice, notifier: notifier, addTask: SetUp,
             files: new(
                 () => [.. _store!.GetQuestions().Where(q => q.Answer is null).Select(q => q.Asked.Path)],
-                waiting.Look, waiting.Answer, (question, side) => OpenCopy(() => waiting.CopyTo(copies, question, side))));
+                waiting.Look, waiting.Answer, (question, side) => OpenCopy(() => waiting.CopyTo(copies, question, side))),
+            scheduler: scheduler, pageOf: PageOf);
 
         TaskCard CardOf(StoredTask stored)
         {
             var task = stored.Task;
-            return new TaskCard(
-                (progress, cancel, ended) => Run(stored, progress, cancel, ended), look => Facts(stored, look), stored.OriginalFolder, "",
+            var card = new TaskCard(
+                (progress, cancel, ended) => Run(stored, null, progress, cancel, ended), look => Facts(stored, look), stored.OriginalFolder, "",
                 reminded: link => Try("Remembering the reminder", () => stored.Reminded(link)),
                 makeRoom: (link, files) => Try("Deleting files that were set aside to make room", () => stored.MakeRoom(link, files)),
                 agree: stored.Agree, signIn: SignIn, notifier: notifier,
                 large: new(stored.Agree, (link, change, cancel) => PutBack(stored, link, change, cancel)), match: stored.Answer,
-                setup: new(task.Name, task.Purpose, task.KeepDays), openVersion: OpenFile);
+                setup: new(task.Name, task.Purpose, task.KeepDays), openVersion: OpenFile, tryAgain: scheduler.TryAgain);
+            tasks[task.Id] = (stored, card);
+            return card;
+        }
+
+        TaskViewModel PageOf(TaskCard card) =>
+            new(card, tasks.Values.First(t => t.Card == card).Stored, setup, Removed, drive => Ask(new DriveDialog(drive)));
+
+        void Removed(TaskCard card)
+        {
+            foreach (var id in tasks.Where(t => t.Value.Card == card).Select(t => t.Key))
+            {
+                tasks.TryRemove(id, out _);
+            }
+
+            _home!.Remove(card);
+            RefreshPlaces();
         }
 
         // The setup asks for what it needs; its task then has a card like all others (FL-SETUP-01).
@@ -335,11 +377,6 @@ public partial class App : Application
                 stored.Answer(task.Links[0].Id, answer);
             }
 
-            lock (tasks)
-            {
-                tasks.Add(stored);
-            }
-
             var card = CardOf(stored);
             _home!.Add(card);
             RefreshPlaces();
@@ -347,6 +384,8 @@ public partial class App : Application
             {
                 _ = card.UpdateAsync();
             }
+
+            Task.Run(() => Try("Watching the folders of a new task", () => _finder?.Read()));
         }
 
         void OpenFile(string folder, string path) => OpenCopy(() => WaitingFiles.CopyTo(copies, folder, path));
@@ -392,13 +431,10 @@ public partial class App : Application
 
         void DeleteExpired()
         {
-            List<StoredTask> all;
-            lock (tasks)
+            foreach (var (stored, _) in tasks.Values)
             {
-                all = [.. tasks];
+                Try("Deleting old files that were set aside", stored.DeleteExpired);
             }
-
-            all.ForEach(stored => Try("Deleting old files that were set aside", stored.DeleteExpired));
         }
 
         void Try(string what, Action action)
@@ -434,7 +470,7 @@ public partial class App : Application
         }
 
         IReadOnlyList<DestinationRun> Run(
-            StoredTask stored, IProgress<RunProgress> progress, CancellationToken cancel, Action<DestinationRun> ended)
+            StoredTask stored, Turn? turn, IProgress<RunProgress> progress, CancellationToken cancel, Action<DestinationRun> ended)
         {
             try
             {
@@ -446,7 +482,7 @@ public partial class App : Application
                     }
 
                     ended(run);
-                });
+                }, turn);
             }
             catch (Exception e)
             {
@@ -455,7 +491,8 @@ public partial class App : Application
             }
             finally
             {
-                Dispatcher.BeginInvoke(() => _ = AskAboutDrivesAsync(again: true));
+                // What was left unanswered is asked again only when the user has just asked for a run (UXR-GEN-004.C2).
+                Dispatcher.BeginInvoke(() => _ = AskAboutDrivesAsync(again: turn is null));
             }
         }
     }
@@ -466,7 +503,12 @@ public partial class App : Application
         {
             _watcher?.LookNow();
             _finder?.AfterSleep();
+            _scheduler?.Look();
             _home?.Refresh();
+        }
+        else if (e.Mode == PowerModes.StatusChange)
+        {
+            _power?.Take();
         }
     }
 
@@ -482,7 +524,12 @@ public partial class App : Application
         removal.Reported += (text, e) => _log.Write(text, e);
         removal.Cancelled += _ => _watcher?.LookNow();
         _watcher = new PlaceWatcher(_store!, places, _drives!, partitions, notices, probe, TimeProvider.System);
-        _watcher.Failed += e => _log.Write("Looking for drives and places failed.", e);
+        _watcher.Failed += e =>
+        {
+            _log.Write("Looking for drives and places failed.", e);
+            Find();
+        };
+        _watcher.DrivesChanged += Find;
         _watcher.DrivesChanged += () => Dispatcher.BeginInvoke(() =>
         {
             RefreshPlaces();
@@ -495,6 +542,15 @@ public partial class App : Application
             Task.Run(() => _home?.ReadAgain());
             Dispatcher.BeginInvoke(RefreshPlaces);
         };
+
+        // Changes are looked for once the drives were, so that no task runs before it is known which of them are there.
+        void Find()
+        {
+            if (Interlocked.Exchange(ref _isFinding, 1) == 0)
+            {
+                _finder?.Start();
+            }
+        }
 
         nint OnMessage(nint window, int message, nint wParam, nint lParam, ref bool handled)
         {
@@ -704,6 +760,7 @@ public partial class App : Application
         _stopDialog = null;
         if (stop)
         {
+            _scheduler?.Hold();
             _home?.StopAndWait(StopLimit);
             Shutdown();
         }

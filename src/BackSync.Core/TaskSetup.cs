@@ -77,6 +77,52 @@ public sealed class TaskSetup(
         draft.Name, draft.Purpose, draft.Original.Path, destination.Path,
         [.. draft.Destinations.TakeWhile(d => !ReferenceEquals(d, destination)).Select(d => d.Path)], destination.IsNew);
 
+    /// <summary>Why a folder cannot be one more destination of a task that is there already; null when it can.</summary>
+    public FolderRefusal? Check(SyncTask task, ChosenFolder folder) => _pairs.Check(task, folder.Path, folder.IsNew);
+
+    /// <summary>A file of the task that the drive of the folder cannot hold (R-SAF-003), or null.</summary>
+    public FileEntry? TooLargeFor(StoredTask task, ChosenFolder folder, CancellationToken cancellationToken) =>
+        task.TooLargeFor(Exists(folder) ? folder.Path : FolderAbove(folder.Path), cancellationToken);
+
+    /// <summary>
+    /// Adds a destination to a task that is there already, and makes its folder when it is new. Returns why it cannot be
+    /// one, or null; a folder that was made for nothing is removed again.
+    /// </summary>
+    public FolderRefusal? Add(StoredTask task, ChosenFolder folder)
+    {
+        using var job = work.Begin([folder.Path]);
+        if (job is null)
+        {
+            return new FolderRefusal(PlaceRefusal.CannotOpen);
+        }
+
+        if (Check(task.Task, folder) is { } refusal)
+        {
+            return refusal;
+        }
+
+        var isMissing = !Exists(folder);
+        if (!Make(folder))
+        {
+            return new FolderRefusal(PlaceRefusal.CannotWrite);
+        }
+
+        var isDone = false;
+        try
+        {
+            var refused = task.AddDestination(folder.Path, folder.Drive);
+            isDone = refused is null;
+            return refused;
+        }
+        finally
+        {
+            if (isMissing && !isDone)
+            {
+                RemoveEmpty(folder.Path);
+            }
+        }
+    }
+
     /// <summary>What the first run has to do for a destination.</summary>
     /// <exception cref="IOException">A folder is away.</exception>
     public SetupMeasure Measure(TaskDraft draft, ChosenFolder destination, CancellationToken cancellationToken)
@@ -136,9 +182,15 @@ public sealed class TaskSetup(
             var links = new List<Link>();
             foreach (var destination in draft.Destinations)
             {
+                var isMissing = !Exists(destination);
                 if (!Make(destination))
                 {
                     return new TaskStart(null, new FolderRefusal(PlaceRefusal.CannotWrite), destination.Path);
+                }
+
+                if (isMissing)
+                {
+                    made.Push(() => RemoveEmpty(destination.Path));
                 }
 
                 var choice = Choose(destination, PlaceSide.Destination);
@@ -181,24 +233,24 @@ public sealed class TaskSetup(
             made.Push(() => places.TakeBack(choice));
             return choice;
         }
+    }
 
-        bool Make(ChosenFolder folder)
+    /// <summary>Makes the folder unless it is there; false when it cannot be made.</summary>
+    private bool Make(ChosenFolder folder)
+    {
+        if (Exists(folder))
         {
-            if (!folder.IsNew || Exists(folder))
-            {
-                return true;
-            }
+            return true;
+        }
 
-            try
-            {
-                mover.CreateFolder(folder.Path, "");
-                made.Push(() => RemoveEmpty(folder.Path));
-                return true;
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                return false;
-            }
+        try
+        {
+            mover.CreateFolder(folder.Path, "");
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
         }
     }
 

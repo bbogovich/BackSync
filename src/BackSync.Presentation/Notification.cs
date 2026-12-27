@@ -15,6 +15,9 @@ public enum NotificationKind
     CaughtUp,
 
     CanBeUnplugged,
+
+    /// <summary>Everything has been paused for a day (SCR-HOME-01.E6).</summary>
+    Paused,
 }
 
 /// <summary>One notification of Windows (SCR-HOME-02.E3).</summary>
@@ -76,6 +79,8 @@ public sealed record Notification(NotificationKind Kind, string Title, string Te
 
     public static Notification ForUnplugged(Guid drive, string name) =>
         Of(NotificationKind.CanBeUnplugged, "{0}", Texts.UnplugDone, name, drive);
+
+    public static Notification ForPaused() => new(NotificationKind.Paused, Texts.NotifyPausedTitle, Texts.NotifyPaused);
 
     /// <summary>Shortens a path in its middle: the drive is at the start and the name at the end.</summary>
     internal static string Shorten(string path, int longest) =>

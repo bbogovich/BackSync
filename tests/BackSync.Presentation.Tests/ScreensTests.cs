@@ -51,6 +51,27 @@ public class ScreensTests
         }
     }
 
+    /// <summary>A style that is missing, or that comes too late, is only noticed when the screen opens.</summary>
+    [Theory]
+    [MemberData(nameof(Screens))]
+    public void EveryResourceIsThere(string screen)
+    {
+        HashSet<string> known = screen == "App.xaml" ? [] : [.. Read("App.xaml").Attributes().Where(IsKey).Select(a => a.Value)];
+        foreach (var part in Read(screen).Attributes())
+        {
+            if (IsKey(part))
+            {
+                known.Add(part.Value);
+            }
+            else if (part.Value.StartsWith("{StaticResource ", StringComparison.Ordinal))
+            {
+                Assert.Contains(part.Value["{StaticResource ".Length..^1], known);
+            }
+        }
+
+        static bool IsKey(XAttribute a) => a.Name.LocalName == "Key";
+    }
+
     /// <summary>R-SAF-001.TC-3 (C8): both versions have one look, and no answer is the default or has the focus.</summary>
     [Fact]
     public void NoVersionIsRecommended()

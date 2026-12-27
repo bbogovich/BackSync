@@ -13,7 +13,12 @@ public sealed class TaskSetupTests : IDisposable
     private readonly FakePartitions _partitions = new();
     private readonly FakeLetters _letters = new();
     private readonly FakeTime _time = new(Noon);
+    private readonly PlaceRegistry _places;
+    private readonly DriveWork _work;
+    private readonly SyncEngine _engine;
     private readonly TaskSetup _setup;
+    private Scheduler? _scheduler;
+    private string? _format;
 
     public TaskSetupTests()
     {
@@ -25,13 +30,18 @@ public sealed class TaskSetupTests : IDisposable
 
         _folders[Photos]["one.jpg"] = new("one", Noon);
         var drives = new DriveRegistry(_store, _partitions, _folders, _folders, _time);
-        var places = new PlaceRegistry(_store, _folders, _folders, _letters, drives, _time);
+        _places = new PlaceRegistry(_store, _folders, _folders, _letters, drives, _time);
+        _work = new DriveWork(drives, new FakeRemoval([]), _time);
+        _engine = new SyncEngine(_folders, _folders, new FakeRoom(() => null, _ => _format), _time);
         _setup = new TaskSetup(
-            _store, places, drives, new DriveWork(drives, new FakeRemoval([]), _time), _folders,
-            new SyncEngine(_folders, _folders, new FakeRoom(), _time), _time);
+            _store, _places, drives, _work, _folders, _engine, _time);
     }
 
-    public void Dispose() => _store.Dispose();
+    public void Dispose()
+    {
+        _scheduler?.Dispose();
+        _store.Dispose();
+    }
 
     /// <summary>R-UI-001.TC-2 (C1, C6): everything but the start only looks.</summary>
     [Fact]
@@ -68,6 +78,47 @@ public sealed class TaskSetupTests : IDisposable
         Assert.All(task.Links, l => Assert.False(l.Matched));
         Assert.Equal(("Home drive", true), (_store.GetDrives().Single().Name, _store.GetDrives().Single().OffSite));
         Assert.Equal([Photos, Nas, @"E:\Photos"], _folders.Markers.Keys);
+    }
+
+    /// <summary>SCR-TASK-01.E7, R-BAK-002.C5: a drive is added like one that was there from the start.</summary>
+    [Fact]
+    public void ADriveIsAddedToATask()
+    {
+        var task = Started();
+
+        Assert.Null(_setup.Add(task, new ChosenFolder(@"E:\Photos", true, new NewDrive("Home drive", true))));
+
+        Assert.Equal([7, 45], task.Task.Links.Select(l => l.RemindDays));
+        Assert.True(_folders.IsPresent(@"E:\Photos"));
+        Assert.Equal(("Home drive", true), (_store.GetDrives().Single().Name, _store.GetDrives().Single().OffSite));
+    }
+
+    /// <summary>A folder made for nothing is removed again, and one with no room for a file is known before that.</summary>
+    [Fact]
+    public void ADriveThatIsRefusedIsLeftAsItWas()
+    {
+        var task = Started();
+        var chosen = new ChosenFolder(@"E:\Photos", true, new NewDrive("Home drive", true));
+        _ = _folders[@"C:\"]; // its drive is there
+        _folders[Photos]["film.mp4"] = new("film", Noon, 5L << 30);
+        _format = "FAT32";
+        _folders.ReadOnly.Add(chosen.Path);
+
+        Assert.Equal("film.mp4", _setup.TooLargeFor(task, chosen, CancellationToken.None)?.Path);
+        Assert.Equal(PlaceRefusal.FileTooLarge, _setup.Add(task, chosen)?.Reason);
+        _format = null;
+        Assert.Equal(PlaceRefusal.CannotWrite, _setup.Add(task, chosen)?.Reason);
+
+        Assert.Single(task.Task.Links);
+        Assert.False(_folders.Look(chosen.Path).CanBeRead);
+        Assert.Empty(_store.GetDrives());
+    }
+
+    private StoredTask Started()
+    {
+        var start = _setup.Start(Draft(TaskPurpose.Backup, new ChosenFolder(Nas)));
+        _scheduler = new Scheduler(_store, _places, _work, new FakePower(), _time);
+        return new StoredTask(_store, _places, _work, new FileMover().SetAside, _engine, _time, _scheduler, start.Task!.Id);
     }
 
     /// <summary>R-UI-001.TC-2 (C6): a start that comes to nothing leaves nothing, neither a marker nor a folder.</summary>
@@ -107,8 +158,7 @@ public sealed class TaskSetupTests : IDisposable
         var drives = new DriveRegistry(_store, _partitions, twin, _folders, _time);
         var places = new PlaceRegistry(_store, twin, _folders, _letters, drives, _time);
         var setup = new TaskSetup(
-            _store, places, drives, new DriveWork(drives, new FakeRemoval([]), _time), _folders,
-            new SyncEngine(_folders, _folders, new FakeRoom(), _time), _time);
+            _store, places, drives, _work, _folders, _engine, _time);
         var draft = Draft(TaskPurpose.Same, new ChosenFolder(@"\\laptop\users\photos"));
 
         Assert.Null(setup.Check(draft, draft.Destinations[0]));

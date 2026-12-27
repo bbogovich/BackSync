@@ -456,7 +456,6 @@ Size {1}</value></data>
   <data name="SetupAutomaticAbout" xml:space="preserve"><value>Copies changes whenever the places are connected.</value></data>
   <data name="SetupOnRequest" xml:space="preserve"><value>Only when I ask</value></data>
   <data name="SetupOnRequestAbout" xml:space="preserve"><value>Copies changes when you click Update now.</value></data>
-  <data name="SetupNotAutomaticYet" xml:space="preserve"><value>This version of BackSync makes only the first run by itself. Until a later version does the rest, click Update now on Home after changes.</value></data>
   <data name="SetupRemind" xml:space="preserve"><value>Remind me when a place has not been updated for</value></data>
   <data name="SetupRemindOf" xml:space="preserve"><value>Remind me about {0} after</value></data>
   <data name="SetupDays" xml:space="preserve"><value>{0} days</value></data>
@@ -481,4 +480,88 @@ Size {1}</value></data>
   <data name="SetupStartProblem.What" xml:space="preserve"><value>BackSync could not set up {about}.</value></data>
   <data name="SetupStartProblem.About" xml:space="preserve"><value>“{0}”</value></data>
   <data name="SetupStartProblem.Do" xml:space="preserve"><value>Try again.</value></data>
+  <data name="StatusCatchingUp" xml:space="preserve"><value>Catching up</value></data>
+  <data name="StatusCatchingUpFiles" xml:space="preserve"><value>Catching up, {0} of {1} files done</value></data>
+  <data name="TimeLeftLess" xml:space="preserve"><value>less than a minute left</value></data>
+  <data name="TimeLeftOne" xml:space="preserve"><value>about 1 minute left</value></data>
+  <data name="TimeLeftMinutes" xml:space="preserve"><value>about {0} minutes left</value></data>
+  <data name="TimeLeftHours" xml:space="preserve"><value>about {0} hours left</value></data>
+  <data name="MessageSavesPowerOne.What" xml:space="preserve"><value>{about} is large, and the battery is low. It has not been copied yet.</value></data>
+  <data name="MessageSavesPowerOne.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageSavesPowerOne.Do" xml:space="preserve"><value>Nothing needs to be done: BackSync copies it by itself when the computer is plugged in. To copy it now, click Update now.</value></data>
+  <data name="MessageSavesPowerMany.What" xml:space="preserve"><value>{0} large files, {about} among them, have not been copied yet, because the battery is low.</value></data>
+  <data name="MessageSavesPowerMany.About" xml:space="preserve"><value>“{1}”</value></data>
+  <data name="MessageSavesPowerMany.Do" xml:space="preserve"><value>Nothing needs to be done: BackSync copies them by itself when the computer is plugged in. To copy them now, click Update now.</value></data>
+  <data name="PauseAll" xml:space="preserve"><value>Pause everything</value></data>
+  <data name="PauseContinue" xml:space="preserve"><value>Continue</value></data>
+  <data name="PausedAll" xml:space="preserve"><value>Paused. Changes are not being copied.</value></data>
+  <data name="NotifyPausedTitle" xml:space="preserve"><value>BackSync is still paused</value></data>
+  <data name="NotifyPaused" xml:space="preserve"><value>Everything has been paused for a day, so changes are not being copied. Click “Continue” to copy them again.</value></data>
+  <data name="NotSavedProblem.What" xml:space="preserve"><value>BackSync could not save {about}, so everything stays as it was.</value></data>
+  <data name="NotSavedProblem.About" xml:space="preserve"><value>your change</value></data>
+  <data name="NotSavedProblem.Do" xml:space="preserve"><value>Try again. If that does not help, stop BackSync and start it again.</value></data>
+  <data name="SettingsTitle" xml:space="preserve"><value>Settings</value></data>
+  <data name="Back" xml:space="preserve"><value>Back</value></data>
+  <data name="BatteryName" xml:space="preserve"><value>Go easy on battery</value></data>
+  <data name="BatteryAbout" xml:space="preserve"><value>While the battery is below 20 %, files larger than 100 MB wait until the computer is plugged in. Files that you update yourself are copied at once.</value></data>
+  <data name="TaskAbout" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="TaskOriginalColumn" xml:space="preserve"><value>Folder</value></data>
+  <data name="TaskFolderColumn" xml:space="preserve"><value>Backup on</value></data>
+  <data name="TaskOtherFolderColumn" xml:space="preserve"><value>Other folder</value></data>
+  <data name="TaskStateColumn" xml:space="preserve"><value>State</value></data>
+  <data name="TaskUpdatedColumn" xml:space="preserve"><value>Last updated</value></data>
+  <data name="TaskRemindColumn" xml:space="preserve"><value>Remind after</value></data>
+  <data name="TaskNever" xml:space="preserve"><value>Never</value></data>
+  <data name="TaskToday" xml:space="preserve"><value>Today, {0:HH:mm}</value></data>
+  <data name="TaskOn" xml:space="preserve"><value>{0:d MMMM yyyy, HH:mm}</value></data>
+  <data name="TaskStop" xml:space="preserve"><value>Stop</value></data>
+  <data name="TaskPause" xml:space="preserve"><value>Pause this task</value></data>
+  <data name="TaskChange" xml:space="preserve"><value>Change</value></data>
+  <data name="TaskRename" xml:space="preserve"><value>Rename</value></data>
+  <data name="TaskAddDrive" xml:space="preserve"><value>Add another drive</value></data>
+  <data name="TaskRemove" xml:space="preserve"><value>Remove this task…</value></data>
+  <data name="TaskCopyingFile" xml:space="preserve"><value>Copying “{0}”</value></data>
+  <data name="TaskSkippedTitle" xml:space="preserve"><value>Not copied</value></data>
+  <data name="TaskSkippedFileColumn" xml:space="preserve"><value>File</value></data>
+  <data name="TaskSkippedWhyColumn" xml:space="preserve"><value>Why</value></data>
+  <data name="TaskSkippedDoColumn" xml:space="preserve"><value>What to do</value></data>
+  <data name="TaskSkippedBefore" xml:space="preserve"><value>The last update left some files out. Click Update now to see which.</value></data>
+  <data name="TaskRemoveQuestion" xml:space="preserve"><value>Remove “{0}”? BackSync no longer looks after these folders. The files on both sides stay as they are.</value></data>
+  <data name="TaskRemoveYes" xml:space="preserve"><value>Remove the task</value></data>
+  <data name="TaskRemoveNo" xml:space="preserve"><value>Keep the task</value></data>
+  <data name="ChangeTitle" xml:space="preserve"><value>Change this task</value></data>
+  <data name="ChangeSave" xml:space="preserve"><value>Save</value></data>
+  <data name="ChangeKeepShorter" xml:space="preserve"><value>Files that have already been kept for longer than {0} days are then deleted.</value></data>
+  <data name="AddDriveTitle" xml:space="preserve"><value>Add another drive</value></data>
+  <data name="AddDriveAbout" xml:space="preserve"><value>BackSync makes another backup of this task there. An automatic task begins to copy at once.</value></data>
+  <data name="AddDriveAdd" xml:space="preserve"><value>Add</value></data>
+  <data name="SkipUnreadable" xml:space="preserve"><value>BackSync cannot look into this folder.</value></data>
+  <data name="SkipUnreadableDo" xml:space="preserve"><value>Check that you are allowed to open it.</value></data>
+  <data name="SkipLink" xml:space="preserve"><value>It only points to another file or folder.</value></data>
+  <data name="SkipLinkDo" xml:space="preserve"><value>If you need what it points to, add that folder as a task of its own.</value></data>
+  <data name="SkipOnlineOnly" xml:space="preserve"><value>Its contents are not on this computer.</value></data>
+  <data name="SkipOnlineOnlyDo" xml:space="preserve"><value>In File Explorer, choose “Always keep on this device” for it.</value></data>
+  <data name="SkipFileAndFolder" xml:space="preserve"><value>It is a file in one place and a folder in the other.</value></data>
+  <data name="SkipFileAndFolderDo" xml:space="preserve"><value>Rename one of the two.</value></data>
+  <data name="SkipCopyFailed" xml:space="preserve"><value>It could not be copied.</value></data>
+  <data name="SkipCopyFailedDo" xml:space="preserve"><value>Click Update now to try it again. If that does not help, check that you can open it.</value></data>
+  <data name="SkipInUse" xml:space="preserve"><value>It is open in another program.</value></data>
+  <data name="SkipInUseDo" xml:space="preserve"><value>Close it, then click Update now.</value></data>
+  <data name="SkipInUseAgain" xml:space="preserve"><value>Close it; BackSync tries again by itself.</value></data>
+  <data name="SkipNoRoom" xml:space="preserve"><value>There is not enough room for it.</value></data>
+  <data name="SkipNoRoomDo" xml:space="preserve"><value>Free some room there, then click Update now.</value></data>
+  <data name="SkipSameName" xml:space="preserve"><value>Another file in the folder has almost the same name.</value></data>
+  <data name="SkipSameNameDo" xml:space="preserve"><value>Rename one of the two.</value></data>
+  <data name="SkipChanged" xml:space="preserve"><value>It changed while BackSync was working.</value></data>
+  <data name="SkipChangedDo" xml:space="preserve"><value>Nothing: the next update takes it along.</value></data>
+  <data name="SkipRemoveFailed" xml:space="preserve"><value>It could not be removed.</value></data>
+  <data name="SkipRemoveFailedDo" xml:space="preserve"><value>Close the programs that may use it, then click Update now.</value></data>
+  <data name="SkipName" xml:space="preserve"><value>{0}.</value></data>
+  <data name="SkipNameDo" xml:space="preserve"><value>Rename it.</value></data>
+  <data name="SkipPower" xml:space="preserve"><value>It is large, and the battery is low.</value></data>
+  <data name="SkipPowerDo" xml:space="preserve"><value>Plug the computer in, or click Update now.</value></data>
+  <data name="SkipTooLarge" xml:space="preserve"><value>The format of the drive does not allow files that large.</value></data>
+  <data name="SkipTooLargeDo" xml:space="preserve"><value>Use another drive for this task.</value></data>
+  <data name="OpenTask" xml:space="preserve"><value>Show details</value></data>
+  <data name="AwakeReason" xml:space="preserve"><value>BackSync is updating a backup.</value></data>
 </root>

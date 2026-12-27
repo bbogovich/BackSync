@@ -26,6 +26,51 @@ public sealed class SqliteStoreTests : TempFolder
             again.GetBaseline(task.Links[0].Id));
     }
 
+    /// <summary>R-RUN-002.C6, R-RUN-001.C6: what holds for all tasks is kept over a restart.</summary>
+    [Fact]
+    public void TheSettingsAreThereAfterOpeningItAgain()
+    {
+        using (var store = Open())
+        {
+            Assert.Equal(new AppSettings(null, false, true), store.GetSettings());
+            store.ChangeSettings(s => s with { PausedSinceUtc = Samples.Noon });
+            store.ChangeSettings(s => s with { IsPauseReminded = true, IsEasyOnBattery = false });
+        }
+
+        using var again = Open();
+        Assert.Equal(new AppSettings(Samples.Noon, true, false), again.GetSettings());
+        again.ChangeSettings(s => s with { PausedSinceUtc = null });
+        Assert.False(again.GetSettings().IsPaused);
+    }
+
+    /// <summary>SCR-TASK-01.S3: with a task goes all that is known about it, but no place and nothing of another task.</summary>
+    [Fact]
+    public void ARemovedTaskLeavesNothingBehindButItsPlaces()
+    {
+        using var store = Open();
+        var (gone, kept) = (Samples.AddTask(store), Samples.AddTask(store));
+        foreach (var link in new[] { gone.Links[0].Id, kept.Links[0].Id })
+        {
+            store.SaveBaseline(link, [Samples.Entry("a.txt")]);
+            store.AddRecentChange(link, new SidePath(Side.A, "b.txt"), Samples.Noon);
+            store.SetWaiting(link, [new SidePath(Side.A, "c.txt")]);
+            store.StartRun(Guid.NewGuid(), link, Samples.Noon);
+        }
+
+        store.RemoveTask(gone.Id);
+
+        Assert.Equal(kept.Id, Assert.Single(store.GetTasks()).Id);
+        Assert.Equal(4, store.GetPlaces().Count);
+        var (from, other) = (gone.Links[0].Id, kept.Links[0].Id);
+        Assert.Empty(store.GetBaseline(from));
+        Assert.Empty(store.GetRecentChanges(from, Samples.Noon));
+        Assert.Empty(store.GetWaiting(from));
+        Assert.Null(store.GetLastRun(from));
+        Assert.Single(store.GetBaseline(other));
+        Assert.Single(store.GetWaiting(other));
+        Assert.NotNull(store.GetLastRun(other));
+    }
+
     [Fact]
     public void PathsThatDifferOnlyInCaseAreOneEntry()
     {

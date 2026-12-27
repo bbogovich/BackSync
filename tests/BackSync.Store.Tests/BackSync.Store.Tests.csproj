@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="..\BackSync.Core.Tests\FakePower.cs" Link="FakePower.cs" />
     <Compile Include="..\BackSync.Core.Tests\FakeTime.cs" Link="FakeTime.cs" />
     <Compile Include="..\BackSync.Core.Tests\FakeFolderNotices.cs" Link="FakeFolderNotices.cs" />
   </ItemGroup>

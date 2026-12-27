@@ -302,7 +302,8 @@ public sealed class SyncEngineTests : IDisposable
 
         new SyncEngine(_places, _places, new FakeRoom()).RunBackup(Original, Backup, _store, Link, Rule, null, null, seen, default);
 
-        Assert.Equal([new(0, 2), new(1, 2), new(2, 2)], seen.Values);
+        Assert.Equal(
+            [new(0, 2, 0, 2), new(0, 2, 0, 2, "d/a"), new(1, 2, 1, 2), new(1, 2, 1, 2, "d/b"), new(2, 2, 2, 2)], seen.Values);
     }
 
     [Fact]

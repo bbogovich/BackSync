@@ -45,6 +45,9 @@ public enum SkipReason
     /// <summary>Windows does not allow the name, so the file cannot be made (R-CPY-003.C1); <see cref="WindowsNames"/> says why.</summary>
     NameNotAllowed,
 
+    /// <summary>A large file that waits until the computer is on mains power again (R-RUN-001.C6).</summary>
+    SavesPower,
+
     /// <summary>The format of the drive cannot hold a file of this size (R-CPY-003.C5).</summary>
     TooLarge,
 }

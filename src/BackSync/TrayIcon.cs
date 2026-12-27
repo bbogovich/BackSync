@@ -21,6 +21,7 @@ internal sealed class TrayIcon : IDisposable
     private readonly Dictionary<string, Drawing.Icon> _icons = [];
     private readonly Forms.ToolStripMenuItem _status = new() { Enabled = false };
     private readonly Forms.ToolStripMenuItem _update = new(Texts.MenuUpdateAll);
+    private readonly Forms.ToolStripMenuItem _pause = new();
     private readonly Forms.ContextMenuStrip _menu = new();
     private readonly Forms.NotifyIcon _icon;
 
@@ -39,9 +40,10 @@ internal sealed class TrayIcon : IDisposable
         var stopItem = new Forms.ToolStripMenuItem(Texts.MenuStop);
         OnClick(openItem, open);
         OnClick(_update, () => _home.UpdateCommand.Execute(null));
+        OnClick(_pause, () => _home.PauseCommand.Execute(null));
         OnClick(stopItem, stop);
         _menu.Items.AddRange(
-            [_status, new Forms.ToolStripSeparator(), openItem, _update, _last, stopItem]);
+            [_status, new Forms.ToolStripSeparator(), openItem, _update, _pause, _last, stopItem]);
         _menu.Opening += (_, _) => ShowDrives();
 
         _icon = new Forms.NotifyIcon { ContextMenuStrip = _menu };
@@ -123,6 +125,8 @@ internal sealed class TrayIcon : IDisposable
         _icon.Icon = IconFor(_home.Overall);
         _status.Text = _home.StatusText.Replace("&", "&&", StringComparison.Ordinal);
         _update.Enabled = _home.UpdateCommand.CanExecute(null);
+        _pause.Text = _home.PauseText;
+        _pause.Enabled = _home.PauseCommand.CanExecute(null);
     }
 
     private Drawing.Icon IconFor(LinkStatus status)

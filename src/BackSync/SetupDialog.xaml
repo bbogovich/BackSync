@@ -9,13 +9,6 @@
         Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
         Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}">
     <Window.Resources>
-        <Style x:Key="Heading" TargetType="TextBlock">
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="0,16,0,0" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
-        </Style>
-
         <!-- DLG-SETUP-01 -->
         <DataTemplate x:Key="PurposeStep">
             <StackPanel>
@@ -37,58 +30,7 @@
 
         <!-- one folder of DLG-SETUP-02 -->
         <DataTemplate x:Key="Folder">
-            <StackPanel Margin="0,16,0,0">
-                <Label Content="{Binding Label}" Target="{Binding ElementName=FolderPath}" Padding="0" FontWeight="SemiBold" />
-                <DockPanel Margin="0,4,0,0">
-                    <Button DockPanel.Dock="Right" Content="{x:Static p:Texts.SetupChoose}" AutomationProperties.Name="{Binding ChooseText}"
-                            Tag="{Binding ElementName=FolderPath}" Click="OnChoose" Padding="16,4" Margin="8,0,0,0" />
-                    <TextBox x:Name="FolderPath" Text="{Binding Path, UpdateSourceTrigger=LostFocus}" KeyDown="OnPathKey" Padding="4"
-                             AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Error}" />
-                </DockPanel>
-                <TextBlock Text="{Binding PlaceText}" Style="{StaticResource OptionalText}" Margin="0,4,0,0" />
-                <TextBlock Text="{Binding NewText}" Style="{StaticResource OptionalText}" Margin="0,4,0,0" />
-                <TextBlock Text="{Binding RoomText}" Style="{StaticResource OptionalText}" Margin="0,4,0,0" />
-                <TextBlock Text="{Binding Warning}" Style="{StaticResource OptionalText}" Margin="0,4,0,0" />
-                <DockPanel Margin="0,4,0,0">
-                    <DockPanel.Style>
-                        <Style TargetType="DockPanel">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Error}" Value="{x:Null}">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </DockPanel.Style>
-                    <Image Source="Assets/problem.png" Width="16" Height="16" Margin="0,2,8,0" VerticalAlignment="Top" />
-                    <TextBlock Text="{Binding Error}" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Assertive"
-                               Loaded="OnLiveLoaded" />
-                </DockPanel>
-                <WrapPanel>
-                    <Button Content="{x:Static p:Texts.SetupNameDrive}" Command="{Binding NameDriveCommand}" Padding="16,6" Margin="0,8,8,0">
-                        <Button.Style>
-                            <Style TargetType="Button">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding NeedsName}" Value="False">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
-                    <Button Content="{x:Static p:Texts.SetupRemoveDrive}" Command="{Binding RemoveCommand}" Padding="16,6" Margin="0,8,0,0"
-                            AutomationProperties.HelpText="{Binding Path}">
-                        <Button.Style>
-                            <Style TargetType="Button">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding CanRemove}" Value="False">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
-                </WrapPanel>
-            </StackPanel>
+            <b:FolderView Offers="{Binding DataContext.Offers, RelativeSource={RelativeSource AncestorType=Window}}" />
         </DataTemplate>
 
         <DataTemplate x:Key="FoldersStep">
