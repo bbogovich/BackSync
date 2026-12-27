@@ -291,6 +291,11 @@ public sealed partial class StoredTask
         {
             runs.Add(run);
             _finder?.Ended(run.LinkId, run.Result);
+            if (turn is { IsRetry: true } && run.Result?.Outcome == RunOutcome.NotStarted)
+            {
+                _scheduler.TryAgain(run.LinkId); // the place was away before anybody noticed, so it is still owed
+            }
+
             ended?.Invoke(run);
         }
     }

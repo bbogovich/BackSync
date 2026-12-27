@@ -445,6 +445,12 @@ public sealed partial class Scheduler : IDisposable
             {
                 _due.Remove(link);
             }
+            else if (!IsReady(task, link) && task.Mode != TaskMode.Automatic)
+            {
+                // Nobody asks again for this retry, so it is kept. A place that comes back tells; a drive that is to be
+                // let go and stays after all does not.
+                _due[link] = new Due(IsThere(task, link) ? Now + ToTryAgain : DateTimeOffset.MaxValue, isRetry: true) { IsForPlace = true };
+            }
             else if (!IsReady(task, link))
             {
                 // The finder asks again once the places are there, and a checkpoint is found again.
@@ -453,7 +459,8 @@ public sealed partial class Scheduler : IDisposable
             }
             else
             {
-                waiting.Add((due, UseOf(tasks, link)!));
+                var ready = due.IsForPlace ? _due[link] = new Due(Now + ToSettle, due.IsRetry) : due;
+                waiting.Add((ready, UseOf(tasks, link)!));
             }
         }
 
@@ -517,9 +524,14 @@ public sealed partial class Scheduler : IDisposable
     private bool WaitsForUser(SyncTask task, Guid link) =>
         !task.Links.First(l => l.Id == link).Matched && _store.GetLastRun(link)?.Outcome == RunOutcome.Held;
 
-    private bool IsReady(SyncTask task, Guid link) =>
-        new[] { task.SourceId, task.Links.First(l => l.Id == link).DestinationId }
-            .All(p => _places.Last(p) is { State: PlaceState.Present, Path: { } folder } && !_work.Refuses(folder));
+    private bool IsReady(SyncTask task, Guid link) => PlacesOf(task, link).All(p => IsThere(p) && !_work.Refuses(p!.Path!));
+
+    private bool IsThere(SyncTask task, Guid link) => PlacesOf(task, link).All(IsThere);
+
+    private static bool IsThere(PlaceFound? place) => place is { State: PlaceState.Present, Path: not null };
+
+    private IEnumerable<PlaceFound?> PlacesOf(SyncTask task, Guid link) =>
+        new[] { task.SourceId, task.Links.First(l => l.Id == link).DestinationId }.Select(_places.Last);
 
     private LinkUse? UseOf(IReadOnlyList<SyncTask> tasks, Guid linkId)
     {
@@ -624,7 +636,7 @@ public sealed partial class Scheduler : IDisposable
 
     private void SetTimer()
     {
-        var next = _due.Values.Where(d => d.At > Now).Select(d => d.At).ToList();
+        var next = _due.Values.Where(d => d.At > Now && d.At < DateTimeOffset.MaxValue).Select(d => d.At).ToList();
         if (_store.GetSettings() is { IsPauseReminded: false, PausedSinceUtc: { } since } && since + LongPause > Now.UtcDateTime)
         {
             next.Add(new DateTimeOffset(since + LongPause, TimeSpan.Zero));
@@ -658,7 +670,7 @@ public sealed partial class Scheduler : IDisposable
 
     private sealed class Due(DateTimeOffset at, bool isRetry)
     {
-        /// <summary>When it may start.</summary>
+        /// <summary>When it may start; the last moment there is while only the return of a place can change that.</summary>
         public DateTimeOffset At { get; } = at;
 
         /// <summary>Whether it is the rest of an earlier run, and so not only for automatic tasks.</summary>
@@ -666,6 +678,9 @@ public sealed partial class Scheduler : IDisposable
 
         /// <summary>Whether it could not be started the last time.</summary>
         public bool HasFailed { get; init; }
+
+        /// <summary>Whether it waits for a place. It settles anew when the place is there.</summary>
+        public bool IsForPlace { get; init; }
     }
 
     internal sealed class Asked(Guid task, Guid link)

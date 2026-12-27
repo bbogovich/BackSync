@@ -1,7 +1,7 @@
 namespace BackSync.Core.Tests;
 
 /// <summary>R-RUN-002: which link runs when, with the real finder, places and runs, and a made-up clock and power.</summary>
-public sealed class SchedulerTests : IDisposable
+public sealed partial class SchedulerTests : IDisposable
 {
     private const string Mine = @"C:\Mine";
     private const string Other = @"C:\Other";

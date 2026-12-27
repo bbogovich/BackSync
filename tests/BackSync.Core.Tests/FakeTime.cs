@@ -7,6 +7,9 @@ internal sealed class FakeTime(DateTimeOffset start) : TimeProvider
     private int _made;
     private DateTimeOffset _now = start;
 
+    /// <summary>How often a timer was called.</summary>
+    public int Calls { get; private set; }
+
     public TimeZoneInfo Zone { get; set; } = TimeZoneInfo.Utc;
 
     public override TimeZoneInfo LocalTimeZone => Zone;
@@ -67,6 +70,7 @@ internal sealed class FakeTime(DateTimeOffset start) : TimeProvider
         while (Next(end) is { } next)
         {
             _now = next.Due!.Value > _now ? next.Due.Value : _now;
+            Calls++;
             next.Call();
         }
 
