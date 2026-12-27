@@ -55,6 +55,28 @@ public sealed class MarkerTests : IDisposable
         Assert.False(_folders.LookAtDrive(Path.Combine(_root, "nothing")).CanBeRead);
     }
 
+    /// <summary>R-UI-001.C6: only the marker of this place is taken away, and nothing else that lies beside it.</summary>
+    [Fact]
+    public void AMarkerIsRemovedOnlyForItsOwnPlace()
+    {
+        var id = Guid.NewGuid();
+        _mover.WriteMarker(_root, id);
+
+        _mover.RemoveMarker(_root, Guid.NewGuid());
+        Assert.True(File.Exists(Marker));
+
+        var other = Path.Combine(Path.GetDirectoryName(Marker)!, "kept");
+        File.WriteAllText(other, "a");
+        _mover.RemoveMarker(_root, id);
+        Assert.Equal([other], Directory.GetFiles(_root, "*", SearchOption.AllDirectories));
+
+        File.Delete(other);
+        _mover.WriteMarker(_root, id);
+        _mover.RemoveMarker(_root, id);
+        _mover.RemoveMarker(_root, id);
+        Assert.Empty(Directory.GetFileSystemEntries(_root));
+    }
+
     [Fact]
     public void AFolderWithAFileIsNotEmpty()
     {

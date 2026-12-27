@@ -4,12 +4,14 @@ using BackSync.Core.Tests;
 namespace BackSync.Presentation.Tests;
 
 /// <summary>R-UI-002.TC-2 (C3, C4): what a run tells beside the clock, and what it does not.</summary>
-public partial class HomeViewModelTests
+public partial class TaskCardTests
 {
-    private static List<Notification> Told(HomeViewModel model)
+    internal static List<Notification> Told(TaskCard model) => Told(model.Notifier);
+
+    internal static List<Notification> Told(Notifier notifier)
     {
         List<Notification> told = [];
-        model.Notifier.Due += (_, e) => told.Add(e);
+        notifier.Due += (_, e) => told.Add(e);
         return told;
     }
 

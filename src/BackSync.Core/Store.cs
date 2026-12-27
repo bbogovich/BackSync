@@ -10,6 +10,9 @@ public interface IStore : IDisposable
 
     void SavePlace(Place place);
 
+    /// <summary>Forgets a place that no task uses.</summary>
+    void RemovePlace(Guid placeId);
+
     IReadOnlyList<Drive> GetDrives();
 
     void SaveDrive(Drive drive);
@@ -29,7 +32,8 @@ public interface IStore : IDisposable
 
     /// <summary>
     /// Adds the task or changes it. A link that it no longer has is forgotten, with its baseline and runs.
-    /// The times of a link that is there already are left as they are.
+    /// The times of a link that is there already are left as they are. A link that now joins other folders starts again
+    /// without a baseline and history, and is not matched, whatever the task says.
     /// </summary>
     void SaveTask(SyncTask task);
 

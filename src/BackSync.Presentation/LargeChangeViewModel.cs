@@ -18,24 +18,29 @@ public sealed class LargeChangeViewModel : INotifyPropertyChanged
     private readonly Func<Task> _putBack;
     private readonly IReadOnlyList<FolderCount> _all;
 
-    public LargeChangeViewModel(string original, string backup, LargeChange change, Func<Task> proceed, Func<Task> putBack)
+    /// <param name="arose">The folder where the files are gone or changed.</param>
+    /// <param name="other">The folder that would be made the same.</param>
+    public LargeChangeViewModel(
+        CardSetup setup, string arose, string other, LargeChange change, Func<Task> proceed, Func<Task> putBack)
     {
         (_proceed, _putBack) = (proceed, putBack);
         Change = change;
-        What = WhatOf(change, original);
+        What = WhatOf(change, arose);
+        var where = setup.Changed(other);
+        var isKept = setup.KeepDays > 0;
         var (gone, changed) = (change.Gone, change.Changed);
         var files = FilesOf(gone + changed);
         Title = Texts.Format(changed == 0 ? Texts.LargeTitleGone : gone == 0 ? Texts.LargeTitleChanged : Texts.LargeTitleBoth, files);
-        ProceedText = changed == 0 ? Texts.Format(Texts.LargeProceedGone, files)
-            : gone == 0 ? Texts.Format(Texts.LargeProceedChanged, files)
-            : Texts.Format(Texts.LargeProceedBoth, gone, changed);
+        ProceedText = changed == 0 ? Texts.Format(Texts.LargeProceedGone, files, where)
+            : gone == 0 ? Texts.Format(Texts.LargeProceedChanged, files, where)
+            : Texts.Format(Texts.LargeProceedBoth, gone, changed, where);
         FilesHeader = changed == 0 ? Texts.LargeFilesGone : gone == 0 ? Texts.LargeFilesChanged : Texts.LargeFilesBoth;
         string?[] parts =
         [
-            Texts.Format(Texts.LargeStillThere, backup),
+            StillThere(setup, other),
             changed > 0 ? Texts.LargeWarning : null,
-            change.Earlier > 0 ? Texts.Format(Texts.LargeEarlier, FilesOf(change.Earlier)) : null,
-            Texts.LargeKept,
+            change.Earlier > 0 ? Texts.Format(isKept ? Texts.LargeEarlier : Texts.LargeEarlierNotKept, FilesOf(change.Earlier)) : null,
+            isKept ? Texts.Format(Texts.LargeKept, setup.KeepDays, where) : Texts.LargeNotKept,
         ];
         Explanation = string.Join("\n\n", parts.Where(p => p is not null));
         _all = [.. change.ByFolder().Select(f => f.Folder.Length == 0 ? f with { Folder = Texts.LargeNoFolder } : f)];
@@ -75,7 +80,10 @@ public sealed class LargeChangeViewModel : INotifyPropertyChanged
 
     internal static string FilesOf(int count) => count == 1 ? Texts.HeldFilesOne : Texts.Format(Texts.HeldFilesMany, count);
 
-    /// <summary>What has happened to the original, in one sentence.</summary>
+    internal static string StillThere(CardSetup setup, string other) =>
+        Texts.Format(setup.Pick(Texts.LargeStillThere, Texts.LargeStillThereSame), other);
+
+    /// <summary>What has happened to the folder, in one sentence.</summary>
     internal static string WhatOf(LargeChange change, string original) => change switch
     {
         { IsEmpty: true } => Texts.Format(Texts.LargeEmpty, original),

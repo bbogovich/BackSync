@@ -27,8 +27,8 @@ public sealed record Notification(NotificationKind Kind, string Title, string Te
 
     /// <summary>All questions of one run together (C3), or null when there are none.</summary>
     /// <param name="held">The backups that wait for an answer, for their first run or a large change.</param>
-    /// <param name="original">The folder where a large change arose.</param>
-    public static Notification? ForQuestions(IReadOnlyList<SyncQuestion> questions, IReadOnlyList<DestinationRun> held, string original = "")
+    /// <param name="original">The first folder of the task; each of the others is that of its run.</param>
+    public static Notification? ForQuestions(IReadOnlyList<SyncQuestion> questions, IReadOnlyList<DestinationRun> held, CardSetup setup, string original)
     {
         if (questions.Count + held.Count == 0)
         {
@@ -46,10 +46,13 @@ public sealed record Notification(NotificationKind Kind, string Title, string Te
         {
             var what = change.Changed == 0 ? Texts.NotifyLargeGone : change.Gone == 0 ? Texts.NotifyLargeChanged : Texts.NotifyLargeBoth;
             var files = LargeChangeViewModel.FilesOf(change.Files.Count);
-            return Of(NotificationKind.Question, Texts.NotifyHeldTitle, what.Replace("{1}", files, StringComparison.Ordinal), original, about);
+            var (arose, other) = change.Arose == Side.A ? (original, held[0].Folder) : (held[0].Folder, original);
+            what = what.Replace("{1}", files, StringComparison.Ordinal)
+                .Replace("{2}", setup.Changed(Shorten(other, LongestText / 3)), StringComparison.Ordinal);
+            return Of(NotificationKind.Question, setup.Pick(Texts.NotifyHeldTitle, Texts.NotifyHeldTitleSame), what, arose, about);
         }
 
-        var (title, text) = questions.Count == 0 ? (Texts.NotifyHeldTitle, Texts.NotifyHeld)
+        var (title, text) = questions.Count == 0 ? (setup.Pick(Texts.NotifyHeldTitle, Texts.NotifyHeldTitleSame), setup.Pick(Texts.NotifyHeld, Texts.NotifyMatch))
             : questions[0].Kind == QuestionKind.TwoVersions ? (Texts.NotifyTwoVersionsTitle, Texts.NotifyTwoVersions)
             : (Texts.NotifyChangedAndDeletedTitle, Texts.NotifyChangedAndDeleted);
         return Of(NotificationKind.Question, title, text, first, about);
@@ -65,8 +68,8 @@ public sealed record Notification(NotificationKind Kind, string Title, string Te
         [var first, ..] => ForMany(questions.Count, first.Drive.Name, first),
     };
 
-    public static Notification ForProblem(Guid link, string folder) =>
-        Of(NotificationKind.LateOrProblem, Texts.NotifyProblemTitle, Texts.NotifyProblem.Text, folder, link);
+    public static Notification ForProblem(Guid link, string folder, CardSetup setup) =>
+        Of(NotificationKind.LateOrProblem, setup.Pick(Texts.NotifyProblemTitle, Texts.NotifyProblemTitleSame), Texts.NotifyProblem.Text, folder, link);
 
     public static Notification ForCaughtUp(Guid link, string folder) =>
         Of(NotificationKind.CaughtUp, "{0}", Texts.NotifyCaughtUp, folder, link);

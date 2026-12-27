@@ -3,7 +3,7 @@ using BackSync.Core;
 namespace BackSync.Store.Tests;
 
 /// <summary>R-BAK-002: one original and several drives, with the real store and engine; folders stand for the drives.</summary>
-public sealed partial class StoredBackupTests
+public sealed partial class StoredTaskTests
 {
     private const string A = "a.txt";
 
@@ -189,7 +189,7 @@ public sealed partial class StoredBackupTests
         var (partitions, first, second) = TwoDrives();
         using var store = Open();
         var isAdded = false;
-        StoredBackup? backup = null;
+        StoredTask? backup = null;
         var room = new Room(_ =>
         {
             if (!isAdded)
@@ -268,7 +268,7 @@ public sealed partial class StoredBackupTests
         Assert.Equal(new FolderRefusal(PlaceRefusal.Overlaps), backup.AddDestination(inFirst));
         Assert.Equal(new FolderRefusal(PlaceRefusal.Overlaps), backup.AddDestination(Path.GetDirectoryName(Original)!));
         Assert.Equal(
-            new FolderRefusal(PlaceRefusal.WholeDrive, Suggestion: Path.Combine(root, "First backup")), backup.AddDestination(root));
+            new FolderRefusal(PlaceRefusal.WholeDrive, Suggestion: Path.Combine(root, "Docs")), backup.AddDestination(root));
 
         Assert.Equal(task.Links, store.GetTasks()[0].Links);
         Assert.Equal(drives, store.GetDrives());

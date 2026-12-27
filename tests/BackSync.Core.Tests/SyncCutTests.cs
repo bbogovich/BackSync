@@ -389,6 +389,8 @@ public sealed class SyncCutTests : IDisposable
         public void WriteMarker(string root, Guid placeId) => _mover.WriteMarker(root, placeId);
 
         public void WriteDriveMarker(string root, Guid driveId) => _mover.WriteDriveMarker(root, driveId);
+
+        public void RemoveMarker(string root, Guid placeId) => _mover.RemoveMarker(root, placeId);
     }
 
     private sealed class CutFiles(Cut cut) : DestinationFiles

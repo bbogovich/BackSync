@@ -627,6 +627,26 @@ public sealed class LargeChangeTests : IDisposable
 
     private static string Here(Way way) => way == Way.SyncFromB ? B : A;
 
+    /// <summary>R-SAF-002.TC-6 (C8) for folders kept the same: the question is withdrawn when the files are back, on either side.</summary>
+    [Theory]
+    [InlineData(Way.SyncFromA)]
+    [InlineData(Way.SyncFromB)]
+    public void ALookSeesWhetherTheChangeOfATwoWaySyncIsStillThere(Way way)
+    {
+        Fill(way, 40);
+        Remove(way, 0, 20);
+        Assert.Equal(RunOutcome.Held, Run(way).Outcome);
+
+        var seen = Engine().LookAtSync(A, B, _store, _link, default);
+        Assert.Equal((Arose(way), 20), (Assert.Single(seen!.Large).Arose, seen.Large[0].Files.Count));
+        Assert.Equal(20, seen.Waiting.Count);
+
+        Restore(way, 0, 20);
+        seen = Engine().LookAtSync(A, B, _store, _link, default);
+        Assert.Empty(seen!.Large);
+        Assert.Empty(seen.Waiting);
+    }
+
     private static string There(Way way) => way == Way.SyncFromB ? A : B;
 
     private static Side Arose(Way way) => way == Way.SyncFromB ? Side.B : Side.A;

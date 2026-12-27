@@ -70,6 +70,14 @@ internal sealed class MemoryPlaces : IScanner, IFileMover, IPlaceFolders
         Markers[root] = placeId;
     }
 
+    public void RemoveMarker(string root, Guid placeId)
+    {
+        if (Markers.GetValueOrDefault(root) == placeId)
+        {
+            Markers.Remove(root);
+        }
+    }
+
     public void Remove(string root) => _places.Remove(root);
 
     /// <summary>The driveId in the marker at the root of each drive that has one.</summary>
@@ -194,6 +202,12 @@ internal sealed class MemoryPlaces : IScanner, IFileMover, IPlaceFolders
 
     public void RemoveFolder(string root, string path)
     {
+        if (path.Length == 0)
+        {
+            Remove(root);
+            return;
+        }
+
         WrittenRoots.Add(root);
         if (this[root].Keys.Any(k => k.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase)))
         {

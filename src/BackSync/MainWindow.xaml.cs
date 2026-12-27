@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Automation.Peers;
-using BackSync.Core;
+using System.Windows.Controls;
 using BackSync.Presentation;
 
 namespace BackSync;
@@ -9,8 +9,6 @@ namespace BackSync;
 /// <summary>Home (SCR-HOME-01). Closing it only hides it (R-RUN-001.C2).</summary>
 public partial class MainWindow : Window
 {
-    private LinkStatus _announced;
-
     private readonly Action? _openPlaces;
 
     /// <param name="openPlaces">Opens "Drives and places"; null when BackSync cannot work.</param>
@@ -20,17 +18,6 @@ public partial class MainWindow : Window
         _openPlaces = openPlaces;
         PlacesButton.IsEnabled = openPlaces is not null;
         DataContext = home;
-        _announced = home.Status;
-        home.PropertyChanged += (_, _) =>
-        {
-            // Screen readers hear a new status, not every step of the progress.
-            if (home.Status != _announced)
-            {
-                _announced = home.Status;
-                UIElementAutomationPeer.CreatePeerForElement(StatusLine)
-                    ?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
-            }
-        };
     }
 
     public void BringToFront()
@@ -42,6 +29,26 @@ public partial class MainWindow : Window
         }
 
         Activate();
+    }
+
+    /// <summary>Screen readers hear a new status, not every step of the progress.</summary>
+    private void OnStatusLoaded(object sender, RoutedEventArgs e)
+    {
+        var line = (TextBlock)sender;
+        if (line.DataContext is not TaskCard card)
+        {
+            return;
+        }
+
+        var announced = card.Status;
+        card.PropertyChanged += (_, _) =>
+        {
+            if (card.Status != announced)
+            {
+                announced = card.Status;
+                UIElementAutomationPeer.CreatePeerForElement(line)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+            }
+        };
     }
 
     private void OnPlaces(object sender, RoutedEventArgs e) => _openPlaces?.Invoke();

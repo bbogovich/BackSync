@@ -10,18 +10,44 @@ public sealed partial class SyncEngine
     public LargeChangeLook? LookAtBackup(
         string originalRoot, string backupRoot, IStore store, Guid linkId, CancellationToken cancellationToken)
     {
-        var original = scanner.Scan(originalRoot, cancellationToken);
-        var backup = original.IsPresent ? scanner.Scan(backupRoot, cancellationToken) : ScanResult.Absent;
-        if (!backup.IsPresent || !scanner.IsPresent(originalRoot) || !scanner.IsPresent(backupRoot))
+        if (ScanBoth(originalRoot, backupRoot, cancellationToken) is not var (original, backup))
         {
             return null;
         }
 
         var baseline = store.GetBaseline(linkId);
         var plan = BackupPlanner.Plan(original, backup, largest: LargestOn(backupRoot));
+        return Look(store, linkId, baseline, plan.Skipped, PlannedChanges.Of(plan, original, baseline));
+    }
+
+    /// <summary>The same for two folders that are kept the same. Null as well while they have to be matched first.</summary>
+    public LargeChangeLook? LookAtSync(string rootA, string rootB, IStore store, Guid linkId, CancellationToken cancellationToken)
+    {
+        var baseline = store.GetBaseline(linkId);
+        if (!baseline.Contains(Completed) || ScanBoth(rootA, rootB, cancellationToken) is not var (a, b))
+        {
+            return null;
+        }
+
+        var asked = new FileQuestions(store, linkId, "", _time.GetUtcNow().UtcDateTime);
+        var plan = SyncPlanner.Plan(a, b, baseline, LargestOn(rootA), LargestOn(rootB), null, asked);
+        return Look(store, linkId, baseline, plan.Skipped, PlannedChanges.Of(plan, Side.A, a), PlannedChanges.Of(plan, Side.B, b));
+    }
+
+    private LargeChangeLook Look(
+        IStore store, Guid linkId, IReadOnlyList<BaselineEntry> baseline, IReadOnlyList<SkippedPath> skipped,
+        params IReadOnlyList<PlannedChanges> sides)
+    {
         var check = new LargeChangeCheck(store, linkId, _time);
-        check.Look(baseline, plan.Skipped, PlannedChanges.Of(plan, original, baseline));
+        check.Look(baseline, skipped, sides);
         return new LargeChangeLook(check.Large, check.Waiting);
+    }
+
+    private (ScanResult A, ScanResult B)? ScanBoth(string rootA, string rootB, CancellationToken cancellationToken)
+    {
+        var a = scanner.Scan(rootA, cancellationToken);
+        var b = a.IsPresent ? scanner.Scan(rootB, cancellationToken) : ScanResult.Absent;
+        return b.IsPresent && scanner.IsPresent(rootA) && scanner.IsPresent(rootB) ? (a, b) : null;
     }
 
     /// <summary>

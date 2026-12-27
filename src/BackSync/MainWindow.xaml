@@ -59,109 +59,147 @@
                 </DockPanel>
             </Border>
 
-            <!-- the task card (SCR-HOME-01.E2) -->
-            <GroupBox Margin="0,16,0,0" Padding="12" AutomationProperties.Name="{Binding Announcement}">
-                <GroupBox.Header>
-                    <TextBlock Text="{x:Static p:Texts.TaskName}" FontWeight="SemiBold" />
-                </GroupBox.Header>
-                <StackPanel>
-                    <TextBlock Text="{x:Static p:Texts.TaskPurpose}" />
-
-                    <DockPanel Margin="0,12,0,0">
-                        <Image Width="24" Height="24" Margin="0,0,8,0" VerticalAlignment="Top"
-                               Style="{StaticResource StatusIcon}" />
-                        <TextBlock x:Name="StatusLine" Text="{Binding StatusText}" FontWeight="SemiBold"
-                                   TextWrapping="Wrap" VerticalAlignment="Center"
-                                   AutomationProperties.LiveSetting="Polite" />
-                    </DockPanel>
-
-                    <ProgressBar Margin="0,8,0,0" Height="6" Value="{Binding ProgressPercent, Mode=OneWay}"
-                                 AutomationProperties.Name="{x:Static p:Texts.ProgressName}">
-                        <ProgressBar.Style>
-                            <Style TargetType="ProgressBar">
+            <!-- when there is no task yet (S1) -->
+            <StackPanel Margin="0,16,0,0">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsEmpty}" Value="False">
                                 <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsRunning}" Value="True">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ProgressBar.Style>
-                    </ProgressBar>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <TextBlock Text="{x:Static p:Texts.EmptyText}" TextWrapping="Wrap" />
+                <Button Command="{Binding AddSameCommand}" AutomationProperties.Name="{x:Static p:Texts.PurposeSame}"
+                        AutomationProperties.HelpText="{x:Static p:Texts.PurposeSameAbout}" HorizontalContentAlignment="Left" Padding="16" Margin="0,12,0,0">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static p:Texts.PurposeSame}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Static p:Texts.PurposeSameAbout}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Button>
+                <Button Command="{Binding AddBackupCommand}" AutomationProperties.Name="{x:Static p:Texts.PurposeBackup}"
+                        AutomationProperties.HelpText="{x:Static p:Texts.PurposeBackupAbout}" HorizontalContentAlignment="Left" Padding="16" Margin="0,12,0,0">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static p:Texts.PurposeBackup}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Static p:Texts.PurposeBackupAbout}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
 
-                    <!-- while a status that is more serious than the run stays (ST-1.V1) -->
-                    <TextBlock Text="{Binding ProgressText}" Margin="0,4,0,0" TextWrapping="Wrap">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding ProgressText}" Value="{x:Null}">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+            <!-- a card for each task (SCR-HOME-01.E2) -->
+            <ItemsControl ItemsSource="{Binding Cards}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <GroupBox Margin="0,16,0,0" Padding="12" AutomationProperties.Name="{Binding Announcement}">
+                            <GroupBox.Header>
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                            </GroupBox.Header>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Purpose}" />
 
-                    <DockPanel Margin="0,12,0,0">
-                        <TextBlock Text="{x:Static p:Texts.OriginalLabel}" Margin="0,0,16,0" />
-                        <TextBlock Text="{Binding OriginalFolder}" TextWrapping="Wrap" />
-                    </DockPanel>
+                                <DockPanel Margin="0,12,0,0">
+                                    <Image Width="24" Height="24" Margin="0,0,8,0" VerticalAlignment="Top"
+                                           Style="{StaticResource StatusIcon}" />
+                                    <TextBlock Loaded="OnStatusLoaded" Text="{Binding StatusText}" FontWeight="SemiBold"
+                                               TextWrapping="Wrap" VerticalAlignment="Center"
+                                               AutomationProperties.LiveSetting="Polite" />
+                                </DockPanel>
 
-                    <!-- one part for each folder or drive that gets the backup (R-BAK-002) -->
-                    <ItemsControl ItemsSource="{Binding Backups}" Focusable="False">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel Margin="0,12,0,0">
-                                    <DockPanel>
-                                        <TextBlock Text="{x:Static p:Texts.BackupLabel}" Margin="0,0,16,0" />
-                                        <TextBlock Text="{Binding Folder}" TextWrapping="Wrap" />
-                                    </DockPanel>
+                                <ProgressBar Margin="0,8,0,0" Height="6" Value="{Binding ProgressPercent, Mode=OneWay}"
+                                             AutomationProperties.Name="{x:Static p:Texts.ProgressName}">
+                                    <ProgressBar.Style>
+                                        <Style TargetType="ProgressBar">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsRunning}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ProgressBar.Style>
+                                </ProgressBar>
 
-                                    <!-- with only one, the status of the task says it already -->
-                                    <DockPanel Margin="0,4,0,0">
-                                        <DockPanel.Style>
-                                            <Style TargetType="DockPanel">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsOneOfSeveral}" Value="False">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </DockPanel.Style>
-                                        <Image Width="16" Height="16" Margin="0,0,8,0" Style="{StaticResource StatusIcon}" />
-                                        <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                    </DockPanel>
+                                <!-- while a status that is more serious than the run stays (ST-1.V1) -->
+                                <TextBlock Text="{Binding ProgressText}" Margin="0,4,0,0" TextWrapping="Wrap">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ProgressText}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
 
-                                    <TextBlock Text="{Binding Message}" Margin="0,4,0,0" TextWrapping="Wrap">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding Message}" Value="{x:Null}">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
+                                <DockPanel Margin="0,12,0,0">
+                                    <TextBlock Text="{Binding FirstLabel}" Margin="0,0,16,0" />
+                                    <TextBlock Text="{Binding OriginalFolder}" TextWrapping="Wrap" />
+                                </DockPanel>
 
-                                    <!-- shown with the message that asks (R-CPY-002.C5, R-BAK-001.C7); never the default button -->
-                                    <Button Content="{Binding AnswerText}" Command="{Binding AnswerCommand}"
-                                            AutomationProperties.HelpText="{Binding Folder}" Style="{StaticResource OptionalButton}" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                                <!-- one part for each folder or drive that gets the backup (R-BAK-002) -->
+                                <ItemsControl ItemsSource="{Binding Backups}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,12,0,0">
+                                                <DockPanel>
+                                                    <TextBlock Text="{Binding DataContext.SecondLabel, RelativeSource={RelativeSource AncestorType=GroupBox}}" Margin="0,0,16,0" />
+                                                    <TextBlock Text="{Binding Folder}" TextWrapping="Wrap" />
+                                                </DockPanel>
 
-                    <TextBlock Text="{x:Static p:Texts.TaskReplaces}" Margin="0,12,0,0" TextWrapping="Wrap" />
+                                                <!-- with only one, the status of the task says it already -->
+                                                <DockPanel Margin="0,4,0,0">
+                                                    <DockPanel.Style>
+                                                        <Style TargetType="DockPanel">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsOneOfSeveral}" Value="False">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </DockPanel.Style>
+                                                    <Image Width="16" Height="16" Margin="0,0,8,0" Style="{StaticResource StatusIcon}" />
+                                                    <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                </DockPanel>
 
-                    <Button Content="{x:Static p:Texts.UpdateNow}" Command="{Binding UpdateCommand}" IsDefault="True"
-                            Margin="0,16,0,0" Padding="16,6" HorizontalAlignment="Left" />
-                </StackPanel>
-            </GroupBox>
+                                                <TextBlock Text="{Binding Message}" Margin="0,4,0,0" TextWrapping="Wrap">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Message}" Value="{x:Null}">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
 
-            <!-- the way to SCR-PLACE-01 (I1) -->
-            <Button x:Name="PlacesButton" Content="{x:Static p:Texts.PlacesTitle}" Click="OnPlaces"
-                    Margin="0,16,0,0" Padding="16,6" HorizontalAlignment="Left" />
+                                                <!-- shown with the message that asks (R-CPY-002.C5, R-BAK-001.C7); never the default button -->
+                                                <Button Content="{Binding AnswerText}" Command="{Binding AnswerCommand}"
+                                                        AutomationProperties.HelpText="{Binding Folder}" Style="{StaticResource OptionalButton}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock Text="{Binding Rules}" Margin="0,12,0,0" TextWrapping="Wrap" />
+
+                                <Button Content="{x:Static p:Texts.UpdateNow}" Command="{Binding UpdateCommand}"
+                                        AutomationProperties.HelpText="{Binding Name}" Margin="0,16,0,0" Padding="16,6" HorizontalAlignment="Left" />
+                            </StackPanel>
+                        </GroupBox>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <WrapPanel>
+                <!-- E5 -->
+                <Button Content="{x:Static p:Texts.AddTask}" Command="{Binding AddTaskCommand}" Padding="16,6" Margin="0,16,8,0" />
+                <!-- the way to SCR-PLACE-01 (I1) -->
+                <Button x:Name="PlacesButton" Content="{x:Static p:Texts.PlacesTitle}" Click="OnPlaces"
+                        Margin="0,16,0,0" Padding="16,6" />
+            </WrapPanel>
         </StackPanel>
     </ScrollViewer>
 </Window>

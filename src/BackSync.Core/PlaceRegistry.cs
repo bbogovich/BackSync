@@ -37,7 +37,7 @@ public enum PlaceRefusal
     /// <summary>The task has it already, as its original or as a destination.</summary>
     AlreadyUsed,
 
-    /// <summary>The format of its drive cannot hold the largest file; <see cref="StoredBackup.TooLargeFor"/> names it.</summary>
+    /// <summary>The format of its drive cannot hold the largest file; <see cref="StoredTask.TooLargeFor"/> names it.</summary>
     FileTooLarge,
 
     /// <summary>It is in another folder of the same task, or that one is in it.</summary>
@@ -54,7 +54,17 @@ public enum PlaceRefusal
 }
 
 /// <summary>The place that was made or found, or why there is none.</summary>
-public sealed record PlaceChoice(Place? Place, PlaceRefusal? Refusal = null);
+public sealed record PlaceChoice(Place? Place, PlaceRefusal? Refusal = null)
+{
+    /// <summary>The place was not known before.</summary>
+    internal bool IsNew { get; init; }
+
+    /// <summary>The folder, when it got its marker now.</summary>
+    internal string? Marked { get; init; }
+}
+
+/// <summary>What the user says about a drive that BackSync does not know yet (DLG-PLACE-01.S1).</summary>
+public sealed record NewDrive(string Name, bool OffSite);
 
 /// <summary>Where a folder is, for comparing it with others.</summary>
 /// <param name="Path">Its path now, with the network address in place of a letter if there is one.</param>
@@ -82,7 +92,8 @@ public sealed class PlaceRegistry(
     /// <summary>
     /// Makes the folder a place and marks it, or finds the place it already is. A folder that is refused is left as it was.
     /// </summary>
-    public PlaceChoice Choose(string folder, TaskPurpose purpose, PlaceSide side)
+    /// <param name="newDrive">What to call its drive if that is not known yet; otherwise Windows names it.</param>
+    public PlaceChoice Choose(string folder, TaskPurpose purpose, PlaceSide side, NewDrive? newDrive = null)
     {
         if (!CanOpen(folder))
         {
@@ -98,10 +109,41 @@ public sealed class PlaceRegistry(
 
         return choice;
 
-        PlaceChoice Decide() => ChooseAt(path, kind, purpose, side);
+        PlaceChoice Decide() => ChooseAt(path, kind, purpose, side, newDrive);
     }
 
-    private PlaceChoice ChooseAt(string path, PlaceKind kind, TaskPurpose purpose, PlaceSide side)
+    /// <summary>
+    /// Takes back a choice that came to nothing: the marker and the place that were made with it, and nothing that was
+    /// there before (R-UI-001.C6). The drive stays known.
+    /// </summary>
+    internal void TakeBack(PlaceChoice choice)
+    {
+        if (choice is { Marked: { } folder, Place: { } marked })
+        {
+            mover.RemoveMarker(folder, marked.Id);
+        }
+
+        if (choice is { IsNew: true, Place: { } place })
+        {
+            lock (_saving)
+            {
+                store.RemovePlace(place.Id);
+            }
+
+            _last.TryRemove(place.Id, out _);
+        }
+    }
+
+    /// <summary>The drive of the folder when BackSync does not know it yet, for the user to name it.</summary>
+    public Partition? NewDriveOf(string folder)
+    {
+        var (path, kind) = Locate(folder);
+        return kind == PlaceKind.Network
+            ? null
+            : drives.Read(() => On(path, drives.Look()) is { State: DriveState.Unknown or DriveState.LeftAlone } on ? on.Partition : null);
+    }
+
+    private PlaceChoice ChooseAt(string path, PlaceKind kind, TaskPurpose purpose, PlaceSide side, NewDrive? newDrive)
     {
         var (on, look, refusal) = Open(path, kind);
         if (refusal is not null)
@@ -130,7 +172,7 @@ public sealed class PlaceRegistry(
 
         // The drive is set up when nothing else is in the way, so that a refused folder leaves it as it was.
         var drive = on?.Drive;
-        if (on is not null && drive is null && (drive = drives.SetUp(on.Partition, on.Partition.Name)) is null)
+        if (on is not null && drive is null && (drive = drives.SetUp(on.Partition, newDrive?.Name ?? on.Partition.Name, newDrive?.OffSite ?? false)) is null)
         {
             return new PlaceChoice(null, PlaceRefusal.CannotWrite);
         }
@@ -150,7 +192,37 @@ public sealed class PlaceRegistry(
             store.SavePlace(place);
         }
 
-        return new PlaceChoice(place);
+        return new PlaceChoice(place) { IsNew = known is null, Marked = hasMarker && look.MarkerId is null ? path : null };
+    }
+
+    /// <summary>The same for a folder that BackSync is going to make in one that is there.</summary>
+    internal (FolderSpot? Spot, PlaceRefusal? Refusal) SpotNew(string folder)
+    {
+        var end = folder.LastIndexOfAny(['\\', '/']);
+        if (end <= 0 || CanOpen(folder))
+        {
+            return Spot(folder);
+        }
+
+        var (above, name) = (folder[..end], folder[(end + 1)..]);
+        var (parent, refusal) = Spot(above.EndsWith(':') ? above + '\\' : above);
+        if (parent is null)
+        {
+            return (null, refusal);
+        }
+
+        return (
+            parent with
+            {
+                Path = Below(parent.Path),
+                Location = Below(parent.Location),
+                IsWhole = false,
+                MarkerId = null,
+                Above = parent.MarkerId is { } id ? [id, .. parent.Above] : parent.Above,
+            },
+            null);
+
+        string Below(string path) => path.Length == 0 ? name : path.TrimEnd('\\', '/') + folder[end] + name;
     }
 
     /// <summary>Where the folder is, or why that cannot be told. Nothing is written.</summary>
@@ -235,6 +307,19 @@ public sealed class PlaceRegistry(
         (Place? Place, (PlaceState State, string? Path) Found) Search() =>
             GiveDrive(stored) is { } on ? (on, Find(on)) : (null, (PlaceState.Away, null));
     }
+
+    /// <summary>What to call the place itself: its drive or network computer, or its folder when it is on this computer.</summary>
+    public string NameOf(Guid placeId)
+    {
+        var place = store.GetPlaces().First(p => p.Id == placeId);
+        return NameOf(place.DriveId, place.Location) ?? place.Name;
+    }
+
+    /// <summary>The same for a folder that is no place yet; null when it is on this computer.</summary>
+    internal string? NameOf(FolderSpot spot) => NameOf(spot.DriveId, spot.Location);
+
+    private string? NameOf(Guid? driveId, string location) =>
+        store.GetDrives().FirstOrDefault(d => d.Id == driveId)?.Name ?? NetworkPath.HostOf(location)?.ToUpperInvariant();
 
     /// <summary>What to call the folder of the place: its path, with the name of the drive in place of a letter.</summary>
     public string Describe(Place place) =>
@@ -332,7 +417,7 @@ public sealed class PlaceRegistry(
     /// Opens the folder as it was given: that connects a letter Windows had only remembered. On a drive that Windows
     /// has let go, nothing is opened.
     /// </summary>
-    private bool CanOpen(string folder) => !drives.IsHeld(folder) && folders.Look(folder).CanBeRead;
+    internal bool CanOpen(string folder) => !drives.IsHeld(folder) && folders.Look(folder).CanBeRead;
 
     /// <summary>The external drive the folder is on, if any, and what is in the folder, or why it cannot be used.</summary>
     private (DriveMatch? On, FolderLook Look, PlaceRefusal? Refusal) Open(string path, PlaceKind kind)

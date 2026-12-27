@@ -6,7 +6,7 @@ namespace BackSync.Presentation.Tests;
 public class LargeChangeViewModelTests
 {
     private static LargeChangeViewModel Ask(LargeChange change) =>
-        new("C:/Family photos", "E:/Backup", change, () => Task.CompletedTask, () => Task.CompletedTask);
+        new(new CardSetup("Photos", TaskPurpose.Backup, 30), "C:/Family photos", "E:/Backup", change, () => Task.CompletedTask, () => Task.CompletedTask);
 
     /// <summary>TC-3, as in the mockup.</summary>
     [Fact]
@@ -69,7 +69,7 @@ public class LargeChangeViewModelTests
     public void FilesRemovedEarlierAreNamed()
     {
         Assert.Contains(
-            "19 files had already been removed or replaced in the backup during the last hour",
+            "19 files had already been removed or replaced there during the last hour",
             Ask(Large.Change(gone: 6, known: 100) with { Earlier = 19 }).Explanation, StringComparison.Ordinal);
         Assert.DoesNotContain("last hour", Ask(Large.Change(gone: 340, known: 500)).Explanation, StringComparison.Ordinal);
     }

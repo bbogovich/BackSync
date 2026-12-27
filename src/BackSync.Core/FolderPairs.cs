@@ -28,12 +28,18 @@ public sealed class FolderPairs(IStore store, PlaceRegistry places)
     /// Two folders without a marker cannot be told to be one when their addresses differ. Ask again when the original
     /// has been chosen, and so has its marker, before the destination gets one.
     /// </remarks>
-    public FolderRefusal? Check(string name, TaskPurpose purpose, string original, string destination)
+    /// <param name="others">The other destinations of the task, which have been judged themselves.</param>
+    /// <param name="isNew">The destinations need not be there yet: BackSync is going to make them.</param>
+    public FolderRefusal? Check(
+        string name, TaskPurpose purpose, string original, string destination, IReadOnlyList<string>? others = null, bool isNew = false)
     {
         var (source, refusal) = places.Spot(original);
         return source is null
             ? new FolderRefusal(refusal!.Value, PlaceSide.Source)
-            : Check(name, purpose, new Folder(places, source), [], destination, store.GetTasks());
+            : Check(
+                name, purpose, new Folder(places, source),
+                [.. (others ?? []).Select(o => places.SpotNew(o).Spot).OfType<FolderSpot>().Select(s => new Folder(places, s))],
+                destination, store.GetTasks(), isNew);
     }
 
     /// <summary>Judges one more destination for a stored task; null when it can work.</summary>
@@ -46,9 +52,10 @@ public sealed class FolderPairs(IStore store, PlaceRegistry places)
     }
 
     private FolderRefusal? Check(
-        string name, TaskPurpose purpose, Folder source, IReadOnlyList<Folder> others, string destination, IReadOnlyList<SyncTask> tasks)
+        string name, TaskPurpose purpose, Folder source, IReadOnlyList<Folder> others, string destination, IReadOnlyList<SyncTask> tasks,
+        bool isNew = false)
     {
-        var (spot, refusal) = places.Spot(destination);
+        var (spot, refusal) = isNew ? places.SpotNew(destination) : places.Spot(destination);
         if (spot is null)
         {
             return new FolderRefusal(refusal!.Value);

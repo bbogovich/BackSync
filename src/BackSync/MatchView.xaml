@@ -1,0 +1,61 @@
+<UserControl x:Class="BackSync.MatchView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:p="clr-namespace:BackSync.Presentation;assembly=BackSync.Presentation">
+    <StackPanel>
+        <!-- E1 -->
+        <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Expander Header="{Binding Text}" Margin="0,8,0,0">
+                        <ListBox ItemsSource="{Binding Files}" MaxHeight="160" Margin="20,4,0,0" AutomationProperties.Name="{Binding Text}" />
+                    </Expander>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <StackPanel Margin="0,16,0,0">
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasDifferences}" Value="False">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
+            <!-- E3; a version is opened with its date, by mouse and by keyboard -->
+            <ListView ItemsSource="{Binding Differences}" MaxHeight="220" KeyboardNavigation.TabNavigation="Continue"
+                      AutomationProperties.Name="{x:Static p:Texts.MatchQuestion}">
+                <ListView.View>
+                    <GridView AllowsColumnReorder="False">
+                        <GridViewColumn Header="{x:Static p:Texts.MatchFile}" Width="280" DisplayMemberBinding="{Binding Path}" />
+                        <GridViewColumn x:Name="FirstColumn" Width="200">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding First}" Click="OnOpenFirst" AutomationProperties.HelpText="{Binding Path}" Padding="8,2" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn x:Name="SecondColumn" Width="200">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding Second}" Click="OnOpenSecond" AutomationProperties.HelpText="{Binding Path}" Padding="8,2" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                    </GridView>
+                </ListView.View>
+            </ListView>
+            <TextBlock Text="{x:Static p:Texts.MatchOpenHint}" Margin="0,4,0,0" TextWrapping="Wrap" />
+
+            <!-- E2; none is chosen before the user does -->
+            <TextBlock Text="{x:Static p:Texts.MatchQuestion}" Margin="0,16,0,0" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding Choices.Items}" Style="{StaticResource ChoiceList}"
+                          AutomationProperties.Name="{x:Static p:Texts.MatchQuestion}" />
+        </StackPanel>
+
+        <!-- E4 -->
+        <TextBlock Text="{Binding Kept}" Margin="0,16,0,0" TextWrapping="Wrap" />
+    </StackPanel>
+</UserControl>

@@ -7,9 +7,6 @@
   <data name="AppName" xml:space="preserve"><value>BackSync</value></data>
   <data name="HomeTitle" xml:space="preserve"><value>Your folders</value></data>
   <data name="HomeTitleAllWell" xml:space="preserve"><value>All your folders are up to date</value></data>
-  <data name="TaskName" xml:space="preserve"><value>First backup</value></data>
-  <data name="TaskPurpose" xml:space="preserve"><value>Keep a backup up to date</value></data>
-  <data name="TaskReplaces" xml:space="preserve"><value>New and changed files are copied from the original. A file you change in the backup is replaced by the original's, and a file you delete from the original is removed from the backup too. A file that is replaced or removed is kept for 30 days in the hidden folder “.backsync\removed” of the backup.</value></data>
   <data name="OriginalLabel" xml:space="preserve"><value>Original</value></data>
   <data name="BackupLabel" xml:space="preserve"><value>Backup</value></data>
   <data name="UpdateNow" xml:space="preserve"><value>Update now</value></data>
@@ -22,60 +19,60 @@
   <data name="StatusExceptMany" xml:space="preserve"><value>Up to date except {0} items</value></data>
   <data name="StatusProblem" xml:space="preserve"><value>Problem</value></data>
   <data name="StatusAway" xml:space="preserve"><value>Away</value></data>
-  <data name="MessageSkippedOne.What" xml:space="preserve"><value>{about} was left as it is in the backup. It may be open in another program, be a link, be kept online only, or not be allowed to be read.</value></data>
+  <data name="MessageSkippedOne.What" xml:space="preserve"><value>{about} was left as it is. It may be open in another program, be a link, be kept online only, or not be allowed to be read.</value></data>
   <data name="MessageSkippedOne.About" xml:space="preserve"><value>“{0}”</value></data>
   <data name="MessageSkippedOne.Do" xml:space="preserve"><value>Close programs that use it, or choose “Always keep on this device” for it in File Explorer, then click Update now.</value></data>
-  <data name="MessageSkippedMany.What" xml:space="preserve"><value>{0} items were left as they are in the backup, among them {about}. They may be open in another program, be links, be kept online only, or not be allowed to be read.</value></data>
+  <data name="MessageSkippedMany.What" xml:space="preserve"><value>{0} items were left as they are, among them {about}. They may be open in another program, be links, be kept online only, or not be allowed to be read.</value></data>
   <data name="MessageSkippedMany.About" xml:space="preserve"><value>“{1}”</value></data>
   <data name="MessageSkippedMany.Do" xml:space="preserve"><value>Close programs that use them, or choose “Always keep on this device” for them in File Explorer, then click Update now.</value></data>
-  <data name="MessageInUseOne.What" xml:space="preserve"><value>{about} could not be updated in the backup, because it is open in another program.</value></data>
+  <data name="MessageInUseOne.What" xml:space="preserve"><value>{about} could not be updated, because it is open in another program.</value></data>
   <data name="MessageInUseOne.About" xml:space="preserve"><value>“{0}”</value></data>
   <data name="MessageInUseOne.Do" xml:space="preserve"><value>Close the program, then click Update now.</value></data>
-  <data name="MessageInUseMany.What" xml:space="preserve"><value>{0} files could not be updated in the backup, among them {about}, because they are open in another program.</value></data>
+  <data name="MessageInUseMany.What" xml:space="preserve"><value>{0} files could not be updated, among them {about}, because they are open in another program.</value></data>
   <data name="MessageInUseMany.About" xml:space="preserve"><value>“{1}”</value></data>
   <data name="MessageInUseMany.Do" xml:space="preserve"><value>Close the program, then click Update now.</value></data>
   <data name="InUseTriedAgain" xml:space="preserve"><value>BackSync tries again by itself for 15 minutes, and with each later update. Close the program so that it can.</value></data>
-  <data name="MessageNoRoomOne.What" xml:space="preserve"><value>{about} was not copied, because there is too little room left on the drive with “{1}”.</value></data>
+  <data name="MessageNoRoomOne.What" xml:space="preserve"><value>{about} was not copied, because there is too little room left on the drive with {1}.</value></data>
   <data name="MessageNoRoomOne.About" xml:space="preserve"><value>“{0}”</value></data>
   <data name="MessageNoRoomOne.Do" xml:space="preserve"><value>Free some space there, then click Update now.</value></data>
-  <data name="MessageNoRoomMany.What" xml:space="preserve"><value>{0} files were not copied, among them {about}, because there is too little room left on the drive with “{2}”.</value></data>
+  <data name="MessageNoRoomMany.What" xml:space="preserve"><value>{0} files were not copied, among them {about}, because there is too little room left on the drive with {2}.</value></data>
   <data name="MessageNoRoomMany.About" xml:space="preserve"><value>“{1}”</value></data>
   <data name="MessageNoRoomMany.Do" xml:space="preserve"><value>Free some space there, then click Update now.</value></data>
   <data name="MessageNameOne.What" xml:space="preserve"><value>{about} was not copied, because {1}.</value></data>
   <data name="MessageNameOne.About" xml:space="preserve"><value>“{0}”</value></data>
-  <data name="MessageNameOne.Do" xml:space="preserve"><value>Rename it in the original, then click Update now.</value></data>
+  <data name="MessageNameOne.Do" xml:space="preserve"><value>Rename it, then click Update now.</value></data>
   <data name="MessageNameMany.What" xml:space="preserve"><value>{0} items were not copied because of their names, among them {about}: {2}.</value></data>
   <data name="MessageNameMany.About" xml:space="preserve"><value>“{1}”</value></data>
-  <data name="MessageNameMany.Do" xml:space="preserve"><value>Rename them in the original, then click Update now.</value></data>
+  <data name="MessageNameMany.Do" xml:space="preserve"><value>Rename them, then click Update now.</value></data>
   <data name="NameFaultCharacter" xml:space="preserve"><value>Windows does not allow “{0}” in a name</value></data>
   <data name="NameFaultInvisible" xml:space="preserve"><value>Windows does not allow the invisible character in its name</value></data>
   <data name="NameFaultReserved" xml:space="preserve"><value>Windows keeps the name “{0}” for itself</value></data>
   <data name="NameFaultEnding" xml:space="preserve"><value>Windows does not allow a name that ends with a space or a full stop</value></data>
-  <data name="MessageTooLargeOne.What" xml:space="preserve"><value>{about} was not copied, because the drive with “{1}” cannot hold files of 4 GB or more. An earlier version that is there stays.</value></data>
+  <data name="MessageTooLargeOne.What" xml:space="preserve"><value>{about} was not copied, because the drive with {1} cannot hold files of 4 GB or more. An earlier version that is there stays.</value></data>
   <data name="MessageTooLargeOne.About" xml:space="preserve"><value>“{0}”</value></data>
-  <data name="MessageTooLargeOne.Do" xml:space="preserve"><value>Use a drive with the format exFAT or NTFS for this backup.</value></data>
-  <data name="MessageTooLargeMany.What" xml:space="preserve"><value>{0} files were not copied, among them {about}, because the drive with “{2}” cannot hold files of 4 GB or more. Earlier versions that are there stay.</value></data>
+  <data name="MessageTooLargeOne.Do" xml:space="preserve"><value>Use a drive with the format exFAT or NTFS instead.</value></data>
+  <data name="MessageTooLargeMany.What" xml:space="preserve"><value>{0} files were not copied, among them {about}, because the drive with {2} cannot hold files of 4 GB or more. Earlier versions that are there stay.</value></data>
   <data name="MessageTooLargeMany.About" xml:space="preserve"><value>“{1}”</value></data>
-  <data name="MessageTooLargeMany.Do" xml:space="preserve"><value>Use a drive with the format exFAT or NTFS for this backup.</value></data>
+  <data name="MessageTooLargeMany.Do" xml:space="preserve"><value>Use a drive with the format exFAT or NTFS instead.</value></data>
   <data name="MessageNoRoomToStart.What" xml:space="preserve"><value>Nothing was copied, because the drive with {about} has too little room: {1} more is needed.</value></data>
-  <data name="MessageNoRoomToStart.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageNoRoomToStart.About" xml:space="preserve"><value>{0}</value></data>
   <data name="MessageNoRoomToStart.Do" xml:space="preserve"><value>Free some space there, then click Update now.</value></data>
   <data name="MakeRoomOffer" xml:space="preserve"><value>Or let BackSync delete the oldest of the files it has kept there after they were replaced or removed: {0}, {1} in all. This cannot be undone.</value></data>
   <data name="MakeRoomFilesOne" xml:space="preserve"><value>1 file</value></data>
   <data name="MakeRoomFilesMany" xml:space="preserve"><value>{0} files</value></data>
   <data name="MakeRoomButton" xml:space="preserve"><value>Delete {0} kept there and update</value></data>
   <data name="StatusNeedsYou" xml:space="preserve"><value>Needs you</value></data>
-  <data name="MessageHeld.What" xml:space="preserve"><value>The backup folder {about} already holds files. To make it equal to the original, BackSync has to replace or remove {1} there ({2} to replace, {3} to remove). Nothing has been changed yet. Replaced and removed files are kept for 30 days in the hidden folder “.backsync\removed” of the backup.</value></data>
+  <data name="MessageHeld.What" xml:space="preserve"><value>The backup folder {about} already holds files. To make it equal to the original, BackSync has to replace or remove {1} there ({2} to replace, {3} to remove). Nothing has been changed yet.</value></data>
   <data name="MessageHeld.About" xml:space="preserve"><value>“{0}”</value></data>
-  <data name="MessageHeld.Do" xml:space="preserve"><value>If you need them for longer, move them somewhere else first.</value></data>
+  <data name="MessageHeld.Do" xml:space="preserve"><value>{4} If you need them for longer, move them somewhere else first.</value></data>
   <data name="HeldFilesOne" xml:space="preserve"><value>1 file</value></data>
   <data name="HeldFilesMany" xml:space="preserve"><value>{0} files</value></data>
   <data name="HeldButton" xml:space="preserve"><value>Replace or remove {0} and update</value></data>
   <data name="MessageLarge.What" xml:space="preserve"><value>{0} Nothing was changed in {about}, and nothing will be until you have answered.</value></data>
   <data name="MessageLarge.About" xml:space="preserve"><value>“{1}”</value></data>
   <data name="MessageLarge.Do" xml:space="preserve"><value>Look at the changes and choose what to do.</value></data>
-  <data name="MessageLargeBefore.What" xml:space="preserve"><value>Many files were removed or changed at once in {about}. The backup is waiting for your answer, and nothing was changed in it.</value></data>
-  <data name="MessageLargeBefore.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="MessageLargeBefore.What" xml:space="preserve"><value>Many files were removed or changed at once in {about}. Nothing was changed anywhere else, and nothing will be until you have answered.</value></data>
+  <data name="MessageLargeBefore.About" xml:space="preserve"><value>{0}</value></data>
   <data name="MessageLargeBefore.Do" xml:space="preserve"><value>Click Update now to see how many.</value></data>
   <data name="MessageNotPutBack.What" xml:space="preserve"><value>BackSync could not put back {0}, for example {about}.</value></data>
   <data name="MessageNotPutBack.About" xml:space="preserve"><value>“{1}”</value></data>
@@ -92,17 +89,17 @@
   <data name="LargeEmpty" xml:space="preserve"><value>“{0}” is empty. BackSync has stopped to make sure this is intended.</value></data>
   <data name="LargeStillThere" xml:space="preserve"><value>The backup “{0}” still has them. BackSync has not changed it.</value></data>
   <data name="LargeWarning" xml:space="preserve"><value>If you did not do this, do not go ahead and have the computer checked.</value></data>
-  <data name="LargeEarlier" xml:space="preserve"><value>{0} had already been removed or replaced in the backup during the last hour. “Put them back” does not undo that; what was there before is in the hidden folder named below.</value></data>
-  <data name="LargeKept" xml:space="preserve"><value>If you go ahead, removed and replaced files are kept for 30 days in the hidden folder “.backsync\removed” of the backup.</value></data>
+  <data name="LargeEarlier" xml:space="preserve"><value>{0} had already been removed or replaced there during the last hour. “Put them back” does not undo that; what was there before is in the hidden folder named below.</value></data>
+  <data name="LargeKept" xml:space="preserve"><value>If you go ahead, removed and replaced files are kept for {0} days in the hidden folder “.backsync\removed” of {1}.</value></data>
   <data name="LargeFolder" xml:space="preserve"><value>Folder</value></data>
   <data name="LargeFilesGone" xml:space="preserve"><value>Files gone</value></data>
   <data name="LargeFilesChanged" xml:space="preserve"><value>Files changed</value></data>
   <data name="LargeFilesBoth" xml:space="preserve"><value>Files gone or changed</value></data>
   <data name="LargeNoFolder" xml:space="preserve"><value>Not in a folder</value></data>
   <data name="LargeShowAll" xml:space="preserve"><value>Show all {0} folders</value></data>
-  <data name="LargeProceedGone" xml:space="preserve"><value>Remove {0} from the backup</value></data>
-  <data name="LargeProceedChanged" xml:space="preserve"><value>Replace {0} in the backup</value></data>
-  <data name="LargeProceedBoth" xml:space="preserve"><value>Remove {0} and replace {1} files in the backup</value></data>
+  <data name="LargeProceedGone" xml:space="preserve"><value>Remove {0} from {1}</value></data>
+  <data name="LargeProceedChanged" xml:space="preserve"><value>Replace {0} in {1}</value></data>
+  <data name="LargeProceedBoth" xml:space="preserve"><value>Remove {0} and replace {1} files in {2}</value></data>
   <data name="LargePutBack" xml:space="preserve"><value>Put them back</value></data>
   <data name="LargeLeave" xml:space="preserve"><value>Leave everything as it is</value></data>
   <data name="FilesOpen" xml:space="preserve"><value>Choose</value></data>
@@ -127,7 +124,7 @@ Size {1}</value></data>
   <data name="FileOpenName" xml:space="preserve"><value>Open the version in {0}</value></data>
   <data name="FileJustChanged" xml:space="preserve"><value>This version has just changed.</value></data>
   <data name="FileAway" xml:space="preserve"><value>“{0}” is away. You can decide now; it is carried out when “{0}” is back.</value></data>
-  <data name="FileKept" xml:space="preserve"><value>What you do not keep can be brought back for 30 days.</value></data>
+  <data name="FileKept" xml:space="preserve"><value>What you do not keep can be brought back for {0} days.</value></data>
   <data name="FileForAllOne" xml:space="preserve"><value>Do the same for the other file</value></data>
   <data name="FileForAllMany" xml:space="preserve"><value>Do the same for the other {0} files</value></data>
   <data name="FilePosition" xml:space="preserve"><value>{0} of {1}</value></data>
@@ -137,9 +134,9 @@ Size {1}</value></data>
   <data name="FileNotOpened.What" xml:space="preserve"><value>The version in {about} could not be opened.</value></data>
   <data name="FileNotOpened.About" xml:space="preserve"><value>“{0}”</value></data>
   <data name="FileNotOpened.Do" xml:space="preserve"><value>Check that the folder is connected, and try again.</value></data>
-  <data name="NotifyLargeGone" xml:space="preserve"><value>“{0}”: {1} would be removed from the backup. Nothing was changed yet.</value></data>
-  <data name="NotifyLargeChanged" xml:space="preserve"><value>“{0}”: {1} would be replaced in the backup. Nothing was changed yet.</value></data>
-  <data name="NotifyLargeBoth" xml:space="preserve"><value>“{0}”: {1} would be removed from the backup or replaced in it. Nothing was changed yet.</value></data>
+  <data name="NotifyLargeGone" xml:space="preserve"><value>“{0}”: {1} would be removed from {2}. Nothing was changed yet.</value></data>
+  <data name="NotifyLargeChanged" xml:space="preserve"><value>“{0}”: {1} would be replaced in {2}. Nothing was changed yet.</value></data>
+  <data name="NotifyLargeBoth" xml:space="preserve"><value>“{0}”: {1} would be removed from {2} or replaced in it. Nothing was changed yet.</value></data>
   <data name="MessageFolderMissing.What" xml:space="preserve"><value>Nothing was copied, because {about} could not be opened.</value></data>
   <data name="MessageFolderMissing.About" xml:space="preserve"><value>“{0}” or “{1}”</value></data>
   <data name="MessageFolderMissing.Do" xml:space="preserve"><value>Check that “{0}” exists and that “{1}” can be written to, then click Update now.</value></data>
@@ -149,7 +146,7 @@ Size {1}</value></data>
   <data name="MessageAwayBoth.What" xml:space="preserve"><value>Nothing is copied while {about} are away: they cannot be opened, or what is there now is not the folders BackSync knows.</value></data>
   <data name="MessageAwayBoth.About" xml:space="preserve"><value>“{0}” and “{1}”</value></data>
   <data name="MessageAwayBoth.Do" xml:space="preserve"><value>Connect them or put them back, then click Update now.</value></data>
-  <data name="MessageUnexpected.What" xml:space="preserve"><value>The backup to {about} could not be finished because of an unexpected error. Files already copied are kept.</value></data>
+  <data name="MessageUnexpected.What" xml:space="preserve"><value>The update of {about} could not be finished because of an unexpected error. Files already copied are kept.</value></data>
   <data name="MessageUnexpected.About" xml:space="preserve"><value>“{0}”</value></data>
   <data name="MessageUnexpected.Do" xml:space="preserve"><value>Click Update now to try again.</value></data>
   <data name="NoticeStartedAgain.What" xml:space="preserve"><value>What {about} remembers was damaged, so it has started again from nothing. Your own files were not touched. The damaged data was kept as “{0}”.</value></data>
@@ -284,7 +281,7 @@ Size {1}</value></data>
   <data name="PlaceInUseByBackSync.What" xml:space="preserve"><value>BackSync has not let go of {about} yet, so do not unplug it.</value></data>
   <data name="PlaceInUseByBackSync.About" xml:space="preserve"><value>“{0}”</value></data>
   <data name="PlaceInUseByBackSync.Do" xml:space="preserve"><value>Wait a moment, then click Unplug again.</value></data>
-  <data name="NotifyProblem.What" xml:space="preserve"><value>The backup to {about} could not be finished.</value></data>
+  <data name="NotifyProblem.What" xml:space="preserve"><value>The update of {about} could not be finished.</value></data>
   <data name="NotifyProblem.About" xml:space="preserve"><value>“{0}”</value></data>
   <data name="NotifyProblem.Do" xml:space="preserve"><value>Open BackSync to see why and what to do.</value></data>
   <data name="ErrorProblem.What" xml:space="preserve"><value>{about} ran into an unexpected error in its window, and goes on running.</value></data>
@@ -308,4 +305,180 @@ Size {1}</value></data>
   <data name="ErrorDetails" xml:space="preserve"><value>Technical details</value></data>
   <data name="ErrorLog" xml:space="preserve"><value>More for finding the cause is in “{0}”.</value></data>
   <data name="ErrorClose" xml:space="preserve"><value>Close this message</value></data>
+  <data name="EitherFolder" xml:space="preserve"><value>“{0}” or “{1}”</value></data>
+  <data name="MessageNeverRunSame.What" xml:space="preserve"><value>{about} have not been compared and updated yet.</value></data>
+  <data name="MessageNeverRunSame.About" xml:space="preserve"><value>“{0}” and “{1}”</value></data>
+  <data name="MessageNeverRunSame.Do" xml:space="preserve"><value>Click Update now to do it for the first time.</value></data>
+  <data name="MessageMatch.What" xml:space="preserve"><value>Both folders, {about}, already contain files. Nothing has been changed yet.</value></data>
+  <data name="MessageMatch.About" xml:space="preserve"><value>“{0}” and “{1}”</value></data>
+  <data name="MessageMatch.Do" xml:space="preserve"><value>Choose what should happen to the files that differ.</value></data>
+  <data name="MatchOpen" xml:space="preserve"><value>Choose…</value></data>
+  <data name="MessageMatchBefore.What" xml:space="preserve"><value>Both folders, {about}, already contain files. Nothing has been changed yet.</value></data>
+  <data name="MessageMatchBefore.About" xml:space="preserve"><value>“{0}” and “{1}”</value></data>
+  <data name="MessageMatchBefore.Do" xml:space="preserve"><value>Click Update now to compare them again, then choose what should happen to the files that differ.</value></data>
+  <data name="LateSame.What" xml:space="preserve"><value>{about} were last updated {2} ago.</value></data>
+  <data name="LateSame.About" xml:space="preserve"><value>“{0}” and “{1}”</value></data>
+  <data name="LateSame.Do" xml:space="preserve"><value>Click Update now in BackSync.</value></data>
+  <data name="LateNeverSame.What" xml:space="preserve"><value>{about} have never been updated, for {2} now.</value></data>
+  <data name="LateNeverSame.About" xml:space="preserve"><value>“{0}” and “{1}”</value></data>
+  <data name="LateNeverSame.Do" xml:space="preserve"><value>Click Update now in BackSync.</value></data>
+  <data name="LateNextStepOne" xml:space="preserve"><value>One of the folders is away: connect it or put it back, then click Update now.</value></data>
+  <data name="StatusNoUpdateYet" xml:space="preserve"><value>Not updated yet</value></data>
+  <data name="ReminderTitleSame" xml:space="preserve"><value>Your folders are late</value></data>
+  <data name="LargeStillThereSame" xml:space="preserve"><value>“{0}” still has them. BackSync has not changed it.</value></data>
+  <data name="LargeEarlierNotKept" xml:space="preserve"><value>{0} had already been removed or replaced there during the last hour. “Put them back” does not undo that.</value></data>
+  <data name="LargeNotKept" xml:space="preserve"><value>If you go ahead, removed and replaced files are not kept, and cannot be brought back.</value></data>
+  <data name="TheBackup" xml:space="preserve"><value>the backup</value></data>
+  <data name="FileNotKept" xml:space="preserve"><value>What you do not keep cannot be brought back.</value></data>
+  <data name="NotifyHeldTitleSame" xml:space="preserve"><value>Your folders need an answer</value></data>
+  <data name="NotifyMatch" xml:space="preserve"><value>“{0}” and the other folder already contain files. Open BackSync to choose what should happen to those that differ.</value></data>
+  <data name="NotifyProblemTitleSame" xml:space="preserve"><value>Your folders have a problem</value></data>
+  <data name="KeptIn" xml:space="preserve"><value>Replaced and removed files are kept for {0} days in the hidden folder “.backsync\removed” of the backup.</value></data>
+  <data name="KeptNot" xml:space="preserve"><value>Replaced and removed files are not kept, and cannot be brought back.</value></data>
+  <data name="PurposeSame" xml:space="preserve"><value>Keep two folders the same</value></data>
+  <data name="PurposeBackup" xml:space="preserve"><value>Keep a backup up to date</value></data>
+  <data name="PurposeSameAbout" xml:space="preserve"><value>Work in either folder. Changes and deletions are repeated in the other.</value></data>
+  <data name="PurposeBackupAbout" xml:space="preserve"><value>A copy that always looks like the original. Files you delete are deleted from the copy too, and can be brought back for 30 days.</value></data>
+  <data name="DeletedSame" xml:space="preserve"><value>A file you delete in one folder is removed from the other too. You can bring it back for {0} days.</value></data>
+  <data name="DeletedSameNotKept" xml:space="preserve"><value>A file you delete in one folder is removed from the other too. It is not kept, so BackSync cannot bring it back.</value></data>
+  <data name="DeletedBackup" xml:space="preserve"><value>They are removed from the backup too. You can bring them back for {0} days.</value></data>
+  <data name="DeletedBackupNotKept" xml:space="preserve"><value>They are removed from the backup too. They are not kept, so BackSync cannot bring them back.</value></data>
+  <data name="CardRulesSame" xml:space="preserve"><value>Changes and deletions in one folder are repeated in the other. {0}</value></data>
+  <data name="CardRulesBackup" xml:space="preserve"><value>Files you change or delete in the backup are put back as they are in the original, and files you delete from the original are removed from the backup. {0}</value></data>
+  <data name="CardKept" xml:space="preserve"><value>What is replaced or removed is kept for {0} days in the hidden folder “.backsync\removed” of its folder.</value></data>
+  <data name="CardNotKept" xml:space="preserve"><value>What is replaced or removed is not kept.</value></data>
+  <data name="FirstFolderLabel" xml:space="preserve"><value>First folder</value></data>
+  <data name="SecondFolderLabel" xml:space="preserve"><value>Second folder</value></data>
+  <data name="AddTask" xml:space="preserve"><value>Add a task</value></data>
+  <data name="EmptyTitle" xml:space="preserve"><value>Nothing is protected yet</value></data>
+  <data name="EmptyText" xml:space="preserve"><value>What do you want to do?</value></data>
+  <data name="MatchTitle" xml:space="preserve"><value>Both folders already contain files</value></data>
+  <data name="MatchSame" xml:space="preserve"><value>{0} already the same: nothing to do</value></data>
+  <data name="MatchOnlyOn" xml:space="preserve"><value>{0} only on {1}: will be copied to {2}</value></data>
+  <data name="MatchDifferent" xml:space="preserve"><value>{0} different: choose below</value></data>
+  <data name="MatchSkipped" xml:space="preserve"><value>{0} left as they are, because they cannot be read now</value></data>
+  <data name="MatchQuestion" xml:space="preserve"><value>What should happen to the files that differ?</value></data>
+  <data name="MatchNewer" xml:space="preserve"><value>Keep the newer one</value></data>
+  <data name="MatchKeepOn" xml:space="preserve"><value>Keep the one on {0}</value></data>
+  <data name="MatchBoth" xml:space="preserve"><value>Keep both</value></data>
+  <data name="MatchOneByOne" xml:space="preserve"><value>Let me decide one by one</value></data>
+  <data name="MatchHint" xml:space="preserve"><value>Uses the dates shown; check a few first.</value></data>
+  <data name="MatchKept" xml:space="preserve"><value>Nothing is deleted. Versions that are not kept can be brought back for {0} days.</value></data>
+  <data name="MatchNotKept" xml:space="preserve"><value>Versions that are not kept cannot be brought back.</value></data>
+  <data name="MatchFile" xml:space="preserve"><value>File</value></data>
+  <data name="MatchOpenHint" xml:space="preserve"><value>Click a date to open that version.</value></data>
+  <data name="MatchConfirm" xml:space="preserve"><value>Go ahead</value></data>
+  <data name="MatchLater" xml:space="preserve"><value>Decide later</value></data>
+  <data name="SetupStep" xml:space="preserve"><value>Step {0} of 4</value></data>
+  <data name="SetupStepOf" xml:space="preserve"><value>Step {0} of 4 · {1}</value></data>
+  <data name="SetupTitlePurpose" xml:space="preserve"><value>What do you want to do?</value></data>
+  <data name="SetupTitleFolders" xml:space="preserve"><value>Which folders?</value></data>
+  <data name="SetupTitleTimes" xml:space="preserve"><value>When should it run?</value></data>
+  <data name="SetupTitleSummary" xml:space="preserve"><value>Is this what you want?</value></data>
+  <data name="SetupNext" xml:space="preserve"><value>Next</value></data>
+  <data name="SetupBack" xml:space="preserve"><value>Back</value></data>
+  <data name="SetupStart" xml:space="preserve"><value>Start</value></data>
+  <data name="SetupCancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="SetupHelp" xml:space="preserve"><value>Help me choose</value></data>
+  <data name="SetupHelpBoth" xml:space="preserve"><value>Do you change files in both places?</value></data>
+  <data name="SetupHelpBothYes" xml:space="preserve"><value>Yes, in both places</value></data>
+  <data name="SetupHelpBothNo" xml:space="preserve"><value>No, only in one</value></data>
+  <data name="SetupHelpDate" xml:space="preserve"><value>Do you want to be able to go back to an earlier date?</value></data>
+  <data name="SetupHelpDateYes" xml:space="preserve"><value>Yes, to any date I saved</value></data>
+  <data name="SetupHelpDateNo" xml:space="preserve"><value>No, a few weeks are enough</value></data>
+  <data name="SetupHelpFollow" xml:space="preserve"><value>Should the copy follow every change?</value></data>
+  <data name="SetupHelpFollowYes" xml:space="preserve"><value>Yes, every change</value></data>
+  <data name="SetupHelpFollowNo" xml:space="preserve"><value>No, only when I save one</value></data>
+  <data name="SetupHelpCheckpoint" xml:space="preserve"><value>What you describe is a checkpoint: a copy that never changes. This version of BackSync cannot save one yet. “Keep a backup up to date” comes closest, because it can keep replaced and deleted files for up to 90 days.</value></data>
+  <data name="SetupFromBackup" xml:space="preserve"><value>The folder to protect</value></data>
+  <data name="SetupToBackup" xml:space="preserve"><value>Where the backup goes</value></data>
+  <data name="SetupChoose" xml:space="preserve"><value>Choose…</value></data>
+  <data name="SetupChooseFor" xml:space="preserve"><value>Choose a folder: {0}</value></data>
+  <data name="SetupThisComputer" xml:space="preserve"><value>This computer</value></data>
+  <data name="SetupTypePath" xml:space="preserve"><value>Type a network path…</value></data>
+  <data name="SetupPathHint" xml:space="preserve"><value>Choose a folder, or type its path, such as \\nas\documents, and press Enter.</value></data>
+  <data name="SetupAddDrive" xml:space="preserve"><value>Add another drive</value></data>
+  <data name="SetupRemoveDrive" xml:space="preserve"><value>Remove this place</value></data>
+  <data name="SetupName" xml:space="preserve"><value>Name of the task</value></data>
+  <data name="SetupLooking" xml:space="preserve"><value>Looking at the folders…</value></data>
+  <data name="SetupCheckAgain" xml:space="preserve"><value>Check again</value></data>
+  <data name="SetupNewFolder" xml:space="preserve"><value>If this folder is not there yet, BackSync makes it when you click Start.</value></data>
+  <data name="SetupOnPlace" xml:space="preserve"><value>On {0}</value></data>
+  <data name="SetupOnComputer" xml:space="preserve"><value>On this computer</value></data>
+  <data name="SetupRoom" xml:space="preserve"><value>Needs {0} · {1} free</value></data>
+  <data name="SetupRoomUnknown" xml:space="preserve"><value>Needs {0}</value></data>
+  <data name="SetupOnlineOnlyOne" xml:space="preserve"><value>1 file is not on this computer and cannot be copied. To change that, right-click it in File Explorer and choose “Always keep on this device”, then click Check again.</value></data>
+  <data name="SetupOnlineOnlyMany" xml:space="preserve"><value>{0} files are not on this computer and cannot be copied. To change that, right-click the folder in File Explorer and choose “Always keep on this device”, then click Check again.</value></data>
+  <data name="SetupNameDrive" xml:space="preserve"><value>Name this drive…</value></data>
+  <data name="SetupDriveProblem.What" xml:space="preserve"><value>BackSync does not know the drive of {about} yet.</value></data>
+  <data name="SetupDriveProblem.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="SetupDriveProblem.Do" xml:space="preserve"><value>Click “Name this drive…” and give it a name.</value></data>
+  <data name="SetupRoomProblem.What" xml:space="preserve"><value>{about} has {1} free and {2} are needed, so {3} are missing.</value></data>
+  <data name="SetupRoomProblem.About" xml:space="preserve"><value>{0}</value></data>
+  <data name="SetupRoomProblem.Do" xml:space="preserve"><value>Make room there, or take another place.</value></data>
+  <data name="SetupRoomFirstProblem.What" xml:space="preserve"><value>{about} has no room for what comes from the other folder: {1} are missing.</value></data>
+  <data name="SetupRoomFirstProblem.About" xml:space="preserve"><value>{0}</value></data>
+  <data name="SetupRoomFirstProblem.Do" xml:space="preserve"><value>Make room there, or take another folder.</value></data>
+  <data name="SetupTooLargeProblem.What" xml:space="preserve"><value>{about} cannot hold “{1}”, which has {2}: the format of the drive does not allow files that large.</value></data>
+  <data name="SetupTooLargeProblem.About" xml:space="preserve"><value>{0}</value></data>
+  <data name="SetupTooLargeProblem.Do" xml:space="preserve"><value>Take another drive.</value></data>
+  <data name="RefusedCannotOpenProblem.What" xml:space="preserve"><value>BackSync cannot open {about}.</value></data>
+  <data name="RefusedCannotOpenProblem.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="RefusedCannotOpenProblem.Do" xml:space="preserve"><value>Check that the path is right, that the drive or network is connected, and that you can open the folder in File Explorer.</value></data>
+  <data name="RefusedCannotWriteProblem.What" xml:space="preserve"><value>BackSync cannot write to {about}.</value></data>
+  <data name="RefusedCannotWriteProblem.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="RefusedCannotWriteProblem.Do" xml:space="preserve"><value>Check that you may change files there and that the drive isn't write-protected, or take another folder.</value></data>
+  <data name="RefusedKnownElsewhereProblem.What" xml:space="preserve"><value>{about} carries the mark of another folder that BackSync uses. It is a copy of that folder, or the same folder under another path.</value></data>
+  <data name="RefusedKnownElsewhereProblem.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="RefusedKnownElsewhereProblem.Do" xml:space="preserve"><value>Take another folder.</value></data>
+  <data name="RefusedDriveUnsureProblem.What" xml:space="preserve"><value>BackSync is not sure which drive holds {about}.</value></data>
+  <data name="RefusedDriveUnsureProblem.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="RefusedDriveUnsureProblem.Do" xml:space="preserve"><value>Answer the question about that drive under “Drives and places” on Home first, then set up the task.</value></data>
+  <data name="RefusedAlreadyUsedProblem.What" xml:space="preserve"><value>{about} is already one of the folders of this task.</value></data>
+  <data name="RefusedAlreadyUsedProblem.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="RefusedAlreadyUsedProblem.Do" xml:space="preserve"><value>Take another folder.</value></data>
+  <data name="RefusedOverlapsProblem.What" xml:space="preserve"><value>{about} is inside another folder of this task, or that folder is inside it.</value></data>
+  <data name="RefusedOverlapsProblem.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="RefusedOverlapsProblem.Do" xml:space="preserve"><value>Take a folder that is apart from it.</value></data>
+  <data name="RefusedUsedByTaskProblem.What" xml:space="preserve"><value>{about} is already used by the task “{1}”. Two tasks there would undo each other's changes.</value></data>
+  <data name="RefusedUsedByTaskProblem.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="RefusedUsedByTaskProblem.Do" xml:space="preserve"><value>Take another folder.</value></data>
+  <data name="RefusedCircleProblem.What" xml:space="preserve"><value>Changes would go round in a circle, because the task “{1}” already connects {about} with the other folder.</value></data>
+  <data name="RefusedCircleProblem.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="RefusedCircleProblem.Do" xml:space="preserve"><value>Take another folder.</value></data>
+  <data name="RefusedWholeDriveProblem.What" xml:space="preserve"><value>{about} is a whole drive or shared folder.</value></data>
+  <data name="RefusedWholeDriveProblem.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="RefusedWholeDriveProblem.Do" xml:space="preserve"><value>Take a folder on it.</value></data>
+  <data name="SetupComparing" xml:space="preserve"><value>Comparing the files in both folders…</value></data>
+  <data name="SetupComparingOf" xml:space="preserve"><value>Comparing {0} files…</value></data>
+  <data name="SetupStop" xml:space="preserve"><value>Stop</value></data>
+  <data name="SetupAutomatic" xml:space="preserve"><value>Automatically</value></data>
+  <data name="SetupAutomaticAbout" xml:space="preserve"><value>Copies changes whenever the places are connected.</value></data>
+  <data name="SetupOnRequest" xml:space="preserve"><value>Only when I ask</value></data>
+  <data name="SetupOnRequestAbout" xml:space="preserve"><value>Copies changes when you click Update now.</value></data>
+  <data name="SetupNotAutomaticYet" xml:space="preserve"><value>This version of BackSync makes only the first run by itself. Until a later version does the rest, click Update now on Home after changes.</value></data>
+  <data name="SetupRemind" xml:space="preserve"><value>Remind me when a place has not been updated for</value></data>
+  <data name="SetupRemindOf" xml:space="preserve"><value>Remind me about {0} after</value></data>
+  <data name="SetupDays" xml:space="preserve"><value>{0} days</value></data>
+  <data name="SetupKeep" xml:space="preserve"><value>Keep removed and replaced files for</value></data>
+  <data name="SetupKeepNot" xml:space="preserve"><value>Do not keep them</value></data>
+  <data name="SetupKeepWarning" xml:space="preserve"><value>Without this, a file that was deleted or replaced by mistake cannot be brought back.</value></data>
+  <data name="SetupHeadWill" xml:space="preserve"><value>What BackSync will do</value></data>
+  <data name="SetupHeadDeleted" xml:space="preserve"><value>Files you delete</value></data>
+  <data name="SetupHeadNever" xml:space="preserve"><value>What BackSync will never do</value></data>
+  <data name="SetupFolderOn" xml:space="preserve"><value>“{0}” on {1}</value></data>
+  <data name="SetupAnd" xml:space="preserve"><value>{0} and {1}</value></data>
+  <data name="SetupWillBackup" xml:space="preserve"><value>Whenever something changes in {0}, BackSync copies it to {1}.</value></data>
+  <data name="SetupWillBackupAsked" xml:space="preserve"><value>When you click Update now, BackSync copies what has changed in {0} to {1}.</value></data>
+  <data name="SetupWillSame" xml:space="preserve"><value>Whenever something changes in {0} or in {1}, BackSync does the same in the other folder.</value></data>
+  <data name="SetupWillSameAsked" xml:space="preserve"><value>When you click Update now, BackSync repeats what has changed in {0} or in {1} in the other folder.</value></data>
+  <data name="SetupWillAway" xml:space="preserve"><value>A place that is not connected is brought up to date the next time it is.</value></data>
+  <data name="SetupWillMatch" xml:space="preserve"><value>For the files that differ now, you chose: {0}.</value></data>
+  <data name="SetupNeverBackup" xml:space="preserve"><value>BackSync will never change or delete anything in {0}.</value></data>
+  <data name="SetupNeverSame" xml:space="preserve"><value>BackSync will never delete a file from one folder that is not gone from the other.</value></data>
+  <data name="SetupFirst" xml:space="preserve"><value>First run: {0}, {1}.</value></data>
+  <data name="SetupFirstEach" xml:space="preserve"><value>First run: {0}, {1} for each place.</value></data>
+  <data name="SetupStartProblem.What" xml:space="preserve"><value>BackSync could not set up {about}.</value></data>
+  <data name="SetupStartProblem.About" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="SetupStartProblem.Do" xml:space="preserve"><value>Try again.</value></data>
 </root>

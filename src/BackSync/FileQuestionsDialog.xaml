@@ -27,18 +27,6 @@
                 </StackPanel>
             </Border>
         </DataTemplate>
-        <Style x:Key="OptionalText" TargetType="TextBlock">
-            <Setter Property="Margin" Value="0,12,0,0" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Style.Triggers>
-                <Trigger Property="Text" Value="">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                </Trigger>
-                <Trigger Property="Text" Value="{x:Null}">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
     </Window.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="24">
@@ -69,7 +57,7 @@
                 </UniformGrid>
                 <TextBlock Text="{Binding Problem}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Assertive" />
                 <TextBlock Text="{Binding AwayText}" Style="{StaticResource OptionalText}" />
-                <TextBlock Text="{x:Static p:Texts.FileKept}" Margin="0,12,0,0" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding KeptText}" Margin="0,12,0,0" TextWrapping="Wrap" />
 
                 <!-- E7 -->
                 <CheckBox Content="{Binding ForAllText}" IsChecked="{Binding ForAll}" Margin="0,12,0,0">

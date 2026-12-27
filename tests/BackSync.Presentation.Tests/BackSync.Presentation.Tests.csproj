@@ -17,6 +17,12 @@
 
   <ItemGroup>
     <Compile Include="..\BackSync.Core.Tests\FakeTime.cs" />
+    <Compile Include="..\BackSync.Core.Tests\FakeLetters.cs" />
+    <Compile Include="..\BackSync.Core.Tests\FakePartitions.cs" />
+    <Compile Include="..\BackSync.Core.Tests\FakeRemoval.cs" />
+    <Compile Include="..\BackSync.Core.Tests\FakeRoom.cs" />
+    <Compile Include="..\BackSync.Core.Tests\MemoryPlaces.cs" />
+    <Compile Include="..\BackSync.Core.Tests\MemoryStore.cs" />
   </ItemGroup>
 
   <ItemGroup>

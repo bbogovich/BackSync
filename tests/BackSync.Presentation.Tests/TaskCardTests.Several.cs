@@ -4,12 +4,12 @@ using BackSync.Core.Tests;
 namespace BackSync.Presentation.Tests;
 
 /// <summary>Home with two drives (R-BAK-002, SCR-HOME-01.E2).</summary>
-public partial class HomeViewModelTests
+public partial class TaskCardTests
 {
-    private static HomeViewModel Several(
+    private static TaskCard Several(
         FakeTime time, BackupFacts[] backups, OneRun[] runs, Action<Guid, HeldChanges>? agree = null, LargeChangeAnswers? large = null)
     {
-        return WithoutContext(() => new HomeViewModel(
+        return WithoutContext(() => new TaskCard(
             (progress, cancel, ended) =>
             {
                 var all = new List<DestinationRun>();
@@ -21,7 +21,7 @@ public partial class HomeViewModelTests
 
                 return all;
             },
-            look => [.. backups.Select(b => b.Read(look))], "/original", "/backup", time, null,
+            look => [.. backups.Select(b => b.Read(look))], "/original", "/backup", time,
             id => backups.Single(b => b.Id == id).Reminded(), null, agree, large: large));
     }
 
@@ -40,7 +40,7 @@ public partial class HomeViewModelTests
         var time = new FakeTime(Now);
         var away = new RunResult(RunOutcome.NotStarted, 0, 0, []) { Away = [new("Office")] };
         (LinkStatus First, LinkStatus Second, string Home)? during = null;
-        HomeViewModel? shown = null;
+        TaskCard? shown = null;
         using var model = Several(time, [Drive(time, "Office", 3), Drive(time, "Home", 1)],
         [
             (_, _) => away,
@@ -122,13 +122,13 @@ public partial class HomeViewModelTests
         time.Advance(TimeSpan.Zero);
 
         Assert.Contains("“Home”", Assert.Single(told), StringComparison.Ordinal);
-        Assert.DoesNotContain("Office", model.Notice, StringComparison.Ordinal);
+        Assert.DoesNotContain("Office", HomeOf(model).Notice, StringComparison.Ordinal);
         Assert.Equal([LinkStatus.Late, LinkStatus.UpToDate], model.Backups.Select(b => b.Status));
 
         told.Clear();
         time.Advance(TimeSpan.FromDays(5) + TimeSpan.FromHours(1));
         Assert.Single(told, t => t.Contains("“Office”", StringComparison.Ordinal));
-        Assert.Contains("“Home”", model.Notice, StringComparison.Ordinal);
-        Assert.Contains("“Office”", model.Notice, StringComparison.Ordinal);
+        Assert.Contains("“Home”", HomeOf(model).Notice, StringComparison.Ordinal);
+        Assert.Contains("“Office”", HomeOf(model).Notice, StringComparison.Ordinal);
     }
 }

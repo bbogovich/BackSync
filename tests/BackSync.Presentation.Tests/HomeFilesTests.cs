@@ -4,10 +4,11 @@ using BackSync.Core.Tests;
 namespace BackSync.Presentation.Tests;
 
 /// <summary>SCR-HOME-01.S4 and R-UI-002.C4: files with two versions on Home, and the way from there to their dialog.</summary>
-public partial class HomeViewModelTests
+public class HomeFilesTests
 {
     private static readonly Guid SyncLink = Guid.NewGuid();
     private readonly List<WaitingFile> _files = [];
+    private static readonly DateTimeOffset Now = TaskCardTests.Now;
 
     private SyncQuestion Wait(string path)
     {
@@ -17,15 +18,20 @@ public partial class HomeViewModelTests
         return asked;
     }
 
-    private HomeViewModel ModelWithFiles(OneRun? run = null, TimeProvider? time = null, LargeChangeAnswers? large = null)
+    private HomeViewModel ModelWithFiles(TaskCardTests.OneRun? run = null, TimeProvider? time = null, LargeChangeAnswers? large = null)
     {
         time ??= new FakeTime(Now);
-        var backup = new BackupFacts(time);
+        var backup = new TaskCardTests.BackupFacts(time);
         var source = new FileQuestionSource(
             () => [.. _files.Select(f => f.Question.Asked.Path)], () => [.. _files],
             (id, _) => _files.RemoveAll(f => f.Question.Id == id) == 1, (_, _) => true);
-        return WithoutContext(() => new HomeViewModel(
-            backup.Record(run ?? ((_, _) => Clean)), look => [backup.Read(look)], "/original", "/backup", time, large: large, files: source));
+        return TaskCardTests.WithoutContext(() =>
+        {
+            var notifier = new Notifier(time);
+            var card = new TaskCard(
+                backup.Record(run ?? ((_, _) => TaskCardTests.Clean)), look => [backup.Read(look)], "/original", "/backup", time, notifier: notifier, large: large);
+            return new HomeViewModel([card], time, null, notifier, source);
+        });
     }
 
     [Fact]
@@ -78,20 +84,27 @@ public partial class HomeViewModelTests
     {
         var asked = Wait("a");
         var time = new FakeTime(Now);
-        using var model = ModelWithFiles((_, _) => Clean with { Questions = [asked] }, time);
-        var told = Told(model);
-        await model.UpdateAsync();
+        var runs = 0;
+        using var model = ModelWithFiles((_, _) =>
+        {
+            Interlocked.Increment(ref runs);
+            return TaskCardTests.Clean with { Questions = [asked] };
+        }, time);
+        var told = TaskCardTests.Told(model.Notifier);
+        await model.UpdateAllAsync();
         FileQuestionsViewModel? opened = null;
         model.FilesOpened += (_, e) => opened = e;
 
         // The run of the test belongs to the backup, so the question has its link here.
-        _files[0] = _files[0] with { Question = _files[0].Question with { LinkId = model.Backups[0].Id } };
+        _files[0] = _files[0] with { Question = _files[0].Question with { LinkId = model.Cards[0].Backups[0].Id } };
         await model.OpenFilesAsync();
         await opened!.ChooseAsync(opened.First);
+        SpinWait.SpinUntil(() => runs == 2 && !model.Cards[0].IsRunning, TimeSpan.FromSeconds(10));
 
+        Assert.Equal(2, runs); // the answer is carried out without another click
         Assert.Null(model.Notice);
+        Assert.True(model.StopAndWait(TimeSpan.FromSeconds(10))); // it has told what it found
         time.Advance(Notifier.Apart);
-        await model.UpdateAsync();
         Assert.Equal(2, told.Count);
     }
 
@@ -102,12 +115,12 @@ public partial class HomeViewModelTests
         var change = new LargeChange(Side.A, [.. Enumerable.Range(1, 20).Select(i => new ChangedFile(new($"{i}", false, 1, Now.UtcDateTime), null))], [], 20, 0, false);
         Wait("a");
         using var model = ModelWithFiles(
-            (_, _) => new(RunOutcome.Held, 0, 0, []) { Held = new HeldChanges([], [], []), Large = [change] }, large: new((_, _) => { }, (_, _, _) => Clean));
+            (_, _) => new(RunOutcome.Held, 0, 0, []) { Held = new HeldChanges([], [], []), Large = [change] }, large: new((_, _) => { }, (_, _, _) => TaskCardTests.Clean));
         var opened = new List<string>();
         model.FilesOpened += (_, _) => opened.Add("file");
         model.QuestionOpened += (_, _) => opened.Add("large");
 
-        await model.UpdateAsync();
+        await model.UpdateAllAsync();
         model.OpenQuestionCommand.Execute(null);
 
         Assert.Equal(["large"], opened);

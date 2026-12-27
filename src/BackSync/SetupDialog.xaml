@@ -1,0 +1,233 @@
+<Window x:Class="BackSync.SetupDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:p="clr-namespace:BackSync.Presentation;assembly=BackSync.Presentation"
+        xmlns:b="clr-namespace:BackSync"
+        Title="{x:Static p:Texts.AddTask}" Width="800" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" FontSize="{DynamicResource TextSize}"
+        MaxHeight="{x:Static SystemParameters.FullPrimaryScreenHeight}"
+        Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
+        Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}">
+    <Window.Resources>
+        <Style x:Key="Heading" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,16,0,0" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+        </Style>
+
+        <!-- DLG-SETUP-01 -->
+        <DataTemplate x:Key="PurposeStep">
+            <StackPanel>
+                <ItemsControl ItemsSource="{Binding Purposes.Items}" Style="{StaticResource ChoiceList}"
+                              AutomationProperties.Name="{Binding Title}" />
+                <Button Content="{x:Static p:Texts.SetupHelp}" Command="{Binding HelpCommand}" Padding="16,6" Margin="0,16,0,0"
+                        HorizontalAlignment="Left" />
+                <TextBlock Text="{Binding Question}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite"
+                               Loaded="OnLiveLoaded" />
+                <WrapPanel>
+                    <Button Content="{Binding AnswerYesText}" Command="{Binding AnswerYesCommand}" Style="{StaticResource OptionalButton}" />
+                    <Button Content="{Binding AnswerNoText}" Command="{Binding AnswerNoCommand}" Style="{StaticResource OptionalButton}"
+                            Margin="8,8,0,0" />
+                </WrapPanel>
+                <TextBlock Text="{Binding HelpResult}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite"
+                               Loaded="OnLiveLoaded" />
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- one folder of DLG-SETUP-02 -->
+        <DataTemplate x:Key="Folder">
+            <StackPanel Margin="0,16,0,0">
+                <Label Content="{Binding Label}" Target="{Binding ElementName=FolderPath}" Padding="0" FontWeight="SemiBold" />
+                <DockPanel Margin="0,4,0,0">
+                    <Button DockPanel.Dock="Right" Content="{x:Static p:Texts.SetupChoose}" AutomationProperties.Name="{Binding ChooseText}"
+                            Tag="{Binding ElementName=FolderPath}" Click="OnChoose" Padding="16,4" Margin="8,0,0,0" />
+                    <TextBox x:Name="FolderPath" Text="{Binding Path, UpdateSourceTrigger=LostFocus}" KeyDown="OnPathKey" Padding="4"
+                             AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Error}" />
+                </DockPanel>
+                <TextBlock Text="{Binding PlaceText}" Style="{StaticResource OptionalText}" Margin="0,4,0,0" />
+                <TextBlock Text="{Binding NewText}" Style="{StaticResource OptionalText}" Margin="0,4,0,0" />
+                <TextBlock Text="{Binding RoomText}" Style="{StaticResource OptionalText}" Margin="0,4,0,0" />
+                <TextBlock Text="{Binding Warning}" Style="{StaticResource OptionalText}" Margin="0,4,0,0" />
+                <DockPanel Margin="0,4,0,0">
+                    <DockPanel.Style>
+                        <Style TargetType="DockPanel">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Error}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DockPanel.Style>
+                    <Image Source="Assets/problem.png" Width="16" Height="16" Margin="0,2,8,0" VerticalAlignment="Top" />
+                    <TextBlock Text="{Binding Error}" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Assertive"
+                               Loaded="OnLiveLoaded" />
+                </DockPanel>
+                <WrapPanel>
+                    <Button Content="{x:Static p:Texts.SetupNameDrive}" Command="{Binding NameDriveCommand}" Padding="16,6" Margin="0,8,8,0">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding NeedsName}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="{x:Static p:Texts.SetupRemoveDrive}" Command="{Binding RemoveCommand}" Padding="16,6" Margin="0,8,0,0"
+                            AutomationProperties.HelpText="{Binding Path}">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding CanRemove}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </WrapPanel>
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="FoldersStep">
+            <StackPanel>
+                <StackPanel IsEnabled="{Binding IsIdle}">
+                    <TextBlock Text="{x:Static p:Texts.SetupPathHint}" Margin="0,12,0,0" TextWrapping="Wrap" />
+                    <ContentControl Content="{Binding First}" ContentTemplate="{StaticResource Folder}" Focusable="False" />
+                    <ItemsControl ItemsSource="{Binding Destinations}" ItemTemplate="{StaticResource Folder}" Focusable="False" />
+                    <WrapPanel>
+                        <Button Content="{x:Static p:Texts.SetupAddDrive}" Command="{Binding AddDriveCommand}" Padding="16,6" Margin="0,16,8,0">
+                            <Button.Style>
+                                <Style TargetType="Button">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CanAddDrives}" Value="False">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="{x:Static p:Texts.SetupCheckAgain}" Command="{Binding CheckAgainCommand}" Padding="16,6" Margin="0,16,0,0">
+                            <Button.Style>
+                                <Style TargetType="Button">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasErrors}" Value="False">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </WrapPanel>
+                    <Label Content="{x:Static p:Texts.SetupName}" Target="{Binding ElementName=TaskName}" Padding="0" Margin="0,16,0,0"
+                           FontWeight="SemiBold" />
+                    <TextBox x:Name="TaskName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Padding="4" Margin="0,4,0,0"
+                             AutomationProperties.Name="{x:Static p:Texts.SetupName}" />
+                </StackPanel>
+
+                <!-- looking at the folders, or comparing them (DLG-SETUP-04.S1) -->
+                <StackPanel>
+                    <TextBlock Text="{Binding BusyText}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite"
+                               Loaded="OnLiveLoaded" />
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsComparing}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <ProgressBar IsIndeterminate="True" Height="6" Margin="0,8,0,0" AutomationProperties.Name="{Binding BusyText}" />
+                        <Button Content="{x:Static p:Texts.SetupStop}" Command="{Binding StopCommand}" Padding="16,6" Margin="0,8,0,0"
+                                HorizontalAlignment="Left" />
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="MatchStep">
+            <b:MatchView DataContext="{Binding Match}" />
+        </DataTemplate>
+
+        <!-- DLG-SETUP-03 -->
+        <DataTemplate x:Key="TimesStep">
+            <StackPanel>
+                <ItemsControl ItemsSource="{Binding Modes.Items}" Style="{StaticResource ChoiceList}" Margin="0,8,0,0"
+                              AutomationProperties.Name="{Binding Title}" />
+                <TextBlock Text="{x:Static p:Texts.SetupRemind}" Style="{StaticResource Heading}" />
+                <ItemsControl ItemsSource="{Binding Destinations}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,8,0,0">
+                                <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Reminders.Items}" SelectedItem="{Binding Reminders.Chosen}"
+                                          DisplayMemberPath="Text" MinWidth="140" Margin="8,0,0,0" AutomationProperties.Name="{Binding RemindText}" />
+                                <TextBlock Text="{Binding FriendlyName}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{x:Static p:Texts.SetupKeep}" Style="{StaticResource Heading}" />
+                <ComboBox ItemsSource="{Binding KeepDays.Items}" SelectedItem="{Binding KeepDays.Chosen}" DisplayMemberPath="Text"
+                          MinWidth="200" Margin="0,8,0,0" HorizontalAlignment="Left" AutomationProperties.Name="{x:Static p:Texts.SetupKeep}" />
+                <TextBlock Text="{Binding KeepWarning}" Style="{StaticResource OptionalText}" FontWeight="SemiBold"
+                           AutomationProperties.LiveSetting="Polite" Loaded="OnLiveLoaded" />
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- DLG-SETUP-05 -->
+        <DataTemplate x:Key="SummaryStep">
+            <StackPanel>
+                <TextBlock Text="{x:Static p:Texts.SetupHeadWill}" Style="{StaticResource Heading}" />
+                <TextBlock Text="{Binding WillDo}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static p:Texts.SetupHeadDeleted}" Style="{StaticResource Heading}" />
+                <TextBlock Text="{Binding Deleted}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static p:Texts.SetupHeadNever}" Style="{StaticResource Heading}" />
+                <TextBlock Text="{Binding Never}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding FirstRun}" Margin="0,16,0,0" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Error}" Style="{StaticResource OptionalText}" FontWeight="SemiBold"
+                           AutomationProperties.LiveSetting="Assertive" Loaded="OnLiveLoaded" />
+            </StackPanel>
+        </DataTemplate>
+    </Window.Resources>
+    <DockPanel Margin="24">
+        <!-- the buttons stay in reach while a long step scrolls -->
+        <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="{x:Static p:Texts.SetupBack}" Command="{Binding BackCommand}" Padding="16,6" Margin="0,4,8,0" />
+            <Button Content="{Binding NextText}" Command="{Binding NextCommand}" IsDefault="True" Padding="16,6" Margin="0,4,8,0" />
+            <Button Content="{x:Static p:Texts.SetupCancel}" IsCancel="True" Padding="16,6" Margin="0,4,0,0" />
+        </WrapPanel>
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="{Binding StepText}" TextWrapping="Wrap" />
+            <!-- it gets the focus with each step, so that a screen reader tells which one it is -->
+            <TextBlock x:Name="StepTitle" Text="{Binding Title}" Focusable="True" Margin="0,4,0,0" FontSize="{DynamicResource DialogTitleSize}"
+                       FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level1" />
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <ContentControl Content="{Binding}" Focusable="False">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl">
+                        <Setter Property="ContentTemplate" Value="{StaticResource PurposeStep}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Step}" Value="{x:Static p:SetupStep.Folders}">
+                                <Setter Property="ContentTemplate" Value="{StaticResource FoldersStep}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Step}" Value="{x:Static p:SetupStep.Match}">
+                                <Setter Property="ContentTemplate" Value="{StaticResource MatchStep}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Step}" Value="{x:Static p:SetupStep.Times}">
+                                <Setter Property="ContentTemplate" Value="{StaticResource TimesStep}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Step}" Value="{x:Static p:SetupStep.Summary}">
+                                <Setter Property="ContentTemplate" Value="{StaticResource SummaryStep}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

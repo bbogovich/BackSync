@@ -7,7 +7,7 @@ namespace BackSync.Presentation;
 /// <summary>One destination of the task on Home, with its own status, message and answer (SCR-HOME-01.E2, R-BAK-002.C1).</summary>
 public sealed class BackupLine : INotifyPropertyChanged
 {
-    private readonly HomeViewModel _home;
+    private readonly TaskCard _card;
     private readonly RelayCommand _answer;
     private DestinationFacts? _known;
     private RunResult? _result;
@@ -16,12 +16,12 @@ public sealed class BackupLine : INotifyPropertyChanged
     private Action? _agree;
     private bool _hasPutBack;
 
-    internal BackupLine(HomeViewModel home, Guid id, string folder)
+    internal BackupLine(TaskCard card, Guid id, string folder)
     {
-        _home = home;
+        _card = card;
         Id = id;
         Folder = folder;
-        _answer = new RelayCommand(() => _ = AnswerAsync(), () => AnswerText is not null && _home.CanRun);
+        _answer = new RelayCommand(() => _ = AnswerAsync(), () => AnswerText is not null && _card.CanRun);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -34,7 +34,7 @@ public sealed class BackupLine : INotifyPropertyChanged
     public string StatusText { get; private set; } = "";
 
     /// <summary>Whether there are other destinations, so that this one needs its own status beside that of the task.</summary>
-    public bool IsOneOfSeveral => _home.Backups.Count > 1;
+    public bool IsOneOfSeveral => _card.Backups.Count > 1;
 
     /// <summary>What happened, to what, and what to do; null when nothing needs the user.</summary>
     public string? Message { get; private set; }
@@ -65,7 +65,10 @@ public sealed class BackupLine : INotifyPropertyChanged
 
     /// <summary>What the attention bar says about it, otherwise null.</summary>
     internal string? LargeNotice => Large is null ? null
-        : $"{LargeChangeViewModel.WhatOf(Large, _home.OriginalFolder)} {Texts.Format(Texts.LargeStillThere, Folder)}";
+        : $"{LargeChangeViewModel.WhatOf(Large, AroseIn(Large))} {LargeChangeViewModel.StillThere(_card.Setup, OtherThan(Large))}";
+
+    /// <summary>What the first run has found in two folders that are to be kept the same, while it waits for the answer.</summary>
+    internal MatchComparison? Match { get; private set; }
 
     /// <summary>
     /// Does what the button under the message says, then runs the backup. A question about a large change is only opened.
@@ -77,7 +80,7 @@ public sealed class BackupLine : INotifyPropertyChanged
             return Task.CompletedTask;
         }
 
-        return _home.OpenQuestion(Id) ? Task.CompletedTask : _home.RunAsync(_agree);
+        return _card.OpenQuestion(Id) || _card.OpenMatch(Id) ? Task.CompletedTask : _card.RunAsync(_agree);
     }
 
     /// <summary>A run starts.</summary>
@@ -120,14 +123,14 @@ public sealed class BackupLine : INotifyPropertyChanged
     {
         var facts = Facts = _known?.Facts is { } known
             ? known with { IsRunning = isRunning, HasBroken = known.HasBroken || _hasBroken } : null;
-        Status = facts is null ? LinkStatus.Problem : LinkHealth.StatusOf(facts, _home.Now);
-        StatusText = Status == LinkStatus.Working ? _home.Progress : TextOf(Status, facts);
+        Status = facts is null ? LinkStatus.Problem : LinkHealth.StatusOf(facts, _card.Now);
+        StatusText = Status == LinkStatus.Working ? _card.Progress : TextOf(Status, facts);
 
         // While it waits for its turn there is nothing to do about the run before.
-        Large = null;
-        (Message, AnswerText, _agree) = !_home.HasRun || (_home.IsRunning && !HasEnded) ? default : Explain(facts);
-        LateNotice = facts is not null && !facts.IsPaused && LinkHealth.IsLate(facts, _home.Now)
-            ? LateText(facts, _home.OriginalFolder, Folder) : null;
+        (Large, Match) = (null, null);
+        (Message, AnswerText, _agree) = !_card.HasRun || (_card.IsRunning && !HasEnded) ? default : Explain(facts);
+        LateNotice = facts is not null && !facts.IsPaused && LinkHealth.IsLate(facts, _card.Now)
+            ? LateText(facts, _card.OriginalFolder, Folder) : null;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); // every property
     }
 
@@ -139,7 +142,7 @@ public sealed class BackupLine : INotifyPropertyChanged
         var word = status switch
         {
             LinkStatus.NeedsYou => Texts.StatusNeedsYou,
-            LinkStatus.NoBackupYet => Texts.StatusNoBackupYet,
+            LinkStatus.NoBackupYet => _card.Setup.Pick(Texts.StatusNoBackupYet, Texts.StatusNoUpdateYet),
             LinkStatus.Late => Texts.StatusLate,
             LinkStatus.UpToDateExcept => facts?.LastRun?.Skipped switch
             {
@@ -154,11 +157,11 @@ public sealed class BackupLine : INotifyPropertyChanged
         };
         if (status is LinkStatus.UpToDate or LinkStatus.UpToDateExcept && (facts?.LastRun?.EndedUtc ?? facts?.LastSuccessUtc) is { } ended)
         {
-            var local = _home.Local(ended);
-            return Texts.Format(local.Date == _home.Local(_home.Now).Date ? Texts.StatusCheckedAt : Texts.StatusCheckedOn, word, local);
+            var local = _card.Local(ended);
+            return Texts.Format(local.Date == _card.Local(_card.Now).Date ? Texts.StatusCheckedAt : Texts.StatusCheckedOn, word, local);
         }
 
-        return facts?.LastSuccessUtc is { } success ? Texts.Format(Texts.StatusLastSuccess, word, _home.Local(success)) : word;
+        return facts?.LastSuccessUtc is { } success ? Texts.Format(Texts.StatusLastSuccess, word, _card.Local(success)) : word;
     }
 
     /// <summary>What happened and what to do, with the answer that can be given to it.</summary>
@@ -177,15 +180,16 @@ public sealed class BackupLine : INotifyPropertyChanged
         // The result of this session says more than what is stored of it.
         return (facts.LastRun?.Outcome, _result) switch
         {
-            (null, _) => (facts.LastSuccessUtc is null ? Texts.MessageNeverRun.With(Folder) : null, null, null),
+            (null, _) => (facts.LastSuccessUtc is null ? NeverRun() : null, null, null),
             (RunOutcome.Complete, _) => default,
             (RunOutcome.CompleteWithSkips, { Skipped.Count: > 0 } result) => (Explain(result.Skipped), null, null),
             (RunOutcome.CompleteWithSkips, _) => (Texts.MessageSkippedBefore.With(Folder), null, null),
             (RunOutcome.Held, _) when _known!.IsLargeHeld => ExplainLarge(_known.Large),
             (RunOutcome.Held, { Held: { } held }) => ExplainHeld(held),
+            (RunOutcome.Held, _) when _card.Setup.IsSame => ExplainMatch(_result?.Comparison),
             (RunOutcome.Held, _) => (Texts.MessageHeldBefore.With(Folder), null, null),
             (RunOutcome.Failed, { MissingBytes: > 0 } result) => ExplainNoRoom(result),
-            (RunOutcome.Failed, { Outcome: RunOutcome.Failed }) => (Texts.MessageFolderMissing.With(_home.OriginalFolder, Folder), null, null),
+            (RunOutcome.Failed, { Outcome: RunOutcome.Failed }) => (Texts.MessageFolderMissing.With(_card.OriginalFolder, Folder), null, null),
             (RunOutcome.Failed, _) => (Texts.MessageFailedBefore.With(Folder), null, null),
             _ => (Texts.MessageStopped.With(Folder), null, null),
         };
@@ -210,21 +214,23 @@ public sealed class BackupLine : INotifyPropertyChanged
                 PlaceState.Released => Texts.MessageReleased,
                 _ => Texts.MessageAwayPart,
             }).With(a.Folder)));
-        return _home.SignIn is not null && away.FirstOrDefault(a => a.State == PlaceState.SignInNeeded) is { } refused
-            ? (message, Texts.SignInButton, () => _home.SignIn(refused.Folder))
+        return _card.SignIn is not null && away.FirstOrDefault(a => a.State == PlaceState.SignInNeeded) is { } refused
+            ? (message, Texts.SignInButton, () => _card.SignIn(refused.Folder))
             : (message, null, null);
     }
 
     private string LateText(LinkFacts facts, string original, string backup)
     {
-        var days = LinkHealth.DaysWithoutSuccess(facts, _home.Now);
+        var days = LinkHealth.DaysWithoutSuccess(facts, _card.Now);
         var next = facts.IsRunning ? Texts.LateNextStepRunning
             : facts.Away.Any(a => a.State is not (PlaceState.Away or PlaceState.Released)) ? null // the message of the task says more
             : facts.Away.Count > 1 ? Texts.LateNextStepBoth
-            : facts.Away.Any(a => a.Folder == _home.OriginalFolder) ? Texts.LateNextStepOriginal
+            : facts.Away.Count > 0 && _card.Setup.IsSame ? Texts.LateNextStepOne
+            : facts.Away.Any(a => a.Folder == _card.OriginalFolder) ? Texts.LateNextStepOriginal
             : facts.Away.Count > 0 ? Texts.LateNextStepBackup
             : null;
-        var text = facts.LastSuccessUtc is null ? Texts.LateNever : Texts.LateBackup;
+        var text = facts.LastSuccessUtc is null
+            ? _card.Setup.Pick(Texts.LateNever, Texts.LateNeverSame) : _card.Setup.Pick(Texts.LateBackup, Texts.LateSame);
         return (next is null ? text : text with { Do = next }).With(
             original, backup, days == 1 ? Texts.DaysOne : Texts.Format(Texts.DaysMany, days));
     }
@@ -234,7 +240,7 @@ public sealed class BackupLine : INotifyPropertyChanged
     {
         var facts = Facts!;
         var longest = (Notification.LongestText - LateText(facts, "", "").Length) / 2;
-        return LateText(facts, Notification.Shorten(_home.OriginalFolder, longest), Notification.Shorten(Folder, longest));
+        return LateText(facts, Notification.Shorten(_card.OriginalFolder, longest), Notification.Shorten(Folder, longest));
     }
 
     /// <summary>Why items were skipped: exactly when all have one reason that is known, otherwise what it may be.</summary>
@@ -251,22 +257,22 @@ public sealed class BackupLine : INotifyPropertyChanged
         if (skipped.All(s => s.Reason == SkipReason.InUse))
         {
             var text = skipped.Count == 1 ? Texts.MessageInUseOne : Texts.MessageInUseMany;
-            text = _home.IsRetrying ? text with { Do = Texts.InUseTriedAgain } : text;
+            text = _card.IsRetrying ? text with { Do = Texts.InUseTriedAgain } : text;
             return skipped.Count == 1 ? text.With(first) : text.With(skipped.Count, first);
         }
 
         if (skipped.All(s => s.Reason == SkipReason.NoRoom))
         {
             return skipped.Count == 1
-                ? Texts.MessageNoRoomOne.With(first, Folder)
-                : Texts.MessageNoRoomMany.With(skipped.Count, first, Folder);
+                ? Texts.MessageNoRoomOne.With(first, FullFolder)
+                : Texts.MessageNoRoomMany.With(skipped.Count, first, FullFolder);
         }
 
         if (skipped[0].Reason == SkipReason.TooLarge)
         {
             return skipped.Count == 1
-                ? Texts.MessageTooLargeOne.With(first, Folder)
-                : Texts.MessageTooLargeMany.With(skipped.Count, first, Folder);
+                ? Texts.MessageTooLargeOne.With(first, FullFolder)
+                : Texts.MessageTooLargeMany.With(skipped.Count, first, FullFolder);
         }
 
         if (skipped[0].Reason == SkipReason.NameNotAllowed)
@@ -291,8 +297,8 @@ public sealed class BackupLine : INotifyPropertyChanged
 
     private (string? Message, string? AnswerText, Action? Agree) ExplainNoRoom(RunResult result)
     {
-        var message = Texts.MessageNoRoomToStart.With(Folder, SizeText.Of(result.MissingBytes));
-        if (_home.DeleteKept is not { } delete || result.Offer.Count == 0)
+        var message = Texts.MessageNoRoomToStart.With(FullFolder, SizeText.Of(result.MissingBytes));
+        if (_card.DeleteKept is not { } delete || result.Offer.Count == 0)
         {
             return (message, null, null);
         }
@@ -302,16 +308,38 @@ public sealed class BackupLine : INotifyPropertyChanged
         return (message, Texts.Format(Texts.MakeRoomButton, files), () => delete(Id, result.Offer));
     }
 
+    private string NeverRun() => _card.Setup.IsSame
+        ? Texts.MessageNeverRunSame.With(_card.OriginalFolder, Folder) : Texts.MessageNeverRun.With(Folder);
+
+    /// <summary>The folder whose drive is too small. Of two that are kept the same it can be either.</summary>
+    private string FullFolder => _card.Setup.IsSame ? Texts.Format(Texts.EitherFolder, _card.OriginalFolder, Folder) : $"“{Folder}”";
+
+    private string AroseIn(LargeChange change) => _card.SideOf(this, change.Arose);
+
+    private string OtherThan(LargeChange change) => _card.SideOf(this, change.Arose == Side.A ? Side.B : Side.A);
+
+    /// <param name="comparison">Null after a restart: it is not stored, so the folders are compared again.</param>
+    private (string? Message, string? AnswerText, Action? Agree) ExplainMatch(MatchComparison? comparison)
+    {
+        if (comparison is null || _card.MatchWith is null)
+        {
+            return (Texts.MessageMatchBefore.With(_card.OriginalFolder, Folder), null, null);
+        }
+
+        Match = comparison;
+        return (Texts.MessageMatch.With(_card.OriginalFolder, Folder), Texts.MatchOpen, null);
+    }
+
     /// <param name="change">Null after a restart, until BackSync has looked.</param>
     private (string? Message, string? AnswerText, Action? Agree) ExplainLarge(LargeChange? change)
     {
-        if (change is null || _home.Large is null)
+        if (change is null || _card.Large is null)
         {
-            return (Texts.MessageLargeBefore.With(_home.OriginalFolder), null, null);
+            return (Texts.MessageLargeBefore.With(_card.Setup.Pick($"“{_card.OriginalFolder}”", FullFolder)), null, null);
         }
 
         Large = change;
-        var message = Texts.MessageLarge.With(LargeChangeViewModel.WhatOf(change, _home.OriginalFolder), Folder);
+        var message = Texts.MessageLarge.With(LargeChangeViewModel.WhatOf(change, AroseIn(change)), OtherThan(change));
         if (_hasPutBack)
         {
             var files = LargeChangeViewModel.FilesOf(change.Files.Count);
@@ -324,7 +352,8 @@ public sealed class BackupLine : INotifyPropertyChanged
     private (string? Message, string? AnswerText, Action? Agree) ExplainHeld(HeldChanges held)
     {
         var files = held.Count == 1 ? Texts.HeldFilesOne : Texts.Format(Texts.HeldFilesMany, held.Count);
-        var message = Texts.MessageHeld.With(Folder, files, held.Replaced.Count, held.Removed.Count);
-        return (message, _home.AgreeTo is null ? null : Texts.Format(Texts.HeldButton, files), () => _home.AgreeTo?.Invoke(Id, held));
+        var message = Texts.MessageHeld.With(Folder, files, held.Replaced.Count, held.Removed.Count,
+            TaskTexts.Kept(_card.Setup.KeepDays, Texts.KeptIn, Texts.KeptNot));
+        return (message, _card.AgreeTo is null ? null : Texts.Format(Texts.HeldButton, files), () => _card.AgreeTo?.Invoke(Id, held));
     }
 }

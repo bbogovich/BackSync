@@ -4,7 +4,7 @@ using BackSync.Core.Tests;
 namespace BackSync.Presentation.Tests;
 
 /// <summary>R-SAF-002.C5 to C8 on Home and beside the clock (SCR-HOME-01.S4, SCR-HOME-02.E3, UC-SAFE-02).</summary>
-public partial class HomeViewModelTests
+public partial class TaskCardTests
 {
     private static RunResult HeldFor(LargeChange change) => new(RunOutcome.Held, 0, 0, []) { Large = [change] };
 
@@ -23,12 +23,12 @@ public partial class HomeViewModelTests
         Assert.Equal(LinkStatus.NeedsYou, model.Status);
         Assert.Contains("340 of 500 files are gone from “/original”", line.Message, StringComparison.Ordinal);
         Assert.Contains("“/backup”", line.Message, StringComparison.Ordinal);
-        Assert.Contains("340 of 500 files are gone", model.Notice, StringComparison.Ordinal);
+        Assert.Contains("340 of 500 files are gone", HomeOf(model).Notice, StringComparison.Ordinal);
         Assert.NotNull(line.AnswerText);
-        Assert.Equal(line.AnswerText, model.QuestionText);
+        Assert.Equal(line.AnswerText, HomeOf(model).QuestionText);
 
         await line.AnswerAsync();
-        model.OpenQuestionCommand.Execute(null);
+        HomeOf(model).OpenQuestionCommand.Execute(null);
         Assert.Equal(2, opened.Count);
         Assert.All(opened, o => Assert.Same(change, o.Change));
         Assert.Equal(LinkStatus.NeedsYou, model.Status); // opening it is no answer
@@ -50,8 +50,8 @@ public partial class HomeViewModelTests
 
         Assert.Same(change, agreed);
         Assert.Equal(LinkStatus.UpToDate, model.Status);
-        Assert.Null(model.Notice);
-        Assert.Null(model.QuestionText);
+        Assert.Null(HomeOf(model).Notice);
+        Assert.Null(HomeOf(model).QuestionText);
         Assert.False(model.OpenQuestion(model.Backups[0].Id));
     }
 
@@ -70,7 +70,7 @@ public partial class HomeViewModelTests
         LargeChangeViewModel? question = null;
         model.QuestionOpened += (_, e) => question = e;
         await model.UpdateAsync();
-        model.OpenQuestionCommand.Execute(null);
+        HomeOf(model).OpenQuestionCommand.Execute(null);
 
         await question!.PutBackAsync();
 
@@ -93,7 +93,7 @@ public partial class HomeViewModelTests
         LargeChangeViewModel? question = null;
         model.QuestionOpened += (_, e) => question = e;
         await model.UpdateAsync();
-        model.OpenQuestionCommand.Execute(null);
+        HomeOf(model).OpenQuestionCommand.Execute(null);
 
         await question!.PutBackAsync();
 
@@ -122,7 +122,7 @@ public partial class HomeViewModelTests
         LargeChangeViewModel? question = null;
         model.QuestionOpened += (_, e) => question = e;
         await model.UpdateAsync();
-        model.OpenQuestionCommand.Execute(null);
+        HomeOf(model).OpenQuestionCommand.Execute(null);
 
         go.Reset();
         var running = model.UpdateAsync();
@@ -150,7 +150,7 @@ public partial class HomeViewModelTests
         Assert.Contains("Many files", model.Backups[0].Message, StringComparison.Ordinal);
         Assert.DoesNotContain("already holds files", model.Backups[0].Message, StringComparison.Ordinal);
         Assert.Null(model.Backups[0].AnswerText);
-        Assert.Null(model.QuestionText);
+        Assert.Null(HomeOf(model).QuestionText);
     }
 
     /// <summary>C8: when the look finds the change gone, the question goes without a run.</summary>
@@ -166,8 +166,8 @@ public partial class HomeViewModelTests
         model.Start();
         time.Advance(TimeSpan.FromHours(1));
 
-        Assert.Null(model.Notice);
-        Assert.Null(model.QuestionText);
+        Assert.Null(HomeOf(model).Notice);
+        Assert.Null(HomeOf(model).QuestionText);
         Assert.Null(model.Backups[0].Message);
         Assert.Equal(LinkStatus.UpToDate, model.Status);
     }
@@ -192,7 +192,7 @@ public partial class HomeViewModelTests
 
         Assert.Equal([backups[1].Id], agreed);
         Assert.Equal([LinkStatus.NeedsYou, LinkStatus.UpToDate], model.Backups.Select(b => b.Status));
-        Assert.Contains("“/one”", model.Notice, StringComparison.Ordinal);
+        Assert.Contains("“/one”", HomeOf(model).Notice, StringComparison.Ordinal);
     }
 
     /// <summary>UC-SAFE-02.T1, UXR-GEN-004.C2: told once a day; an answer ends that, so another change is told at once.</summary>
@@ -217,7 +217,7 @@ public partial class HomeViewModelTests
         Assert.Contains("“/original”", one.Text, StringComparison.Ordinal);
         Assert.Contains(text, one.Text, StringComparison.Ordinal);
 
-        model.OpenQuestionCommand.Execute(null);
+        HomeOf(model).OpenQuestionCommand.Execute(null);
         await question!.ProceedAsync();
         agreed = false;
         await model.UpdateAsync();

@@ -3,7 +3,7 @@ using BackSync.Core;
 namespace BackSync.Store.Tests;
 
 /// <summary>R-SAF-002 for the backup as it is stored: several drives, a restart, the look of each hour and "Put them back".</summary>
-public sealed partial class StoredBackupTests
+public sealed partial class StoredTaskTests
 {
     /// <summary>
     /// R-SAF-002.C2, C4 with R-BAK-002.C7: an original that was emptied but keeps its marker empties no drive, whether it
@@ -284,10 +284,10 @@ public sealed partial class StoredBackupTests
         Assert.Empty(Contents(Original));
     }
 
-    private static IEnumerable<RunOutcome> Outcomes(StoredBackup backup) =>
+    private static IEnumerable<RunOutcome> Outcomes(StoredTask backup) =>
         backup.Run(null, CancellationToken.None).Select(r => r.Result!.Outcome);
 
-    private static void AgreeToAll(StoredBackup backup)
+    private static void AgreeToAll(StoredTask backup)
     {
         foreach (var facts in backup.Facts(look: false))
         {
@@ -296,7 +296,7 @@ public sealed partial class StoredBackupTests
     }
 
     /// <summary>A backup of five files whose original was emptied, held.</summary>
-    private StoredBackup Emptied(IStore store, TimeProvider time, out string target)
+    private StoredTask Emptied(IStore store, TimeProvider time, out string target)
     {
         target = Path.Combine(Folder, "backup");
         var backup = Create(store, Original, target, time);

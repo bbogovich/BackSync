@@ -40,6 +40,9 @@ public interface IFileMover
 
     /// <summary>Writes the marker of a drive in a hidden folder at its root, or replaces it as a whole.</summary>
     void WriteDriveMarker(string root, Guid driveId);
+
+    /// <summary>Removes the marker of the place if it is this one's, and its folder when nothing else is in it. It never fails.</summary>
+    void RemoveMarker(string root, Guid placeId);
 }
 
 /// <summary>A copy that was made.</summary>
@@ -206,6 +209,16 @@ public sealed class FileMover : IFileMover
 
     /// <inheritdoc/>
     public void WriteDriveMarker(string root, Guid driveId) => Write(Marker.Drive, root, driveId);
+
+    /// <inheritdoc/>
+    public void RemoveMarker(string root, Guid placeId) => Quietly(() =>
+    {
+        if (Marker.Place.ReadIn(root) == placeId)
+        {
+            File.Delete(Marker.Place.PathIn(root));
+            Directory.Delete(Marker.Place.FolderIn(root)); // only when it is empty
+        }
+    });
 
     private static void Write(Marker marker, string root, Guid id)
     {

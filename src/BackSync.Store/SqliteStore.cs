@@ -62,6 +62,8 @@ public sealed class SqliteStore : IStore
             """,
             [place.Id, place.Name, place.Kind, place.Location, place.LastSeenUtc, place.HasMarker, place.DriveId]));
 
+    public void RemovePlace(Guid placeId) => Write(run => run("DELETE FROM place WHERE id = $1", [placeId]));
+
     public IReadOnlyList<Drive> GetDrives() =>
         Read(
             """
@@ -144,22 +146,31 @@ public sealed class SqliteStore : IStore
         }
     }
 
-    public void SaveTask(SyncTask task) =>
+    public void SaveTask(SyncTask task)
+    {
+        lock (_lock)
+        {
+            var known = GetTasks().FirstOrDefault(t => t.Id == task.Id);
+            Save(task, [.. task.Links.Where(l => known?.Links.FirstOrDefault(k => k.Id == l.Id) is { } before
+                && (known.SourceId != task.SourceId || before.DestinationId != l.DestinationId)).Select(l => l.Id)]);
+        }
+    }
+
+    /// <param name="moved">
+    /// The links that now join other folders. What was agreed on with a folder says nothing about another one, so they
+    /// start again and need the first match, whatever the task says (R-SYN-002.C9, R-BAK-001.C7).
+    /// </param>
+    private void Save(SyncTask task, HashSet<Guid> moved) =>
         Write(run =>
         {
-            // What was agreed on with another folder says nothing about this one; without it the first match is needed (R-SYN-002.C9).
-            foreach (var link in task.Links)
+            foreach (var link in moved)
             {
-                foreach (var table in (string[])["baseline", "recent_change", "waiting_change", "question"])
+                foreach (var table in (string[])["baseline", "run", "recent_change", "waiting_change", "question"])
                 {
-                    run(
-                        $"""
-                        DELETE FROM {table} WHERE link_id = $1 AND EXISTS (
-                            SELECT 1 FROM link l JOIN task t ON t.id = l.task_id
-                            WHERE l.id = $1 AND (l.destination_id <> $2 OR t.source_id <> $3))
-                        """,
-                        [link.Id, link.DestinationId, task.SourceId]);
+                    run($"DELETE FROM {table} WHERE link_id = $1", [link]);
                 }
+
+                run("UPDATE link SET last_run = NULL, last_success = NULL, reminded = NULL WHERE id = $1", [link]);
             }
 
             run(
@@ -189,7 +200,10 @@ public sealed class SqliteStore : IStore
                         position = excluded.position, destination_id = excluded.destination_id,
                         remind_days = excluded.remind_days, matched = excluded.matched
                     """,
-                    [link.Id, task.Id, i, link.DestinationId, link.RemindDays, link.Matched, link.CreatedUtc]);
+                    [
+                        link.Id, task.Id, i, link.DestinationId, link.RemindDays,
+                        link.Matched && !moved.Contains(link.Id), link.CreatedUtc,
+                    ]);
             }
         });
 

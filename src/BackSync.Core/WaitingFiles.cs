@@ -3,7 +3,11 @@ namespace BackSync.Core;
 /// <summary>A question about a file with what the user needs to answer it (DLG-SAFE-01).</summary>
 /// <param name="PlaceA">The name of the place on the first side.</param>
 /// <param name="AwayA">Whether that place cannot be reached now. An answer is then carried out later (R-SAF-001.C6).</param>
-public sealed record WaitingFile(OpenQuestion Question, string PlaceA, string PlaceB, bool AwayA, bool AwayB);
+public sealed record WaitingFile(OpenQuestion Question, string PlaceA, string PlaceB, bool AwayA, bool AwayB)
+{
+    /// <summary>For how long the task keeps what it replaces and removes; 0 when it does not.</summary>
+    public int KeepDays { get; init; } = TaskSetup.KeepDays;
+}
 
 /// <summary>Shows the questions about files, and takes the answers to the versions that were shown (R-SAF-001).</summary>
 /// <remarks>It looks at places that can be slow to answer: not for the thread of the user interface.</remarks>
@@ -14,16 +18,16 @@ public sealed class WaitingFiles(IStore store, PlaceRegistry places, IScanner sc
 
     private List<WaitingFile> Look(Guid? only)
     {
-        var links = store.GetTasks().SelectMany(t => t.Links.Select(l => (l.Id, A: t.SourceId, B: l.DestinationId))).ToDictionary(l => l.Id);
+        var links = store.GetTasks().SelectMany(t => t.Links.Select(l => (l.Id, A: t.SourceId, B: l.DestinationId, t.KeepDays))).ToDictionary(l => l.Id);
         var names = store.GetPlaces().ToDictionary(p => p.Id, p => p.Name);
         Dictionary<Guid, string?> paths = [];
         List<WaitingFile> waiting = [];
         foreach (var question in store.GetQuestions().Where(q => q.Answer is null && (only is null || q.Id == only) && links.ContainsKey(q.LinkId)))
         {
-            var (_, a, b) = links[question.LinkId];
+            var (_, a, b, keepDays) = links[question.LinkId];
             var (rootA, rootB) = (PathOf(a), PathOf(b));
             waiting.Add(new WaitingFile(
-                Refresh(question, rootA, rootB), names.GetValueOrDefault(a, ""), names.GetValueOrDefault(b, ""), rootA is null, rootB is null));
+                Refresh(question, rootA, rootB), names.GetValueOrDefault(a, ""), names.GetValueOrDefault(b, ""), rootA is null, rootB is null) { KeepDays = keepDays });
         }
 
         return waiting;
@@ -53,9 +57,15 @@ public sealed class WaitingFiles(IStore store, PlaceRegistry places, IScanner sc
             return null;
         }
 
-        var target = Path.Combine(folder, Guid.NewGuid().ToString("N"), Paths.NameOf(version.Path));
+        return CopyTo(folder, root, version.Path);
+    }
+
+    /// <summary>The same for a file of a folder, before there is a question about it.</summary>
+    public static string CopyTo(string folder, string root, string path)
+    {
+        var target = Path.Combine(folder, Guid.NewGuid().ToString("N"), Paths.NameOf(path));
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        File.Copy(Paths.Full(root, version.Path), target);
+        File.Copy(Paths.Full(root, path), target);
         File.SetAttributes(target, FileAttributes.ReadOnly); // so that nobody works on in the copy
         return target;
     }

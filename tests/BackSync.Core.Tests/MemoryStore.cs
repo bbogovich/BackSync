@@ -13,6 +13,8 @@ internal sealed class MemoryStore : IStore
 
     public void SavePlace(Place place) => _places[place.Id] = place;
 
+    public void RemovePlace(Guid placeId) => _places.Remove(placeId);
+
     private readonly Dictionary<Guid, Drive> _drives = [];
     private readonly HashSet<DriveEvidence> _leftAlone = [];
 
@@ -30,7 +32,11 @@ internal sealed class MemoryStore : IStore
 
     public IReadOnlyList<SyncTask> GetTasks() => _tasks;
 
-    public void SaveTask(SyncTask task) => _tasks.Add(task);
+    public void SaveTask(SyncTask task)
+    {
+        _tasks.RemoveAll(t => t.Id == task.Id);
+        _tasks.Add(task);
+    }
 
     public IReadOnlyList<BaselineEntry> GetBaseline(Guid linkId) => [.. Of(linkId).Values];
 

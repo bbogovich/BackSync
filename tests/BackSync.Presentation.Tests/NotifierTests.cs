@@ -6,6 +6,7 @@ namespace BackSync.Presentation.Tests;
 /// <summary>R-UI-002.C3, C4: the notifications themselves, whatever they are about.</summary>
 public sealed class NotifierTests : IDisposable
 {
+    private static readonly CardSetup Backup = new("Photos", TaskPurpose.Backup, 30);
     private readonly FakeTime _time = new(new(2026, 12, 26, 12, 0, 0, TimeSpan.Zero));
     private readonly List<Notification> _told = [];
     private readonly List<Notification> _opened = [];
@@ -68,8 +69,8 @@ public sealed class NotifierTests : IDisposable
     {
         var file = @"C:\" + new string('x', 400) + "Budget.xlsx";
 
-        _notifier.Tell(Notification.ForQuestions([new SyncQuestion(QuestionKind.TwoVersions, file, null, null)], [])!);
-        _notifier.Tell(Notification.ForProblem(Guid.Empty, file));
+        _notifier.Tell(Notification.ForQuestions([new SyncQuestion(QuestionKind.TwoVersions, file, null, null)], [], Backup, "")!);
+        _notifier.Tell(Notification.ForProblem(Guid.Empty, file, Backup));
         _time.Advance(Notifier.Apart);
 
         Assert.All(_told, t => Assert.InRange(t.Title.Length, 1, 63));

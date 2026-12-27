@@ -41,6 +41,9 @@ public sealed record LinkFacts(DateTime CreatedUtc, int RemindDays)
     /// <summary>The folders that cannot be used now, each with the reason.</summary>
     public IReadOnlyList<AwayFolder> Away { get; init; } = [];
 
+    /// <summary>Questions about single files that have no answer yet (R-SAF-001).</summary>
+    public int OpenQuestions { get; init; }
+
     public bool IsPaused { get; init; }
 
     public bool IsRunning { get; init; }
@@ -62,7 +65,7 @@ public static class LinkHealth
         }
 
         // The next run asks again, so nothing waits for an answer while it is going on.
-        if (!link.IsRunning && (outcome == RunOutcome.Held || link.Away.Any(a => a.State == PlaceState.Unsure)))
+        if (!link.IsRunning && (outcome == RunOutcome.Held || link.OpenQuestions > 0 || link.Away.Any(a => a.State == PlaceState.Unsure)))
         {
             return LinkStatus.NeedsYou;
         }

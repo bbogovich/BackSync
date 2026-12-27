@@ -33,7 +33,9 @@ public partial class App : Application
     private MainWindow? _window;
     private TrayIcon? _icon;
     private StopDialog? _stopDialog;
+    private SetupDialog? _setupDialog;
     private LargeChangeDialog? _changeDialog;
+    private MatchDialog? _matchDialog;
     private FileQuestionsDialog? _filesDialog;
     private DeviceNotices? _notices;
     private HwndSource? _messages;
@@ -63,16 +65,13 @@ public partial class App : Application
         FollowTextSize();
         var notifier = _notifier = new Notifier(TimeProvider.System); // here, where it finds the thread of the windows
 
-        // Two fixed folders until tasks can be set up. They are BackSync's own, so no other file can be replaced.
-        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "BackSync");
-        var original = Path.Combine(folder, "Original");
-        var backup = Path.Combine(folder, "Backup");
-        _home = Remember(original, backup, notifier);
+        _home = Remember(notifier);
         _window = new MainWindow(_home, _places is null ? null : OpenPlaces);
         _windowHandle = new WindowInteropHelper(_window).EnsureHandle();
         _icon = new TrayIcon(_home, _places, _window.BringToFront, AskToStop);
         notifier.Opened += (_, e) => Open(e);
         _home.QuestionOpened += (_, e) => AskAboutChange(e);
+        _home.MatchOpened += (_, e) => AskAboutMatch(e);
         _home.FilesOpened += (_, e) => AskAboutFiles(e);
         _instance.Listen(() => Dispatcher.BeginInvoke(_window.BringToFront));
         _window.BringToFront();
@@ -229,11 +228,13 @@ public partial class App : Application
     }
 
     /// <summary>Opens what BackSync remembers. Without it nothing is copied, and the window says why (R-DAT-001).</summary>
-    private HomeViewModel Remember(string original, string backup, Notifier notifier)
+    private HomeViewModel Remember(Notifier notifier)
     {
         var opening = SqliteStore.Open(_data, TimeProvider.System);
         _store = opening.Store;
-        StoredBackup? stored = null;
+        TaskSetup? setup = null;
+        Func<Guid, StoredTask>? open = null;
+        List<StoredTask> tasks = [];
         WaitingFiles? waiting = null;
         if (_store is not null)
         {
@@ -249,10 +250,13 @@ public partial class App : Application
                 waiting = new WaitingFiles(_store, places, scanner, TimeProvider.System);
                 var removal = new DriveRemoval();
                 var work = new DriveWork(_drives, removal, TimeProvider.System);
-                stored = new StoredBackup(
-                    _store, places, work, mover, mover.SetAside,
-                    new SyncEngine(scanner, mover, room, TimeProvider.System),
-                    TimeProvider.System, Texts.TaskName, original, backup);
+                var engine = new SyncEngine(scanner, mover, room, TimeProvider.System);
+                setup = new TaskSetup(_store, places, _drives, work, mover, engine, TimeProvider.System);
+
+                // One turn for all, because two tasks can have a folder in common.
+                var turn = new SemaphoreSlim(1);
+                open = id => new StoredTask(_store, places, work, mover.SetAside, engine, TimeProvider.System, turn, id);
+                tasks.AddRange(_store.GetTasks().Select(t => open(t.Id)));
                 Watch(places, partitions, probe, removal);
                 _places = new PlacesViewModel(
                     new PlaceList(_store, _drives, places, room).Read, SignInAndLook, TimeProvider.System, notifier,
@@ -271,31 +275,79 @@ public partial class App : Application
         }
 
         var notice = HomeViewModel.NoticeFor(opening);
-        if (stored is null || waiting is null)
+        if (opening.State == StoreState.Unavailable || setup is null || open is null || waiting is null)
         {
-            return new HomeViewModel(null, null, original, backup, notice: notice, notifier: notifier);
+            return new HomeViewModel([], notice: notice, notifier: notifier);
         }
 
         var copies = Path.Combine(_data, "Opened");
         _ = Task.Run(() => Try("Deleting the copies that were opened", () => WaitingFiles.DeleteCopies(copies)));
 
-        // Asked every hour, because the backup may be away when a day is over; it is done once a day (R-CPY-002.C3).
+        // Asked every hour, because a place may be away when a day is over; it is done once a day (R-CPY-002.C3).
         _cleaning = TimeProvider.System.CreateTimer(_ => DeleteExpired(), null, TimeSpan.FromMinutes(1), TimeSpan.FromHours(1));
         return new HomeViewModel(
-            Run, Facts, stored.OriginalFolder, backup, notice: notice,
-            reminded: link => Try("Remembering the reminder", () => stored.Reminded(link)),
-            makeRoom: (link, files) => Try("Deleting files that were set aside to make room", () => stored.MakeRoom(link, files)),
-            agree: stored.Agree, signIn: SignIn, notifier: notifier, large: new(stored.Agree, PutBack),
+            tasks.Select(CardOf), notice: notice, notifier: notifier, addTask: SetUp,
             files: new(
                 () => [.. _store!.GetQuestions().Where(q => q.Answer is null).Select(q => q.Asked.Path)],
-                waiting.Look, waiting.Answer, OpenVersion));
+                waiting.Look, waiting.Answer, (question, side) => OpenCopy(() => waiting.CopyTo(copies, question, side))));
+
+        TaskCard CardOf(StoredTask stored)
+        {
+            var task = stored.Task;
+            return new TaskCard(
+                (progress, cancel, ended) => Run(stored, progress, cancel, ended), look => Facts(stored, look), stored.OriginalFolder, "",
+                reminded: link => Try("Remembering the reminder", () => stored.Reminded(link)),
+                makeRoom: (link, files) => Try("Deleting files that were set aside to make room", () => stored.MakeRoom(link, files)),
+                agree: stored.Agree, signIn: SignIn, notifier: notifier,
+                large: new(stored.Agree, (link, change, cancel) => PutBack(stored, link, change, cancel)), match: stored.Answer,
+                setup: new(task.Name, task.Purpose, task.KeepDays), openVersion: OpenFile);
+        }
+
+        // The setup asks for what it needs; its task then has a card like all others (FL-SETUP-01).
+        void SetUp(TaskPurpose? purpose)
+        {
+            if (_setupDialog is not null)
+            {
+                _setupDialog.Activate();
+                return;
+            }
+
+            _setupDialog = new SetupDialog(new SetupViewModel(
+                setup, Started, purpose, drive => Ask(new DriveDialog(drive)), OpenFile));
+            Ask(_setupDialog);
+            _setupDialog = null;
+        }
+
+        void Started(SyncTask task, MatchAnswer? answer)
+        {
+            var stored = open(task.Id);
+            if (answer is not null)
+            {
+                stored.Answer(task.Links[0].Id, answer);
+            }
+
+            lock (tasks)
+            {
+                tasks.Add(stored);
+            }
+
+            var card = CardOf(stored);
+            _home!.Add(card);
+            RefreshPlaces();
+            if (task.Mode == TaskMode.Automatic)
+            {
+                _ = card.UpdateAsync();
+            }
+        }
+
+        void OpenFile(string folder, string path) => OpenCopy(() => WaitingFiles.CopyTo(copies, folder, path));
 
         // A copy, so that the version itself cannot be changed (DLG-SAFE-01.I2).
-        bool OpenVersion(Guid question, Side side)
+        bool OpenCopy(Func<string?> make)
         {
             try
             {
-                if (waiting.CopyTo(copies, question, side) is not { } copy)
+                if (make() is not { } copy)
                 {
                     return false;
                 }
@@ -310,7 +362,7 @@ public partial class App : Application
             }
         }
 
-        RunResult PutBack(Guid link, LargeChange change, CancellationToken cancel)
+        RunResult PutBack(StoredTask stored, Guid link, LargeChange change, CancellationToken cancel)
         {
             try
             {
@@ -329,7 +381,16 @@ public partial class App : Application
             }
         }
 
-        void DeleteExpired() => Try("Deleting old files that were set aside", stored.DeleteExpired);
+        void DeleteExpired()
+        {
+            List<StoredTask> all;
+            lock (tasks)
+            {
+                all = [.. tasks];
+            }
+
+            all.ForEach(stored => Try("Deleting old files that were set aside", stored.DeleteExpired));
+        }
 
         void Try(string what, Action action)
         {
@@ -343,7 +404,7 @@ public partial class App : Application
             }
         }
 
-        IReadOnlyList<DestinationFacts> Facts(bool look)
+        IReadOnlyList<DestinationFacts> Facts(StoredTask stored, bool look)
         {
             try
             {
@@ -364,7 +425,7 @@ public partial class App : Application
         }
 
         IReadOnlyList<DestinationRun> Run(
-            IProgress<RunProgress> progress, CancellationToken cancel, Action<DestinationRun> ended)
+            StoredTask stored, IProgress<RunProgress> progress, CancellationToken cancel, Action<DestinationRun> ended)
         {
             try
             {
@@ -372,7 +433,7 @@ public partial class App : Application
                 {
                     if (run.Error is { } error)
                     {
-                        _log.Write("The backup to one folder failed.", error);
+                        _log.Write("The run to one folder failed.", error);
                     }
 
                     ended(run);
@@ -380,7 +441,7 @@ public partial class App : Application
             }
             catch (Exception e)
             {
-                _log.Write("The backup failed.", e);
+                _log.Write("The run of a task failed.", e);
                 throw;
             }
             finally
@@ -562,7 +623,7 @@ public partial class App : Application
     {
         if (IsWindowOpen)
         {
-            dialog.Owner = _window;
+            dialog.Owner = _setupDialog is { IsVisible: true } ? _setupDialog : _window;
             dialog.WindowStartupLocation = WindowStartupLocation.CenterOwner;
         }
 
@@ -585,6 +646,24 @@ public partial class App : Application
         if (isAnswered)
         {
             _ = putsBack ? change.PutBackAsync() : change.ProceedAsync();
+        }
+    }
+
+    /// <summary>Asks how two filled folders are to be matched. Closing it decides nothing (DLG-SETUP-04).</summary>
+    private void AskAboutMatch(MatchViewModel match)
+    {
+        if (_matchDialog is not null)
+        {
+            _matchDialog.Activate();
+            return;
+        }
+
+        _matchDialog = new MatchDialog(match);
+        var isAnswered = Ask(_matchDialog);
+        _matchDialog = null;
+        if (isAnswered)
+        {
+            _ = match.ConfirmAsync();
         }
     }
 

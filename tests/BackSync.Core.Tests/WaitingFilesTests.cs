@@ -114,6 +114,16 @@ public sealed class WaitingFilesTests : IDisposable
     }
 
     /// <summary>DLG-SAFE-01.I2: a copy with the same name, away from the file itself.</summary>
+    /// <summary>R-CPY-002.C4: the dialog must not promise to keep what the task does not keep.</summary>
+    [Fact]
+    public void AQuestionTellsForHowLongItsTaskKeepsFiles()
+    {
+        Ask(Mine, Yours);
+        _store.SaveTask(_store.GetTasks()[0] with { KeepDays = 0 });
+
+        Assert.Equal(0, Assert.Single(_waiting.Look()).KeepDays);
+    }
+
     [Fact]
     public void AVersionIsOpenedAsACopy()
     {

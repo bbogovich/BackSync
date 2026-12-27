@@ -2,8 +2,8 @@ using BackSync.Core;
 
 namespace BackSync.Store.Tests;
 
-/// <summary>The backup of the walking skeleton with the real store, engine and folders.</summary>
-public sealed partial class StoredBackupTests : TempFolder
+/// <summary>A task with the real store, engine and folders.</summary>
+public sealed partial class StoredTaskTests : TempFolder
 {
     private string Original => Path.Combine(Folder, "Original");
 
@@ -93,6 +93,8 @@ public sealed partial class StoredBackupTests : TempFolder
         store.SavePlace(destination);
         store.SaveTask(new SyncTask(
             Guid.NewGuid(), "First backup", TaskPurpose.Backup, TaskMode.OnRequest, null, 30, [], false, original.Id, [link]));
+        Directory.CreateDirectory(Original);
+        Directory.CreateDirectory(Backup);
 
         var result = Create(store, Original, Backup).RunOne(null, CancellationToken.None);
 
@@ -103,19 +105,28 @@ public sealed partial class StoredBackupTests : TempFolder
         Assert.NotNull(store.GetLastRun(link.Id));
     }
 
-    // The folder to be made is blocked by a file, so nothing can be set up; it can once the file is gone.
+    /// <summary>R-BAK-001.C7: a link that is given another folder has never been matched with it, so its first run asks.</summary>
     [Fact]
-    public void FoldersThatCannotBeMadeAreTriedAgainWithTheNextRun()
+    public void AnotherFolderForAKnownLinkIsAskedAbout()
     {
         using var store = Open();
-        File.WriteAllText(Backup, "in the way");
-        var backup = Create(store, Original, Backup);
+        var original = new Place(Guid.NewGuid(), "Original", PlaceKind.Computer, Original, HasMarker: false);
+        var destination = new Place(Guid.NewGuid(), "Backup", PlaceKind.Computer, Backup, HasMarker: false);
+        store.SavePlace(original);
+        store.SavePlace(destination);
+        store.SaveTask(new SyncTask(
+            Guid.NewGuid(), "First backup", TaskPurpose.Backup, TaskMode.OnRequest, null, 30, [], false, original.Id,
+            [new Link(Guid.NewGuid(), destination.Id, 30, DateTime.UtcNow, Matched: true)]));
+        Directory.CreateDirectory(Original);
+        Directory.CreateDirectory(Backup);
+        File.WriteAllText(Path.Combine(Original, "a.txt"), "new");
+        File.WriteAllText(Path.Combine(Backup, "a.txt"), "of another place");
+        new FileMover().WriteMarker(Backup, Guid.NewGuid());
 
-        Assert.Equal([Backup], backup.RunOne(null, CancellationToken.None).Away.Select(a => a.Folder));
-        Assert.Empty(store.GetTasks());
+        var result = Create(store, Original, Backup).RunOne(null, CancellationToken.None);
 
-        File.Delete(Backup);
-        Assert.Equal(RunOutcome.Complete, backup.RunOne(null, CancellationToken.None).Outcome);
+        Assert.Equal(RunOutcome.Held, result.Outcome);
+        Assert.Equal("of another place", File.ReadAllText(Path.Combine(Backup, "a.txt")));
     }
 
     /// <summary>R-CPY-001.TC-2 (C3): the drive keeps times to 2 seconds only; the store holds the time it reports.</summary>
@@ -364,9 +375,10 @@ public sealed partial class StoredBackupTests : TempFolder
         var (time, mover) = (TimeProvider.System, new FileMover());
         var drives = new DriveRegistry(store, new Partitions(), new PlaceFolders(), mover, time);
         var places = new PlaceRegistry(store, new PlaceFolders(), mover, new NoLetters(), drives, time);
-        var backup = new StoredBackup(
-            store, places, new DriveWork(drives, new Removal(), time), mover, mover.SetAside, new SyncEngine(new FolderScanner(), mover, new Room(() => null)), time,
-            "First backup", Original, Backup);
+        _ = Create(store, Original, Backup);
+        var backup = new StoredTask(
+            store, places, new DriveWork(drives, new Removal(), time), mover.SetAside,
+            new SyncEngine(new FolderScanner(), mover, new Room(() => null)), time, new SemaphoreSlim(1), store.GetTasks()[0].Id);
         File.WriteAllText(Path.Combine(Original, "a.txt"), "a");
         var place = store.GetTasks()[0].Links[0].DestinationId;
 
@@ -384,23 +396,6 @@ public sealed partial class StoredBackupTests : TempFolder
 
         Assert.Equal((RunOutcome.Stopped, Backup), (result.Outcome, Assert.Single(result.Away).Folder));
         Assert.Equal([Backup], backup.FactsOne(look: false).Away.Select(a => a.Folder));
-    }
-
-    /// <summary>R-HLT-001.C3: a backup that could not be set up ages as well, from the start of BackSync.</summary>
-    [Fact]
-    public void ABackupThatCannotBeSetUpAgesToo()
-    {
-        using var store = Open();
-        File.WriteAllText(Backup, "in the way");
-        var time = new Clock();
-        var backup = Create(store, Original, Backup, time);
-
-        var facts = backup.FactsOne(look: true);
-        backup.Reminded(Assert.Single(backup.Facts(look: false)).LinkId);
-
-        Assert.Equal([Backup], facts.Away.Select(a => a.Folder));
-        Assert.Equal(LinkStatus.NoBackupYet, LinkHealth.StatusOf(facts, time.Now.UtcDateTime));
-        Assert.True(LinkHealth.IsLate(facts, time.Now.UtcDateTime.AddDays(31)));
     }
 
     [Fact]
@@ -566,23 +561,35 @@ public sealed partial class StoredBackupTests : TempFolder
 
     private IStore Open() => SqliteStore.Open(Path.Combine(Folder, "data"), TimeProvider.System).Store!;
 
-    private static StoredBackup Create(
+    private static StoredTask Create(
         IStore store, string original, string backup, TimeProvider? time = null, FileMover? mover = null, IDriveRoom? room = null,
-        IPartitions? partitions = null, IDriveRemoval? removal = null, IScanner? scanner = null) =>
-        CreateWithWork(store, original, backup, time, mover, room, partitions, removal, scanner).Backup;
+        IPartitions? partitions = null, IDriveRemoval? removal = null, IScanner? scanner = null,
+        TaskPurpose purpose = TaskPurpose.Backup) =>
+        CreateWithWork(store, original, backup, time, mover, room, partitions, removal, scanner, purpose).Backup;
 
-    private static (StoredBackup Backup, DriveWork Work, DriveRegistry Drives) CreateWithWork(
+    private static (StoredTask Backup, DriveWork Work, DriveRegistry Drives) CreateWithWork(
         IStore store, string original, string backup, TimeProvider? time = null, FileMover? mover = null, IDriveRoom? room = null,
-        IPartitions? partitions = null, IDriveRemoval? removal = null, IScanner? scanner = null)
+        IPartitions? partitions = null, IDriveRemoval? removal = null, IScanner? scanner = null,
+        TaskPurpose purpose = TaskPurpose.Backup)
     {
         time ??= TimeProvider.System;
         mover ??= new FileMover();
         var drives = new DriveRegistry(store, partitions ?? new Partitions(), new PlaceFolders(), mover, time);
         var places = new PlaceRegistry(store, new PlaceFolders(), mover, new NoLetters(), drives, time);
         var work = new DriveWork(drives, removal ?? new Removal(), time);
-        return (new(
-            store, places, work, mover, mover.SetAside, new SyncEngine(scanner ?? new FolderScanner(), mover, room ?? new Room(() => null), time),
-            time, "First backup", original, backup), work, drives);
+        var engine = new SyncEngine(scanner ?? new FolderScanner(), mover, room ?? new Room(() => null), time);
+        if (store.GetTasks().Count == 0)
+        {
+            Directory.CreateDirectory(original);
+            var draft = new TaskDraft(
+                "Docs", purpose, new ChosenFolder(original),
+                [new ChosenFolder(backup, IsNew: true, places.NewDriveOf(backup) is { } drive ? new NewDrive(drive.Name, false) : null)]);
+            var start = new TaskSetup(store, places, drives, work, mover, engine, time).Start(draft);
+            Assert.True(start.Task is not null, $"{start.Refusal}");
+        }
+
+        var id = store.GetTasks()[0].Id;
+        return (new(store, places, work, mover.SetAside, engine, time, new SemaphoreSlim(1), id), work, drives);
     }
 
     private sealed class Removal : IDriveRemoval
@@ -660,11 +667,11 @@ public sealed partial class StoredBackupTests : TempFolder
 /// <summary>For the tests with one destination.</summary>
 internal static class OneDestination
 {
-    public static RunResult RunOne(this StoredBackup backup, IProgress<RunProgress>? progress, CancellationToken cancel)
+    public static RunResult RunOne(this StoredTask backup, IProgress<RunProgress>? progress, CancellationToken cancel)
     {
         var run = Assert.Single(backup.Run(progress, cancel));
         return run.Result ?? throw run.Error!;
     }
 
-    public static LinkFacts FactsOne(this StoredBackup backup, bool look) => Assert.Single(backup.Facts(look)).Facts;
+    public static LinkFacts FactsOne(this StoredTask backup, bool look) => Assert.Single(backup.Facts(look)).Facts;
 }

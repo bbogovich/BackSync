@@ -23,7 +23,8 @@ public partial class TextsTests
         Assert.All(All, t => Assert.False(string.IsNullOrWhiteSpace(t.Value), t.Key));
         Assert.All(All, t => Assert.False(ForbiddenWord().IsMatch(t.Value), $"{t.Key}: {t.Value}"));
         Assert.All(All, t => Assert.False(t.Value is "OK" or "Yes", t.Key));
-        Assert.All(All, t => Assert.DoesNotContain(@"\\", t.Value)); // a .resx file knows no escapes
+        // A .resx file knows no escapes; only the example of a network path has two.
+        Assert.All(All.Where(t => t.Key != nameof(Texts.SetupPathHint)), t => Assert.DoesNotContain(@"\\", t.Value));
     }
 
     /// <summary>UXR-GEN-003.C1: what happened, to what, and what to do.</summary>

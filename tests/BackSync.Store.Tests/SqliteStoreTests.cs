@@ -225,6 +225,36 @@ public sealed class SqliteStoreTests : TempFolder
         Assert.Empty(store.GetBaseline(link.Id));
     }
 
+    /// <summary>R-BAK-001.C7: the first run into another folder asks again, whoever changes the task and whatever they pass.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ALinkToAnotherPlaceStartsAgain(bool isSource)
+    {
+        using var store = Open();
+        var task = Samples.AddTask(store);
+        var link = task.Links[0] with { Matched = true };
+        store.SaveTask(task = task with { Links = [link] });
+        var run = Guid.NewGuid();
+        store.StartRun(run, link.Id, Samples.Noon);
+        store.FinishRun(run, Samples.Noon, new RunResult(RunOutcome.Complete, 1, 0, []));
+        Assert.True(store.GetTasks()[0].Links[0].Matched);
+        var other = new Place(Guid.NewGuid(), "Other", PlaceKind.Computer, @"D:\Other", Samples.Noon);
+        store.SavePlace(other);
+
+        store.SaveTask(isSource ? task with { SourceId = other.Id } : task with { Links = [link with { DestinationId = other.Id }] });
+
+        var saved = store.GetTasks()[0].Links[0];
+        Assert.False(saved.Matched);
+        Assert.Null(saved.LastSuccessUtc);
+        Assert.Null(store.GetLastRun(link.Id));
+
+        // Once matched there, it stays so.
+        store.SaveTask(store.GetTasks()[0] with { Links = [saved with { Matched = true }] });
+        store.SaveTask(store.GetTasks()[0] with { Name = "Letters" });
+        Assert.True(store.GetTasks()[0].Links[0].Matched);
+    }
+
     // Ending the process cannot show that a commit reached the disk. This setting is what makes it do so.
     [Fact]
     public void EveryCommitIsWrittenThroughToTheDisk()
@@ -259,6 +289,24 @@ public sealed class SqliteStoreTests : TempFolder
 
         Assert.Equal(StoreState.Unavailable, opening.State);
         Assert.DoesNotContain(Directory.GetFiles(Folder), f => f.Contains("damaged", StringComparison.Ordinal));
+    }
+
+    /// <summary>R-UI-001.C6: a place of a refused start leaves nothing behind.</summary>
+    [Fact]
+    public void AForgottenPlaceIsGoneAfterARestart()
+    {
+        var (kept, gone) = (Place("Kept"), Place("Gone"));
+        using (var store = Open())
+        {
+            store.SavePlace(kept);
+            store.SavePlace(gone);
+            store.RemovePlace(gone.Id);
+        }
+
+        using var again = Open();
+        Assert.Equal(kept, Assert.Single(again.GetPlaces()));
+
+        static Place Place(string name) => new(Guid.NewGuid(), name, PlaceKind.Computer, @"C:\" + name, Samples.Noon, HasMarker: true);
     }
 
     private SqliteStore Open()
